@@ -159,7 +159,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Confirmation work publication boundary](net/confirm-work-publication.md)
 - [Raise and warp offer timeout evidence](net/confirm-offer-timeout-evidence.md)
 - [Group header request c2s 0x0133](net/group-header-request.md) -
-  request references joined to `0x017C` headers, and the builder route.
+  64-bit request references joined to `0x017C` headers, request repeats and
+  delays, and the builder route.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)
