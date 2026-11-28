@@ -132,7 +132,7 @@ captures depart from that rule in four ways. MEASURED for each observation.
    10001 request comes first, the reverse of the header order.
 4. A resent header is sometimes asked again. Of 128 resent headers, 48 are
    followed by a request. In `combat_autoattack.pcapng` the headers of one
-   type 10002 id at packets 109 and 275 have dH 21 between them, and each is
+   type 10002 id at packets 109 and 275 have H values 21 apart, and each is
    followed by a request. The two type 50001 headers of
    `invite_join_party.pcapng`, at packets 86 and 90, share one H and have
    `+0x74` equal to 1 and then 2. One request, at packet 89, follows the first.
