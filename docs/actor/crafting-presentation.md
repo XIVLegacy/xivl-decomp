@@ -39,6 +39,271 @@ another command or when the UI unlocks. Wait is supplied separately from the
 main/off-hand motion selection. Ability B retains effect bank 2, while
 completion joy/upset use their distinct completion banks.
 
+## Craft posture transitions
+
+STATIC. States `0x1E`, `0x1F` and `0x20` run through the guarded posture
+selection of the
+[posture producer](locomotion-selection.md#guarded-posture-selection-and-commit).
+`S` is `actor+0x590`, `u32[S]` is the actor, `S+0x5A9` is the committed byte,
+`S+0x5A8` the selected byte, `S+0x5AA` the desired byte and `S+0x5AD` the
+phase. The phase-0 committed tables `0x007C1D54/0x007C1D20` send committed
+`0x1E` to `0x007C127F` and committed `0x1F` or `0x20` to `0x007C15AD`.
+Committed 0 sends desired `0x1E`, `0x1F` and `0x20` to `0x007C105D` through
+`0x007C1DD0/0x007C1DB4`.
+
+"Post" below is the call `0x0065AA70(actor, id)` of the
+[controller state writer](weapon-slot-attach-and-sheathe.md#controller-state-writer).
+
+| Committed, desired | Arm | Work and commit |
+| --- | --- | --- |
+| 0, `0x1E` to `0x20` | `0x007C105D..0x007C10A1` | Selected `0x1E` for each of the three values (`0x007C106B` for `0x1F` and `0x20`), phase 6 |
+| `0x1E`, `0x1F` | `0x007C12F8` | Selected `0x1F`, installer `0x008BF550(R,holder,0)` (`0x007C1323`), post `0xDD` (`0x007C146D`), commit in the same visit (`0x007C147B`) |
+| `0x1E`, `0x20` | `0x007C12A3` | Selected `0x20`, installer `0x008BF640(R,holder,0)` (`0x007C12C2`), post `0xDF` (`0x007C1495`), commit in the same visit (`0x007C14A3`) |
+| `0x1E`, any other value | `0x007C1137` | Selected 0, phase 7, subphase 1 |
+| `0x1F` or `0x20`, any admitted value | `0x007C15AD` | Selected `0x1E` without a test of the desired byte, installer `0x008BF450(R,holder,0)` (`0x007C15DB`), post `0xDB` (`0x007C1729`), phase 12 |
+
+The arms for committed `0x1F` and `0x20` therefore reach `0x1E` before any
+other state, and so does a change from committed 0 to `0x1F` or `0x20`. This
+includes a desired value 1 or 3. The `0x1E` row sends 1 and 3 to the exit
+like any other value that is not `0x1F` or `0x20`. Commit is
+`0x007BA850`, which copies selected to committed.
+
+Phase 12 (`0x007C1A93`) waits for bit `0x2000` of `S+0x5B4`, then commits and
+clears the phase (`0x007C1CB9..0x007C1CC0`). Phase 0 clears mask `0x3400`
+of that dword before it dispatches (`0x007C0EA1`).
+
+Phase 6 is `0x007BD660`. Subphase 1 passes its owner gates and calls the
+installer `0x007AC5A0(S,0)` at `0x007BD6FD`, which reaches `0x008BF450` for
+selected `0x1E`, then sets bit 31 of `actor+0x474`. Subphase 2 waits for
+`0x007AC240` to accept `cblm_id0_p_1` or `cblm_id0_p_2lp`, or `cblm_id0_1` or
+`cblm_id0_2lp` (`0x007BD772..0x007BD7D9`), and requests idle kind 2 through
+`0x00665140`. Subphase 5 waits for bit `0x400` clear, clears bit 31 of
+`actor+0x474` and posts `0xDB`. Subphase 6 waits for bit `0x2000`, commits
+and clears the phase (`0x007BD9DE..0x007BD9F6`).
+
+The first publication from committed `0xFF` runs the tracked phase 1,
+`0x007BC110`. It posts `0xDC`, `0xDE` or `0xE0` for selected `0x1E`, `0x1F`
+or `0x20` and calls `0x007AC5A0(S,1)` at `0x007BC241`.
+
+## Craft body motion machine
+
+STATIC. The machine `R` is `S+0xC0`. The constructor of `S` calls the
+constructor of `R`, `0x008ABC80`, with the actor (`0x007B72F0..0x007B72F7`).
+It stores the actor at `R+0` and zero at `R+0x2C`, the current motion index.
+The installer `0x007AC5A0` calls `0x008BF450`, `0x008BF550` and `0x008BF640`
+for selected `0x1E`, `0x1F` and `0x20`.
+
+`0x008A9DC0` copies packed strings from `0x01059AD8..0x01059B50` into 16-byte
+stack slots and returns the slot of an index:
+
+| Index | Name | Index | Name | Index | Name |
+| ---: | --- | ---: | --- | ---: | --- |
+| 1 | `cblm_id0_1` | 4 | `cblm_id1_m_1` | 7 | `cblm_id1_s_1` |
+| 2 | `cblm_id0_2lp` | 5 | `cblm_id1_m_2lp` | 8 | `cblm_id1_s_2lp` |
+| 3 | `cblm_id0_3` | 6 | `cblm_id1_m_3` | 9 | `cblm_id1_s_3` |
+
+Each installer takes a flag as its second explicit argument. A nonzero flag
+requests the loop (2, 5 or 8) with blend count 0 and invokes the retained
+readiness holder at once. A zero flag requests a transition motion with blend
+count 10 and then calls `0x007A3010`:
+
+| Installer, flag 0 | Motion index |
+| --- | --- |
+| `0x008BF550` | 4 |
+| `0x008BF640` | 7 |
+| `0x008BF450` | 6 when `R+0x2C` is 5, 9 when it is 8, otherwise 1 |
+
+The exit `0x008BF730` requests index 3 with blend count 10 and calls
+`0x007A3010`.
+
+All requests go through `0x008B2050(R,index,force,blend)`. It acts when the
+index differs from `R+0x2C` or `force` is nonzero. It stores the index, binds
+the completion `0x008B2180` and calls `0x007B9030` on `actor+0x438` with the
+name, `1.0`, curve value 1, the blend count, phase 0, a byte that is 1 only
+for indices 2, 5 and 8, two zero bytes, the completion holder, the index and
+zero. When that call returns zero, `0x008B2050` invokes the holder at once.
+Its seven direct calls, at `0x008BF4E8`, `0x008BF52B`, `0x008BF5E8`,
+`0x008BF614`, `0x008BF6D8`, `0x008BF704` and `0x008BF758`, all pass `force`
+1. The byte for indices 2, 5 and 8 sets request bit 28, so those requests
+retain no completion holder. The
+[playback argument contract](locomotion-selection.md#playback-arguments-0x007b9030)
+owns the packed fields and the CIBT record that can replace the blend count.
+
+The completion switches on the stored index, its second stack argument
+(`0x008B21B1`, table `0x008B25E0`):
+
+| Completed index | Work |
+| --- | --- |
+| 1, 6, 9 | Calls `0x007A3040`, invokes the holder at `R+4`, then requests loop 2 with blend count 10 unless `R+0x2C` is already 2 |
+| 4 | The same, with loop 5 |
+| 7 | The same, with loop 8 |
+| 3 | Calls `0x007A3040`, invokes the holder at `R+0x18`, then calls `0x007A4120` on `S`, which reaches `0x008BF770(S+4,0)` on the field machine and its transition `0x008B2610` with state 1, force 1 and blend count 0 |
+| 2, 5, 8 | No work |
+
+The holder at `R+4` is the one the posture arm built over `0x007A3D80`, which
+sets bit `0x2000` of `S+0x5B4`. The holder at `R+0x18` is built over
+`0x007A3D70` at `0x007AC426..0x007AC431` and sets bit `0x1000`. The chains
+are therefore 1 to 2, 4 to 5, 6 to 2, 7 to 8 and 9 to 2, with 2, 5 and 8 as
+loops.
+
+### Exit motion reachability
+
+STATIC. The `0x1E` row to phase 7 is the craft route to motion 3. Phase table
+`0x007C1CDC` entry 7 reaches `0x007BDAE0`. Its subphase 1 passes the owner
+gates and calls `0x007AC400` at `0x007BDB6E`. That routine dispatches on
+committed `S+0x5A9` through `0x007AC544/0x007AC520`. Committed `0x1E` reaches
+`0x007AC489`, which calls `0x008BF730` when selected is not `0x1F` or `0x20`
+(`0x007AC489..0x007AC4A2`). Committed `0x1F` and `0x20` take the default.
+`0x007AC4A2` is the one direct call of `0x008BF730`.
+
+Phase 7 then waits for the signed sum `actor+0x464 + actor+0x44C` to be at
+most 1, requests idle kind 0, waits for bit `0x400` clear and posts `0xCF`.
+Subphase 7 waits for bit `0x1000`, which the completion of motion 3 sets,
+then commits, installs the field machine and clears the phase
+(`0x007BDE58..0x007BDE9F`).
+
+## Desired state during a craft transition
+
+STATIC, while bit 0 of the visual flag dword named below is clear. A desired
+byte written while a craft transition motion plays is not applied by the
+posture selection until the completion of that motion has run.
+No queue of intermediate craft states exists in `S`. `S+0x5AA` is one byte,
+and the next admitted phase-0 visit compares its value at that time with the
+committed byte. How a received `0x0134` reaches that byte, including the
+delayed component queue that can retain a later value for a while, is on the
+[posture inputs section](locomotion-selection.md#posture-inputs-and-selected-machine).
+
+Two things hold a new desired byte:
+
+1. Phases 6, 7 and 12 do not run the phase-0 predicate, and the checked
+   craft work of those phases does not read `S+0x5AA`. Phases 12 and 6 end
+   only after bit `0x2000`, and phase 7 only after bit `0x1000`. On the
+   transition path these bits come from the completion above.
+2. The arms from `0x1E` to `0x1F` or `0x20` commit at once and leave the
+   phase at 0. The
+   [phase-0 predicate](locomotion-selection.md#guarded-posture-selection-and-commit)
+   `0x007A7220` then returns false while twice the dword at `actor+0x474` is
+   signed-positive, which means while its low 31 bits hold a positive count.
+
+The count is the pending transition count:
+
+- The actor constructor builds the sub-object at `actor+0x438` through
+  `0x0065F297..0x0065F29D` and `0x007B2240`, which stores the actor at its
+  `+0`. Its initializer `0x007B21E0` zeroes `+0x3C`, which is `actor+0x474`.
+- `0x007A3010` adds 1 to the low 31 bits and keeps bit 31. `0x007A3040`
+  subtracts 1 in the same way. Both receive `actor+0x438` from the craft
+  installers, the exit and the completion. Both do nothing when
+  `0x0065C1C0` returns bit 0 of the dword at `[actor+0x2B5C]+0x40`.
+- The zero-flag installer paths and the exit add 1 after the request. The
+  completion cases 1, 3, 4, 6, 7 and 9 subtract 1 before they invoke their
+  holder or request a loop. A refused request completes synchronously inside
+  `0x008B2050`, before the matching addition, so the pair still sums to zero.
+- `0x007B9030` itself returns without submitting a request while the same
+  count is positive. Its `this` is `actor+0x438`. A later request through
+  this routine therefore does not replace the playing transition motion or
+  its completion holder.
+
+Other posture machines call the same two helpers, so the count is not
+specific to craft. The statements above hold while bit 0 of the `+0x40` dword
+is clear. With it set, no craft call changes the count. The reset
+`0x006B5530` clears the bit. A linear sweep of `0x006B3000..0x006C1000` found
+it set only inside the routine at `0x006B5950`, for which no relative call or
+branch and no data pointer was found in the image. That sweep does not cover
+every possible writer, and no runtime value was observed.
+
+The other conditions of the predicate, a positive timer at `S+0x5A0`, a death
+phase 1 to 5 at `S+0x5AC` and the object test at actor `+0x118`, can extend
+the wait.
+
+### Completion delivery
+
+STATIC. An accepted request clears the holder at `actor+0x4A8` and the index
+at `actor+0x4BC` (`0x007B7700`). When request bit 28 is clear,
+`0x007B9030` then stores the new holder and index there
+(`0x007B939F..0x007B93BC`). The actor update calls `0x007B4820` with
+`actor+0x438` at `0x0066805A`, which calls `0x007AFA90` while the motion
+layer stack holds an item. `0x007AFA90` takes the first of the five motion
+objects of the newest layer. It reads one value through that object's virtual
+`+0x10` and one through `+0x14`, converts each by `30 / 300000` with
+truncation, and invokes the holder with the name, the index and an overshoot
+when the first is at least the second minus 1. It then clears the holder. An
+earlier delivery needs layer flag `0x40000000`, which comes from request bit
+31, and bit 31 of `actor+0x474` clear. The craft requests pass zero for the
+byte that sets request bit 31.
+
+INFERRED, with one unproved link: the two compared values are the elapsed
+frames and the total frames of the playing motion. On that reading the
+completion runs when a transition motion reaches its last frame, one frame
+before its length, so the next craft state starts when the playing
+transition motion ends and takes the latest desired byte.
+
+Support for the link is static. The CharaActor virtual `+0x114`,
+`0x007CD450`, stores a new `RaptureScheduleController` at `actor+0x1C`
+(constructor `0x007D4690`), and virtual `+0x134`, `0x007CD4F0`, returns that
+dword. Slot `+0x0C` of the controller, `0x00A66F80`, returns a new
+`MccObject` (vtable `0x0109D4BC`) on success. Its slot `+0x10`,
+`0x00A70C80`, reads the 64-bit time at `+0xD0+8` of its scheduler, and slot
+`+0x0C`, `0x00A70C50`, writes the same time. Its slot `+0x14`, `0x00A70C20`,
+returns `+0x24`. `0x00A71080` fills `+0x24` from virtual `+0x10` of the
+motion at scheduler `+0x1D4`, converted by `300000 / 30`. `0x00A18D40`
+creates that motion from the motion resource node. The
+accessor on that motion was not traced to a named length, and later writers
+of `actor+0x1C` were not searched.
+
+## Craft idle and one-shot banks
+
+The loader sends postures `0x1E` to `0x20` to posture class 2 and category 16
+to `<cid name>/cft/base/<NNNN>`, as the
+[weapon set finding](weapon-set-directories-and-battle-banks.md#posture-classes)
+records. The eight craft sets under `client/chara/pc/c001/act` were read with
+the directory framing of
+`xivl-client-data:docs/weapon-class-index-and-attach-table.md`, "Method", and
+schedulers with `tools/scb_clip_scheduler.py`. The install is build
+`2012.09.19.0001`. Only c001 was read.
+
+MEASURED. `cid/base/0000` is the same file in all eight sets, 271600 bytes,
+SHA-256
+`9fd9a649943c07c2c1de451e086521bc6fc383e4f9d139040af268812c6f251a`. Its craft
+motion entries are `cblm_id0_1`, `cblm_id0_2lp`, `cblm_id0_3` and
+`cblm_id0_3sd`. `cid/base/0001` holds the six `cblm_id1_*` motions of the
+machine table and no scheduler. `cid/base/0000` is load record `0x28` and
+`0001` is idle kind 2 on the
+[idle bank page](idle-bank-selection.md#bank-slots-and-paths). The string
+`cblm_id0_3sd` does not occur in the executable image, and no requester of
+that motion was traced. Weapon records of these motions are in
+`xivl-client-data:docs/motion-control-block-weapon-clips.md`.
+
+MEASURED. The twelve `cft/base` banks have the same motion names, scheduler
+names, clip classes, start frames and scheduler names in caster clips in all
+eight sets:
+
+| Bank | Motion | Schedulers |
+| --- | --- | --- |
+| `0001` to `0006` | `cblm_act_m_l`, `m_n`, `m_s`, `s_l`, `s_n`, `s_s` in bank order | `main` and `action_main` |
+| `0007` to `0010` | `cblm_abl_m_a`, `s_a`, `m_b`, `s_b` in bank order | `sht00` only |
+| `0101`, `0102` | `cbem_c_joy`, `cbem_c_upset` | `main` and `action_main` |
+
+In `0001` to `0006`, `0101` and `0102`, `main` holds BindActorClip, a
+RaptureCasterSchClip naming `action_main` and a RaptureActionSelectClip at
+frame 0 and a ClipSyncClip at frame 50. In `0001` to `0006`, `action_main`
+holds two BindActorClips, RaptureSoundClip, MotionClip,
+RaptureServerMoveStopClip and RaptureClientMoveStopClip at frame 0,
+RaptureActionSelectDamageMccClip and a RaptureCasterManagedSchClip naming
+`cft_ex01` at one shared frame, and ClipSyncClip at 149. The shared frames of
+`0001` to `0006` are 120, 130, 110, 120, 120 and 124. `action_main` of `0101`
+holds BindActorClip and MotionClip, and that of `0102` adds the two movement
+stop clips. `sht00` holds BindActorClip, the two movement stop clips and
+MotionClip. The banks `0007` to `0010`, `0101` and `0102` hold no
+RaptureActionSelectDamageMccClip.
+
+INFERRED, with two unproved links: playing `main` plays the MotionClip of
+`action_main` on the crafting actor. The first link is that the caster clip
+starts the scheduler its record names. The second is that the started
+scheduler binds the crafter. The
+[caster clip routine](effect-caster-and-damage-side.md#caster-clip-enter-routines)
+collects targets from the action parameter, and neither the reader of the
+name nor what each start binds has been traced.
+
 ## Persistent material and element state
 
 Opcode `0x0144` supplies the packed crafting state in its first dword. The
@@ -115,8 +380,11 @@ only until a native result mapping selects them.
 ## Evidence boundary
 
 The evidence establishes category-16 bank routing, class/tool-relative motion
-families, exact MTB timings, persistent state decoding, resident scheduler
-names, and transient result selectors. It does not establish retail command
+families, exact MTB timings, the native craft posture transitions and body
+motion machine, persistent state decoding, resident scheduler names, and
+transient result selectors. The craft posture statements are static reads and
+installed-file measurements, and no live synthesis was observed. The evidence
+does not establish retail command
 cadence, action success formulas, quality or durability changes, material-color
 semantics, server publish frequency, active resident-bank choice, or transaction
 authority. Those behaviors must not be inferred from motion duration, effect

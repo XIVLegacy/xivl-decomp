@@ -307,7 +307,8 @@ committed and desired bytes:
 - Float `S+0x5A0` is greater than zero, compared with the scalar at
   `0x00FA4460`.
 - Doubling owner dword `+0x474` with wrapping 32-bit addition gives
-  a signed-positive result.
+  a signed-positive result. The low 31 bits are the
+  [pending transition count](crafting-presentation.md#desired-state-during-a-craft-transition).
 - Byte `S+0x5AC` is in unsigned range 1 through 5.
 
 After those gates it returns committed `S+0x5A9` != desired
@@ -427,8 +428,11 @@ above `0x5C` or one the map sends to its last entry makes no call.
 | `0x46` | `0xE3` |
 | `0x51` | `0xE5` |
 
-What `0x0065AA70` posts, the meaning of `C+0x474` bit 31 and of
-`C+0x56B`, and the argument roles of `0x007A3E00` are UNKNOWN. That the
+`0x0065AA70` stores its id for the
+[controller state writer](weapon-slot-attach-and-sheathe.md#controller-state-writer).
+One read of `C+0x474` bit 31 is in
+[completion delivery](crafting-presentation.md#completion-delivery). Its wider
+meaning, that of `C+0x56B` and the argument roles of `0x007A3E00` are UNKNOWN. That the
 battle machine plays `cbbm_activ` to its end before a move state replaces
 it was not traced. Reproduce with `ghidra disasm` at the two handler
 entries and raw reads of the four tables and two strings from the PE image.
@@ -888,9 +892,10 @@ request and constructor return. The third argument's zero supplies
 no contrary discriminator. Reentry or another writer may change the
 reloaded state, and the owner helper may affect retention.
 
-The successful or retained request's later callback delivery and the
-third callback word's role remain unresolved. The discriminator value
-1 has no established clip-completion or end-frame meaning here.
+[Completion delivery](crafting-presentation.md#completion-delivery) records
+the update that later invokes a retained holder, with the name, the retained
+index and an overshoot as its three words. That a delivery marks the end of
+a clip is INFERRED there. This path was not checked separately.
 The cited instruction unions, full prologues/returns, vtable cells
 and RTTI descriptors were checked through Ghidra CLI 0.2.2,
 LLVM 21.0.0 and the pinned PE's section-backed bytes.
@@ -1200,7 +1205,9 @@ bit `0x80` of byte `+0x90` is set.
 INFERRED. The five motion objects of a layer item are of this class. Their
 slot `+0x30` arguments match it, but the
 [object conversion](../resource/motion-resource-request.md#immediate-submission-and-motion-object-boundary)
-that creates them is not bound to the vftable. On that reading a flag of 0,
+that creates them is not bound to the vftable. A further
+[provider trace](crafting-presentation.md#completion-delivery) does not search
+later writers of the provider field. On that reading a flag of 0,
 which means neither the CIBT record nor the running blend test set it, stops the
 outgoing motion where it is. A nonzero flag leaves it advancing through the
 blend. Holding the reached pose is also INFERRED. The setting of

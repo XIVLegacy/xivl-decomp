@@ -120,7 +120,10 @@ This helper returns zero for a null resource or null actor virtual +0x134
 result. Otherwise it supplies the resource to virtual +0x0C of that returned
 object. With the CharaActor table retained, +0x134 is `0x007CD4F0`, returning
 `u32(A+0x1C)`. That object's concrete table and conversion are a second
-unproved provider edge, at `0x0065DB95`.
+unproved provider edge, at `0x0065DB95`. One producer of `A+0x1C` and the
+object that its slot returns are traced under
+[completion delivery](../actor/crafting-presentation.md#completion-delivery),
+without a search for later writers of that field.
 
 A null primary converted object takes the refusal branch at
 `0x007B8851..0x007B886A`. On the later reached loop, each nonnull converted
