@@ -41,6 +41,15 @@ entry `0x0093CD90` at `0x009B7284` and sums child desired heights from
 child `+0x12C` at `0x009B72C5..0x009B72CF`. The finite sentinel supplies
 an effectively unconstrained vertical measurement.
 
+STATIC. The same nonzero branch keeps the largest child desired width
+from child `+0x128` at `0x009B72D3..0x009B72EC`. Both running values
+start at zero (`0x009B7202..0x009B720A`). At `0x009B7364..0x009B7372` the
+override writes that width and the height sum to its output pair. In
+the zero branch it instead sums child widths and keeps the largest
+child height (`0x009B7292..0x009B72BC`). This describes the override's
+output. The [layout minimum](sqwt-number-input-button-frames.md#layout-minimum)
+and size rules of MeasureCore apply after it.
+
 ## Grid desired height
 
 Grid table `0x01074554` selects measure `0x00976D60` at `+0xDC`.
@@ -111,7 +120,12 @@ called at `0x004D9277`, passes three binary32 1.0 arguments to the
 global-scale setter `0x00927C70` at `0x004D7B98..0x004D7BAE`. The
 setter writes `0x012E0360`, `0x012E035C` and `0x012E0364` at
 `0x00927C74`, `0x00927C7E` and `0x00927C88`. A separate caller at
-`0x0091A0AA` can update the same globals from three virtual scale
-results. The 0.8 file value therefore cannot establish the scale for
-an active hand-in window. Running global and Window scale values,
-selected fonts and final rendered pixels remain unverified.
+`0x0091A0AA` passes three virtual scale results of its receiver back to
+the setter. With a receiver Window factor of 1.0 it leaves the globals
+unchanged. The 0.8 file value therefore cannot establish the scale for
+an active hand-in window. The
+[layout scale page](sqwt-layout-scale.md) traces these writers and the
+Window factor writers. Its INFERRED scale of 1, with one unproved link,
+is stated for the character creation windows only. Running global and
+Window scale values for the hand-in window, selected fonts and final
+rendered pixels remain unverified.

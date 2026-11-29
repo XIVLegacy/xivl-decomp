@@ -64,8 +64,10 @@ the only `E8` or `E9` that targets the constructor.
 STATIC. `0x008D6170` writes through the
 [Visibility setter](../resource/sqwt-tab-scroll-text-parts.md) `0x0093C2A0`.
 With a nonzero `+0x2D0` it gives value 2 to the bound MenuBig elements below
-that count and 0 to the rest of nine. It treats five MenuSmall Buttons the
-same way against `+0x2D4`. TribePhase routine `0x00863050` replaces `+0x2D0`
+that count and 0 to the rest of nine. In the same branch it treats five
+MenuSmall Buttons the same way against `+0x2D4`. With a zero `+0x2D0` it
+writes no Visibility. [Menu open names](#menu-open-names) gives what runs
+before either branch. TribePhase routine `0x00863050` replaces `+0x2D0`
 with the dword `+0xD8` of the record that `0x006A9880` returns before it
 calls `0x008D6170`.
 
@@ -96,6 +98,57 @@ INFERRED: retail 1.23b does not load the installed RacePhase, TemplatePhase,
 ClassPhase and LocationPhase forms. Unproved link: no path composed at run
 time or read from data names them. The composed path above does not, and
 other ways of building a path were not exhausted.
+
+## Menu open names
+
+STATIC. `0x008D5DE0` copies the literals `MenuOpen` (`0x0106295C`) and
+`MenuOpenSmall` (`0x01062968`) to its stack and has no branch between its two
+calls of the native command helper
+[`0x006A4ED0`](../resource/sqwt-command-parameter-grammar.md#delivery-to-the-command-dispatcher).
+At `0x008D5E38` it passes the element at phase `+0x22C` with `MenuOpen`. At
+`0x008D5E49` it passes the element at phase `+0x230` with `MenuOpenSmall`. It
+tests neither element. The helper looks the name up through `0x00928280` and
+calls slot 2 of the result with a target of element `+0xB4`, or null for a
+null element. [Menu subscriptions](#menu-subscriptions) binds those two fields
+to `Label_menu` and `Label_menu_Small`. Which command object each name
+resolves to for these forms, and what it starts, were not read here.
+
+MEASURED. An `E8` and `E9` target scan finds two transfers to `0x008D5DE0`, the
+tail jump at `0x008D6195` and the call at `0x008D619A`. Both are in
+`0x008D6170`. No dword in the file equals `0x008D5DE0`.
+
+STATIC. `0x008D6170` first clears phase byte `+0x218` at `0x008D617C`. It
+reaches neither transfer when `+0x22C` is zero (`0x008D6173..0x008D6183`). It
+does not test `+0x230`. With `+0x22C` nonzero, a zero `+0x2D0` takes the tail
+jump and a nonzero value takes the call. Both raise the two names. Only the
+call returns to the Visibility writes described under
+[Menu phase forms](#menu-phase-forms).
+
+STATIC. `0x008D6170` is at `+0x18` of
+`Application::Main::Menu::Bootup::PhaseBase` table `0x01062BCC`. These four
+phase tables hold an override there that calls it directly. The conditions are
+the branches from the override's entry to the call, taking the routines it
+calls to return.
+
+| Phase | Table | `+0x18` override | Direct call | Reached |
+| --- | --- | --- | --- | --- |
+| AppearancePhase | `0x0104C56C` | `0x00863E20` | `0x00863F1C` | On every branch |
+| BirthdayPhase | `0x0104C654` | `0x00868750` | `0x008687C5` | On every branch |
+| NamePhase | `0x0104C6BC` | `0x00866100` | `0x008662FF` | When `0x006AB1D0`, called at `0x008662B4`, returns zero in AL |
+| WorldSelection | `0x0104C464` | `0x0086D1B0` | `0x0086D1BA` | When byte `+0x34` is nonzero (`0x0086D1B3..0x0086D1B7`) |
+
+STATIC. When that NamePhase result is nonzero, the override skips its direct
+call. It pushes the phase and the address `0x00860510`
+(`0x008662D2..0x008662D3`) among the arguments of `0x0085E530` and queues
+command `0x0F` through `0x006AE530`. The code at `0x00860510` tests its second
+stack argument. When that is nonzero it calls `0x008D6170` on its first stack
+argument at `0x0086053C`. When it is zero it makes no such call. That this code
+is later invoked, and that its first argument is then the phase, were not
+traced.
+
+What calls `+0x18` on these phases was not traced, so this section does not
+establish when or how often an override runs. `0x008D6170` has other direct
+callers that are outside these four phases and the table above.
 
 ## Menu subscriptions
 
@@ -262,6 +315,8 @@ above then decide whether the Click picks.
   `0x008D6610`.
 - The MouseMove and GotFocus raisers, and what sets the anchor.
 - The mapping from the `+0x370` and `+0x374` values to phases.
+- What calls phase `+0x18`, whether the `0x00860510` code runs, and the
+  commands that [Menu open names](#menu-open-names) resolves.
 - The [desktop join](sqwt-creation-pointer-joins.md#desktop-join).
 - No live client behaviour was observed.
 
@@ -287,3 +342,9 @@ above then decide whether the Click picks.
 7. List `client/sqwt/system/bootup/charactercreation/` in an installed client.
    Compare it with the form names in
    [Menu phase forms](#menu-phase-forms).
+8. Disassemble `0x008D5DE0..0x008D5E61`, `0x008D6170..0x008D61A1`,
+   `0x006A4F89..0x006A4FC4`, `0x00860510..0x00860541`,
+   `0x00863E20..0x00863F21`, `0x00866100..0x00866304`,
+   `0x00868750..0x008687CA` and `0x0086D1B0..0x0086D1BF`. Scan for `E8` and
+   `E9` targets of `0x008D5DE0` and `0x008D6170`, and read `+0x18` of the five
+   tables from the table catalog.

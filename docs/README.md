@@ -306,6 +306,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt NumberInputBox button frames](resource/sqwt-number-input-button-frames.md)
 - [Sqwt NumberInputBox row measurement](resource/sqwt-number-input-row-measure.md)
 - [Sqwt NumberInputBox pointer edit](resource/sqwt-number-input-pointer-edit.md)
+- [Sqwt layout scale for the character creation windows](resource/sqwt-layout-scale.md) -
+  Global and Window factor writers, and the one link behind scale 1.
 - [Sqwt DoubleAnimation clock and capture](resource/sqwt-double-animation-clock.md) -
   Bounded nonrepeat timer input, current-property capture and ordering limits.
 - [Sqwt DoubleAnimation Velocity](resource/sqwt-double-animation-velocity.md) -
@@ -528,7 +530,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt pointer route to a widget](input/sqwt-pointer-route.md) -
   Hit order, modal and disabled gates, enter and leave, Button and ListBox release.
 - [Character creation menu pointer route](input/sqwt-creation-menu-pointer.md) -
-  Menu phase form, Button tags and handlers, pick effects and world row gate.
+  Menu phase form, open names, Button tags and handlers, pick effects and world
+  row gate.
 - [Character creation pointer joins](input/sqwt-creation-pointer-joins.md) -
   World row Click walk and delegate argument, and the open desktop join.
 - [Sqwt Button focus and untargeted Command start](input/sqwt-button-focus-recipient.md) -
