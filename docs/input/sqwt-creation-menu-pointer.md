@@ -1,0 +1,267 @@
+# Character creation menu pointer route
+
+This page traces which form the character creation menu phases load, how
+those phases and the world rows subscribe to pointer events, and what a pick
+does. It continues
+[Character creation forms](sqwt-pointer-route.md#character-creation-forms).
+No client ran.
+
+## Input and method
+
+The input is retail `ffxivgame.exe` 1.23b `2012.09.19.0001`, `15996808`
+bytes, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
+`0x00400000`. Addresses are VAs. The `ghidra` CLI on Ghidra 12.1.4 supplied
+decompilation, disassembly and cross references. Capstone 5.0.7 over file
+backed PE sections read the descriptor initializers and the world row fill.
+Byte scans of the file found string literals, dword references and `E8` and
+`E9` targets. Class tables come from `config/ffxivgame.vtable_slots.jsonl`
+(RVA plus base). Installed form names come from a directory listing of an
+installed client whose `game.ver` reads `2012.09.19.0001`.
+
+Tiers are STATIC (read from instructions or data), MEASURED (a byte scan or
+an installed client file listing), INFERRED (a stated join) and UNKNOWN.
+
+The phase classes are in namespace
+`Application::Main::Menu::Bootup::CharacterCreation`.
+
+## Desktop join
+
+The handlers below are STATIC. That a pointer press and release reaches one
+of these elements at all also rests on the INFERRED join of the
+[pointer route](sqwt-pointer-route.md#character-creation-forms): the creation
+forms are SQWT windows under the traced desktop. No chain on this page from a
+pointer to a pick is STATIC from end to end.
+
+## Menu phase forms
+
+STATIC. Each of these constructors calls the base constructor `0x0085F620`,
+which stores its last two arguments at phase `+0x370` and `+0x374`. Each
+pushes the literal `\system\bootup\BootupMenu.form`. The factory call site is
+the only `E8` or `E9` that targets the constructor.
+
+| Phase | Constructor | Factory call | `+0x370` / `+0x374` | `+0x2D0` / `+0x2D4` stored by the constructor |
+| --- | --- | --- | --- | --- |
+| RacePhase | `0x00860760` | `0x006AF9DE` | `0x05` / `0x0D` | 5 / 1 |
+| TribePhase | `0x00862F20` | `0x006AFA8C` | `0x0C` / `0x0E` | 4 / 2 |
+| TemplatePhase | `0x00862D30` | `0x006AFB2D` | `0x0D` / `0x0F` | 4 / 2 |
+| ClassTypePhase | `0x0085FA00` | `0x006AFCBE` | `0x0F` / `0x12` | not stored / 2 |
+| ClassIdPhase | `0x0085F7D0` | `0x006AFD47` | `0x11` / `0x13` | not stored / 2 |
+| LocationPhase | `0x0085FED0` | `0x006AFF35` | `0x15` / `0x17` | 3 / 2 |
+
+STATIC. `0x008D6170` writes through the
+[Visibility setter](../resource/sqwt-tab-scroll-text-parts.md) `0x0093C2A0`.
+With a nonzero `+0x2D0` it gives value 2 to the bound MenuBig elements below
+that count and 0 to the rest of nine. It treats five MenuSmall Buttons the
+same way against `+0x2D4`. TribePhase routine `0x00863050` replaces `+0x2D0`
+with the dword `+0xD8` of the record that `0x006A9880` returns before it
+calls `0x008D6170`.
+
+STATIC. `0x00865340`, slot 8 of the base phase table `0x0104C024`, queues
+[BootupCommand](#pick-effects) `0x1E` when its event name is
+`BootupMenu.Finished`, with `+0x374` as the first payload dword. For
+`BootupMenu.MenuClose_Small_Slow_Completed` it queues `0x1E` with `+0x370`
+when the close type at `+0x378` is 1, and with 5 when the type is 2. The
+Finished arm can also queue command `0x22`. The mapping from these values to
+the next phase was not read.
+
+MEASURED. A scan of the executable for ASCII and UTF-16LE text finds
+`BootupMenu.form` 9 times in ASCII. It finds no `RacePhase.form`,
+`TribePhase.form`, `TemplatePhase.form`, `ClassPhase.form`,
+`LocationPhase.form`, `DecisionPhase.form`, `MenuBigButton.form` or
+`SkillPhase.form` in either encoding. An installed client holds all of those
+under `client/sqwt/system/bootup/charactercreation/` except
+`TribePhase.form`.
+
+STATIC. The format string `\system\bootup\%s` at `0x0105650C` composes a form
+path at run time. Its only reference, by cross reference and by dword scan,
+is in `0x0088D860`. That routine replaces a signed argument of 6 or more with
+0, without testing for a negative one, and takes the name from the 8 byte
+entries at `0x010565A4`. Entries 0 to 5 all name `BootupDialog_*.form` or
+`BootupAlertDialog_*.form` files.
+
+INFERRED: retail 1.23b does not load the installed RacePhase, TemplatePhase,
+ClassPhase and LocationPhase forms. Unproved link: no path composed at run
+time or read from data names them. The composed path above does not, and
+other ways of building a path were not exhausted.
+
+## Menu subscriptions
+
+STATIC. `0x008D6610` is the base menu initializer. Slot 4 of each of these
+calls or jumps to it:
+
+| Phase | Slot 4 |
+| --- | --- |
+| RacePhase | `0x00860880` |
+| TribePhase | `0x00863040` |
+| TemplatePhase | `0x00862E50` |
+| ClassTypePhase | `0x0085FB10` |
+| ClassIdPhase | `0x0085F8E0` |
+| LocationPhase | `0x00865C00` |
+| WorldSelection | `0x0086A110` |
+| BirthdayPhase | `0x008697D0` |
+| AppearancePhase | `0x008695A0` |
+| NamePhase | `0x0086BE80` |
+| DecisionPhase | `0x0086BC70` |
+
+It looks up `Label_menu` (stored at `+0x22C`) and, when that is bound,
+`Label_menu_Small` (`+0x230`). For N from 1 to 9 it binds
+`Label_MenuBig_%d`, `Button_MenuBig_%d` and `Border_MenuBig_NotSelect_%d`.
+For N from 1 to 5 it binds `Button_MenuSmall_%d` and
+`Button_MenuSmall_Disable_%d`.
+
+Each bound `Button_MenuBig_N` gets the tag N-1 at Button `+0x29C`, whatever
+the value of `+0x2D0`. A bound `Button_MenuSmall_N` with N at or below
+`+0x2D4` gets the tag -N. One above that count is given Visibility 0 and gets
+no handler.
+
+The initializer passes a descriptor and a delegate to slot `+0x28` of the
+Button input interface (`+0xB4`), which is `0x0091F6D0`:
+
+| Descriptor | Name | Event id | Name pushed at | Thunk |
+| --- | --- | ---: | --- | --- |
+| `0x0135E624` | Click | `0x38` | `0x00F25EB0` | `0x008D5D90` |
+| `0x01356F5C` | GotAnchor | `0x4D` | `0x00F20940` | `0x008D5DC0` |
+| `0x0135952C` | GotFocus | `0x05` | `0x00F23060` | `0x008D5DC0` |
+| `0x013594CC` | MouseMove | `0x12` | `0x00F22E50` | `0x008D5DC0` |
+
+All four descriptors are constructed with routing 0. The Button Click raise
+uses `0x0135E624` (`0x0097EBD2`).
+
+Both thunks do nothing while phase byte `+0x218` is nonzero. The close
+routine `0x008D5E70` sets that byte and `0x008D6170` clears it. Each thunk
+reads the tag of its first argument. `0x008D5D90` stores it at phase `+0x2D8`
+and calls phase slot 20 (`+0x50`, pick). `0x008D5DC0` calls slot 21
+(`+0x54`, preview).
+
+| Phase | Slot 20 pick | Slot 21 preview |
+| --- | --- | --- |
+| RacePhase | `0x008668F0` | `0x008669D0`, then `0x008609A0` |
+| TribePhase | `0x008672C0` | `0x00867480`, then `0x00863130` |
+| TemplatePhase | `0x00867040` | `0x00867290` |
+| ClassTypePhase | `0x008656A0` | `0x00865860` |
+| ClassIdPhase | `0x008654A0` | `0x00865680`, then `0x0085F9B0` |
+| LocationPhase | `0x00865C60` | `0x00860110` |
+| WorldSelection | `0x008674E0` | `0x00863660` (returns at once) |
+| BirthdayPhase | `0x00868810` | `0x0085F4A0` |
+| AppearancePhase | `0x0085E8B0` | `0x00776340` (returns at once) |
+| NamePhase | `0x00868DD0` | `0x00776340` |
+| DecisionPhase | `0x00776340` | `0x00776340` |
+
+STATIC. The previews of RacePhase, TribePhase, TemplatePhase,
+ClassTypePhase and ClassIdPhase act only for a nonnegative tag. LocationPhase
+`0x00860110` stores 0 at `+0x398` and returns while phase byte `+0x3A0` is
+zero. Otherwise it also acts only for a nonnegative tag.
+
+INFERRED: moving the pointer over a MenuBig Button previews its row. Unproved
+link: the MouseMove descriptor is raised on a plain Button under the pointer.
+The dispatch arm for id `0x12`, `0x0091D385`, calls interface slot `+0x7C`.
+Its raiser was not traced.
+
+## Pick effects
+
+STATIC. `0x006AE530(command, data, size)` copies a block into a
+`Application::Main::Menu::Bootup::BootupCommand` and inserts it into the list
+at manager `+0x70`. `0x006AF0D0(selector, tag)` erases a listed command 7
+with the same selector and queues command 7 with the dwords `(tag, selector)`.
+Command `0x28` below carries the dwords `(selector, tag)` and the byte 1.
+`0x008D62B0(tag)` is the forward close: it calls `0x008D5E70` with the two
+counts, the tag and -1. S is the object at `[0x006AA1E0() + 0x0C]`.
+
+Each pick in this table returns at once while `+0x218` is set. The negative
+tags in the last column store the close type at `+0x378` and close the menu
+through `0x008D5E70`.
+
+| Phase | Effect for a row tag | Close type by tag |
+| --- | --- | --- |
+| RacePhase | Previews, queues `0x28` with selector 2, closes forward. | -1: 2 |
+| TribePhase | Previews, queues `0x28` with selector 3, closes forward, then writes record byte `+4` to `S+0x2C`. | -1: 1, -2: 2 |
+| TemplatePhase | Queues command 7 with selector 4, copies 18 template dwords to `S+0x30` onward and a template byte to `S+0x7E`, queues `0x28` with selector 4, closes forward. | -1: 1, -2: 2 |
+| ClassTypePhase | Queues command 7 with selector 6, calls `0x006A9700(tag, 0)`, passes that record's dwords `+0x10` and `+0x14` to `0x006A9E70`, queues `0x28` with selector 6, closes forward. | -1: 1, -2: 2 |
+| ClassIdPhase | Previews, queues `0x22` with the dwords `(2, 1)` and `0x28` with selector 7, closes forward, then writes class record byte `+4` to `S+0x78`. | -1: 1, -2: 2 |
+| LocationPhase | Stores the tag at `+0x398`, writes a location record byte to `S+0x7D`, stores the tag at `+0x39C` and closes forward. | -1: 1, -2: 2 |
+| WorldSelection | Writes the leading word of the world record to `S+0x80`, starts `MenuClose_Slow` and closes forward. | -2: 1, -3: 2 |
+
+Row tags are the nonnegative ones. The five picks from RacePhase to
+ClassIdPhase take the close type path only for the tags in the last column.
+TemplatePhase
+`0x00867040` queues command 7 only for a nonnegative tag. ClassTypePhase
+`0x008656A0` gates command 7 and the `0x006A9700` and `0x006A9E70` calls the
+same way. These calls repeat the body of its preview `0x00865860`. Otherwise,
+any tag outside the last column runs the rest of the row path. RacePhase,
+TribePhase and ClassIdPhase make the preview call for every tag, but its body
+acts only on a nonnegative one. LocationPhase skips the `+0x398` and `S`
+steps for a negative tag. WorldSelection does nothing for -1 or for a tag
+below -3. The writes to S listed here also store a change code at `S+0x28`
+and are skipped when S is null.
+
+## World rows
+
+STATIC. WorldSelection list fill `0x0086CA20` builds one
+`Sqwt::Controls::ListBoxItem` per world (constructor `0x0099E140`) with the
+template `ControlTemplate_ListBoxItem_WorldSelect`. It looks up
+`TextBlock_WorldName`, `Border_WorldCrowded` and `Button_WorldSelect` through
+the item. The tag and the handlers go on the item and not on
+`Button_WorldSelect`: the row index is stored at ListBoxItem `+0x29C`
+(`0x0086CD19`), and four delegates are passed to slot `+0x28` of the item
+input interface (`0x0086CD5A..0x0086CE55`).
+
+| Event | Handler |
+| --- | --- |
+| Click | `0x00867670` |
+| GotAnchor, GotFocus and MouseMove | `0x00867740` |
+
+STATIC. `0x00867670` reads the tag of its first argument and indexes the
+world records, which are `0x50` bytes each. It returns without a pick when
+record byte `+3` has a bit of mask byte `0x012D171B`, `0x012D171A` or
+`0x012D171E`, or while phase `+0x218` is set. Otherwise it stores the tag at
+`+0x2D8` and calls slot 20. These are the masks under which the
+[row fill](../resource/character-creation-camera-elements.md#world-crowding-marks)
+sets the disabled style, so a row with that style takes no pick from this
+handler.
+
+STATIC. `0x00867740` does not test `+0x218`. With one of those bits set it
+passes a text row to `0x0088D9E0` and calls `0x006A4D60(1, 1, 0)`. The rows
+are `0x18728` for mask `0x012D171B`, else `0x18729` for `0x012D171A`, else
+`0x1872A` for `0x012D171E`. With none set it calls `0x006A4DB0`.
+
+INFERRED: a pointer Click on `Button_WorldSelect` runs `0x00867670` for its
+row. This rests on three separate unproved links:
+
+1. The routing 0 walk from that Button reaches its row item.
+2. The item delegate receives that item as its first argument.
+3. The [desktop join](#desktop-join) holds, so the pointer reaches the Button.
+
+## Open items
+
+- The pick effects of BirthdayPhase, AppearancePhase and NamePhase, and the
+  BirthdayPhase preview.
+- Subscriptions that these phases or DecisionPhase add outside
+  `0x008D6610`.
+- The MouseMove and GotFocus raisers, and what sets the anchor.
+- The mapping from the `+0x370` and `+0x374` values to phases.
+- The desktop join.
+- No live client behaviour was observed.
+
+## Reproduction
+
+1. Check the executable digest.
+2. Decompile `0x00860760`, `0x00862F20`, `0x00862D30`, `0x0085FA00`,
+   `0x0085F7D0`, `0x0085FED0`, `0x0085F620`, `0x00863050`, `0x008D6170` and
+   `0x00865340`. Scan for `E8` and `E9` targets of the six phase
+   constructors.
+3. Scan the file for the form names in
+   [Menu phase forms](#menu-phase-forms). Run
+   `ghidra x-ref to 0x0105650C`, decompile `0x0088D860` and read 48 bytes at
+   `0x010565A4`.
+4. Read slots 4, 20 and 21 from the class tables.
+5. Disassemble `0x008D5D90..0x008D5DE0`, `0x008D6610..0x008D6E1E`,
+   `0x00F20940..0x00F2095B`, `0x00F22E50..0x00F22E6B`,
+   `0x00F23060..0x00F2307B`, `0x00F25EB0..0x00F25ECB` and
+   `0x0086CAFA..0x0086D095`.
+6. Decompile the pick and preview bodies in the tables, `0x006AE530`,
+   `0x006AF0D0`, `0x006A9350`, `0x006A93F0`, `0x008D62B0`, `0x0086CA20`,
+   `0x00867670` and `0x00867740`.
+7. List `client/sqwt/system/bootup/charactercreation/` in an installed client.
+   Compare it with the form names in
+   [Menu phase forms](#menu-phase-forms).

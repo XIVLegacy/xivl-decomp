@@ -498,10 +498,13 @@ catalog is `Application::Main::RaptureElementContainer`. The
 `Application::Main::Menu::Bootup::CharacterCreation` classes RacePhase,
 NamePhase and CharacterCreationBasePhase have only 2 and 22 slot tables. RTTI
 also holds `Sqwt::EventHandler` and `Sqwt::RoutedEventHandler` instantiations
-over CharacterCreation classes. Their subscription sites were not traced. That
-the phase classes are not elements, and that the creation forms are SQWT windows
-under this desktop so the sections above apply, are INFERRED. How the phase
-classes receive Click and Command results is UNKNOWN.
+over CharacterCreation classes. That the phase classes are not elements, and
+that the creation forms are SQWT windows under this desktop so the sections
+above apply, are INFERRED. The
+[character creation menu pointer route](sqwt-creation-menu-pointer.md) traces
+the form the menu phases load and the base menu and world row subscriptions.
+Other subscription sites were not traced, and how the phase classes receive
+Command results is UNKNOWN.
 
 ## Open items
 
