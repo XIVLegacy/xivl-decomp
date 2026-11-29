@@ -183,7 +183,8 @@ through `0x008D5E70`.
 | WorldSelection | Writes the leading word of the world record to `S+0x80`, starts `MenuClose_Slow` and closes forward. | -2: 1, -3: 2 |
 
 Row tags are the nonnegative ones. The five picks from RacePhase to
-ClassIdPhase close only for the tags in the last column. TemplatePhase
+ClassIdPhase take the close type path only for the tags in the last column.
+TemplatePhase
 `0x00867040` queues command 7 only for a nonnegative tag. ClassTypePhase
 `0x008656A0` gates command 7 and the `0x006A9700` and `0x006A9E70` calls the
 same way. These calls repeat the body of its preview `0x00865860`. Otherwise,
