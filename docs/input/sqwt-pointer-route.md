@@ -501,8 +501,12 @@ also holds `Sqwt::EventHandler` and `Sqwt::RoutedEventHandler` instantiations
 over CharacterCreation classes. That the phase classes are not elements, and
 that the creation forms are SQWT windows under this desktop so the sections
 above apply to elements on them, are INFERRED. The
-[creation pointer joins](sqwt-creation-pointer-joins.md#desktop-join) page
-makes the window part STATIC for five shown main phase windows. The
+[creation pointer joins](sqwt-creation-pointer-joins.md#main-phase-windows)
+page traces steps of the window part for five shown main phase windows. That
+part stays INFERRED there. The links from the loader call `0x0096BA70` to the
+worker `0x0096A7A0` and from the XML arm `0x0096A580` to the element dispatch
+`0x0094AD90` are unproved, and what invokes the completion `0x006A5000` is
+untraced. The
 [character creation menu pointer route](sqwt-creation-menu-pointer.md) traces
 the form the menu phases load and the base menu and world row subscriptions.
 Other subscription sites were not traced, and how the phase classes receive

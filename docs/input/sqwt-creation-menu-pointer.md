@@ -32,12 +32,17 @@ of these elements at all also rests on the INFERRED join of the
 [pointer route](sqwt-pointer-route.md#character-creation-forms): the creation
 forms are SQWT windows under the traced desktop and the traced pointer rules
 apply to elements on them. The
-[pointer joins](sqwt-creation-pointer-joins.md#desktop-join) page makes it
-STATIC that five shown main phase windows are in the desktop container. That
+[pointer joins](sqwt-creation-pointer-joins.md#main-phase-windows) page keeps
+it INFERRED that five shown main phase windows are in the desktop container.
+Its unproved links run from the loader call `0x0096BA70` to the worker
+`0x0096A7A0` and from the XML arm `0x0096A580` to the element dispatch
+`0x0094AD90`. What invokes the completion `0x006A5000` is also untraced. That
 result covers none of the
-[other creation windows](sqwt-creation-pointer-joins.md#windows-outside-the-main-phase-result),
-which include the BirthdayPhase picker windows and the Appearance windows.
-Those and the chains from elements up to their Windows are open. No chain on
+[other creation windows](sqwt-creation-pointer-joins.md#windows-outside-the-main-phase-result).
+They include the `BootupMenu.form` windows of TribePhase, TemplatePhase,
+ClassTypePhase, ClassIdPhase and LocationPhase, the BirthdayPhase picker
+windows and the Appearance windows. The show and attach chains of those
+windows and the chains from elements up to their Windows are open. No chain on
 this page from a pointer to a pick is STATIC from end to end.
 
 ## Menu phase forms

@@ -29,19 +29,19 @@ and I = E+`0xB4` is its input interface. D is the object held at global
 
 | Link | Result |
 | --- | --- |
-| The row delegate gets the row ListBoxItem as its first argument | STATIC |
+| When the row item's handler store runs the row delegate, its first argument is that ListBoxItem | STATIC |
 | A Click raised by `Button_WorldSelect` walks to its row item and runs `0x00867670`, if the lookup `0x00948EF0` yields the measured template markup and the fill's `SqwtStyle` write on that Button changes none of the walk inputs | INFERRED |
 | The creation forms are windows under the traced desktop, and the traced pointer rules apply to elements on them | INFERRED |
-| Five shown main phase windows are in D+`0x490` with parent D | STATIC |
+| Five shown main phase windows are in D+`0x490` with parent D | INFERRED |
 
-The STATIC results hold on the traced construction paths while the state those
+The STATIC result holds on the traced construction paths while the state those
 paths write stays unchanged. Writes by native code outside those paths were
 not exhausted. No chain from a pointer to a world pick is STATIC from end to
 end.
 
 ## Row delegate argument
 
-STATIC.
+STATIC, for a run of R by the row item's own handler store.
 
 1. World row fill `0x0086CA20` constructs the ListBoxItem (`0x0099E140`,
    input table `0x0107AE8C`) and stores the row index at item+`0x29C`
@@ -76,9 +76,10 @@ references to that routine are `0x0091AEE0` in desktop teardown and
 
 ## World row Button walk
 
-INFERRED, taken as a whole. The parent attach, the root wrap and the routed
-walker are STATIC. Two conditions join them to a row
-`Button_WorldSelect`, and neither was traced:
+INFERRED, taken as a whole. Three pieces are STATIC: the parent attach of a
+loaded template root that has no logical parent, the store of the first
+wrapped element as that root and the routed walker. Two conditions join them
+to a row `Button_WorldSelect`, and neither was traced:
 
 - The lookup `0x00948EF0` yields the
   [measured template markup](#template-root), so the template root is that
@@ -91,7 +92,7 @@ The result also depends on the [retained state](#retained-state).
 
 ### Parent link
 
-STATIC.
+STATIC, for a loaded template root that has no logical parent.
 
 1. The fill sets `Template` on the item to
    `ControlTemplate_ListBoxItem_WorldSelect` through `0x00912850`
@@ -184,8 +185,10 @@ also fail if an earlier handler in the item's store set either byte.
 
 ## Desktop join
 
-INFERRED, taken as a whole. Two parts are open:
+INFERRED, taken as a whole. Three parts are open:
 
+- The [main phase window result](#main-phase-windows) is itself INFERRED and
+  has unproved links.
 - No show or attach chain is mapped for the
   [windows outside the main phase result](#windows-outside-the-main-phase-result).
   They include the three picker windows of BirthdayPhase and the many form
@@ -197,9 +200,17 @@ INFERRED, taken as a whole. Two parts are open:
 
 ### Main phase windows
 
-STATIC. When shown on the path below, the main phase windows of this table are
-Sqwt Windows in D+`0x490` with parent D. `BootupMenu.form` is covered here
-through RacePhase only.
+INFERRED, taken as a whole. When shown on the path below, the main phase
+windows of this table are Sqwt Windows in D+`0x490` with parent D.
+`BootupMenu.form` is covered here through RacePhase only. The numbered steps
+are STATIC reads except for these unproved links:
+
+- No link from the call of `0x0096BA70` in step 1 to the worker `0x0096A7A0`
+  in step 2 was read.
+- No link from the XML arm `0x0096A580` in step 2 to the element dispatch
+  `0x0094AD90` in step 3 was read.
+- What invokes the completion `0x006A5000` was not traced. Steps 4 and 6 rest
+  on it.
 
 | Phase and form | Constructor | Command `0x18` queued | Zero for both flag bytes |
 | --- | --- | --- | --- |
@@ -244,9 +255,10 @@ the container at D+`0x490`.
    `0x009313C0`. D input slot `+0x50` is `0x0091E180`, which stores D+`0xB4`
    at the Window's I+`0x60`.
 
-MEASURED. The `.form` files under `system/bootup/charactercreation/`,
-including the locale and `.sd.` variants, and `BootupMenu.form` and
-`BootupMenu.sd.form` each have a `Window` root.
+MEASURED. The installed form of each `.form` file under
+`system/bootup/charactercreation/`, including the locale and `.sd.` variants,
+and of `BootupMenu.form` and `BootupMenu.sd.form` is XML with a `Window` root.
+After the `SQEX` decryption none starts with the binary word `0x70DD`.
 
 This result does not say that an element inside one of these windows is
 attached, hit visible, enabled or returned by the hit walk.
@@ -297,6 +309,18 @@ table stands for `AppearancePhase<name>Win.form`.
 | Hair | HairStyle, HairVa | HairColor, HairMColor |
 | Feature | Feature | FColor, FTColor |
 
+These other phase classes load `BootupMenu.form` in their constructors. The
+main phase result covers that form through RacePhase only, and their show and
+attach chains were not read for it.
+
+| Class | Constructor | Loader call |
+| --- | --- | --- |
+| ClassIdPhase | `0x0085F7D0` | `0x0085F841` |
+| ClassTypePhase | `0x0085FA00` | `0x0085FA71` |
+| LocationPhase | `0x0085FED0` | `0x0085FF62` |
+| TemplatePhase | `0x00862D30` | `0x00862DBF` |
+| TribePhase | `0x00862F20` | `0x00862FAF` |
+
 These other objects load a form of their own:
 
 | Class | Constructor | Built by | Form |
@@ -324,7 +348,7 @@ and is not written again before the call. Where that
 
 ## Open items
 
-- The two open parts of the [desktop join](#desktop-join).
+- The open parts of the [desktop join](#desktop-join).
 - The live hit result on a world row: geometry, clipping, hit flags, enabled
   state and the returned leaf.
 - The [pick gates](sqwt-creation-menu-pointer.md#world-rows) in `0x00867670`
@@ -361,6 +385,7 @@ and is not written again before the call. Where that
    `0x00863970`, `0x00863750`, `0x0085E6B0`, `0x0085E5C0`, `0x0085EF10`,
    `0x0085F0B0`, `0x0085EFB0`, `0x00863500`, `0x00863390`, `0x00863480`,
    `0x00862900`, `0x00860650`, `0x00865E00`, `0x0085FC00`, `0x0086BC70`,
-   `0x00863190` and `0x006B3210`. Disassemble `0x0085FD40..0x0085FDB3`. Read
+   `0x00863190`, `0x006B3210`, `0x0085F7D0`, `0x0085FA00`, `0x0085FED0`,
+   `0x00862D30` and `0x00862F20`. Disassemble `0x0085FD40..0x0085FDB3`. Read
    the three entries at `0x012D1938` and slots 9 and 10 of the class tables.
    Scan for `E8` and `E9` targets of `0x006A52D0` and `0x008D7A40`.

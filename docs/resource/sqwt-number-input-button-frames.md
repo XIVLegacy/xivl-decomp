@@ -94,11 +94,15 @@ STATIC. Control constructor `0x00938C80` writes 0 to descriptors `0x013591B4`
 and `0x013592E4`. Their name literals, pushed at `0x00F22340` and
 `0x00F22370`, are HorizontalContentAlignment and VerticalContentAlignment.
 Button constructor `0x00974410` then calls their setters `0x009380B0` at
-`0x009744E7` and `0x009380E0` at `0x009744FC`, each with byte 1. Control string
-setter `0x009381D0` cases 0 and 1 parse the two properties through
-`0x00927200` and `0x00939580`. Their readers `0x00914670` and `0x00914730` map
-`Center` to 1. A constructed Button therefore holds Center on both axes until
-another write.
+`0x009744E7` and `0x009380E0` at `0x009744FC`, each with byte 1. Both setters
+store through `0x009BCB50`, which can refuse a write on the flag byte after
+the value. The constructor writes `0x00939110` and `0x0095C960` take its bit 1
+from bit 7 of descriptor `+0x18`. The initializers at `0x00F22340` and
+`0x00F22370` store `0x30` there, so bit 1 is clear and the setter calls, whose
+second argument is 0, are not refused. Control string setter `0x009381D0`
+cases 0 and 1 parse the two properties through `0x00927200` and `0x00939580`.
+Their readers `0x00914670` and `0x00914730` map `Center` to 1. A constructed
+Button therefore holds Center on both axes until another write.
 
 How a templated Button's ContentPresenter consumes the two values, and the
 defaults of classes derived from Button, were not traced.

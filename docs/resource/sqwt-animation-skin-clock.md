@@ -30,9 +30,10 @@ The runtime worker is `0x009A0FC0`. Its state lookup uses skin `+0x68`.
 When the map has no state for that key, `0x009A1037..0x009A106C` passes a
 `0x38` byte argument block to `0x009A19A0` after zeroing dwords in it,
 including the one at `+4`. `0x009A1940` and `0x009A1CF0` then place the result
-in the map. The block dword at `+4` becomes state `+0x1C`, so a new state
-starts at record 0. `0x009A110B..0x009A1122` also zeroes state `+0x20`,
-`+0x24` and `+0x2C`.
+in the map. The insert goes through `0x009A1AF0` and the node builder
+`0x009A1A50`, which copies the result with `0x009A1940`. The block dword at
+`+4` becomes state `+0x1C`, so a new state starts at record 0.
+`0x009A110B..0x009A1122` also zeroes state `+0x20`, `+0x24` and `+0x2C`.
 On new state, `0x009A10F0` reads `WINMM.dll!timeGetTime` through IAT
 `0x00F3E55C` and stores the result at state `+0x28`. The current step at
 state `+0x1C` indexes the `0x1C`-byte records at `0x009A118B..0x009A119F`.
