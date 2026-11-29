@@ -285,33 +285,163 @@ pushes the five results, as the first five dwords of a record, through
 `0x007B823C`). `0x007AFA90` reads the newest record of the same container
 through `0x007C5600`.
 
-STATIC, for the objects of the traced producer. The CharaActor virtual
-`+0x114`, `0x007CD450`, stores a new `RaptureScheduleController` at
-`actor+0x1C` (constructor `0x007D4690`), and virtual `+0x134`, `0x007CD4F0`,
-returns that dword. Slot `+0x0C` of the controller, `0x00A66F80`, returns a
-new `MccObject` (vtable `0x0109D4BC`) on success. Its slot `+0x10`,
-`0x00A70C80`, reads the 64-bit time at `+0xD0+8` of its scheduler, and slot
-`+0x0C`, `0x00A70C50`, writes the same time. `0x007B7700` calls that write
-with the request phase multiplied by `300000 / 30`, and the craft requests
-pass phase 0. The scheduler step `0x00A1F3C0` calls `0x00A204D0` at
-`0x00A1F4BA`, which adds to that time. Slot `+0x14`, `0x00A70C20`, returns
-`+0x24`. `0x00A71080` fills `+0x24` from virtual `+0x10` of the motion at
-scheduler `+0x1D4`, converted by `300000 / 30`. `0x00A18D40` creates that
-motion from the motion resource node.
+The next three subsections trace the two compared values. Addresses are from
+`ghidra` CLI disassembly and cross references and from Capstone decoding, with
+`pefile`, of the pinned image. RTTI names and vftable cells come from the image
+and the [RTTI catalog](../../config/ffxivgame.rtti.json). No client ran.
 
-INFERRED, with two unproved links: the two compared values are the elapsed
-frames and the total frames of the playing motion. On that reading the
-completion runs when a transition motion reaches its last frame, one frame
-before its length, so the next craft state starts when the playing
-transition motion ends and takes the latest desired byte.
+#### Layer motion objects
 
-1. The five objects that `0x007AFA90` reads are `MccObject` instances of the
-   traced producer. Later writers of `actor+0x1C` were not searched, so it is
-   not proved that the controller stored by `0x007CD450` is still the provider
-   when a request is made.
-2. The value that virtual `+0x10` of the motion at scheduler `+0x1D4` returns
-   is the length of that motion, as the scheduler time plays it. That accessor
-   was not traced.
+STATIC. `0x007C7A80`, which pushes the layer records, has two direct calls,
+the two in `0x007B7700` above. Other writes into stored records were not
+swept.
+
+The CharaActor virtual `+0x134`, `0x007CD4F0`, returns `u32(actor+0x1C)`, and
+virtual `+0x114`, `0x007CD450`, stores a new `RaptureScheduleController`
+there (constructor `0x007D4690`). Among the cataloged vftables only
+`0x00FC0D34` has `CharaActor` in its class hierarchy.
+
+A writer sweep of `+0x1C` took as roots the executable slots of the primary
+vftables of `CharaActor` (`0x00FC0D34`), `CDevActor` (`0x00FBC03C`),
+`RaptureActor` (`0x00FEA50C`) and the engine `Actor` (`0x0109CA94`), and the
+routines `0x0065F180`, `0x00666130`, `0x006325E0`, `0x006329C0`, `0x007CED70`,
+`0x007CEF80`, `0x00A60B80` and `0x00A60F30`, which hold those addresses. It
+followed direct calls and tail jumps that receive the incoming object in ECX,
+through register and stack copies, over 280 routines. It found these writes
+through that object and no address-of:
+
+| Write | Value |
+| --- | --- |
+| `0x007CD4B4` in `0x007CD450` | New `RaptureScheduleController`, or zero when allocation fails |
+| `0x00A5FCB3`, `0x00A5FCC8` in `0x00A5FC50`, the engine `Actor` slot `+0x114` | New engine `ScheduleController` (constructor `0x00A66C10`), or zero |
+| `0x00A60C38`, constructor | Zero |
+| `0x00A60FD7`, destructor | Zero, after the deleting call on the old value |
+
+The sweep does not cover a write through a pointer passed in another
+register or on the stack, through an adjusted sub-object pointer, by a block
+copy, or in a callee reached only through some other indirect call. It visits
+each instruction at most four times and is a static approximation of copies.
+
+The catalog has two concrete classes with `IScheduleController` in their
+hierarchy, `ScheduleController` (`0x0109D61C`) and `RaptureScheduleController`
+(`0x00FEE23C`). Slot `+0x0C` of both is `0x00A66F80`, which returns a new
+`MccObject` (vftable `0x0109D4BC`) or zero. So, within the sweep limits, each
+nonnull object of a layer record that `0x007B7700` pushes is an `MccObject`,
+including the first one, which `0x007AFA90` reads.
+
+#### Scheduler time and its step
+
+STATIC. `MccObject` slot `+0x10`, `0x00A70C80`, reads the 64-bit time at
+`+0xD0+8` of the scheduler at `+0x08`. Slot `+0x0C`, `0x00A70C50`, writes the
+same time. `0x007B7700` calls that write with the request phase multiplied by
+`300000 / 30`, and the craft requests pass phase 0. `0x00A66F80` builds the
+scheduler through an `MccSchedulerFactory`, whose build `0x00A1B570` calls
+`0x00A18CB0`. That constructor installs the `MccScheduler` vftable
+`0x0109715C`. The step `0x00A1F3C0` calls `0x00A204D0` at `0x00A1F4BA`, which
+adds to the time.
+
+`MccObject` slot `+0x50`, `0x00A71160`, calls scheduler virtual `+0x34` with
+its float `+0x1C` multiplied by the call argument, and every normal path then
+calls the step on the same scheduler at `0x00A71305`. The schedule controller
+calls this slot:
+
+1. `0x00A66F80` appends each new `MccObject` to the vector at controller
+   `+0x80` (`0x00A671D2..0x00A671E1`) and sets byte `+0xD0`.
+2. The controller constructor `0x00A66C10`, which the Rapture constructor
+   calls, builds a framework update record at controller `+0xD8`: adapter
+   `0x00A68EF0`, receiver the controller, function `0x00CA1600`
+   (`MOV EAX,[ECX]; JMP [EAX+0x18]`), group 158 from cell `0x010935A0`, and the
+   name `UPDATE_SCHEDULE_CONTROLLER` from cell `0x010935A4`. It links the
+   record at `0x00A66D11..0x00A66D38` into the group heads of the
+   [framework record table](../resource/action-queue-scheduler-handoff.md#constructed-record-and-group-membership).
+3. The [group walk](../resource/action-queue-scheduler-handoff.md#dispatch-and-argument-cleanup)
+   covers groups 100 to 499 from `0x00A4A118` in the SceneThread update, on the
+   zero-AL branch described on that page. Slot `+0x18` of both controller
+   vftables is `0x00A65BA0`.
+4. `0x00A65BA0` requires a nonzero byte `+0xD0`, a nonzero dword behind its
+   argument, a nonzero byte `+5`, which the constructor sets to 1, and a
+   nonempty vector. It divides that dword by the truncated value of 300000
+   over the float that a global object returns. For each object in the vector
+   whose virtual `+0x34` returns 1 it calls virtual `+0x50` with the quotient
+   (`0x00A65CBC..0x00A65CE3`).
+
+`MccObject` slot `+0x34`, `0x00A70BB0`, returns `+0x10`, the value that slot
+`+0x30` stores. Both push paths of `0x007B7700` call slot `+0x30` with 1 on
+each new object (`0x007B7D3D`, `0x007B81B6`). So each walk on that branch
+calls the step for the objects of a new layer while they keep value 1 and the
+gates hold. The step's own
+[state gates](locomotion-selection.md#motion-object-state) still apply. Whether
+one SceneThread update equals one rendered frame was not traced.
+
+#### Motion length
+
+STATIC. `MccObject` slot `+0x14`, `0x00A70C20`, returns `+0x24`.
+`0x00A71080` fills `+0x24` from virtual `+0x10` of the motion at scheduler
+`+0x1D4`, truncated and then converted by `300000 / 30`. `0x00A18D40` stores
+that motion at `0x00A18F31`. The other writes of `+0x1D4` found in a linear
+read of `0x00A17000..0x00A21000` store zero. The motion resolves as follows:
+
+- `0x00A18D40` takes the owner that `0x00A66F80` passes, controller `+0x10`.
+  Its vftable `0x01098A2C` is installed by `0x00A29D30`, and its slot `+0x5C`
+  returns controller `+0x70`, the actor. CharaActor virtual `+0x11C`,
+  `0x00CB1C80`, returns `actor+0x0C`.
+- The engine `Actor` constructor stores `actor+0x0C` at `0x00A60CB2` from a
+  factory argument. The `RaptureActor` constructor `0x007CEF80` always passes
+  the static `RaptureModelObjectFactory` from `0x007CFAC0`, whose slot `+0x04`,
+  `0x008C7F70`, builds a `RaptureModelObject` (vftable `0x010653A4`) or returns
+  zero. The same actor sweep, run for `+0x0C`, found only this write and the
+  destructor's zero.
+- Slot `+0x150` of that object, `0x008DDA10`, returns `+0xF0`. A like sweep
+  from the `RaptureModelObject` and `ModelObject` vftables and their holders,
+  over 106 routines, found only zero or a new `MotionController` (constructor
+  `0x00A6FA00`, vftable `0x0109E464`) written at `+0xF0`. These sweeps have the
+  limits stated above.
+- `0x00A18D40` calls controller slot `+0x04`, `CreateMotion` `0x00A6FF00`, and
+  then slot `+0x28`, `0x00A70440`, which returns that index of the vector at
+  `+0x68`. `0x00A6FC50` fills the vector with a 12-byte
+  `MotionLayerController` (vftable `0x0109E2DC`) that holds at `+0x04` the
+  `MotionControlLayer` (vftable `0x0113B2B4`) returned by `0x00DFC9F0`.
+- Slot `+0x10` of the wrapper, `0x00A726E0`, calls layer virtual `+0x18`,
+  `0x00E00E70`. That returns type 0 and the float at layer `+0x08`. The wrapper
+  multiplies by 30.0 only for type 1, so it returns the float unchanged.
+- Layer `+0x08` is the second value of the range at layer `+0x04`. The
+  constructor sets the range to `(0, 0, 30, 30)`. The
+  [header scalar consumer](../resource/mtb-header-scalar-consumer.md)
+  `0x00DFCA80` replaces it with `(0, v, 30, 30)`, where `v` comes from virtual
+  `+0x08` of the parsed container. `ParseMTB_` stores a `MotionCurveContainer`
+  at resource `+0x54` at `0x00A30A5A`, `0x00A30BE5` and `0x00A30F73`. The last
+  two use constructor `0x00A31A90` with
+  [Header `+0x04`](../resource/mtb-container-framing.md#header-payload). The
+  first stores 1.0 on the arm that logs a failed version test. Writers of
+  resource `+0x54` outside that parser and the accessor's clear were not swept.
+
+The length is therefore Header `+0x04` of the motion's MTB, under these
+conditions. The type guard at `0x00A6FED8` passes, so that `0x00DFCA80` runs.
+The layer's `+0x78` is zero at that call. The count from container virtual
+`+0x0C` (`0x00E09050`) is positive, since the range is written inside that
+loop. The parse passes its version test. When the range is not written the
+returned length is 0.
+
+#### When the completion runs
+
+STATIC, under the conditions and sweep limits above. `0x007AFA90` compares the
+scheduler time of the first motion object of the newest layer, in truncated
+frames at 30, with the truncated Header `+0x04` of its motion. The completion
+runs on the first actor update that finds the time at or above that length
+minus 1. The next craft state then takes the latest desired byte.
+
+STATIC. `MccScheduler` slot `+0x34`, `0x00A18950`, sets the scheduler clock rate
+through `0x00A1B810` and passes the same float to motion virtual `+0x20`.
+The wrapper slot `0x00A72490` stores it at layer `+0x94` through layer virtual
+`+0x64`. The `MotionController` update `0x00A6EF50` advances the time of an
+eligible layer by its own call delta, in frames at 30, multiplied by that
+value (`0x00A6F12A..0x00A6F172`).
+
+INFERRED, with one unproved link: the transition motion is drawn at its last
+frame when the completion runs, so the next craft state starts when the
+drawn motion ends. The link is that the scheduler time and the layer time have
+advanced equally. The two receive the same rate but advance in separate
+updates, and the equality of their deltas and start times was not traced.
 
 ## Craft idle and one-shot banks
 
@@ -359,13 +489,21 @@ stop clips. `sht00` holds BindActorClip, the two movement stop clips and
 MotionClip. The banks `0007` to `0010`, `0101` and `0102` hold no
 RaptureActionSelectDamageMccClip.
 
-INFERRED, with two unproved links: playing `main` plays the MotionClip of
-`action_main` on the crafting actor. The first link is that the caster clip
-starts the scheduler its record names. The second is that the started
-scheduler binds the crafter. The
-[caster clip routine](effect-caster-and-damage-side.md#caster-clip-enter-routines)
-collects targets from the action parameter, and neither the reader of the
-name nor what each start binds has been traced.
+STATIC. The caster clip starts the scheduler that its record names. The
+[caster clip child start](effect-caster-and-damage-side.md#caster-clip-child-start)
+reads the name and creates a scheduler from the `scb` resource that the name
+lookup returns, on the effect controller of each listed actor, under the
+conditions there. Which loaded bank answers the lookup of `action_main` was
+not traced.
+
+INFERRED, with one unproved link: playing `main` plays the MotionClip of
+`action_main` on the crafting actor. The link is that the started scheduler's
+MotionClip binds the crafter. It has two untraced parts. The listed actor
+comes from the run-time parameter of `main`: its own list, its result rows, or
+its source when it has no rows. The parameter and rows with which a craft
+`main` runs were not traced. The way the two BindActorClips of `action_main`
+map that child's source and listed actor to the MotionClip actor was not
+traced either.
 
 ## Persistent material and element state
 

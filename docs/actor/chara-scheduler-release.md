@@ -647,10 +647,10 @@ Which bank lies underneath:
 - STATIC. Idle and gait use a separate motion stack (update `0x007B34B0`), whose
   push and update retire the older items of that stack
   ([blend state and weight](locomotion-selection.md#blend-state-and-weight)).
-- INFERRED (links: actor motion items are layers of this MotionController, and
-  the motion object is still unbound on the
-  [motion request page](../resource/motion-resource-request.md). Nothing on the
-  gesture route stops the back item of the idle stack. The idle has the lower
+- INFERRED (links: actor motion items are layers of this MotionController,
+  whose [motion creation](crafting-presentation.md#motion-length) is traced but
+  whose layer start on this route is not. Nothing on the gesture route stops
+  the back item of the idle stack. The idle has the lower
   key. Reset dword bit 2 is clear on actors): under a gesture lies whatever
   idle, gait, pack or seat item the posture owner holds at that time, still
   advancing. It is not a bank that the gesture chooses. For the unarmed field

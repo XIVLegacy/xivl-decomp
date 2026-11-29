@@ -119,19 +119,17 @@ The lower routine obtains five objects through
 This helper returns zero for a null resource or null actor virtual +0x134
 result. Otherwise it supplies the resource to virtual +0x0C of that returned
 object. With the CharaActor table retained, +0x134 is `0x007CD4F0`, returning
-`u32(A+0x1C)`. That object's concrete table and conversion are a second
-unproved provider edge, at `0x0065DB95`. One producer of `A+0x1C` and the
-object that its slot returns are traced under
-[completion delivery](../actor/crafting-presentation.md#completion-delivery),
-without a search for later writers of that field.
+`u32(A+0x1C)`. The call at `0x0065DB95` then reaches `0x00A66F80`, which
+returns an `MccObject` or zero. That binding rests on the writer sweep of
+[layer motion objects](../actor/crafting-presentation.md#layer-motion-objects)
+and carries its limits.
 
 A null primary converted object takes the refusal branch at
 `0x007B8851..0x007B886A`. On the later reached loop, each nonnull converted
 object is configured through virtual methods and receives virtual +0x0C at
 `0x007B8B8F`, with a prepared local request and scalar flag. The checked
 interval `[0x007B8ACE,0x007B8BA8)` covers the conditional five-entry loop.
-The concrete returned objects, their effects and successful playback remain
-unproved.
+The effects of those calls and successful playback remain unproved.
 
 ## CIBT blend records
 
@@ -205,8 +203,9 @@ STATIC. When request byte `+0x12` is nonzero, `0x007B8720` calls virtual
 `+0x14` of the first converted motion object (`0x007B8A5D..0x007B8A89`). It
 multiplies the returned integer by the double 30.0 at `0x00FA7B18`, divides by
 300000.0 at `0x00F67020` and replaces the end word, request `+0x0A`, in its
-local copy of the request. Reading the returned integer as the motion length is
-INFERRED.
+local copy of the request. For an `MccObject` the returned integer is the
+[motion length](../actor/crafting-presentation.md#motion-length) in scheduler
+units, under the conditions there.
 
 STATIC. Each nonnull motion object receives a value through virtual `+0x7C`
 before the other settings (`0x007B8AB1..0x007B8AE6`). The value is `0x50` plus
