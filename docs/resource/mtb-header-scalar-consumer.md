@@ -86,15 +86,14 @@ encodings or floating-point environments.
 
 Thus the supplied scalar becomes owner+8 and its difference from zero
 becomes owner+0x18. Owner+4/+0x14 receive zero; owner+0xC/+0x10 receive
-30.0. This supports an endpoint-and-difference interpretation. No inspected
-consumer identifies seconds, FPS, scheduler ticks or a sampling-time domain.
+30.0. This supports an endpoint-and-difference interpretation. No consumer
+in these spans identifies seconds, FPS, scheduler ticks or a sampling-time
+domain.
 The bound getter's plain RET, expected floating-point state, preserved live
 registers, stack/control and readable/writable storage remain conditions.
 
 The owner is an element in the incoming receiver's vector rooted at +0x1C.
 The conditional construction profile below identifies it as a MotionControlLayer.
-An actual consumer of its initialized range fields is still needed to establish
-their later time domain.
 Call `0x00A3E670` at `0x00DFCB07` uses incoming argument 2 as its
 receiver and is not proof of this owner's constructor.
 
@@ -162,8 +161,12 @@ This is the [shared vector-count getter](skeleton-embedded-container-parents.md)
 here reading K+0x24/+0x28. It reads neither range field K+8 nor K+0x18.
 The returned count goes to `0x00A3B680` at `0x00DFCCE9` with ECX=Ctx+4;
 that body was not expanded. A count handoff does not establish range units.
-The remaining scalar question is an attributable MotionControlLayer range-field
-consumer, with the actual source/type, lifetime and retention conditions above.
+One attributable consumer of layer+8 is MotionControlLayer virtual +0x18,
+`0x00E00E70`, which returns it with type 0. The
+[motion length route](../actor/crafting-presentation.md#motion-length) follows
+it to the MccObject length field, which converts it as frames at 30. That
+route also traces the parser stores that give the container its constructed
+table, under the lifetime and retention conditions above.
 
 Additional original-PE normal CFG coverage was
 `[0x00A6FC50,0x00A6FEF1)`, `[0x00DFC6A0,0x00DFC834)`,

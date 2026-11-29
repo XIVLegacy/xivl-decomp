@@ -266,7 +266,9 @@ nested RES entries, and parse each `SEDBSCB` entry with
 ## Open
 
 - The scheduler of a weaponskill, which the `wsc` bank does not hold.
-- What a RaptureCasterSchClip with a `normal_dam` payload starts on the
-  target.
+- Which resource answers the `normal_dam` name of a RaptureCasterSchClip, and
+  what that child does on the target. The
+  [caster clip child start](effect-caster-and-damage-side.md#caster-clip-child-start)
+  owns the start route.
 - The indexer of the reaction name range and its inputs.
 - The bodies of `0x007B27A0`, `0x007B2CA0`, `0x007B3090` and `0x007B4530`.

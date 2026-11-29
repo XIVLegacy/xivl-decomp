@@ -5,7 +5,7 @@ which appearance word fills which slot, how a weapon number becomes a
 three-letter class tag, how the class tag and a hand select an attach record,
 which joint name the record names, and which code writes the bit that selects
 the second record of each hand. It also records the per-state command tables
-of the controller update.
+of the controller update and a writer of the controller state.
 
 ## Identity and method
 
@@ -219,8 +219,65 @@ The pointer table has five cells. Cells 0 and 1 name the same table.
 The second byte of each pair is read through the table of bits 0 to 3 for
 entries with bit `0x80000` set. A zero byte together with the slot tag `tbl`
 selects one bit pattern of `E+0x0C` and every other case another. What those
-patterns do is not traced. The writer of bits 4 to 7 of `K+0x10` is not
-traced either.
+patterns do is not traced.
+
+## Controller state writer
+
+STATIC. `0x0065AA70(actor, id)` does nothing when the dword at `actor+0x1170`
+already equals `id`. Otherwise it sets bit `0x400000` of `actor+0x2B70` and
+stores `id` at `actor+0x1170`. It then tests bit 0 of the byte at
+`[actor+0x2B5C]+0x4C` (`0x0065AA8C..0x0065AA96`). When that bit is set,
+`0x0065AA98` overwrites the dword with 0, and bit `0x400000` stays set. The
+map below sends 0 to state 1, whatever id was posted.
+
+`0x0065FDA0` consumes the request. It reads actor virtual `+0x2C4`, subtracts
+1 with a floor of 0, writes the result through virtual `+0x2C0`, and goes on
+only when that result is 0 and bit `0x400000` is set. It then maps `id` into
+bits 4 to 7 of the dword at `actor+0x1970`, which is `K+0x10`. The map
+subtracts 207, compares with 17, and uses the byte table `0x0065FF98` with the
+jump table `0x0065FF84`:
+
+| Posted id | State |
+| --- | ---: |
+| 207, 208 and 209 to 218 | 1 |
+| 219, 220 | 2 |
+| 221, 222 | 3 |
+| 223, 224 | 4 |
+| every other value | 1 |
+
+It also queues two requests of category 127 on the action queue at
+`actor+0x2858` through `0x00846080`: `id` with request type 3, then
+`id + 1000` with request type 4, both read from `actor+0x1170`. After it
+clears bit `0x400000`, it writes `0xED` to `actor+0x1170`
+(`0x0065FF57`). The name routine `0x007987F0`
+([name dispatch](cast-selector-schedulers.md#name-dispatch)) takes ids 200 to 236
+from the pointer array `0x012C45C0`. Ids 1200 to 1236 use the same array, and
+the flag byte of that record makes the routine replace the first character of
+the name with `2`.
+
+| Id | Hex | Name | Id | Hex | Name |
+| ---: | --- | --- | ---: | --- | --- |
+| 207 | `0xCF` | `ams2f_idle` | 221 | `0xDD` | `ams2c_id_m` |
+| 208 | `0xD0` | `initf_idle` | 222 | `0xDE` | `initc_id_m` |
+| 219 | `0xDB` | `ams2c_idle` | 223 | `0xDF` | `ams2c_id_s` |
+| 220 | `0xDC` | `initc_idle` | 224 | `0xE0` | `initc_id_s` |
+
+The [craft posture transitions](crafting-presentation.md#craft-posture-transitions)
+post `0xDB`, `0xDD` and `0xDF` for states `0x1E`, `0x1F` and `0x20` on a live
+change, `0xDC`, `0xDE` and `0xE0` on the first publication, and `0xCF` on the
+exit to the field state. By the tables above, with that bit of the `+0x4C`
+byte clear, once the update consumes the state:
+
+| Craft state | Controller state | Slots 0 to 8 whose byte is 2 |
+| --- | ---: | --- |
+| `0x1E` | 2 | 3, 7 and 8 |
+| `0x1F`, main hand | 3 | 1, 3 and 8 |
+| `0x20`, off hand | 4 | 0, 2 and 7 |
+
+States 0 to 2 have the same first bytes. Relative to them, state 3 changes
+slot 1 to value 2 and slot 7 to value 1, and state 4 changes slots 0 and 2 to
+value 2, slot 3 to value 1 and slot 8 to value 1. A value takes effect only
+for a slot whose `E+0x08` is nonzero.
 
 ## Reproduction
 
@@ -252,4 +309,9 @@ Read each pointer of the two tables with a further `ghidra memory read`.
 - The update function edge from the clip scheduler to `0x008277E0`, and the
   two sibling clips `RaptureWeaponAutoScaleClip` and
   `RaptureWeaponAnimationClip`.
-- The writers of the controller state nibble and of the hide bit.
+- Writers of the controller state nibble other than `0x0065FDA0`, which were
+  not searched, and the writer of the hide bit beyond its one direct call.
+- The countdown that virtual `+0x2C4` and `+0x2C0` carry, and what the two
+  category 127 requests start.
+- The writers of bit 0 of the byte at `[actor+0x2B5C]+0x4C`, and its runtime
+  value on a crafting actor.

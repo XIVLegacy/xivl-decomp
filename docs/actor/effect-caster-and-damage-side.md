@@ -69,22 +69,79 @@ of `0x0081FF40` (`0x00820700`).
 `0x0081E3D0` formats `[ERROR] RaptureCasterSchClip: None Set VfxParameter`
 (`0x01010D50`, pushed at `0x0081E6FB`) for a null parameter. It resolves an
 actor through `0x0081D890` (`0x0081E4A1`), then branches on the signed byte
-`+0xC` of the parameter (`0x0081E4AE`):
+`+0xC` of the parameter (`0x0081E4AE`). Each branch appends 8-byte entries of
+an actor id and a second dword to the list at clip `+0x50` through
+`0x0081F090`, which only appends:
 
-- not negative: one start through `0x0081F090` for each entry below the
-  count of `0x0080B0F0`, with the entry of `0x0080B020`
+- not negative: one entry for each item below the count of `0x0080B0F0`, with
+  dword `+8` and signed byte `+0xC` of the `0x0080B020` item
   (`0x0081E4B8..0x0081E500`)
 - negative: the action targets of the parameter. A zero count of
-  `0x007A0FE0` starts once with target -1 (`0x0081E507..0x0081E530`).
-  Otherwise each target index passes the presence test `0x007A1070` and a
-  kind from `0x007A1080` other than 5 before `0x007A0FF0` reads the target
-  and `0x0081F090` starts it. When byte `+0x24` of the target list is set the
-  walk starts at index 1 (`0x0081E53E..0x0081E569`)
+  `0x007A0FE0` appends the id of `0x007A1030`, parameter `+0x74`, with -1
+  (`0x0081E507..0x0081E530`). Otherwise each target index passes the presence
+  test `0x007A1070` and a kind from `0x007A1080` other than 5 before
+  `0x007A0FF0` reads the target id, which is appended with -1 unless the pair
+  of id and `0x007A1000` byte was already taken. When byte `+0x24` of the
+  target list is set the walk starts at index 1 (`0x0081E53E..0x0081E569`)
 
 MEASURED. In every installed record read for this page,
 RaptureCasterManagedSchClip holds a NUL-terminated scheduler name at
-`D+0x11` and RaptureCasterSchClip one at `D+0x10`, each inside 16 bytes. The
-reader of the `D+0x10` name was not located.
+`D+0x11` and RaptureCasterSchClip one at `D+0x10`, each inside 16 bytes.
+
+## Caster clip child start
+
+STATIC. `ghidra` CLI cross references and Capstone decoding of the pinned
+image give this route. Slot 2 of the RaptureCasterSchClip vftable,
+`0x0081E250`, works through the list at clip `+0x50`. While the index
+`+0x80` is below the entry count and the countdown `+0x84` is zero, it calls
+`0x0081DFF0` at `0x0081E315`, the one direct call of that routine. After a
+success it loads the countdown from `u32(D+0x20)`. The index advances after
+either result.
+
+`0x0081DFF0` is the reader of the `D+0x10` name:
+
+1. It resolves the source actor, parameter `+0x74`, through `0x0081D890` and
+   requires nonzero from its virtual `+0x258`.
+2. It passes `D+0x10` (`ADD EBP,0x10` at `0x0081E09C`) to `0x0081D8E0`. That
+   copies up to 16 bytes and looks the name up with type word `0x00736362`
+   (`scb`) through virtual `+0x10` of the source actor, and on a miss through
+   `0x007CB890` on the resource manager of the clip's scheduler.
+3. It resolves the actor of the current entry through `0x0081D890` and requires
+   a nonzero `actor+0x12F0`, the effect controller of that actor.
+4. It copies the parameter (`0x007C7F80`), empties the copy's list
+   (`0x0080C340`) and appends one 16-byte item with the entry id at `+8` and the
+   second value at `+0xC` (`0x0080D8A0`).
+5. It calls virtual `+0x08` of that effect controller with the source id, an
+   index from the resource manager, the resource and the copy
+   (`0x0081E159..0x0081E179`). With the CharaActor table `0x00FF5628`, cell
+   `0x00FF5630` selects `0x0080E050`, which forwards to `0x0080CC00` with a
+   fifth argument of 1.
+
+`0x0080CC00` returns zero when controller dword `+0x30` is zero. Its surviving
+branch is the one on the
+[action queue handoff](../resource/action-queue-scheduler-handoff.md#context-and-embedded-dispatch),
+which leads from the resource to a base Scheduler and its CutSceneObject W.
+For a nonzero W the fifth argument also calls W virtual `+0x2C`, before
+virtual `+0xEC`.
+
+STATIC. Slots 1 and 2 run from the scheduler that holds the clip. Its tick
+calls slot 1 when the clip [begins](../resource/cut-scheduler-clip-timing.md#begin),
+and slot 2 in the same tick and then from the running pass, as
+[update](../resource/cut-scheduler-clip-timing.md#update) records. That
+dispatch goes through the clip vftable. The class is not one of the twenty
+that the timing page covers, so its cells were read here. Slot 30 is
+`0x00B73290`, so by the first begin test the clip begins only while bit 1 of
+scheduler byte `+0x90` is set. The code that sets that bit is unknown on that
+page. Slot 1 calls the base begin, and past its parameter test it sets phase 2
+(`0x0081E45E..0x0081E462`) and clears `+0x80` and `+0x84`. Phase 2 keeps the
+clip from ending by duration. Slot 2 calls the base update (`0x0081E294`)
+before its list work.
+
+So the clip starts a scheduler built from the named resource on the listed
+actor's effect controller when its scheduler begins and updates the clip, under
+the begin tests, the conditions of that handoff and the lookups above. The bank
+that answers a lookup, and how the child's BindActorClips map the source and
+the listed actor, were not traced.
 
 ## Weaponskill effect banks
 
@@ -324,8 +381,11 @@ frames of the scheduler, before the dead pose of phase 5.
 
 ## Open
 
-- The reader of the RaptureCasterSchClip name at `D+0x10`, and what
-  `0x0081F090` starts on each target.
+- The actor that a RaptureCasterSchClip child's own clips bind, and the bank
+  that answers the child name lookup. For a craft `main`, the actors that the
+  clip lists are also open. The
+  [craft one-shot claim](crafting-presentation.md#craft-idle-and-one-shot-banks)
+  keeps these as three separate unproved links.
 - The `mode` and `flag` that `0x0065E4E0` passes to `0x007BF8C0`, and the
   callers of `0x007BBDD0` other than `0x007BF8C0`.
 - The role of `sht00`. The enter of RaptureActionSelectDamageMccClip and the
