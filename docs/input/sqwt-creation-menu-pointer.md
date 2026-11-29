@@ -16,7 +16,8 @@ decompilation, disassembly and cross references. Capstone 5.0.7 over file
 backed PE sections read the descriptor initializers and the world row fill.
 Byte scans of the file found string literals, dword references and `E8` and
 `E9` targets. Class tables come from `config/ffxivgame.vtable_slots.jsonl`
-(RVA plus base).
+(RVA plus base). Installed form names come from a directory listing of an
+installed client whose `game.ver` reads `2012.09.19.0001`.
 
 Tiers are STATIC (read from instructions or data), MEASURED (a byte scan or
 an installed client file listing), INFERRED (a stated join) and UNKNOWN.
@@ -176,17 +177,22 @@ through `0x008D5E70`.
 | RacePhase | Previews, queues `0x28` with selector 2, closes forward. | -1: 2 |
 | TribePhase | Previews, queues `0x28` with selector 3, closes forward, then writes record byte `+4` to `S+0x2C`. | -1: 1, -2: 2 |
 | TemplatePhase | Queues command 7 with selector 4, copies 18 template dwords to `S+0x30` onward and a template byte to `S+0x7E`, queues `0x28` with selector 4, closes forward. | -1: 1, -2: 2 |
-| ClassTypePhase | Queues command 7 with selector 6, queues `0x28` with selector 6, closes forward. | -1: 1, -2: 2 |
+| ClassTypePhase | Queues command 7 with selector 6, calls `0x006A9700(tag, 0)`, passes that record's dwords `+0x10` and `+0x14` to `0x006A9E70`, queues `0x28` with selector 6, closes forward. | -1: 1, -2: 2 |
 | ClassIdPhase | Previews, queues `0x22` with the dwords `(2, 1)` and `0x28` with selector 7, closes forward, then writes class record byte `+4` to `S+0x78`. | -1: 1, -2: 2 |
 | LocationPhase | Stores the tag at `+0x398`, writes a location record byte to `S+0x7D`, stores the tag at `+0x39C` and closes forward. | -1: 1, -2: 2 |
 | WorldSelection | Writes the leading word of the world record to `S+0x80`, starts `MenuClose_Slow` and closes forward. | -2: 1, -3: 2 |
 
 Row tags are the nonnegative ones. The five picks from RacePhase to
-ClassIdPhase test only the tags in the last column, so any other tag takes
-the row effect. LocationPhase skips the `+0x398` and `S` steps for a negative
-tag. WorldSelection does nothing for -1 or for a tag below -3. The writes to
-S listed here also store a change code at `S+0x28` and are skipped when S is
-null.
+ClassIdPhase close only for the tags in the last column. TemplatePhase
+`0x00867040` queues command 7 only for a nonnegative tag. ClassTypePhase
+`0x008656A0` gates command 7 and the `0x006A9700` and `0x006A9E70` calls the
+same way. These calls repeat the body of its preview `0x00865860`. Otherwise,
+any tag outside the last column runs the rest of the row path. RacePhase,
+TribePhase and ClassIdPhase make the preview call for every tag, but its body
+acts only on a nonnegative one. LocationPhase skips the `+0x398` and `S`
+steps for a negative tag. WorldSelection does nothing for -1 or for a tag
+below -3. The writes to S listed here also store a change code at `S+0x28`
+and are skipped when S is null.
 
 ## World rows
 
@@ -218,10 +224,12 @@ passes a text row to `0x0088D9E0` and calls `0x006A4D60(1, 1, 0)`. The rows
 are `0x18728` for mask `0x012D171B`, else `0x18729` for `0x012D171A`, else
 `0x1872A` for `0x012D171E`. With none set it calls `0x006A4DB0`.
 
-INFERRED: a Click raised by `Button_WorldSelect` runs `0x00867670` for its
-row. Unproved link: the routing 0 walk from that Button reaches its row item,
-and the item delegate receives the item as first argument. The
-[desktop join](#desktop-join) is a second, separate condition.
+INFERRED: a pointer Click on `Button_WorldSelect` runs `0x00867670` for its
+row. This rests on three separate unproved links:
+
+1. The routing 0 walk from that Button reaches its row item.
+2. The item delegate receives that item as its first argument.
+3. The [desktop join](#desktop-join) holds, so the pointer reaches the Button.
 
 ## Open items
 
@@ -253,3 +261,6 @@ and the item delegate receives the item as first argument. The
 6. Decompile the pick and preview bodies in the tables, `0x006AE530`,
    `0x006AF0D0`, `0x006A9350`, `0x006A93F0`, `0x008D62B0`, `0x0086CA20`,
    `0x00867670` and `0x00867740`.
+7. List `client/sqwt/system/bootup/charactercreation/` in an installed client.
+   Compare it with the form names in
+   [Menu phase forms](#menu-phase-forms).
