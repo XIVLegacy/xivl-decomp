@@ -464,10 +464,14 @@ slot `+0xDC` is FrameworkElement `0x0092A250`. `StackPanel` table
 `0x0107F304` overrides both slots, with `0x009B7440` and `0x009B71D0`.
 STATIC.
 
-MeasureCore `0x0092B880`, shared by these classes at slot `+0x6C`, calls
-slot `+0xDC` at `0x0092BAF0` with the available size. Slot `+0xDC` is
-therefore the measure override and `+0xD8` the arrange override. INFERRED
-from the call site and the Canvas `+0xD8` body, which positions children.
+MeasureCore `0x0092B880`, shared by these classes at slot `+0x6C`, loads
+slot `+0xDC` at `0x0092BAD6`. At `0x0092BAE8..0x0092BAE9` it pushes a
+pointer to the available size and then EDI, its own output pointer. It
+calls the slot at `0x0092BAF0`. It applies the size rules below to the pair
+at EDI and returns that buffer (`0x0092BB96..0x0092BBAF`). Slot `+0xDC` is
+therefore the measure override. STATIC. Slot `+0xD8` is the arrange
+override, called from `0x0092FFFC` as the
+[layout rules](sqwt-tab-scroll-text-parts.md#layout-rules) record. STATIC.
 
 FrameworkElement `0x0092A250` starts from the pair returned by slot `+0x9C`
 (`0x008E92C0`, element `+0x288`). It walks the logical children list at
@@ -494,9 +498,11 @@ the sentinel -20000000.0. It clamps by MinWidth `+0x1E4`, MaxWidth
 [layout minimum](sqwt-number-input-button-frames.md#layout-minimum) records.
 STATIC.
 
-A Canvas therefore does not measure as zero. Without Width or Height it
-reports the larger of its `+0x288` pair and its largest visible child's
-desired size, plus Margin. INFERRED. The StackPanel measure branch taken
+A Canvas therefore need not measure as zero. When it is not Collapsed and
+has no Width, Height or size bounds, MeasureCore returns on each axis the
+larger of its `+0x288` pair and the largest child desired size, plus
+Margin. Child Measure then applies the whole number conversion above. A
+Collapsed child contributes zero. STATIC. The StackPanel measure branch taken
 when byte `+0x2FC` is zero gives an unbounded width and sums child desired
 widths at `0x009B7292`. That is the horizontal layout. Five Canvas/TextBlock
 pairs in it spread by their Canvas widths. INFERRED. A collapsed digit
@@ -507,8 +513,11 @@ The `+0x288` pair is `(+0x280 - (+0x270 + +0x278), +0x284 - (+0x274 +
 sets `+0x280` and `+0x284` to 16.0 and the four thickness lanes to zero at
 `0x0092FA89..0x0092FB0D`. When `+0x290` is non-null, `0x0092A5F0` sets
 the `+0x280` pair to zero through `0x00929C40` and then loads data through
-`0x00934210`. Slot `+0xC8` defaults to the float `0.8` at `0x012E035C`
-when the element has no parent at `+0x240`. STATIC. Reading `0x0092A5F0`
+`0x00934210`. Slot `+0xC8` of these classes returns the float at
+`0x012E035C` when the element has no parent at `+0x240`. Its file value is
+`0.8`, which is not its only value, as the
+[layout scale page](sqwt-layout-scale.md#global-value) records. STATIC.
+Reading `0x0092A5F0`
 as skin application is INFERRED from that load. The value this pair holds
 for each DamagePlate Canvas after style and skin application is UNKNOWN.
 

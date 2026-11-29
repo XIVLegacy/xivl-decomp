@@ -52,9 +52,13 @@ scale `S`:
 ```
 
 For both buttons, `+0xC8` is `0x0092B600`, which delegates to its
-logical parent when present. The parentless fallback at `0x012E035C`
-is float32 `0.800000011920929`. The layout scale for a particular live
-window is outside this trace. The measure wrapper `0x0092B880` takes
+logical parent when present. The parentless fallback reads `0x012E035C`.
+Its file value is float32 `0.800000011920929`, and application
+initialization passes 1.0 to its setter. For the character creation
+windows the running scale is 1, INFERRED with two unproved links on the
+[layout scale page](sqwt-layout-scale.md#conclusion-and-its-unproved-links).
+This page does not establish it for another window, including the
+hand-in window. The measure wrapper `0x0092B880` takes
 `+0x9C` at `0x0092BA07..0x0092BA15`. Both button tables supply
 `0x008E92C0`, which returns the `+0x288` pair for the lower-bound
 calculation. The bound enters measure and the arrange wrapper `0x0092FD20`. The
