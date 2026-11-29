@@ -30,8 +30,13 @@ The phase classes are in namespace
 The handlers below are STATIC. That a pointer press and release reaches one
 of these elements at all also rests on the INFERRED join of the
 [pointer route](sqwt-pointer-route.md#character-creation-forms): the creation
-forms are SQWT windows under the traced desktop. No chain on this page from a
-pointer to a pick is STATIC from end to end.
+forms are SQWT windows under the traced desktop and the traced pointer rules
+apply to elements on them. The
+[pointer joins](sqwt-creation-pointer-joins.md#desktop-join) page makes it
+STATIC that five shown main phase windows are in the desktop container. The
+Appearance sub forms and the chains from elements up to their Windows are
+open. No chain on this page from a pointer to a pick is STATIC from end to
+end.
 
 ## Menu phase forms
 
@@ -225,12 +230,15 @@ passes a text row to `0x0088D9E0` and calls `0x006A4D60(1, 1, 0)`. The rows
 are `0x18728` for mask `0x012D171B`, else `0x18729` for `0x012D171A`, else
 `0x1872A` for `0x012D171E`. With none set it calls `0x006A4DB0`.
 
-INFERRED: a pointer Click on `Button_WorldSelect` runs `0x00867670` for its
-row. This rests on three separate unproved links:
+STATIC: a Click raised by a row `Button_WorldSelect` walks to its row item and
+runs `0x00867670` with that item as the first argument. The
+[pointer joins](sqwt-creation-pointer-joins.md#world-row-button-walk) page
+gives the chain and the retained state that it depends on.
 
-1. The routing 0 walk from that Button reaches its row item.
-2. The item delegate receives that item as its first argument.
-3. The [desktop join](#desktop-join) holds, so the pointer reaches the Button.
+INFERRED: a pointer press and release on the Button raises that Click. This
+rests on the [desktop join](#desktop-join). It includes the untraced chain
+from the row item to its Window and the live hit result. The handler gates
+above then decide whether the Click picks.
 
 ## Open items
 
@@ -240,7 +248,7 @@ row. This rests on three separate unproved links:
   `0x008D6610`.
 - The MouseMove and GotFocus raisers, and what sets the anchor.
 - The mapping from the `+0x370` and `+0x374` values to phases.
-- The desktop join.
+- The [desktop join](sqwt-creation-pointer-joins.md#desktop-join).
 - No live client behaviour was observed.
 
 ## Reproduction

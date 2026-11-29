@@ -489,7 +489,10 @@ STATIC. MeasureCore then replaces the width with Width at
 `+0x1C4` and the height with Height at `+0x1BC` when either differs from
 the sentinel -20000000.0. It clamps by MinWidth `+0x1E4`, MaxWidth
 `+0x1D4`, MinHeight `+0x1DC` and MaxHeight `+0x1CC`, each scaled by slot
-`+0xC4`, and adds Margin. STATIC.
+`+0xC4`, and adds Margin. The lower bound of that clamp also includes the
+`+0x288` pair, as the
+[layout minimum](sqwt-number-input-button-frames.md#layout-minimum) records.
+STATIC.
 
 A Canvas therefore does not measure as zero. Without Width or Height it
 reports the larger of its `+0x288` pair and its largest visible child's

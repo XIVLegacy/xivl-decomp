@@ -60,6 +60,19 @@ window is outside this trace. The measure wrapper `0x0092B880` takes
 calculation. The bound enters measure and the arrange wrapper `0x0092FD20`. The
 arranged box also depends on the available size and alignments.
 
+STATIC. In `0x0092B880`, the measure override call at `0x0092BAF0` comes
+first. `0x0092BAF2..0x0092BB28` then replaces the desired width with scaled
+Width `+0x1C4`, and the height with scaled Height `+0x1BC`, when set.
+`0x0092BB2B..0x0092BB98` takes each axis as the larger of two values. One is
+the smaller of that desired size and the maximum from MaxWidth `+0x1D4` or
+MaxHeight `+0x1CC`. The other is the lower bound, which
+`0x0092BA07..0x0092BA4C` forms as the larger of the scaled MinWidth `+0x1E4`
+or MinHeight `+0x1DC` and the `+0x288` pair component. Margin is added after
+this. The skin pair therefore floors the measured size even under an explicit
+Width or Height, and also above a smaller maximum. Property names for these
+offsets follow
+[Canvas measurement](damage-plate-form-rules.md#canvas-measurement).
+
 At scale 1 the installed Frame styles all use 20x20 sources.
 
 | Button style in `common/default.style` | Lines | HitMargin | Layout minimum |
@@ -74,6 +87,21 @@ Focused and Active names append `_H`. The scalar HitMargin path
 `0x009A7D0F..0x009A7D2A` copies the parsed number to all four lanes. The eight N/H variants at
 `common/default.skin` lines 703-725 omit SkinMargin. Its parser
 initializes the separate four lanes to zero at `0x009A7D41..0x009A7D62`.
+
+## Button content alignment default
+
+STATIC. Control constructor `0x00938C80` writes 0 to descriptors `0x013591B4`
+and `0x013592E4`. Their name literals, pushed at `0x00F22340` and
+`0x00F22370`, are HorizontalContentAlignment and VerticalContentAlignment.
+Button constructor `0x00974410` then calls their setters `0x009380B0` at
+`0x009744E7` and `0x009380E0` at `0x009744FC`, each with byte 1. Control string
+setter `0x009381D0` cases 0 and 1 parse the two properties through
+`0x00927200` and `0x00939580`. Their readers `0x00914670` and `0x00914730` map
+`Center` to 1. A constructed Button therefore holds Center on both axes until
+another write.
+
+How a templated Button's ContentPresenter consumes the two values, and the
+defaults of classes derived from Button, were not traced.
 
 ## Conditional Frame publication
 

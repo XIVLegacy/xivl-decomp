@@ -529,6 +529,8 @@ Each finding records its evidence and the limits of what it establishes.
   Hit order, modal and disabled gates, enter and leave, Button and ListBox release.
 - [Character creation menu pointer route](input/sqwt-creation-menu-pointer.md) -
   Menu phase form, Button tags and handlers, pick effects and world row gate.
+- [Character creation pointer joins](input/sqwt-creation-pointer-joins.md) -
+  World row Click walk and delegate argument, and the open desktop join.
 - [Sqwt Button focus and untargeted Command start](input/sqwt-button-focus-recipient.md) -
   Route start selection, Button focus gates, template setters and markup counts.
 - [Sqwt untargeted Buttons with a local focus flag](input/sqwt-button-local-focus-flags.md) -

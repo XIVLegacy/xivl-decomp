@@ -500,7 +500,9 @@ NamePhase and CharacterCreationBasePhase have only 2 and 22 slot tables. RTTI
 also holds `Sqwt::EventHandler` and `Sqwt::RoutedEventHandler` instantiations
 over CharacterCreation classes. That the phase classes are not elements, and
 that the creation forms are SQWT windows under this desktop so the sections
-above apply, are INFERRED. The
+above apply to elements on them, are INFERRED. The
+[creation pointer joins](sqwt-creation-pointer-joins.md#desktop-join) page
+makes the window part STATIC for five shown main phase windows. The
 [character creation menu pointer route](sqwt-creation-menu-pointer.md) traces
 the form the menu phases load and the base menu and world row subscriptions.
 Other subscription sites were not traced, and how the phase classes receive
