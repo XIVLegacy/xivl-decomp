@@ -122,10 +122,12 @@ setter writes `0x012E0360`, `0x012E035C` and `0x012E0364` at
 `0x00927C74`, `0x00927C7E` and `0x00927C88`. A separate caller at
 `0x0091A0AA` passes three virtual scale results of its receiver back to
 the setter. With a receiver Window factor of 1.0 it leaves the globals
-unchanged. The 0.8 file value therefore cannot establish the scale for
-an active hand-in window. The
+unchanged, and another factor would rescale them. The 0.8 file value
+cannot establish the scale for an active hand-in window because
+initialization passes 1.0, that second caller can change the globals and
+running values were not read. The
 [layout scale page](sqwt-layout-scale.md) traces these writers and the
-Window factor writers. Its INFERRED scale of 1, with one unproved link,
+Window factor writers. Its INFERRED scale of 1, with two unproved links,
 is stated for the character creation windows only. Running global and
 Window scale values for the hand-in window, selected fonts and final
 rendered pixels remain unverified.

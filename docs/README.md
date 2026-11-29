@@ -307,7 +307,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt NumberInputBox row measurement](resource/sqwt-number-input-row-measure.md)
 - [Sqwt NumberInputBox pointer edit](resource/sqwt-number-input-pointer-edit.md)
 - [Sqwt layout scale for the character creation windows](resource/sqwt-layout-scale.md) -
-  Global and Window factor writers, and the one link behind scale 1.
+  Global and Window factor writers, and the two links behind scale 1.
 - [Sqwt DoubleAnimation clock and capture](resource/sqwt-double-animation-clock.md) -
   Bounded nonrepeat timer input, current-property capture and ordering limits.
 - [Sqwt DoubleAnimation Velocity](resource/sqwt-double-animation-velocity.md) -

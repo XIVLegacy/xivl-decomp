@@ -2,8 +2,8 @@
 
 Sqwt scales a skin's layout minimum by the value that element virtual `+0xC8`
 returns. For the character creation windows that value is 1. The conclusion is
-INFERRED and has one unproved link, stated under
-[Conclusion and its one link](#conclusion-and-its-one-link).
+INFERRED and has two unproved links, stated under
+[Conclusion and its unproved links](#conclusion-and-its-unproved-links).
 
 ## Input and method
 
@@ -13,7 +13,9 @@ bytes, SHA-256
 `0x00400000`. Addresses are VAs. Capstone 5.0.7 over file-backed PE sections
 supplied the instructions, dword scans and `E8` and `E9` target scans. The
 `ghidra` CLI on Ghidra 12.1.4 supplied the decompilation used to read
-`0x00988D50`, `0x0098A8B0` and `0x006A61E0`. Class tables come from
+`0x00988D50`, `0x0098A8B0` and `0x006A61E0`. `ghidra disasm` supplied the
+instructions for the container path under
+[Staffroll write](#staffroll-write). Class tables come from
 `config/ffxivgame.vtable_slots.jsonl` (RVA plus base). The executable was not
 run and no running value was read.
 
@@ -147,9 +149,23 @@ whose pointer is at `+0x10`. At `0x006A62E0..0x006A62E3` it takes the dword at
 `0x006A630C`. The value is the float at `+0x1AC` of the object at routine
 object `+0x04`, times the binary64 0.0013888889225199819 at `0x00FD0E90`.
 
-The receiver comes from the container that the same arm loaded. Which object
-container `+0x2C` holds was not traced. That this write reaches neither a
-creation window nor a receiver of `0x0091A070` is part of the link below.
+STATIC. With a nonzero data pointer, `0x0096B8C0` calls `0x0096B220` at
+`0x0096B952`. That builds a `XamlControlContainer` with `0x0096E4D0`, which
+zeroes `+0x2C`, and passes it to `0x0096A580` at `0x0096B2EC` with a zero last
+argument. With a nonnull document, `0x0096A580` calls `0x0096A4C0` at
+`0x0096A5E1`. The zero argument arm there builds a MarkupObject through
+`0x009467D0`, which keeps the container at its `+0x04`. The
+[parser record](damage-plate-numeric-presentation.md#conditional-root-and-scene-offset-consumer)
+traces the same arm to the built-in `Window` tag branch, which constructs a
+`Sqwt::Window`. At `0x0094B68E..0x0094B69A` that branch calls `0x00947040` and
+then stores the Window at container `+0x2C`.
+
+INFERRED, conditional. The receiver is the Window built for the
+`Staffroll.form` root. This requires a successful load, parse and allocation,
+that parsing reaches the built-in branch for the root without a registered tag
+at `0x0094B5B4` consuming it, and that nothing replaces container `+0x2C` after
+the root store. These conditions were not established, so the write stays among
+the open routes of the first link below.
 
 ### Installed markup
 
@@ -163,20 +179,39 @@ One contains it, `system/common/Staffroll.form`, whose root `Window` sets it to
 document is 964 bytes, SHA-256
 `47cd8fdfcfb02517dd06d02d0a95208d98c0f399a8f790e4e101b515465238bb`.
 
-## Conclusion and its one link
+## Conclusion and its unproved links
 
 INFERRED: the running layout scale that `+0xC8` returns to the elements of the
-character creation windows is 1.
+character creation windows is 1. It has two unproved links.
 
-Unproved link: whenever those elements take their scale, the inputs of that
-scale, namely the global at `0x012E035C` and the `+0x3E4` factor of any Window
-that `+0xC8` or `0x0091A070` reads on the way to it, still hold the 1.0 that
-the traced application initialization call and Window constructor put there.
+### First link: the values persist
 
-The link is a statement about values that persist. The traced paths above give
-those values. The scans do not show that nothing else replaces them, or that
-initialization has run by then. These routes stay open inside the link:
+No write replaces 1.0 in a scale input. The inputs are the global at
+`0x012E035C`, after the traced application initialization call, and the
+`+0x3E4` factor of any Window that `+0xC8` or `0x0091A070` reads on the way to
+it, after its constructor.
 
+This one premise merges two stored inputs with different evidence bounds.
+Either could fail while the other holds, so a count for each stored input gives
+two premises here and three in all.
+
+- The global rests on the whole file operand scan and the two direct setter
+  callers under [Global value](#global-value).
+- The factor rests on the descriptor and literal operands, the typed entry
+  scans, a `0x3E4` scan of only part of `.text` and the installed markup search
+  under [Window factor](#window-factor) and
+  [Installed markup](#installed-markup).
+
+These routes stay open inside the first link:
+
+- A store to the factor with a direct `0x3E4` displacement from code outside
+  `0x00910000..0x00940000`. Window subclass code lies outside that range, such
+  as the constructors at `0x0056A280` and `0x004DBF40`. MEASURED: a linear
+  Capstone sweep of `.text` finds stores outside the range with that
+  displacement off a base other than ESP, among them `0x004ED3C9`,
+  `0x0054D569`, `0x00613A61`, `0x0086943C`, `0x00961C84` and `0x00963AF6`.
+  Their receivers were not classified, and none is shown to be a Window. The
+  list is not exhaustive.
 - A store to the global or to a factor through a computed or secondary base
   address, or by a block copy. This includes a write through the holder address
   that the constructor passes to `0x009C1FD0`.
@@ -185,13 +220,24 @@ initialization has run by then. These routes stay open inside the link:
 - A by-name write that reaches the ordinal 17 setter arm from anything other
   than the four scanned file types. Script data, text composed at run time and
   other file types were not searched.
-- The staffroll write. The receiver at container `+0x2C` was not identified.
-- The startup conditions and order under
-  [Application initialization](#application-initialization).
+- The [staffroll write](#staffroll-write). Its receiver is identified only
+  under the conditions stated there.
+
+### Second link: initialization comes first
+
+The traced application initialization call at `0x004D7BAE` has run whenever
+those elements take their scale. No writer scan bears on this. If it fails, the
+global can hold its file value 0.8 with no other writer at all.
+
+The conditions inside `0x004B2DF0`, the normal return of the calls that
+precede the setter call and the order of that call against creation window
+construction and layout were not traced. A Window's constructor factor has no
+matching premise here.
 
 No Window instance on a creation element's parent chain was identified. The
-link covers whichever Windows the two routines reach. No live client behaviour
-was observed.
+first link covers whichever Windows the two routines reach. No running value
+was read, which is why the tier is INFERRED. No live client behaviour was
+observed.
 
 The result is about the creation windows. It does not establish the scale of
 another window or at another time. Where a skin minimum uses this scale, see
@@ -216,3 +262,9 @@ another window or at another time. Where a skin minimum uses this scale, see
    with the reach stated above.
 5. Decompile `0x00988D50`, `0x0098A8B0` and `0x006A61E0`.
 6. Repeat the installed markup search.
+7. Disassemble `0x0096B8C0..0x0096BA0D`, `0x0096B220..0x0096B2F1`,
+   `0x0096A580..0x0096A607`, `0x0096A4C0..0x0096A56F`,
+   `0x009467D0..0x0094681F`, `0x0096E4D0..0x0096E53F` and
+   `0x0094B5B4..0x0094B69D`. Read the literal at `0x0106D460`.
+8. Disassemble the six store addresses listed under
+   [First link](#first-link-the-values-persist).
