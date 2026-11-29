@@ -527,6 +527,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt delivered mouse preview producer](input/sqwt-mouse-preview-producer.md)
 - [Sqwt pointer route to a widget](input/sqwt-pointer-route.md) -
   Hit order, modal and disabled gates, enter and leave, Button and ListBox release.
+- [Character creation menu pointer route](input/sqwt-creation-menu-pointer.md) -
+  Menu phase form, Button tags and handlers, pick effects and world row gate.
 - [Sqwt Button focus and untargeted Command start](input/sqwt-button-focus-recipient.md) -
   Route start selection, Button focus gates, template setters and markup counts.
 - [Sqwt untargeted Buttons with a local focus flag](input/sqwt-button-local-focus-flags.md) -
