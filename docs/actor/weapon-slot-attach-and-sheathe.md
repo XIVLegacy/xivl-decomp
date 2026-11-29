@@ -225,7 +225,10 @@ patterns do is not traced.
 
 STATIC. `0x0065AA70(actor, id)` does nothing when the dword at `actor+0x1170`
 already equals `id`. Otherwise it sets bit `0x400000` of `actor+0x2B70` and
-stores `id` there.
+stores `id` at `actor+0x1170`. It then tests bit 0 of the byte at
+`[actor+0x2B5C]+0x4C` (`0x0065AA8C..0x0065AA96`). When that bit is set,
+`0x0065AA98` overwrites the dword with 0, and bit `0x400000` stays set. The
+map below sends 0 to state 1, whatever id was posted.
 
 `0x0065FDA0` consumes the request. It reads actor virtual `+0x2C4`, subtracts
 1 with a floor of 0, writes the result through virtual `+0x2C0`, and goes on
@@ -244,7 +247,9 @@ jump table `0x0065FF84`:
 
 It also queues two requests of category 127 on the action queue at
 `actor+0x2858` through `0x00846080`: `id` with request type 3, then
-`id + 1000` with request type 4. The name routine `0x007987F0`
+`id + 1000` with request type 4, both read from `actor+0x1170`. After it
+clears bit `0x400000`, it writes `0xED` to `actor+0x1170`
+(`0x0065FF57`). The name routine `0x007987F0`
 ([name dispatch](cast-selector-schedulers.md#name-dispatch)) takes ids 200 to 236
 from the pointer array `0x012C45C0`. Ids 1200 to 1236 use the same array, and
 the flag byte of that record makes the routine replace the first character of
@@ -260,8 +265,8 @@ the name with `2`.
 The [craft posture transitions](crafting-presentation.md#craft-posture-transitions)
 post `0xDB`, `0xDD` and `0xDF` for states `0x1E`, `0x1F` and `0x20` on a live
 change, `0xDC`, `0xDE` and `0xE0` on the first publication, and `0xCF` on the
-exit to the field state. By the tables above, once the update consumes the
-state:
+exit to the field state. By the tables above, with that bit of the `+0x4C`
+byte clear, once the update consumes the state:
 
 | Craft state | Controller state | Slots 0 to 8 whose byte is 2 |
 | --- | ---: | --- |
@@ -308,3 +313,5 @@ Read each pointer of the two tables with a further `ghidra memory read`.
   not searched, and the writer of the hide bit beyond its one direct call.
 - The countdown that virtual `+0x2C4` and `+0x2C0` carry, and what the two
   category 127 requests start.
+- The writers of bit 0 of the byte at `[actor+0x2B5C]+0x4C`, and its runtime
+  value on a crafting actor.

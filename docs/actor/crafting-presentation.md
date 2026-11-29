@@ -121,7 +121,21 @@ index differs from `R+0x2C` or `force` is nonzero. It stores the index, binds
 the completion `0x008B2180` and calls `0x007B9030` on `actor+0x438` with the
 name, `1.0`, curve value 1, the blend count, phase 0, a byte that is 1 only
 for indices 2, 5 and 8, two zero bytes, the completion holder, the index and
-zero. When that call returns zero, `0x008B2050` invokes the holder at once.
+zero. When that call returns zero in AL, `0x008B2050` invokes the holder at
+once (`0x008B2135`). `0x007B9030` returns zero only through `0x007B93E3`,
+which the name and MCB checks reach from `0x007B90F5`, `0x007B9142` and
+`0x007B9160`.
+
+Its other exits return 1 through `0x007B93DF`. Among them are these refusals,
+which store no new holder and do not complete the request:
+
+- Actor virtual `+0x268` is nonzero (`0x007B907B`).
+- The pending count below is positive (`0x007B9088`).
+- The accepted name equals the stored name and the first dword of the holder
+  argument is zero (`0x007B919F`). `0x008B2050` binds its holder first.
+- `0x007B7700` returns zero (`0x007B939D`). Its one zero return is for a
+  nonzero actor virtual `+0x268` (`0x007B774F..0x007B7757`).
+
 Its seven direct calls, at `0x008BF4E8`, `0x008BF52B`, `0x008BF5E8`,
 `0x008BF614`, `0x008BF6D8`, `0x008BF704` and `0x008BF758`, all pass `force`
 1. The byte for indices 2, 5 and 8 sets request bit 28, so those requests
@@ -164,9 +178,10 @@ then commits, installs the field machine and clears the phase
 
 ## Desired state during a craft transition
 
-STATIC, while bit 0 of the visual flag dword named below is clear. A desired
-byte written while a craft transition motion plays is not applied by the
-posture selection until the completion of that motion has run.
+STATIC, for an accepted transition request, under the conditions of
+[Limits of the wait](#limits-of-the-wait). A desired byte written while that
+craft transition motion plays is not applied by the posture selection until
+the completion of that motion has run.
 No queue of intermediate craft states exists in `S`. `S+0x5AA` is one byte,
 and the next admitted phase-0 visit compares its value at that time with the
 committed byte. How a received `0x0134` reaches that byte, including the
@@ -193,27 +208,56 @@ The count is the pending transition count:
 - `0x007A3010` adds 1 to the low 31 bits and keeps bit 31. `0x007A3040`
   subtracts 1 in the same way. Both receive `actor+0x438` from the craft
   installers, the exit and the completion. Both do nothing when
-  `0x0065C1C0` returns bit 0 of the dword at `[actor+0x2B5C]+0x40`.
+  `0x0065C1C0`, which returns bit 0 of the byte at `[actor+0x2B5C]+0x40`,
+  returns nonzero.
 - The zero-flag installer paths and the exit add 1 after the request. The
   completion cases 1, 3, 4, 6, 7 and 9 subtract 1 before they invoke their
-  holder or request a loop. A refused request completes synchronously inside
-  `0x008B2050`, before the matching addition, so the pair still sums to zero.
-- `0x007B9030` itself returns without submitting a request while the same
-  count is positive. Its `this` is `actor+0x438`. A later request through
-  this routine therefore does not replace the playing transition motion or
-  its completion holder.
+  holder or request a loop. For a refusal that returns zero in AL, the
+  completion runs inside `0x008B2050`, before the matching addition, so the
+  pair still sums to zero. A refusal that returns 1 runs no completion there
+  and stores no new holder, while the installer or exit still adds 1.
+- The predicate admits a phase-0 arm only while the count is not positive,
+  and a craft installer adds to it only after its own request. The request of
+  a phase-0 arm therefore does not meet the positive count refusal. The count
+  at the later submissions of phases 6 and 7 was not traced.
+- `0x007B9030` itself returns 1 without submitting a request while the same
+  count is positive (`0x007B9081..0x007B9088`). Its `this` is `actor+0x438`.
+  A later request through this routine therefore does not replace the playing
+  transition motion or its completion holder.
 
 Other posture machines call the same two helpers, so the count is not
-specific to craft. The statements above hold while bit 0 of the `+0x40` dword
-is clear. With it set, no craft call changes the count. The reset
-`0x006B5530` clears the bit. A linear sweep of `0x006B3000..0x006C1000` found
-it set only inside the routine at `0x006B5950`, for which no relative call or
-branch and no data pointer was found in the image. That sweep does not cover
-every possible writer, and no runtime value was observed.
+specific to craft.
 
 The other conditions of the predicate, a positive timer at `S+0x5A0`, a death
 phase 1 to 5 at `S+0x5AC` and the object test at actor `+0x118`, can extend
 the wait.
+
+### Limits of the wait
+
+STATIC. These paths bound the statements above:
+
+- `0x007A3040` has 21 direct calls, among them the craft completion calls.
+  The calls of other machines were not traced against a pending craft
+  transition.
+- With bit 0 of the `+0x40` byte set, no craft call changes the count. The
+  reset `0x006B5530` clears the bit. A linear sweep of
+  `0x006B3000..0x006C1000` found it set only inside the routine at
+  `0x006B5950`, for which no relative call or branch and no data pointer was
+  found in the image. That sweep does not cover every possible writer, and no
+  runtime value was observed.
+- `0x007B6A60` writes selected and committed `0xFF` and phase 0
+  (`0x007B6BB0..0x007B6BCD`). Its direct calls are `0x006645A6` and
+  `0x007B74D0`. The actor routine `0x00664460`, which holds the first, also
+  calls `0x007B21E0` at `0x00664609`, which zeroes the count and the holder.
+  The next admitted publication then takes the committed `0xFF` row to the
+  forced-loop phase 1 path.
+- A second submission wrapper, `0x007B8D40`, calls `0x007B7700` at
+  `0x007B8FC3` with no pending count test. Its request has bit 28 set
+  (`0x007B8F81`), so an accepted request leaves the holder at `actor+0x4A8`
+  and the index at `actor+0x4BC` clear. Its seven direct calls are
+  `0x007BC275`, `0x007BC2B9`, `0x007BC2EF`, `0x007BC323`, `0x007BC355`,
+  `0x007BC67E` and `0x007C18F1`, in posture code. Whether any of them can
+  run while a craft transition is pending was not searched exhaustively.
 
 ### Completion delivery
 
@@ -231,24 +275,43 @@ earlier delivery needs layer flag `0x40000000`, which comes from request bit
 31, and bit 31 of `actor+0x474` clear. The craft requests pass zero for the
 byte that sets request bit 31.
 
-INFERRED, with one unproved link: the two compared values are the elapsed
+STATIC. The five objects of a layer record come from the actor.
+`0x007B7700` calls `0x0065DB60` five times, at `0x007B77D9`, `0x007B77EB`,
+`0x007B77FB`, `0x007B780B` and `0x007B781B`, with the first five dwords of
+the request. For a nonzero argument and a nonzero actor virtual `+0x134`
+result, that routine calls slot `+0x0C` of the returned object. `0x007B7700`
+pushes the five results, as the first five dwords of a record, through
+`0x007C7A80` onto the container at `actor+0x43C` (`0x007B803C` or
+`0x007B823C`). `0x007AFA90` reads the newest record of the same container
+through `0x007C5600`.
+
+STATIC, for the objects of the traced producer. The CharaActor virtual
+`+0x114`, `0x007CD450`, stores a new `RaptureScheduleController` at
+`actor+0x1C` (constructor `0x007D4690`), and virtual `+0x134`, `0x007CD4F0`,
+returns that dword. Slot `+0x0C` of the controller, `0x00A66F80`, returns a
+new `MccObject` (vtable `0x0109D4BC`) on success. Its slot `+0x10`,
+`0x00A70C80`, reads the 64-bit time at `+0xD0+8` of its scheduler, and slot
+`+0x0C`, `0x00A70C50`, writes the same time. `0x007B7700` calls that write
+with the request phase multiplied by `300000 / 30`, and the craft requests
+pass phase 0. The scheduler step `0x00A1F3C0` calls `0x00A204D0` at
+`0x00A1F4BA`, which adds to that time. Slot `+0x14`, `0x00A70C20`, returns
+`+0x24`. `0x00A71080` fills `+0x24` from virtual `+0x10` of the motion at
+scheduler `+0x1D4`, converted by `300000 / 30`. `0x00A18D40` creates that
+motion from the motion resource node.
+
+INFERRED, with two unproved links: the two compared values are the elapsed
 frames and the total frames of the playing motion. On that reading the
 completion runs when a transition motion reaches its last frame, one frame
 before its length, so the next craft state starts when the playing
 transition motion ends and takes the latest desired byte.
 
-Support for the link is static. The CharaActor virtual `+0x114`,
-`0x007CD450`, stores a new `RaptureScheduleController` at `actor+0x1C`
-(constructor `0x007D4690`), and virtual `+0x134`, `0x007CD4F0`, returns that
-dword. Slot `+0x0C` of the controller, `0x00A66F80`, returns a new
-`MccObject` (vtable `0x0109D4BC`) on success. Its slot `+0x10`,
-`0x00A70C80`, reads the 64-bit time at `+0xD0+8` of its scheduler, and slot
-`+0x0C`, `0x00A70C50`, writes the same time. Its slot `+0x14`, `0x00A70C20`,
-returns `+0x24`. `0x00A71080` fills `+0x24` from virtual `+0x10` of the
-motion at scheduler `+0x1D4`, converted by `300000 / 30`. `0x00A18D40`
-creates that motion from the motion resource node. The
-accessor on that motion was not traced to a named length, and later writers
-of `actor+0x1C` were not searched.
+1. The five objects that `0x007AFA90` reads are `MccObject` instances of the
+   traced producer. Later writers of `actor+0x1C` were not searched, so it is
+   not proved that the controller stored by `0x007CD450` is still the provider
+   when a request is made.
+2. The value that virtual `+0x10` of the motion at scheduler `+0x1D4` returns
+   is the length of that motion, as the scheduler time plays it. That accessor
+   was not traced.
 
 ## Craft idle and one-shot banks
 
