@@ -30,7 +30,7 @@ and I = E+`0xB4` is its input interface. D is the object held at global
 | Link | Result |
 | --- | --- |
 | The row delegate gets the row ListBoxItem as its first argument | STATIC |
-| A Click raised by `Button_WorldSelect` walks to its row item and runs `0x00867670` | STATIC |
+| A Click raised by `Button_WorldSelect` walks to its row item and runs `0x00867670`, if the lookup `0x00948EF0` yields the measured template markup and the fill's `SqwtStyle` write on that Button changes none of the walk inputs | INFERRED |
 | The creation forms are windows under the traced desktop, and the traced pointer rules apply to elements on them | INFERRED |
 | Five shown main phase windows are in D+`0x490` with parent D | STATIC |
 
@@ -76,6 +76,19 @@ references to that routine are `0x0091AEE0` in desktop teardown and
 
 ## World row Button walk
 
+INFERRED, taken as a whole. The parent attach, the root wrap and the routed
+walker are STATIC. Two conditions join them to a row
+`Button_WorldSelect`, and neither was traced:
+
+- The lookup `0x00948EF0` yields the
+  [measured template markup](#template-root), so the template root is that
+  Button.
+- The [`SqwtStyle` write](#click-walk) that the fill makes on that Button
+  changes none of the walk inputs. These are its parent, its Command, its
+  handlers, its triggers and the stop and handled behaviour.
+
+The result also depends on the [retained state](#retained-state).
+
 ### Parent link
 
 STATIC.
@@ -101,11 +114,19 @@ STATIC.
 
 STATIC. T+`0xB0` is field `+0x30` of the XamlControlContainer at T+`0x80`,
 zeroed at `0x0096E53F`. `0x00946895..0x009468AA` stores the first element
-wrapped while that field is zero. The load goes from `0x0096A610` through
-`0x004EC490`, the XamlResourceDictionary and XamlFrameworkTemplate wrappers
-and element dispatch `0x0094AD90`. The registered creator for `Button` is
-`0x009500C0`, which constructs through `0x00974410`. The wrappers above that
-Button have no element sink, so none of them parents it first.
+wrapped while that field is zero. The registered creator for `Button` is
+`0x009500C0`, which constructs through `0x00974410`.
+
+STATIC. The load `0x0099AF80` calls `0x0096A610`. That routine builds a
+`TemplateMarkupObject` (`0x00949330`) and a `XamlStaticResource`
+(`0x004EC490`) and calls `0x0094A270`. That one calls the lookup
+`0x00948EF0`. Only on a nonnull result does it call `0x0096A4C0`, with the
+found node's `+0xBC` pointer plus 8, or zero when that pointer is null.
+
+UNKNOWN: which node the lookup returns. The lookup was not traced to a
+dictionary. The markup wrappers and element dispatch calls that
+`0x0096A4C0` reaches for that node were not read, nor whether one of them
+parents the root first.
 
 MEASURED. `WorldSelection.tpl` is a `13303` byte carrier with SHA-256
 `3340e71e48c6eac051142603d3aaf1df0d6b2c2f4b66a436c4e786d7ed8318b4`.
@@ -115,9 +136,9 @@ define the template key and put `Button Name="Button_WorldSelect"` first. A
 scan of the decoded `SQEX` files under `client/sqwt/` finds the key in these
 two files only. The Button name also occurs in `system/bootup/bootup.style`.
 
-The resource lookup at `0x00948EF0` was not traced to a dictionary. The result
-applies to a row Button of this name produced by this template. So the root is
-that Button, and its logical parent is its row item.
+INFERRED: the lookup yields this markup. Then the root is that Button with no
+earlier parent, and the [parent link](#parent-link) makes its row item its
+logical parent.
 
 ### Click walk
 
@@ -125,14 +146,14 @@ STATIC. Button Click helper `0x0097EBA0` uses descriptor `0x0135E624`, with id
 `0x38` and routing 0, and calls `0x0091E1C0` through `0x0091F1E0`. The three
 walk flags are 1, so no ancestor is filtered out. `0x0091D210` calls input
 slot 13 from the target outward for routing 0 and ends early only on the stop
-byte at event `+0x17`. The row item is the second receiver.
+byte at event `+0x17`.
 
-The Button receives first, through `0x0097ECE0`. Its primary slot 71 call is
-`0x0097EB60`, a bare return. With a null Command pointer, nothing else is
-called between the flag clear at `0x0097ED1B` and the flag test at
+STATIC. A Button receives first, through `0x0097ECE0`. Its primary slot 71
+call is `0x0097EB60`, a bare return. With a null Command pointer, nothing else
+is called between the flag clear at `0x0097ED1B` and the flag test at
 `0x0097ED77`, so that routine does not take its own stop write at
 `0x0097ED85`. It then forwards to `0x00935380`, which serves the Button's
-handler store and triggers. At the item, the store runs R while the handled
+handler store and triggers. At a row item, the store runs R while the handled
 byte is 0.
 
 MEASURED. In both templates the Button declares `SqwtStyle`
@@ -140,25 +161,35 @@ MEASURED. In both templates the Button declares `SqwtStyle`
 `bootup.style` entries `Button_WorldSelect` and `Button_WorldSelect_disable`
 hold `Parts` rows only.
 
-STATIC. The fill also writes `SqwtStyle` on the Button, with
-`Button_WorldSelect` at `0x0086CFD8` or `Button_WorldSelect_disable` at
-`0x0086D05A`. The `SqwtStyle` setter was not traced.
+STATIC. On the fill path, before any Click, the fill calls the `SqwtStyle`
+setter `0x00912850` on the row Button, with `Button_WorldSelect` at
+`0x0086CFD8` or `Button_WorldSelect_disable` at `0x0086D05A`.
+
+UNKNOWN: what that call does on the Button. Its effect on the parent, Command,
+handlers, triggers and stop or handled behaviour was not read. The `Parts`
+rows are corroboration and not a read of the setter.
+
+INFERRED: with both [conditions](#world-row-button-walk), the row item is the
+second receiver and its store runs R.
 
 ### Retained state
 
 That the Button's handler store and trigger collections add nothing rests on
-absence: the fill and the markup add no handler or trigger to them. Indirect
-calls and native writers outside the fill were not swept. The result would
-fail if such a writer parented the Button elsewhere, set its Command, or set
-the stop or handled byte on the Button's receipt. It would also fail if an
-earlier handler in the item's store set either byte.
+absence: the markup declares no handler or trigger, and apart from the
+untraced `SqwtStyle` call the fill adds none. Indirect calls and native
+writers outside the fill were not swept. The result would fail if the
+`SqwtStyle` call or such a writer parented the Button elsewhere, set its
+Command, or set the stop or handled byte on the Button's receipt. It would
+also fail if an earlier handler in the item's store set either byte.
 
 ## Desktop join
 
 INFERRED, taken as a whole. Two parts are open:
 
-- No show or attach chain is mapped for the five
-  [Appearance sub forms](#appearance-sub-forms).
+- No show or attach chain is mapped for the
+  [windows outside the main phase result](#windows-outside-the-main-phase-result).
+  They include the three picker windows of BirthdayPhase and the many form
+  instances of five Appearance classes.
 - No chain from an element on a creation form up to its Window is traced. The
   [Button walk](#world-row-button-walk) stops at the row item. The path from
   that item through the items host, the `Label_menu` template and `Grid_base`
@@ -220,21 +251,68 @@ including the locale and `.sd.` variants, and `BootupMenu.form` and
 This result does not say that an element inside one of these windows is
 attached, hit visible, enabled or returned by the hit walk.
 
-### Appearance sub forms
+### Windows outside the main phase result
 
-STATIC. These classes call the loader `0x006A52D0` in slot 9. Their slot 10 is
-not `0x008D5BF0`.
+The [main phase result](#main-phase-windows) covers one window of each listed
+phase. It covers none of the windows in this section, including those that a
+listed phase builds.
 
-| Class | Slot 9 | Slot 10 |
+STATIC. The classes in these tables are in
+`Application::Main::Menu::Bootup::CharacterCreation`. Each calls the loader
+`0x006A52D0`, in slot 9 or in its constructor.
+
+Picker and Appearance windows load in slot 9. Their slot 10 is not
+`0x008D5BF0`.
+
+| Class | Slot 9 | Slot 10 | Form |
+| --- | --- | --- | --- |
+| Common::Pallet | `0x008D7B30` | `0x008D7C30` | path at object `+0x364` |
+| AppearancePhaseFace | `0x0085EF10` | `0x00AB7340` | `AppearancePhaseFace.form` |
+| AppearancePhaseHair | `0x0085F0B0` | `0x00AB7340` | `AppearancePhaseHair.form` |
+| AppearancePhaseFeature | `0x0085EFB0` | `0x00AB7340` | `AppearancePhaseFeature.form` |
+| AppearanceCommonListMenu | `0x0085E6B0` | `0x0086D380` | path at object `+0x3E8` |
+| AppearanceCommonCollorPallet | `0x0085E5C0` | `0x0086D380` | path at object `+0x3E8` |
+
+BirthdayPhase constructor `0x00864A70` builds three Common::Pallet objects
+through `0x008D7A40`, whose only `E8` or `E9` caller is `0x00864B9F`. It calls
+slot 9 on each. The `0x10` byte entries at `0x012D1938` give the paths, at
+entry `+8`:
+
+- `BirthdayPhaseMonthWin.form`
+- `BirthdayPhaseDayWin.form`
+- `BirthdayPhaseGuardianWin.form`
+
+AppearancePhase constructor `0x00869260` creates windows of the two common
+classes and one object each of the Face, Hair and Feature classes, and calls
+slot 9 on all six. The Face (`0x00867E60`), Hair (`0x008684D0`) and Feature
+(`0x00868190`) constructors create more common class windows and call slot 9
+on them. The common constructors are `0x00863970` (ListMenu) and `0x00863750`
+(CollorPallet). Each stores its path argument at `+0x3E8`. Each name in this
+table stands for `AppearancePhase<name>Win.form`.
+
+| Built by | AppearanceCommonListMenu | AppearanceCommonCollorPallet |
 | --- | --- | --- |
-| AppearancePhaseFace | `0x0085EF10` | `0x00AB7340` |
-| AppearancePhaseHair | `0x0085F0B0` | `0x00AB7340` |
-| AppearancePhaseFeature | `0x0085EFB0` | `0x00AB7340` |
-| AppearanceCommonListMenu | `0x0085E6B0` | `0x0086D380` |
-| AppearanceCommonCollorPallet | `0x0085E5C0` | `0x0086D380` |
+| AppearancePhase | Size, Voice | SkinColor |
+| Face | FaceType, FaceEyebro, FaceEye, FacePupil, FaceNose, FaceMouth, FaceCont | FacePColor |
+| Hair | HairStyle, HairVa | HairColor, HairMColor |
+| Feature | Feature | FColor, FTColor |
 
-UNKNOWN: how each of these windows is shown and attached. The result for the
-main phase windows does not extend to them.
+These other objects load a form of their own:
+
+| Class | Constructor | Built by | Form |
+| --- | --- | --- | --- |
+| WorldSelectionStartHelp, loads in slot 9 `0x00863480` | `0x00863390` | WorldSelection `0x00863500` | `HelpWorldSelect.form` |
+| SaveSelectionLoader | `0x00862900` | BirthdayPhase `0x00864A70` | `CharacterSave.form` |
+| NameSelectionLoader | `0x00860650` | NamePhase `0x00865E00` | `NameSelection.form` |
+| DecisionPhaseSubForm | `0x0085FC00` | DecisionPhase slot 4 `0x0086BC70` | `Decision.form` |
+| TribeStatus | `0x00863190` | BootupManager `0x006B3210` | `TribeStatus.form` |
+
+DecisionPhase constructor `0x0085FD30` itself loads
+`\system\bootup\BootupDialog_Btn1Btn2.form`.
+
+UNKNOWN: how any window in this section is shown and attached. These tables
+come from the traced constructors and from `E8` and `E9` callers of
+`0x006A52D0`. Other ways of loading a form were not exhausted.
 
 ## Initial list index call
 
@@ -251,7 +329,11 @@ and is not written again before the call. Where that
   state and the returned leaf.
 - The [pick gates](sqwt-creation-menu-pointer.md#world-rows) in `0x00867670`
   decide whether a delivered Click picks.
-- The resource lookup `0x00948EF0` and the `SqwtStyle` setter.
+- The node that the resource lookup `0x00948EF0` returns and the dispatch
+  that `0x0096A4C0` runs on it.
+- The effect of the `SqwtStyle` setter `0x00912850` on the row Button. This
+  item and the one above keep the
+  [Button walk](#world-row-button-walk) INFERRED.
 
 ## Reproduction
 
@@ -262,7 +344,8 @@ and is not written again before the call. Where that
    `0x006A9F90`, `0x0093C750`, `0x0091E090` and `0x0093A4F0`.
 3. Button walk: decompile `0x009381D0`, `0x00938140`, `0x00926F10`,
    `0x00926DA0`, `0x00937A70`, `0x00936DF0`, `0x009313C0`, `0x0091E180`,
-   `0x0099AF80`, `0x0096E4D0`, `0x0096A610`, `0x00946830`, `0x0094AD90`,
+   `0x0099AF80`, `0x0096E4D0`, `0x0096A610`, `0x00949330`, `0x004EC490`,
+   `0x0094A270`, `0x00948EF0`, `0x0096A4C0`, `0x00946830`, `0x0094AD90`,
    `0x009500C0`, `0x0097EBA0`, `0x0091E1C0`, `0x0091D210` and `0x0097ECE0`.
    Disassemble `0x0086CFA0..0x0086D07F`. Decode the two templates and
    `bootup.style`.
@@ -273,3 +356,11 @@ and is not written again before the call. Where that
    Disassemble the factory arms around the five command calls and
    `0x006B05F1..0x006B0692` and `0x006B11F0..0x006B121F`. Read table
    `0x006B25EC` and class slots 9 and 10. Decode the `.form` roots.
+5. Other windows: decompile `0x00864A70`, `0x008D7A40`, `0x008D7B30`,
+   `0x008D7C30`, `0x00869260`, `0x00867E60`, `0x008684D0`, `0x00868190`,
+   `0x00863970`, `0x00863750`, `0x0085E6B0`, `0x0085E5C0`, `0x0085EF10`,
+   `0x0085F0B0`, `0x0085EFB0`, `0x00863500`, `0x00863390`, `0x00863480`,
+   `0x00862900`, `0x00860650`, `0x00865E00`, `0x0085FC00`, `0x0086BC70`,
+   `0x00863190` and `0x006B3210`. Disassemble `0x0085FD40..0x0085FDB3`. Read
+   the three entries at `0x012D1938` and slots 9 and 10 of the class tables.
+   Scan for `E8` and `E9` targets of `0x006A52D0` and `0x008D7A40`.

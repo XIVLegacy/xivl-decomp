@@ -33,10 +33,12 @@ of these elements at all also rests on the INFERRED join of the
 forms are SQWT windows under the traced desktop and the traced pointer rules
 apply to elements on them. The
 [pointer joins](sqwt-creation-pointer-joins.md#desktop-join) page makes it
-STATIC that five shown main phase windows are in the desktop container. The
-Appearance sub forms and the chains from elements up to their Windows are
-open. No chain on this page from a pointer to a pick is STATIC from end to
-end.
+STATIC that five shown main phase windows are in the desktop container. That
+result covers none of the
+[other creation windows](sqwt-creation-pointer-joins.md#windows-outside-the-main-phase-result),
+which include the BirthdayPhase picker windows and the Appearance windows.
+Those and the chains from elements up to their Windows are open. No chain on
+this page from a pointer to a pick is STATIC from end to end.
 
 ## Menu phase forms
 
@@ -230,10 +232,17 @@ passes a text row to `0x0088D9E0` and calls `0x006A4D60(1, 1, 0)`. The rows
 are `0x18728` for mask `0x012D171B`, else `0x18729` for `0x012D171A`, else
 `0x1872A` for `0x012D171E`. With none set it calls `0x006A4DB0`.
 
-STATIC: a Click raised by a row `Button_WorldSelect` walks to its row item and
-runs `0x00867670` with that item as the first argument. The
+STATIC: when the row item's handler store runs the Click delegate,
+`0x00867670` gets that item as its first argument, as traced under
+[row delegate argument](sqwt-creation-pointer-joins.md#row-delegate-argument).
+
+INFERRED: a Click raised by a row `Button_WorldSelect` walks to its row item
+and runs `0x00867670`. This needs two untraced conditions. The resource lookup
+`0x00948EF0` must yield the measured template markup. The `SqwtStyle` write
+that the fill makes on that Button must change none of the walk inputs: its
+parent, Command, handlers, triggers and stop or handled behaviour. The
 [pointer joins](sqwt-creation-pointer-joins.md#world-row-button-walk) page
-gives the chain and the retained state that it depends on.
+gives the STATIC steps and the retained state that the walk also depends on.
 
 INFERRED: a pointer press and release on the Button raises that Click. This
 rests on the [desktop join](#desktop-join). It includes the untraced chain
