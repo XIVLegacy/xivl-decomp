@@ -317,10 +317,15 @@ through that object and no address-of:
 | `0x00A60C38`, constructor | Zero |
 | `0x00A60FD7`, destructor | Zero, after the deleting call on the old value |
 
-The sweep does not cover a write through a pointer passed in another
-register or on the stack, through an adjusted sub-object pointer, by a block
-copy, or in a callee reached only through some other indirect call. It visits
-each instruction at most four times and is a static approximation of copies.
+The sweep covers only that closure of rooted routines and the direct calls and
+tail jumps that keep the object in ECX. It does not cover any other direct
+code. Examples are an actor method outside the rooted vftables that only other
+classes call, even by a direct call, and a routine that loads an actor pointer
+from a field or global and then writes the field or calls such a method. It
+also does not cover a write through a pointer passed in another register or on
+the stack, through an adjusted sub-object pointer, by a block copy, or in a
+callee reached only through an indirect call. It visits each instruction at
+most four times and is a static approximation of copies.
 
 The catalog has two concrete classes with `IScheduleController` in their
 hierarchy, `ScheduleController` (`0x0109D61C`) and `RaptureScheduleController`
@@ -337,8 +342,19 @@ same time. `0x007B7700` calls that write with the request phase multiplied by
 `300000 / 30`, and the craft requests pass phase 0. `0x00A66F80` builds the
 scheduler through an `MccSchedulerFactory`, whose build `0x00A1B570` calls
 `0x00A18CB0`. That constructor installs the `MccScheduler` vftable
-`0x0109715C`. The step `0x00A1F3C0` calls `0x00A204D0` at `0x00A1F4BA`, which
-adds to the time.
+`0x0109715C`.
+
+The time advances by the
+[clock advance](../resource/cut-scheduler-clip-timing.md#time-unit)
+`0x00A204D0`. One call adds the truncation of the dword at `0x012ED240` times
+the clock rate, plus a nonzero pending delta once, and takes no time delta.
+The step `0x00A1F3C0` calls it at `0x00A1F4BA`. That is not one advance for
+each step. While byte `+0x90` bit 2 (mask 4) of the scheduler is clear, a step
+that reaches this test sets the bit and skips the call. With bit `0x10` of that
+byte set, the step also calls `0x00A1E540` at `0x00A1F4E7`, which calls
+`0x00A204D0` itself in its loops (`0x00A1E5E4` or `0x00A1E69A`). Its arm for a
+nonzero scheduler dword `+0x1CC` first sets the clock rate from the float at
+`0x012EC3C4` (`0x00A1E59B..0x00A1E5AD`).
 
 `MccObject` slot `+0x50`, `0x00A71160`, calls scheduler virtual `+0x34` with
 its float `+0x1C` multiplied by the call argument, and every normal path then
@@ -390,12 +406,13 @@ read of `0x00A17000..0x00A21000` store zero. The motion resolves as follows:
   the static `RaptureModelObjectFactory` from `0x007CFAC0`, whose slot `+0x04`,
   `0x008C7F70`, builds a `RaptureModelObject` (vftable `0x010653A4`) or returns
   zero. The same actor sweep, run for `+0x0C`, found only this write and the
-  destructor's zero.
+  destructor's zero, within the limits of that sweep.
 - Slot `+0x150` of that object, `0x008DDA10`, returns `+0xF0`. A like sweep
   from the `RaptureModelObject` and `ModelObject` vftables and their holders,
   over 106 routines, found only zero or a new `MotionController` (constructor
-  `0x00A6FA00`, vftable `0x0109E464`) written at `+0xF0`. These sweeps have the
-  limits stated above.
+  `0x00A6FA00`, vftable `0x0109E464`) written at `+0xF0`. Both sweeps have every
+  limit stated under [layer motion objects](#layer-motion-objects), including
+  the direct code outside the closure.
 - `0x00A18D40` calls controller slot `+0x04`, `CreateMotion` `0x00A6FF00`, and
   then slot `+0x28`, `0x00A70440`, which returns that index of the vector at
   `+0x68`. `0x00A6FC50` fills the vector with a 12-byte
@@ -424,24 +441,42 @@ returned length is 0.
 
 #### When the completion runs
 
-STATIC, under the conditions and sweep limits above. `0x007AFA90` compares the
-scheduler time of the first motion object of the newest layer, in truncated
-frames at 30, with the truncated Header `+0x04` of its motion. The completion
-runs on the first actor update that finds the time at or above that length
-minus 1. The next craft state then takes the latest desired byte.
+STATIC, within the sweep limits and under the conditions above. `0x007AFA90`
+compares the scheduler time of the first motion object of the newest layer, in
+truncated frames at 30, with the truncated Header `+0x04` of its motion. The
+completion runs on the first actor update that finds the time at or above that
+length minus 1. The next craft state then takes the latest desired byte.
 
 STATIC. `MccScheduler` slot `+0x34`, `0x00A18950`, sets the scheduler clock rate
 through `0x00A1B810` and passes the same float to motion virtual `+0x20`.
-The wrapper slot `0x00A72490` stores it at layer `+0x94` through layer virtual
-`+0x64`. The `MotionController` update `0x00A6EF50` advances the time of an
-eligible layer by its own call delta, in frames at 30, multiplied by that
-value (`0x00A6F12A..0x00A6F172`).
+`MccObject` slot `+0x50` supplies that float as object float `+0x1C` times its
+call argument (`0x00A71182`). On the controller walk the argument is the walk
+dword divided by the truncated value of 300000 over f, the global float
+(`0x00A65C5B..0x00A65C90`). The clock setter `0x00A20390` stores zero for a
+negative value. The motion wrapper slot `0x00A72490` stores the float at layer
+`+0x94` through layer virtual `+0x64`. The `MotionController` update
+`0x00A6EF50` advances the time of an eligible layer by its own call delta times
+30 / 300000, times that value (`0x00A6F12A..0x00A6F172`).
 
-INFERRED, with one unproved link: the transition motion is drawn at its last
-frame when the completion runs, so the next craft state starts when the
-drawn motion ends. The link is that the scheduler time and the layer time have
-advanced equally. The two receive the same rate but advance in separate
-updates, and the equality of their deltas and start times was not traced.
+So one scheduler clock advance at the image value 10010 is 1.001 times the rate
+in frames at 30, apart from truncation and a pending delta. One layer update is
+its call delta in frames at 30 times the same rate. The running value of
+`0x012ED240` is not established, as the
+[timing page](../resource/cut-scheduler-clip-timing.md#time-unit) records.
+
+INFERRED, with two unproved links: the transition motion is drawn at its last
+frame when the completion runs, so the next craft state starts when the drawn
+motion ends.
+
+1. The scheduler time and the layer time have advanced equally from equal
+   starts. The controller call delta, the number of advances of each clock for
+   each update, their order against the actor update and their start times were
+   not traced.
+2. The pose drawn at that update is sampled from this motion layer at its layer
+   time with nonzero weight. The sample frame and the layer weight on this path,
+   including the effect of the
+   [budget pass](../resource/mtb-fixed-motion-calculator.md#layer-walks-to-calculate),
+   were not traced.
 
 ## Craft idle and one-shot banks
 
@@ -489,21 +524,27 @@ stop clips. `sht00` holds BindActorClip, the two movement stop clips and
 MotionClip. The banks `0007` to `0010`, `0101` and `0102` hold no
 RaptureActionSelectDamageMccClip.
 
-STATIC. The caster clip starts the scheduler that its record names. The
+STATIC. The caster clip starts a scheduler from the name that its record holds.
+The
 [caster clip child start](effect-caster-and-damage-side.md#caster-clip-child-start)
 reads the name and creates a scheduler from the `scb` resource that the name
 lookup returns, on the effect controller of each listed actor, under the
-conditions there. Which loaded bank answers the lookup of `action_main` was
-not traced.
+conditions there.
 
-INFERRED, with one unproved link: playing `main` plays the MotionClip of
-`action_main` on the crafting actor. The link is that the started scheduler's
-MotionClip binds the crafter. It has two untraced parts. The listed actor
-comes from the run-time parameter of `main`: its own list, its result rows, or
-its source when it has no rows. The parameter and rows with which a craft
-`main` runs were not traced. The way the two BindActorClips of `action_main`
-map that child's source and listed actor to the MotionClip actor was not
-traced either.
+INFERRED, with three unproved links: playing `main` plays the MotionClip of the
+same bank's `action_main` on the crafting actor.
+
+1. The `scb` lookup of the name `action_main`, through the source actor or on a
+   miss through the resource manager, returns the `action_main` of that bank.
+   The name alone does not select it, since `0001` to `0006`, `0101` and `0102`
+   each hold a scheduler of that name and their motions differ.
+2. The actor that the caster clip lists is the crafting actor. The list comes
+   from the run-time parameter of `main`: its own list, its result rows, or its
+   source when it has no rows. The parameter and rows with which a craft `main`
+   runs were not traced.
+3. The two BindActorClips of `action_main` map the child's source and listed
+   actor so that its MotionClip binds that listed actor. This mapping was not
+   traced.
 
 ## Persistent material and element state
 
