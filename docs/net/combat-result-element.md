@@ -148,7 +148,11 @@ sends it through a stricter filter. The filter lets `0x0134` through and exits
 for `0x0135` and `0x0136`. From `0x0137` on, byte table `0x0058D8C4` decides, and
 a zero byte lets the opcode continue to the same case table. Above `0x0134` the
 table passes `0x0137`, `0x0144`, `0x0145`, `0x0197` and `0x01A0` and exits for
-every other opcode, so the four combat opcodes are dropped. A result for an
+every other opcode, so the four combat opcodes are dropped. Passing this filter
+is not admission to a case body. The case table sends `0x0137` to `0x004D8860`,
+which drops it while the gate is closed. The
+[SyncMemory route](actorimpl-receiver-dispatch.md#native-0x0137-syncmemory-route)
+records both selections. A result for an
 element in that state ends at the jump to the common exit.
 
 ## Opcode routes

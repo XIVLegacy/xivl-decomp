@@ -54,6 +54,11 @@ application bytes. No selected instruction consumes application `+4..+7`.
 The final `+0xBC` store is conditional on the branch and helper returns;
 it is not unconditional across the `0x15/0x16` cases and is not a field
 of CharaElement itself. The selected code does not null-check its result.
+[Repeated SetMap and the layout loading byte](seam-layout-staging.md) records
+the SetMap read of that byte and the inspected clears. The
+[ambient fleet binary evidence](../resource/ambient-garlean-fleet.md#binary-evidence)
+records another reader. The pending Dalamud selector at `0x0059CA60` waits
+while the byte is nonzero.
 
 The existing bridge contracts are
 `xivl-client-structs:manifests/symbols.json#BCS-Y-1816/1817`, which bind
