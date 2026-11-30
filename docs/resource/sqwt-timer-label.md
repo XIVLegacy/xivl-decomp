@@ -235,6 +235,9 @@ INFERRED. Reading the quotient as whole seconds rests on successful
 QueryPerformanceCounter and QueryPerformanceFrequency results, a nonzero
 frequency and a `counter * 1000` product that fits 64 bits.
 
+A target or threshold change alone does not restart. Because the constructor
+sets the end latch, `TimerEnd` below requires an earlier restart.
+
 ### Stored write-back and nested call
 
 STATIC. The restart's `0` at `0x0069B49C` uses the
@@ -294,7 +297,8 @@ the context at reader `+0xE8` and later clears the thread local value. The
 asynchronous load bodies at `0x0096BA70` and `0x0096BCA0` store a new context
 there. Reader callback `0x0096AC90` calls `0x0096ABC0`, which merges that
 context into the current one through `0x009925C0` (`0x0096AC54`), including
-timer list `+0x20C8` (`0x00992A15..0x00992A74`). Two branches skip the merge.
+timer list `+0x20C8` (`0x00992A15..0x00992A74`). Two branches after the common path bypass
+the merge call.
 The branch at `0x0096AC48` is taken when `0x00919D30`, which returns global
 byte `0x01356E14`, gives a nonzero value. A flag branch at `0x0096AC4C` is the
 other. The frame method `0x004B3C50`, in table cell `0x00F8CC20`,
@@ -305,9 +309,6 @@ fault does not show one shared context.
 That the script's part name resolves to the intended live label is also a
 runtime condition. The [name lookup cache](sqwt-name-lookup-cache.md) owns the
 part lookup.
-
-A target or threshold change alone does not restart. Because the constructor
-sets the end latch, `TimerEnd` below requires an earlier restart.
 
 ## Displayed value
 
