@@ -320,7 +320,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TimerIcon Percent](resource/sqwt-timer-icon-percent.md)
 - [Sqwt TimerIcon recast inputs and elapsed text](resource/sqwt-timer-icon-recast-inputs.md)
 - [Sqwt TimerLabel](resource/sqwt-timer-label.md) -
-  Property inputs, restart, countdown and end condition, text and warning arm.
+  Factory, attached property route, restart, timer dispatch, text and warning arm.
+- [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
+  Inherited font copies and the deferred style application scope.
+- [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
+  Control colour lane order from the drawing peer to the bitmap font shaders.
 - [ActionMenu TimerIcon style and texture lookup](resource/action-menu-timer-icon-style.md)
 - [DamagePlate numeric presentation](resource/damage-plate-numeric-presentation.md)
 - [DamagePlate form rules](resource/damage-plate-form-rules.md) -

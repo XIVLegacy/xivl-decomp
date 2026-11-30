@@ -15,8 +15,8 @@ The input is retail FINAL FANTASY XIV 1.23b `ffxivgame.exe`, build
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`,
 image base `0x00400000`. Addresses are VAs. The observations use ghidra-cli
 with Ghidra for disassembly, cross-references and data reads, and LLVM objdump
-as an independent decoding of the control body. Decompiler renderings supplied
-leads. STATIC identifies instructions and original data. INFERRED identifies
+as an independent decoding of the cited instructions. Decompiler renderings
+supplied leads. STATIC identifies instructions and original data. INFERRED identifies
 a bounded interpretation. UNKNOWN retains an unresolved edge. No client
 execution or visible frame was observed.
 
@@ -31,6 +31,25 @@ the type name with the literal `TimerLabel` at `0x00FA1590`, requests `0x3E0`
 bytes and calls constructor `0x0069BB90`. The constructor also has a caller at
 `0x00555260`. This page does not trace which markup reaches that second
 caller.
+
+### Factory name admission
+
+STATIC. RaptureSqwtInterface construction at `0x0054E260` builds
+CustomControlExtension through `0x005463E0` (table `0x00FA2808`). It registers
+the name `CustomControl` (`0x00FA14E0`) in registry `0x0094AA00` with overwrite
+argument 1 (`0x00546444..0x0054644D`). MarkupObject table `0x0106D668` slot
+`+0x08` is element handler `0x0094AD90`. At `0x0094B5B3` it looks up the element
+name through `0x009492A0`, then calls the extension's slot `+0x04` at
+`0x0094B5C6`. That slot is `0x00549330`.
+
+`0x00549330` reads attribute `Type` (`0x00FA150C`). Separate branches for
+`KeyConfigControl` and `TextBox` precede the type name chain. The chain compares
+names byte for byte through `0x00445D60`, and `0x005496D1` matches
+`TimerLabel`. After construction, the shared tail wraps the object
+(`0x00546540 -> 0x00946830`) and applies the same markup node to it through
+`0x00947040`. The node's name and attributes therefore go to the TimerLabel
+object itself. Which installed markup supplies that element and type is
+outside this page.
 
 The constructor:
 
@@ -53,17 +72,23 @@ Primary table `0x00FCACF4` slot 6 is `0x0069BB60`. It calls the inherited body
 `0x00934B60`. It then calls the timer function `0x0069B280` when the dword at
 argument `+0x70` equals descriptor address `0x0135F908`. That address is the
 [attached `IntData.Value0` descriptor](sqwt-qualified-property-lookup.md#a-concrete-attached-provider).
-It differs from the control's own descriptor `0x01346628`, which carries the
-same name. Whether a particular property write reaches this slot with
-`0x0135F908` is UNKNOWN.
+A [changed attached write](#changed-integer-write-and-the-property-hook)
+reaches this slot with that address.
 
 ## Property inputs
 
-STATIC. Initializers `0x00F15220..0x00F1527A` name six descriptors through
-`0x009108E0` with literals in `0x00FCA9F0..0x00FCAA5B`. Function `0x0069B280`
-reads all six through getter `0x00911020` on each call. It parses the floats
-with `atof` (`0x009DAB73`) into binary32 and the integers with `atol`
-(`0x009D6FDD`).
+STATIC. Initializers `0x00F15220..0x00F1527A` build six name descriptors
+through `0x009108E0` with literals in `0x00FCA9F0..0x00FCAA5B`. Function
+`0x0069B280` passes all six to getter `0x00911020` on each call, with flag 0.
+It parses the floats with `atof` (`0x009DAB73`) into binary32 and the integers
+with `atol` (`0x009D6FDD`).
+
+These six are name objects. Their dotted text routes each read to an
+[attached holder](#script-writes-and-control-reads). It does not select a
+property of the TimerLabel class. The attached registers have separate
+descriptor objects with the same text, such as `0x0135F908` beside
+`0x01346628` for `IntData.Value0` and `0x0135FC68` beside `0x013465EC` for
+`FloatData.Value0`.
 
 | Descriptor | Name | Use in `0x0069B280` |
 |---|---|---|
@@ -77,6 +102,114 @@ with `atof` (`0x009DAB73`) into binary32 and the integers with `atol`
 The [status lifecycle](../script/status-effect-widget-lifecycle.md#initialization-and-clearing)
 records a script helper that writes the first, second and fourth names on a
 status timer label.
+
+## Script writes and control reads
+
+### Name routing
+
+STATIC. The widget [native property entry](../script/widget-property-entry.md)
+`0x006F4F70` and its [property setter](sqwt-anime-property.md#setter) reach
+`0x00537DE0`. That setter resolves the part through `0x00537950` and calls
+`0x00912850` on it with mode 0 (`0x00537F55..0x00537F63`). The gates before
+that call belong to the setter page. For a numeric value that passes the first
+gate at `0x00537E3D..0x00537E44`, the later `ShowInactive` gate at
+`0x00537F3B..0x00537F53` does not stop the call.
+
+The constructor writes and the restart write-back use `0x00912850` on the
+control itself. Both the setter and getter `0x00911020` have a
+[qualified name branch](sqwt-qualified-property-lookup.md#qualified-generic-lookup):
+
+| Step | Write | Read |
+|---|---|---|
+| Dotted branch | `0x0091287D` | `0x0091102A..0x0091104B` |
+| Global lookup `0x00910ED0`, cleared prefix scalar | same lookup | same lookup |
+| Full name fallback on a miss, context map `+0x21B0` | `0x0095ED50` | `0x0095EE10` |
+| Holder for this receiver | register slot `+0x04` | register slot `+0x04` |
+| Access on the holder, register descriptor `+0x28` | `0x00912850` | `0x00911020` |
+
+The two fallbacks use the same context map, flag test, full hash test and
+receiver-keyed [register lookup](sqwt-qualified-property-lookup.md#a-concrete-attached-provider)
+(`0x009600E0`). For one receiver, one name and one thread context, a write by
+name and the control's read therefore resolve to the same holder. If the
+global lookup supplied a receiver, both sides would redirect to it in the same
+way. The suffix descriptor has a zero scalar. Comparator `0x00965FF0` compares
+a dotted table entry by its cleared suffix scalar
+(`0x00966012..0x00966047`), so the one-entry attached table matches.
+
+### Holder factories and conversion
+
+| Item | `IntData.Value0` | `FloatData.Value0` |
+|---|---|---|
+| Register table | `0x01078554` | `0x01078590` |
+| Slot `+0x08` miss factory | `0x00993630 -> 0x009931A0` | `0x00993660 -> 0x00993330` |
+| Holder constructor | `0x0095F6E0` (table `0x0106F4FC`) | `0x0095F7C0` |
+| Info object and table | `0x0135F92C`, `0x010785F4` | table `0x0107862C` |
+| Writer | `0x0095EAC0 -> 0x009415B0 -> 0x0095E200` | `0x0095EAF0 -> 0x0095E7B0 -> 0x00941350` |
+| Read text | `%d` | `%f` through `0x00988D50` |
+
+STATIC. The float writer preprocesses through `0x00916310` and converts with
+`atof` through `0x00988CD0`. The float reader `0x0095E630` uses `%f`
+(`0x010772B4`) when the output string starts empty, as it does on the checked
+read. An integer written as `%d` text, stored as binary32, read as `%f` text
+and parsed with `atof` is unchanged while its magnitude is below `2^24`. This
+last statement is INFERRED from binary32 precision.
+
+Holder state bits 0 and 1 come from descriptor `+0x18` bits 5 and 7. The flag
+dwords at `0x0135F920`, `0x0135FC80`, `0x0135FCC8` and `0x0135FD10` have one
+found cross-reference each, an initializer that writes zero. A mode 0 write is
+admitted with those values unchanged. The cross-reference search does not
+exclude computed writes.
+
+The value preprocessing path consults interface slot `+0x4C`
+(`0x00548610`). The predicate behind it was not walked. The numeric
+statements assume that preprocessing leaves plain numeric text unchanged.
+
+### Changed integer write and the property hook
+
+STATIC. In `0x0095E200`, a refused write returns before the store and an equal
+integer skips notification. A changed integer with notify argument 1 calls
+`0x0095DCE0` at `0x0095E274` with callback `0x0095D890` and the descriptor
+pointer at holder `+0x30`. For the Int holder, `0x0095F6E0` stores the receiver
+at `+0x2C` and register descriptor `0x0135F908` at `+0x30`. `0x0095DCE0` builds
+a change record through `0x00590380`, with the descriptor at record `+0x70`,
+and calls the callback. `0x0095D890` tail-jumps to the receiver's slot `+0x18`.
+For TimerLabel that is `0x0069BB60`, whose descriptor test passes and calls
+`0x0069B280`.
+
+Every admitted, notifying change of the label's attached `IntData.Value0`
+therefore runs the timer function inside the writing call. This route needs no
+timer dispatch. A record with another descriptor, including a
+`FloatData.Value0` change, does not pass the test at `0x0069BB6E`. Such a change
+is read by a later call of the timer function.
+
+## Setter admission and storage
+
+STATIC. The timer function makes all four of its
+[output requests](#appearance) with mode 0 and notify 1
+(`0x0069B9B2..0x0069BA7E`). Content store `0x009367B0`, colour store
+`0x00939200` and Visibility store `0x009BCB50` refuse a mode 0 request when
+holder bit 1 is set. Otherwise they store on change. Holder bit 1 comes from
+descriptor `+0x18` bit 7.
+
+| Property | Descriptor flag dword value | Initializer locator |
+|---|---:|---|
+| Foreground | `0x38` | `0x00F22559` |
+| FontEdgeColor | `0x38` | `0x00F22589` |
+| Visibility | `5` | `0x00F22919` |
+| Content | zero fill, no direct write found | [ContentTemplate write gates](sqwt-qualified-property-lookup.md#contenttemplate-write-gates-and-fresh-content) |
+
+Bit 7 is clear in each case. Holder initializers `0x009C1F60` (colours) and
+`0x00973EF0` (Visibility, called at `0x0093C8AE`) derive the holder bits from
+the descriptor. The Content holder statement rests on the linked finding. An
+admitted mode 0 write clears holder bit 0, which stops a later
+[inherited write](sqwt-font-property-inheritance.md#inheritance-gates) to that
+holder. Foreground peer delivery in `0x009370B0` is made only with bit 0 clear
+(`0x009370C7`). A pending binding bit `0x10` is cancelled through `0x009157C0`
+before a store. It is not a refusal.
+
+A search of `0x0090F000..0x009D0000` found no immediate OR that sets bit 1 in
+those holder offsets. Register-sourced and out-of-range writes are not
+excluded.
 
 ## Restart
 
@@ -94,7 +227,76 @@ a nonzero `IntData.Value0` restarts. The restart:
 The restarting call uses elapsed time zero. Other calls obtain elapsed time
 from `0x00986A10` on the same timer. The
 [Sqwt clock](sqwt-double-animation-clock.md#clock-source-units-and-epoch)
-owns its origin and its conditional millisecond units.
+owns its source, origin and conditional millisecond units. The timer function
+divides that value by 1000 (`0x0069B4EA..0x0069B4FA`,
+`0x0069B769..0x0069B779`). Whole seconds therefore rest on successful
+QueryPerformanceCounter and QueryPerformanceFrequency results and a
+`counter * 1000` product that fits 64 bits.
+
+### Stored write-back and nested call
+
+STATIC. The restart's `0` at `0x0069B49C` uses the
+[attached write route](#script-writes-and-control-reads), so it is stored in the
+label's attached integer holder. The next call reads zero. It restarts again
+only after a changed start or a new nonzero integer.
+
+When the write-back changes a nonzero integer to zero, the
+[property hook](#changed-integer-write-and-the-property-hook) calls the timer
+function again inside the first call. The stored start is already current, so
+the nested call does not restart while the start text is unchanged. The timer
+reset has set the origin to the all ones value, for which `0x00986A10` returns
+zero. The nested call runs before the stores to `+0x3D8`, `+0x3D0` and `+0x3DC`
+at `0x0069B4A1..0x0069B4B2`. It therefore sees the older previous value and end
+latch. The effect of those older values on command routing was not observed.
+
+A restart caused by a nonzero integer write happens inside that write. A
+restart caused only by a changed `FloatData.Value0` waits for a later call. The
+timer origin is set later, on a
+[dispatcher visit](#timer-dispatch). The delay to that visit is UNKNOWN.
+
+## Timer dispatch
+
+STATIC. Timer constructor `0x00987090` places the timer and its callback object
+on thread context list `+0x20C8`. Dispatcher `0x00986C70` skips an entry whose
+byte `+0x04` is 1. On the first admitted visit it sets the origin to the
+supplied clock plus the due value (`0x00986DE3..0x00986E27`). When the entry is
+due it calls callback slot `+0x04` (`0x00986E8B..0x00986E94`), which reaches
+thunk `0x008757E0` and then `0x0069B280`. The dispatcher makes no visibility
+test. `0x00986A10` returns the last dispatcher clock minus the origin, and zero
+while the entry is due or the origin is all ones.
+
+The checked caller chain is
+`0x004DAA10 -> 0x005527A0 -> 0x0093DB50 -> 0x0093D6C0 -> 0x00986C70`. The
+[clock page](sqwt-double-animation-clock.md#clock-source-units-and-epoch) and
+its caller findings own the other route into `0x0093D6C0`.
+
+### Thread context
+
+UNKNOWN. Attached holders and the timer list belong to a Sqwt context held at
+thread local offset `+0x1C`. No traced path shows that the script writer, the
+form construction or load request and the timer dispatcher run with one
+context. The missing step is a path from the dispatching frame thread to the
+script writer `0x006F4F70` and to the form construction or asynchronous load
+request. Periodic reads of script values depend on this join. The synchronous
+property hook reads on the writing thread and does not depend on it.
+
+INFERRED, as partial locators for that step. `0x009924E0` installs the thread
+local context. Its found direct callers are DependencyObject constructor
+`0x00912DB0` (call `0x00912E82`), which creates a context when the thread has
+none, and XamlReader load body `0x0096A7A0` (call `0x0096A828`), which adopts
+the context at reader `+0xE8` and later clears the thread local value. The
+asynchronous load bodies at `0x0096BA70` and `0x0096BCA0` store a new context
+there. Reader callback `0x0096AC90` calls `0x0096ABC0`, which merges that
+context into the current one through `0x009925C0` (`0x0096AC54`), including
+timer list `+0x20C8` (`0x00992A15..0x00992A74`). A flag branch at `0x0096AC4C`
+skips the merge. The frame method `0x004B3C50`, in table cell `0x00F8CC20`,
+calls `0x004DAA10` at `0x004B3DD4`. Other direct writers of the thread local
+value were not searched. Lazy creation per thread means that access without a
+fault does not show one shared context.
+
+That the script's part name resolves to the intended live label is also a
+runtime condition. The [name lookup cache](sqwt-name-lookup-cache.md) owns the
+part lookup.
 
 A target or threshold change alone does not restart. Because the constructor
 sets the end latch, `TimerEnd` below requires an earlier restart.
@@ -103,10 +305,11 @@ sets the end latch, `TimerEnd` below requires an earlier restart.
 
 STATIC. The branch compares the binary32 target with the stored start. `ms`
 is the unsigned 64-bit elapsed value, and `floor(ms / 1000)` is the unsigned
-division at `0x009D5880`. Conversion `0x009D6600` truncates toward zero. This
-describes its branch through `CVTTSD2SI`, selected by a nonzero dword at
-`0x0137B8E8`. The other branch was not walked. Comparisons with the target and
-the warning threshold convert the integer shown value to binary32.
+division at `0x009D5880`. Conversion `0x009D6600` truncates toward zero. A
+nonzero dword at `0x0137B8E8` selects its `CVTTSD2SI` branch. The other branch,
+`0x009D6636..0x009D66A9`, is an x87 store and correction sequence that also
+truncates toward zero for in-range values. Comparisons with the target and the
+warning threshold convert the integer shown value to binary32.
 
 | Relation | Shown value | End condition |
 |---|---|---|
@@ -150,13 +353,26 @@ this order:
    `0x00FCAA70`. Otherwise the literal `00:` at `0x00FCAA74`.
 3. `s` with width 2 and fill `0`.
 
-Width is requested through manipulator `0x009D171F`, whose target
-`0x009D1713` writes stream offset `+0x18`. The fill is byte `0x30` stored at
-stream offset `+0x30`. Reading these as C++ stream width and fill is INFERRED.
+### Width and fill
+
+STATIC. Width is requested through manipulator `0x009D171F`, whose target
+`0x009D1713` writes 2 to stream offset `+0x18`. The fill is byte `0x30` stored at
+stream offset `+0x30`. Integer insertion `0x005434A0` reads that fill
+(`0x00543536`) and calls the number facet through `0x0053BA60`, slot `+0x1C`.
+Facet table `0x00F91BC8` supplies `0x004E79D0` there. It formats with `%ld`
+(call `0x004E54A0`, format `0x00F91C18`) and continues in `0x004E6FA0`.
+`0x004E6FA0` reads the width at `0x004E7107` and pads only when the width
+exceeds the text length. It tests adjust flags `0x1C0` at stream offset `+0x10`
+(`0x004E7121`). With neither left `0x40` nor internal `0x100` set, it writes the
+fill before the text (`0x004E71AC -> 0x004E5730`). It then clears the width
+(`0x004E721E`). The initial stream flags are `0x201` (`0x0054048F`), and the
+timer function sets none of the adjust flags. These statements assume that the
+stream keeps that facet. A search for a replacement facet was not exhaustive.
 
 The result therefore has the shape `MM:SS` for a magnitude under one hour,
 including `00:SS` under one minute, and `HH:MM:SS` from one hour. Width 2 is a
-minimum, so an hour count of 100 or more keeps its digits. INFERRED. This
+minimum, so an hour count of 100 or more keeps its digits. Locale grouping for
+longer hour counts was not assessed. This
 formatter uses no text sheet and selects nothing by language. The string goes
 to Content through `0x009350A0`, which supplies
 [descriptor `0x01358F94`](sqwt-listbox-constructed-parts.md).
@@ -166,8 +382,9 @@ to Content through `0x009350A0`, which supplies
 STATIC. After the Content request, each call requests FontEdgeColor through
 `0x00938050` (descriptor `0x013590C4`), Foreground through `0x00938020`
 (descriptor `0x01359244`) and Visibility through `0x0093C2A0` (descriptor
-`0x013596BC`), in that order. These are setter requests. Property admission
-decides whether a value is stored.
+`0x013596BC`), in that order. These are setter requests.
+[Property admission](#setter-admission-and-storage) decides whether a value is
+stored.
 
 A call takes the warning arm only when its own test holds. On a countdown the
 shown value, after any clamp, is strictly below `FloatData.Value2`. On a
@@ -194,15 +411,24 @@ decimals:
 | `0x012BC818` | `(1, 0.898, 0.478, 0.271)` |
 | `0x012BC828` | `(1, 0.149, 0.149, 0.149)` |
 
-Reading lane 0 as alpha, followed by red, green and blue, is INFERRED. The
-[damage plate lane order](damage-plate-form-rules.md) gives the same bounded
-reading on its checked drawing path. That path was not walked for this
-control, and no framebuffer colour is established.
+STATIC. On the [text colour lane route](sqwt-text-colour-lanes.md), lane 0 is
+the shader alpha and lanes 1, 2 and 3 are red, green and blue, under the
+conditions listed there. On its edge branch, FontEdgeColor lane 0 does not
+reach the output. Edge alpha comes from the Foreground vector. No framebuffer
+colour is established. These lanes are decimal binary32 sources, and no
+equality with a parsed colour string or a rounding rule is established.
+
+## Font properties and style request
+
+The constructor's `LAB_null` request does not name a font property.
+[Font property inheritance](sqwt-font-property-inheritance.md) owns how
+FontSize, FontType and FontEdge reach a control from its parents and what the
+style request can write on the TimerLabel.
 
 ## Limits
 
 This page does not establish which values a given form or script supplies for
 `FloatData.Value2`, `IntData.Value1` or `IntData.Value2`, whether any receiver
-handles the three commands, how the control's font properties resolve, or any
-rendered pixels. Nonfinite and out-of-range numeric inputs are not assigned a
-result.
+handles the three commands, which font values a given form supplies, whether
+the [thread context](#thread-context) join holds or any rendered pixels.
+Nonfinite and out-of-range numeric inputs are not assigned a result.
