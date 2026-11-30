@@ -73,10 +73,12 @@ A non-self actor also reaches the store. The
 | `0x0059D11A` | `0x0059D0D0`, which also zeroes `+0x94`. Its direct callers are `0x006AF403` and `0x006B24D2` |
 | `0x0059EF19` | The constructor |
 
-The `0x0011` dispatcher arm calls `0x004DAF00` at `0x004DCCA0`. The conditions
-under which that routine and the other reset callers run are not traced. That
-the receivers of `0x0059C8F0` and `0x0059D0D0` are the layout element is
-INFERRED from the shared field offsets.
+The `0x000E` dispatcher arm at `0x004DCC65` calls `0x004DAF00` at
+`0x004DCC73`, and the `0x0011` arm calls it at `0x004DCCA0`. It also has call
+sites at `0x004DB5D5`, `0x004DB657`, and `0x004DB676`, which are not traced.
+The conditions under which that routine and the other reset callers run are not
+traced. That the receivers of `0x0059C8F0` and `0x0059D0D0` are the layout
+element is INFERRED from the shared field offsets.
 
 The consumer takes a region as its first stack argument. When it is nonzero it
 writes it to L `+0x94`. A zero region leaves `+0x94` unchanged. Both branches
@@ -115,11 +117,15 @@ census.
 
 After a self `0x00E2` sets the byte, the next SetMap stages even the same
 region unless a clear runs first. An arrival that reaches stage 15 leaves the
-byte clear. A self `0x00CE` of type 0, 11 to 14, or above 24 starts no arrival
-stage, and a self type `0x16` leaves its case early. None of the arrival
-clears then runs, so the byte stays set unless another writer clears it. The
-links are the writer search limits and the untraced reset and consumer
-callers. What a staged same-region load does when no arrival reaches the
+byte clear. A self `0x00CE` of type 11 to 14 or above 24 starts no arrival
+stage. Type 0 starts none when the flag is not 1. For the local element, which
+`0x004D86B0` returns, a flag of 1 rewrites type 0 to 1, and that takes the
+arrival arm. The
+[receive case and arrival stages](../actor/animation-bank-routing.md#receive-case-immediate-arm-and-arrival-stages)
+record this rewrite. A self type `0x16` leaves its case early. A record that
+starts no arrival stage leads to none of the arrival clears, so the byte stays
+set unless another writer or an earlier arrival clears it. The links are the
+writer search limits and the untraced reset and consumer callers. What a staged same-region load does when no arrival reaches the
 consumer is UNKNOWN.
 
 ## STATIC: arrival records on the wire
@@ -153,12 +159,16 @@ The self element is not removed by DeleteAllActors, as
 records. Two joins are needed before the static routes describe a seamless
 crossing, and neither is proved.
 
-1. At the repeated self `0x00CA`, the self element's holder still contains the
-   LuaActorImpl installed at the first spawn. The
+1. At the repeated self `0x00CA`, slot 2 of the implementation that the self
+   element's holder contains returns true. The
    [rebuild gate](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/client-architecture.md#the-per-actor-rebuild-transaction-s2c-0x00ca-opens-only-0x00cc-closes-it)
-   depends on it. The [holder trace](../input/chara-selection-producers.md#selected-actor-implementation-handle-and-slot23)
-   names routes that can replace the implementation. Their callers at a map
-   change are not traced.
+   depends on it. A retained LuaActorImpl is one sufficient way. A NullActorImpl
+   whose byte `+0x50` is set also returns true, and the
+   [appearance admission trace](../resource/attribute-resource-and-scene-binding.md#appearance-admission-before-binding)
+   records its setter. The
+   [holder trace](../input/chara-selection-producers.md#selected-actor-implementation-handle-and-slot23)
+   names routes that can replace the implementation. The timing of these routes
+   at a map change is not traced.
 2. When the seam SetMap arrives, L `+0x94` holds the incoming region and byte
    `+0xBC` is clear.
 
