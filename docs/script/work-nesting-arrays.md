@@ -6,7 +6,8 @@ element takes its own field layout through `_nesting`. The shipped
 `CompanyGroup` and `RetainerGroup` classes declare their member tables this way
 inside the `_onInit` chain. This page records the declaration, the native
 layout, the storage an unwritten numeric leaf reads, the construction of a
-group control, and the route of a group name into text row 33626.
+group control, the route of a group name into text row 33626 and the property
+path strings of the element leaves.
 
 One link is not established: that a control returned by a later getter carries
 the declarations `_onInit` made. See [Open](#open). The declaration storage
@@ -22,7 +23,7 @@ study. INFERRED is a reading that joins these, with the join stated.
 | Item | Identity |
 |---|---|
 | Executable | `ffxivgame.exe`, 1.23b `2012.09.19.0001`, PE32 x86, 15,996,808 bytes, SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base `0x00400000`. Addresses below are VAs |
-| Native tools | ghidra-cli 0.2.2 over Ghidra 12.1.4. Each instruction listing was compared with the file bytes through the PE section table. Capstone 5.0.7 read the ranges `0x006C611E..0x006C6190` and `0x006C4AE5..0x006C4B08`. Table cells and RTTI names are file reads |
+| Native tools | ghidra-cli 0.2.2 over Ghidra 12.1.4. Each instruction listing was compared with the file bytes through the PE section table. Capstone 5.0.7 read the ranges `0x006C611E..0x006C6190` and `0x006C4AE5..0x006C4B08`, and the ranges for element records, storage destinations, listener calls, the update arm, name elements and the path string. Table cells and RTTI names are file reads |
 
 The scripts below were decoded with
 `xivl-client-scripts:tools/retail_script.py` and its vendored unluac. Each
@@ -113,10 +114,25 @@ through `0x00D1A620`, so the child reader slot `+0x1C` receives the key minus 1
 0 for the sentinel index at `0x0130D78C` and entry `index` otherwise
 (`0x00D21854..0x00D21879`).
 
-The push `0x00D20A40` looks up a cached value keyed by the record pointer and
-creates a userdata with the nested metatable `0x00D207A0` when that value is
-nil. INFERRED: repeated reads of one element give one object, and Lua element
-`i` is native element `i - 1`.
+STATIC. The loop appends records in the order of `i`. `0x00D1FFF0` stores at
+the vector end and advances it (`0x00D20019..0x00D20027`), or inserts at the
+end through `0x00D1FF60` (`0x00D20032..0x00D2004C`). The descriptor
+constructor clears the vector (`0x00D23DFA..0x00D23E04`). So Lua
+element `i` reads vector entry `i - 1`, the record whose origin is the start
+plus `i - 1` strides and whose index cell holds `i - 1`.
+
+STATIC. The push `0x00D20A40` indexes the table at upvalue 1 of the running
+closure with the record pointer as a light userdata
+(`0x00D20A43..0x00D20A66`). When that value is nil it creates a four byte
+userdata that holds the pointer and calls `0x00D207A0`
+(`0x00D20A6F..0x00D20A87`). `0x00D207A0` stores the userdata in the same
+table under that pointer (`0x00D2087E..0x00D20896`) and passes the table on
+as upvalue 1 of the closures it makes (`0x00D207BA..0x00D207E9`), as does the
+array form `0x00D208A0`. The declaration loop stores each element this way
+when it makes the record (`0x00D20FAE` and `0x00D2106E`). So reads through one
+array value give the same userdata while an earlier read of it is still
+referenced. Whether the table holds its values weakly was not read, and does
+not change that statement. A light userdata key is not collectable.
 
 ### Element `_nesting`
 
@@ -132,56 +148,85 @@ byte `+0x4E` is set. For that key, `0x00D1C948..0x00D1C953` calls
 | not nil | `0x00D1C9EF..0x00D1CA4A` | Allocates `0x14` bytes, installs them through `0x00D16120` and calls the declaration walker `0x00D1E0F0` with the origin at record `+0x40` |
 
 So each element declares its own layout, with offsets that start at the element
-origin. The [nested member contract](widget-work-members.md#nested-members)
-owns the read of `_nesting`. Whether a second non-nil assignment releases an
-earlier layout is not established.
+origin. The layout is a field of the record, not of the userdata. The record
+constructor clears `+0x48` (`0x00D1C15D`), and `__newindex` passes the address
+of that field to `0x00D16120` (`0x00D1C8C7` and `0x00D1CA2A..0x00D1CA34`). A
+second non-nil assignment therefore replaces the layout, and `0x00D16120`
+destroys the earlier one (`0x00D1612B..0x00D16143`). The
+[nested member contract](widget-work-members.md#nested-members) owns the read
+of `_nesting`.
 
 ## Storage read by an unwritten numeric leaf
 
-These are storage statements for a record that has a Group `SharedWork`
-backing. They say which bytes a reader reaches and how those bytes were filled.
+These statements cover the `integer8` and `integer16` readers of a record that
+has a Group `SharedWork` backing. Every arm that returns leaves an unwritten
+leaf reading 0.
 
-STATIC index route. When the flag that `0x00D11AA0` returns is set
-(`0x00D1D83D`), the layout walker `0x00D1D830` calls `0x00D12330` for each
-declared name and calls descriptor slot `+0x58` unless the answer is `0xFFFE`
+### Index route
+
+STATIC. When the flag that `0x00D11AA0` returns is set (`0x00D1D83D`), the
+layout walker `0x00D1D830` calls `0x00D12330` for each declared name and calls
+descriptor slot `+0x58` unless the answer is `0xFFFE`
 (`0x00D1D8CF..0x00D1D8E8`). LEAD: the flag reports a `SharedWork` backing,
-and `0x00D12330` answers `0xFFFF` for the global
-tables, 0 for the member tables and `0xFFFE` for other names. For the nesting
-element, slot `+0x58` is `0x00D23650`. A scalar record takes the passed index.
-Element `i` of an array takes `i`
-(`0x00D2367F` and `0x00D2368C..0x00D236C6`, through `0x00D1C0F0`). For a record
-with byte `+0x4E` set, the nested `__index` passes `+0x4C` to `0x00D11B60`
-before the leaf reader (`0x00D1C30E..0x00D1C33D`). That call reaches
-container slot `+0x34` (`0x00CCB9F3..0x00CCBA03`), and container body
+and `0x00D12330` answers `0xFFFF` for the global tables, 0 for the member
+tables and `0xFFFE` for other names. For the nesting element, slot `+0x58` is
+`0x00D23650`. A scalar record takes the passed index. Element `i` of an array
+takes `i` (`0x00D2367F` and `0x00D2368C..0x00D236C6`, through `0x00D1C0F0`).
+For a record with byte `+0x4E` set, the nested `__index` passes `+0x4C` to
+`0x00D11B60` before the leaf reader (`0x00D1C30E..0x00D1C33D`). That call
+reaches container slot `+0x34` (`0x00CCB9F3..0x00CCBA03`), and container body
 `0x00CFD2B0` jumps to access slot 9. For `SharedSyncAccess` that slot is
-`0x00CFEBE0`, which stores the word at access `+0x0C`. LEAD: the integer8
-reader `0x00D28D10` reaches the access read through `0x00D11C70`,
-`0x00CE4550`, `0x00CCB430` and container read `0x00CFD4E0`.
+`0x00CFEBE0`, which stores the word at access `+0x0C`.
 
-STATIC read. `0x00CFCF00`, access slot 2, tests the stored word. For a value
-other than `0xFFFE` it calls access slot 11 and, on true, slot 12. The
+### The destination starts at zero
+
+STATIC. Reader slot `+0x1C` is `0x00D28D10` for `Integer8Information` (vtable
+`0x0110FC3C`) and `0x00D291B0` for `Integer16Information` (vtable
+`0x0110FCB4`). They call `0x00D11C70` (`0x00D28D7B`) and `0x00D11CF0`
+(`0x00D2921B`). Each helper clears its local destination (`0x00D11C82`, and
+the dword at `0x00D11D02`) and passes that address down:
+
+| Step | Sites | Passes |
+|---|---|---|
+| `0x00CE4550` | `0x00CE459E..0x00CE45B5` | The destination, a pool offset and the size to `0x00CCB430` |
+| `0x00CCB430` | `0x00CCB453..0x00CCB46D` | The same three to container slot `+0x08` of the selected container |
+| `0x00CFD4E0`, the `SyncContainer` slot ([sync writer](../net/sync-writer.md#string-value-apply-and-lua-read)) | `0x00CFD4E0..0x00CFD4FE` | The same three to access slot 2 |
+
+The readers then push the local as a signed integer (`0x00D28D80..0x00D28D98`
+and `0x00D29220..0x00D29238`).
+
+### Arms of access slot 2
+
+STATIC. `0x00CFCF00` tests the stored index word. For a value other than
+`0xFFFE` it calls access slot 11 and, on true, slot 12. The
 [SyncWriter page](../net/sync-writer.md#shared-sync-staging) joins those slots
 to Group `SharedWork` slots 21 and 24. Otherwise it copies from a byte vector
 of its own.
 
-| Arm | Zero fill | Applies to |
+| Arm | Destination after the call | Applies to |
 |---|---|---|
-| `SharedWork` slot 24, `0x006C9A30` | `0x006C97A0` selects the record by position in the member vector at payload `+0x84` through `0x006C8AC0`, then reaches `0x006C49B0`, which grows record buffers with fill 0 (`0x006C49CB..0x006C49D0` and `0x006C49F0..0x006C49F3`) | A member index that slot 21 reports as covered |
-| Local byte vector | Allocation `0x00CFE5F0` passes fill 0 on its null provider arm (`0x00CFE62A`). See the [storage contract](https://github.com/XIVLegacy/xivl-client-structs/blob/91bc906a46aba2c394b2c0ce24a7ee1e4a7fffcb/docs/work-binder-native-contract.md) | The `0xFFFE` index and every case slot 21 rejects |
+| `SharedWork` slot 24, `0x006C9A30`, record found | Bytes of the record buffer. `0x006C97A0` selects the record by position in the member vector at payload `+0x84` through `0x006C8AC0`, then reaches `0x006C49B0`, which grows record buffers with fill 0 (`0x006C49CB..0x006C49D0` and `0x006C49F0..0x006C49F3`) | A member index that slot 21 reports as covered |
+| `SharedWork` slot 24, no record | Not written, so 0. `0x006C8AC0` returns 0 for a position past the vector (`0x006C8AE9..0x006C8B08`), `0x006C97A0` with argument 0 returns 0 (`0x006C98AE..0x006C98B4`), and slot 24 leaves through `0x006C9AA3` (`0x006C9A44..0x006C9A48`) | The same, past the member vector |
+| Local byte vector | Bytes of a vector sized with fill 0. Allocation `0x00CFE5F0` passes fill 0 on its null provider arm (`0x00CFE62A`) and on its other arm (`0x00CFE60B..0x00CFE619`, where `0x00CFF830` pops the size and the fill with `ret 8`). See the [storage contract](https://github.com/XIVLegacy/xivl-client-structs/blob/91bc906a46aba2c394b2c0ce24a7ee1e4a7fffcb/docs/work-binder-native-contract.md) | The `0xFFFE` index and every case slot 21 rejects |
 
 Slot 21, `0x006C2E20`, returns false for index `0xFFFF`
 (`0x006C2E27..0x006C2E33`). So a `_globalSave` leaf takes the local vector.
 
-INFERRED: an unwritten numeric leaf of an element whose position exists in the
-member vector reads storage that holds zero, in either arm. So does an
-unwritten `_globalSave` numeric leaf. This covers `rank`, `cdIDOffset`,
-`placeName`, `conditions`, `level` and `crestIcon`. It also places element `i`
-with the member at position `i` of the vector on the `SharedWork` arm.
+So an unwritten `integer8` or `integer16` leaf of an element or of
+`_globalSave` reads 0 on each arm, whatever slot 21 answers for it. This
+covers `rank`, `cdIDOffset`, `placeName`, `conditions` and `level`, and a
+`crestIcon` element read through the `integer16` reader. Element `i` of an
+array takes the record of the member at position `i` of the vector on the
+`SharedWork` arm. A record buffer holds what was written for that member, so
+"unwritten" is a statement about that storage and not about the element number.
 
-Limits: the caller that fills the coverage tables behind slot 21 was not
-traced. For a position past the member vector, `0x006C8AC0` returns 0 and
-slot 24 copies nothing, so the result is not established. The integer8 reader
-`0x00D28D10` pushes nil when no storage is installed
+Limits. LEAD: `SharedWork` slots 16 to 18 (`0x006C5500`, `0x006C5560` and
+`0x006C55C0`) add ranges to the per member coverage tables behind slot 21.
+Their callers were not traced. Slots 21 and 24 call `0x009D22B4`, the invalid
+parameter routine, for an index outside a table. That is not a value, and
+whether any shipped read reaches it was not tested. The route of an
+`integer16` array element from the array `__index` to `0x00D291B0` was not
+traced separately. The readers push nil when no storage is installed
 (`0x00D28D18..0x00D28D21`). The `member` leaf `master` is not covered.
 
 ## Group control construction
@@ -191,17 +236,41 @@ slot 24 copies nothing, so the result is not established. The integer8 reader
 STATIC. Before the add path runs, `0x006CDD20` takes the kind of each side of
 the front request pair through payload virtual `+4` and calls `0x006C1870`
 (`0x006CDD75` and `0x006CDDBE`), which returns the `_group` node plus `0x3C`.
-It copies that string to the processor at `+0x40` or `+0x94`. For a pending
-side it sets busy byte `+0xEA` and calls `0x00CC76F0` (`0x006CDDED` and
-`0x006CDE0C`). LEAD: completion `0x006CDE30` requests the second stored string
-after the first, and with both completion bytes set calls `0x006CDA80`.
+It sets a done byte `+0xE8` or `+0xE9` for each side. For a side with a payload
+and a nonzero kind it copies that string to the processor at `+0x40` or
+`+0x94` and clears the byte. For a side that is not done it sets busy byte
+`+0xEA` and calls `0x00CC76F0` with the processor as listener, then
+returns (`0x006CDDD2..0x006CDDF7` and `0x006CDDFA..0x006CDE16`). It calls
+`0x006CDA80` itself only when neither side is left (`0x006CDE19..0x006CDE23`).
+
+The listener vtable is `PacketProcessor`, `0x00FD42F4`. Slot `+4` is
+`0x006CDE30`. It matches the completed name with the first stored string, sets
+that byte and requests the second string when it is not empty, or else matches
+the second (`0x006CDE39..0x006CDE8C`). With both bytes set it calls
+`0x006CDA80` (`0x006CDE93..0x006CDEB2`). These two sites are the direct
+callers of `0x006CDA80`. So for a side that names a class, the control is not
+built before the listener call for that name.
 
 `0x00CC76F0` jumps to `0x00CD7DA0`, the
-[deferred require route](../actor/zone-initialization-inputs.md). The string at
-node `+0x3C` is identified on the
-[group control name page](group-control-name-selection.md). INFERRED: the
-class of the kind's `_group` row is required before the control is built. That
-the require succeeds, and its exact module text, are not established.
+[deferred require route](../actor/zone-initialization-inputs.md). STATIC, the
+listener calls:
+
+| Outcome of the load | Sites | Listener slot |
+|---|---|---|
+| The name is already recorded | `0x00D0D014..0x00D0D020`, and the second test in `0x00D0CA50` | `+4`. The recorded chunk may be unfinished ([require re-entry](require-reentry.md#self-require-and-same-thread-cycles)) |
+| The chunk ran and left no error record | Protected run `0x00D0CD32`, then `0x00D0CE90..0x00D0CE9F` | `+4`, after the run returns |
+| The run left an error record | The same selection | `+8` |
+
+`PacketProcessor` slot `+8` is `0x006BFE70`. With byte `+0xEB` zero it jumps
+to slot `+4` (`0x006BFE70..0x006BFE7E`), and otherwise it returns. So the add
+waits for the load to end, and with that byte zero a failed run also lets it
+proceed. The writer of `+0xEB` was not traced. LEAD: the compile error branch
+of `0x00D0CA50` also calls slot `+8`.
+
+The string at node `+0x3C` is identified on the
+[group control name page](group-control-name-selection.md). That a retail
+require succeeds, that the class is defined when the add runs, and the exact
+module text are not established.
 
 ### Order
 
@@ -233,9 +302,15 @@ calls and earlier admission tests are outside that statement.
 `0x006F6D60` builds the control through `0x006E2510` (`0x006F6DCF`) and invokes
 the method named by the string at `0x00FD48B8`, `_onInit`
 (`0x006F6E2E`), on it through `0x00CC7A90` (`0x006F6E66`).
-INFERRED: the method runs inside the add up to its end or first yield. The
-invoker has a resume arm, `0x00CD00AB` to `0x00CF4230` to
-`0x00DCFD30`, and a second arm at `0x00CD009C`.
+
+STATIC. The invoker runs the method before it returns, when the
+[gates](#gates-on-the-invocation) pass. It goes through `0x00CCF7D0` and
+`0x00CCECB0` to `0x00CCFFE0`, which selects protected call `0x00CF4010` or
+resume `0x00CF4230` (`0x00CD0087`, `0x00CD00AB`). Both are direct calls into
+the Lua VM, the resume arm on a fiber included, as
+[the delegate command page](delegate-command-producer.md) records for the two
+wrappers. So the method runs inside the add up to its end, an error or its
+first yield.
 
 After the call, `0x006C8CF0` sets WorkSync byte `+0x50`
 (`0x006C8DF4`) and reads dword `+0x18`, the size of the tree at `+0x10` that
@@ -244,11 +319,35 @@ state `+0x4C` to 2 with no request. Nonzero sets state 1 and calls
 `0x006C72E0` with the target at `0x0134C4B0` (`0x006C8E0C..0x006C8E1C`), the
 `/_init` [group header request](../net/group-header-request.md).
 
-LEAD: the update arm `0x006CD7D0` moves WorkSync `+0xA0` and operator `+0x9C`
-from the old payload to the new one, moves member records through
-`0x006C8E40` and `0x006CCD00`, and raises change notifications only in state
-2. It has no call to `0x006C8CF0`. INFERRED: a resent header keeps the
-operator and its storage and does not run the add again.
+### A header for a group already held
+
+STATIC. For a group id that is already present, the upsert `0x006CBAC0` takes
+the earlier payload from the node (`0x006CBC1A..0x006CBC1D`) and returns it.
+`0x006DB050` stores it as the old payload (`0x006DB0B5..0x006DB0D4`). The
+delivery call takes the update arm for a new and an old payload together
+(`0x006DB9D0..0x006DB9E5` and `0x006DBA10..0x006DBA25`). The update arm is
+`0x006CD7D0..0x006CD8D5`:
+
+| Step | Sites |
+|---|---|
+| Moves WorkSync `+0xA0` from the old payload to the new one and clears the old field | `0x006CD7DB..0x006CD7EB` |
+| Moves operator `+0x9C` the same way, destroying a different operator that the new payload held | `0x006CD7F1..0x006CD813` |
+| Compares two payload fields | `0x006CD819..0x006CD856` |
+| Calls `0x006C8E40` and `0x006CCD00` | `0x006CD87C` and `0x006CD88B` |
+| Calls notification routines `0x00709CA0` and `0x006CD160` only when WorkSync state `+0x4C` is 2 | `0x006CD861..0x006CD8C9` |
+
+Its direct calls do not include `0x006C8CF0`, `0x006CBC90` or `0x006F6D60`.
+The one direct caller of `0x006F6D60` is `0x006C8CF0`, the one direct caller of
+`0x006C8CF0` is `0x006CBC90`, and the add arm holds the two direct callers of
+`0x006CBC90`. So the update arm keeps the operator and WorkSync and does not
+run the add or `_onInit` again. The
+`_globalSave` bytes of the local vector belong to the operator's container, so
+they stay with it (INFERRED from that ownership, see the
+[SyncWriter page](../net/sync-writer.md#shared-sync-staging)). LEAD:
+`0x006C8E40` and `0x006CCD00` move member record pointers by member key from
+the old payload, so a member record follows its member. What happens to the
+record of a member that is absent from the new rows is not established. A
+removal followed by a new header takes the add arm.
 
 ### Gates on the invocation
 
@@ -256,7 +355,7 @@ STATIC. `0x00CCF7D0` runs these tests before `0x00CCECB0`.
 
 | Gate | Sites | State on the add path |
 |---|---|---|
-| Byte `+8` of the object at `[[this+0x0C]+0x1CC]` is zero | `0x00CCF7F9..0x00CCF807` | Not traced. It is not a per control byte |
+| Byte `+8` of the object at `[[this+0x0C]+0x1CC]` is zero | `0x00CCF7F9..0x00CCF807` | The object is the engine's error handler ([define-class page](define-class-repeat-definition.md#failure-reports)), and each error reporter sets the byte ([delegate command page](delegate-command-producer.md)). Its value on a retail add is not established |
 | Control byte `+0x7F` is nonzero, else `0x00CCA8A0` runs | `0x00CCF811..0x00CCF81A` | The control constructor stores 1 (`0x00CE2C71`). This covers a newly built control. A recycled control and other writers of the byte are not established |
 | `0x00CCCD80` | `0x00CCF851..0x00CCF862` | See below. A false result from `0x00CE1BB0` leaves the tentative arm (`0x00CCCDBC..0x00CCCDCA`) |
 
@@ -348,11 +447,31 @@ and [operand leads](../resource/rich-text-colour-tokens.md#ct-02-operand-leads)
 own handler `0x00C9FAB0` and the one based index. So the row reads zero based
 element 48, with the vector identity as bounded there.
 
-The actor name elements do not carry a group name. With a null target the name
-B defaults of
-[BL-07](../resource/battle-log-line-path.md#bl-07-global-context-elements)
-apply. The installed `widget/ask/linkshelllistwidget` passes a group object to
-`setTextWorldMaster` with row 33626.
+### Name elements of a group operand
+
+The actor name elements do not carry a group name. STATIC, for a call whose one
+formatting operand is a group control:
+
+| Step | Sites |
+|---|---|
+| The builder sets its actor handle `+0x14` to the null handle `[0x0130C778]` through `0x00CC9310` | `0x007702FF..0x00770302` |
+| The temporary operand record starts with a null handle and zero flag bytes `+0x18` to `+0x1B` | `0x00776048..0x00776068` |
+| The group virtual sets flag `+0x1B` and the id pair only. Slot cell `0x00FD5450` holds `0x006DD160` | `0x006DD160..0x006DD176` |
+| With flags `+0x19` and `+0x1A` clear, the builder writes `+0x18` and `+0x1C` and not `+0x14` | `0x007703F3..0x00770408`, `0x00770421..0x00770433` |
+| The record copy keeps the handle | `0x0074471B..0x0074471E` |
+| `0x007898E0` finds the null handle and jumps past the name B fill | `0x00789972..0x00789978` to `0x00789A68` |
+| Name B, record `+0x8C`, keeps its constructor state from `0x006BF420`. `0x00785120` passes it to `0x00769B90` | `0x00789C77..0x00789C7D`, [BL-07](../resource/battle-log-line-path.md#bl-07-global-context-elements) |
+| Name A, record `+0x30`, is copied from the second argument of `0x007898E0`. On the `_setProperty` entry that is a structure constructed by `0x006BF420` and passed to `0x00771C20` | `0x006EA272..0x006EA279`, `0x006EA2B3..0x006EA2C5`, `0x0078991C..0x00789944` |
+
+`0x00771C20` calls `0x007898E0` and, past its owner tests, `0x00785120`
+(`0x00771DE7`). So with the BL-07 table, element 7 is 0, element 2 is the
+empty string and element 5 is 0. Name A is also in its constructed state, so
+element 1 is the empty string and elements 4 and 6 are 0.
+
+SHIPPED. The installed `widget/ask/linkshelllistwidget` passes one group object
+and no other formatting operand to `setTextWorldMaster` with row 33626. The
+row's one token reads element 48 only, so the name elements do not change its
+text.
 
 LEAD. The `0x017C` request builder `0x006CC070` forms the name structure from
 the name id at body `+0x40` and the string at body `+0x44`. A zero id gives id
@@ -381,31 +500,102 @@ row matches one of these six paths, 13 rows each, under
 | `work._memberSave[1].conditions` | 1 | 2 |
 | `work._memberSave[1].level` | 1 | 1 |
 
-INFERRED: the hashed path writes the zero based element index in brackets, and
-its widths agree with the declared leaf types. The native routine that builds
-the path string was not traced.
+### Path string
+
+STATIC. `0x00D278D0` builds the path that a sync writer registers, from a
+declaration context and the leaf:
+
+| Part | Source | Sites |
+|---|---|---|
+| First name | Context string `+4` | `0x00D2791F..0x00D2794C` |
+| `.` and the nesting member name, when that string is not empty | Context string `+0x18` | `0x00D27951..0x00D2797F` |
+| `[n]`, when `n` is not the sentinel `0xFFFFFFFF` | Context dword `+0x28`, written only with the member name | `0x00D27984..0x00D279C0` |
+| `.` and the leaf name | Argument 4 | `0x00D279C3..0x00D279EC` |
+| Up to two more bracketed indices | Arguments 5 and 6, each against its sentinel | `0x00D279F1..0x00D27A6A` |
+
+The separators are the one byte strings at `0x0110FA54..0x0110FA70`. The
+finished string goes to `0x00D31540` (`0x00D27A78..0x00D27A7D`), which calls
+the [MurmurHash2 body](../resource/murmur2.md) `0x00D31490`. The sync lane
+factories of the `integer8` and `integer16` Information classes (vtable slot
+`+0x20`, `0x00D2BDB0` and `0x00D2BF40`) pass context `+4`, `+0x18` and `+0x28`
+(`0x00D2BE35..0x00D2BE4E` and `0x00D2BFC5..0x00D2BFDE`).
+
+STATIC. The context `+0x28` of an element is the element index. The element
+loop `0x00D23E30` keeps a local copy of the declaration context. It stores the
+sentinel at the copy's `+0x28` (`0x00D23EBD`), assigns the member name at its
+`+0x18` (`0x00D23E91..0x00D23E9D`), and in the array arm stores the
+decremented value, `i` from 0, at `+0x28` (`0x00D23F93..0x00D23FA9`). That copy
+is the third argument of virtual `+0x74` (`0x00D23FF5..0x00D2400A`). It reaches
+the record constructor `0x00D1C100`, whose base copy `0x00D16080` copies `+4`,
+`+0x18` and `+0x28` (`0x00D160AF..0x00D160E0`). The element `_nesting` arm
+passes the record to the walker `0x00D1E0F0` as its context
+(`0x00D1CA39..0x00D1CA4A`).
+
+So the bracket is the zero based element: the `[i]` of
+`work._memberSave[i].level` names the record that Lua reads as element
+`i + 1`, with origin `i` strides from the array start. The six measured hashes
+agree, and the rows with index 0 could not come from a one based bracket.
+
+### Paths of the CompanyGroup declarations
+
+STATIC, by the same builder: the element leaf `rank` of `CompanyGroup`
+registers `work._memberSave[i].rank` with `i` from 0. INFERRED: the
+`_globalSave` leaves register `work._globalSave.rank` and
+`work._globalSave.master`, because the sentinel arm leaves `+0x28` at
+`0xFFFFFFFF`. The factory route of a scalar `nesting` entry was not traced. The
+string that registers `crestIcon` is not established. These are the strings the
+client registers. They do not show that retail sent any of them.
+
+## Shipped reads of the two windows
+
+SHIPPED. These readers were decoded as in [Inputs](#inputs). Each output hash
+is in the same script manifest.
+
+| Decoded path | File under `client/script/` | Bytes | SHA-256 |
+|---|---|---:|---|
+| `widget/ask/linkshelllistwidget` | `n1635q/9rz/y1wzr25yyy1rqn1635q.le.lpb` | 3292 | `12e80352377edb49a0b4b00aa2558b5f0c1633143852c3e11d7a6c1c57a22a7f` |
+| `widget/retainerlistwidget` | `n1635q/s5q91w5sy1rqn1635q.le.lpb` | 7004 | `d7c9313319b1d9a1f9a9b8a9e595ee8e8280050bd249456881c12d97d2f4ea84` |
+| `widget/desktopwidget_connector` | `n1635q/65rzqvun1635q_7vww57qvs.le.lpb` | 213487 | `0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425` |
+
+- The linkshell list reads, for each group, `getMemberRank` of the player and
+  `getCrestIcon`. `getMemberRank` takes an index that `getMemberIndex` finds
+  from 1 through `_countMember`, tests it against `#work._memberSave` and reads
+  `rank` through a new element read. `getCrestIcon` reads the four
+  `crestIcon` values, and `getLinkshellIconID` returns 0 for 0 and does
+  arithmetic on any other value. `createList` calls no reader of `master`.
+- `countRetainerMember` is `_countMember`. For each index from 1 through it,
+  `getRetainerMemberInfo` calls the `RetainerGroup` readers of `cdIDOffset`,
+  `conditions`, `placeName` and `level`. They do arithmetic or an order
+  comparison on `cdIDOffset`, `level` and `placeName`. The list omits a row
+  whose returned condition is 127.
+- `initAsCommunityGroup` declares each element through one read and the
+  readers use later reads. None of these bodies compares two element objects.
 
 ## Open
 
 - That a control returned by a later getter carries the declarations `_onInit`
   made is NOT established. It is open for every group of a kind, including a
   second live group of the same class. The shared operator and the reuse arms
-  do not settle it. Where the declarations live (instance table, class or
-  per operator storage) was not traced.
-- The `0x017A` property paths of group type 20002 have no retail capture. The
-  study's 365 group headers include no type 20002, and none of the hashes of
+  do not settle it. An element layout is a field of its record. Where the
+  records and their descriptors live (instance table, class or per operator
+  storage) was not traced.
+- No retail capture holds a `0x017A` property of group type 20002. The study's
+  365 group headers include no type 20002, and none of the hashes of
   `work._memberSave[0].rank`, `work._memberSave[1].rank`,
   `work._globalSave.master`, `work._globalSave.crestIcon[0]` and
-  `work._globalSave.rank` occurs among its property rows. Reading those paths
-  by analogy with type 80001 is INFERRED. The study does not exclude traffic
-  outside its corpus.
+  `work._globalSave.rank` occurs among its property rows. The study does not
+  exclude traffic outside its corpus.
+- Whether a retail class require succeeds, and the writer of processor byte
+  `+0xEB`.
 - The count of the `_onInit` control while `_onInit` runs, and count changes
   outside the listed increment callers.
-- The engine byte gate, and byte `+0x7F` on a recycled control.
-- The caller that fills the `SharedWork` coverage tables, and a read for a
-  position past the member vector.
+- The value of the error handler byte on a retail add, and byte `+0x7F` on a
+  recycled control.
+- Member records of a resent header whose rows change.
+- The callers that fill the `SharedWork` coverage tables.
 - The layout and value of the `member` leaf `master`.
-- The factory of a scalar `nesting` entry outside an array.
+- The factory route of a scalar `nesting` entry outside an array, and the path
+  that registers `crestIcon`.
 - The `_group` row values, including the `_getProperty(0)` capacity.
 - Client execution of these paths. All native statements here are static.
 
@@ -413,11 +603,13 @@ the path string was not traced.
 
 Verify the executable identity. Disassemble the cited ranges and compare the
 instruction bytes with the file. Read vtable cells at `0x0110F974`,
-`0x0110EDC0`, `0x00FD4334`, `0x00FD53AC`, `0x00FD53CC`, `0x00FD442C` and
-`0x00FD447C`, and the jump table at `0x006C6284`, as little endian dwords.
+`0x0110EDC0`, `0x0110FC3C`, `0x0110FCB4`, `0x00FD42F4`, `0x00FD4334`,
+`0x00FD53AC`, `0x00FD53CC`, `0x00FD442C` and `0x00FD447C`, and the jump table
+at `0x006C6284`, as little endian dwords.
 
-For the declarations, decode the four listed scripts and compare each output
-hash with the script manifest. For row 33626, decode the definition with
+For the declarations and the window reads, decode the listed scripts and
+compare each output hash with the script manifest. For row 33626, decode the
+definition with
 `decode_document` of
 `xivl-tools:tools/research/census_sheet_stack.py`, select each block that
 covers the row, take the row's byte range from the offset array of cumulative
