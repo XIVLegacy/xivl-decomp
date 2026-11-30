@@ -111,7 +111,11 @@ focus recipient at `0x01357020` at Click.
 - **Link L**, INFERRED: for each form below, markup load attaches Panel and
   content children so that the primary `+0xB0` of the Button returns its own
   Window and the ancestor chain is the markup chain. Every class below rests
-  on L.
+  on L. The
+  [attach rules by child kind](sqwt-press-focus-script-query.md#attach-rules-by-child-kind)
+  are STATIC. Content and item children get their logical parent from a
+  template presenter or items host, so L for these forms also needs their live
+  templates.
 
 ### Null route and the stores it visits
 

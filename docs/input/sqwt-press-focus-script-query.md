@@ -1,0 +1,416 @@
+# Sqwt header press, window show and the keyboard focus query
+
+This page traces which native writes decide the answer of the script keyboard
+focus query after a left press on an `ItemListWidget` tab header and after the
+window is shown. It also records the logical attachment that markup load and
+the built-in templates perform on the header chain. No client ran, so no
+statement here is a live observation.
+
+For the header press, the expected answer of the query for `ItemListWidget` is
+true. That answer is INFERRED and rests on exactly
+[three unproved links](#strict-link-count): L, F and J7.
+
+## Input and method
+
+The input is retail `ffxivgame.exe` 1.23b `2012.09.19.0001`, `15996808`
+bytes, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
+`0x00400000`. All addresses are VA. Ghidra CLI decompilation and cross
+references located the bodies. Capstone 5.0.7 over file backed PE sections
+checked the cited instructions. Class tables come from
+`config/ffxivgame.vtable_slots.jsonl` (RVA plus base). Markup is from an
+installed client under `client/sqwt/`, decoded in memory or into temporary
+storage with `xivl-tools:tools/blowfish.py`. Sizes and hashes are those of the
+raw installed files.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `widget/ItemListWidget.form` | 49304 | `65a8c82bc93664231778fe1b704b27254e03a759f4ec37fa23e6ae2f516a46be` |
+| `widget/ItemListWidget.tpl` | 16943 | `ba8b86dbf36558e6086721524833d17528be08b11bf72c062d0b76fd318de7d5` |
+| `common/WINBasisWithTitle.tpl` | 7175 | `636d5dd7dbdb0b9d12b08cea875ee0bde729a1e9de9c1cd58eea2d7f66d06daa` |
+
+Tiers are STATIC (read from instructions or data), MARKUP (a reading of decoded
+markup), INFERRED (a stated join is unproved) and UNKNOWN. E is a complete
+element and I = E+`0xB4` is its input interface.
+
+## Findings owned elsewhere
+
+| Subject | Home |
+| --- | --- |
+| Press focus arm cases, focus request gates and PreviewGotKeyboardFocus override | [Button focus](sqwt-button-focus-recipient.md#focus-request-conditions) |
+| Window redirect of a focus request and `IsKeyboardFocusWithin` | [Local focus flags](sqwt-button-local-focus-flags.md#window-focus-redirect) |
+| Release to selection, TabControl focus move and content swap | [TabItem header selection](sqwt-tab-header-selection.md#write-order-and-content-swap) |
+| Raise, modal block and blocker choice | [Pointer route](sqwt-pointer-route.md#raise) |
+| Anime `Show` rewrite, `ShowInactive` and the show routine | [Anime property](../resource/sqwt-anime-property.md#show-and-hide-routines) |
+| `LogicalFocus` callback, ListBox row selector and focus notifications | [Window trigger order](../resource/sqwt-window-trigger-order.md#focus-transfer-and-refresh) |
+| ScrollViewer constructed parts and content placement | [ListBox constructed parts](../resource/sqwt-listbox-constructed-parts.md) |
+| Script gates, the item list open path and its focus requests | `xivl-client-scripts:docs/item-list-open-focus.md` |
+
+## What the script query reads
+
+### Focus commit
+
+STATIC. On the commit arm of focus request `0x0091E3E0`:
+
+1. `0x0091E75C` stores the target input interface in `0x01357020`.
+2. `0x0091E762` calls `0x0091B890` with that interface.
+3. `0x0091B949` stores it in `0x01356FCC`. The AnchorElement and Visibility
+   tests in `0x0091B890` gate only the LostAnchor and GotAnchor dispatches.
+   Each of their branches reaches `0x0091B949`.
+
+The early arm for a requester that already holds focus
+(`0x0091E442..0x0091E4E3`) writes neither global.
+
+STATIC, bounded to the Ghidra cross reference list.
+
+| Global | Writers | Reached from |
+| --- | --- | --- |
+| `0x01356FCC` | `0x0091B949` only | `0x0091B890`, called at `0x0091E762`, at `0x0091DB4A` in `0x0091D9D0`, at `0x0091DC97` in `0x0091DBD0` and at `0x0092E998`, `0x0092E9EB` and `0x0092E9F9` in `0x0092E880` |
+| `0x01357020` | `0x0091E75C` and `0x0091DC8D` | The commit and `0x0091DBD0`, which stores null |
+
+Computed writes are not excluded. `0x0092E880` is the fallback for an element
+that can no longer keep the anchor. `0x00930E60` calls it when input slot
+`+0x10` returns 1. It walks the element and its logical parents and requests
+focus on an eligible element or descendant. Some arms return after that request
+whatever its result is. Its fallback arms try the window that `0x00923020`
+selects and history focus `0x0091D030`. When those fail, it writes only
+`0x01356FCC`, with the desktop interface or null.
+
+### Form resolution
+
+STATIC. The script binding reaches `0x006FDBF0 -> 0x0075BA10 -> 0x005359D0`.
+`0x005359D0` reads `0x01356FCC`, not `0x01357020`, and passes the complete
+element at interface `+0x64` to `0x005358C0`. That routine walks the
+registered forms (list head `0x013369D0`) and calls `0x00535780` with the form
+as receiver.
+
+- `0x00535780` starts at the element and follows logical parent `+0x240` up to
+  null or the desktop element at `0x01356E10`. At each element it takes the
+  name scope pointer at `+0x298`. The first nonnull scope for which
+  `0x00535700` returns an index other than -1 ends the walk.
+- `0x00535700` searches the map at form `+0xD4` for a value equal to that
+  scope (`0x008CF900` compares node `+0x10`) and returns the node key.
+- Name registration `0x0096E580` stores its receiver at element `+0x298`.
+  Markup reader `0x00947040` calls it at `0x00947120` for a named element and
+  at `0x0094717E`, with a generated name, for an unnamed one. In both calls the
+  receiver is the value at markup object `+4`. Both need a nonnull element
+  whose `+0x298` is zero. `0x0096E580` has other callers, which were not read.
+- `0x00538760` stores its first argument in the form map under its second.
+  Its one cross reference is `0x00538963` in load completion `0x005387F0`,
+  which the FormElement constructor `0x0053AF60` registers. The map insert
+  `0x00542410` has a second caller in `0x00538B70`, which was not read.
+
+**Link F**, INFERRED: the form map of the `ItemListWidget` FormElement holds,
+as a value, the same object that the markup reader passed to `0x0096E580` for
+the element at which the walk should end. The flow of that object from the
+markup load into the completion argument was not traced. What invokes
+`0x005387F0` for this form was not traced either.
+
+An element that the reader registered carries its own scope, so the walk needs
+no logical parent for it. Any other element depends on the attachment below.
+
+## Constructed focus values on the header chain
+
+| Element | Value | Tier and locator |
+| --- | --- | --- |
+| `TabItem` | Constructor requests Focusable true. The form sets `Focusable="False"` on each of `TabItem_1` to `TabItem_6` | STATIC, call at `0x009BB267`. MARKUP |
+| `TabControl` | The form sets `IsTabStop="False"` on `TabControl_ItemList` | MARKUP |
+| TabControl `TabPanel` at `+0xC18` | Focusable false | STATIC, `0x009BC656` |
+| Left and right `RepeatButton` at `+0x4AC` and `+0x860` | Focusable false | STATIC, `0x009BC6C1` and `0x009BC741` |
+| Panel base of Grid, StackPanel and VirtualizingStackPanel | Focusable false and IsHitTestVisible false | STATIC, `0x00995CEA` and `0x00995CF5` in `0x00995B70` |
+| `ContentLabel` | Focusable false and IsHitTestVisible false | STATIC, `0x00935613` and `0x0093561D` in `0x009354E0` |
+| `ContentPresenter`, also the base of the [ScrollContentPresenter](../resource/sqwt-number-input-button-frames.md#hand-in-viewport-evidence) | Focusable false and IsHitTestVisible false | STATIC, `0x0099D650` |
+| `TextBlock` | Focusable false and IsHitTestVisible false | STATIC on the [Button page](sqwt-button-focus-recipient.md#plain-button-gates) |
+| ScrollViewer, base of the ListBox viewer | Focusable false | STATIC, `0x0097363C` in `0x00973190`, called by `0x0096D140` |
+| Window | Focusable true and IsTabStop false as constructed. The form root sets neither | STATIC on the Button page. MARKUP |
+
+These are constructed and markup values. Runtime writes by skins, styles,
+scripts or native code were not swept.
+
+Given link L, no element of the header chain below the Window is both Focusable
+and a tab stop under these values. The ancestor search `0x0092B150` therefore
+finds nothing, and the press arm takes its owner Window fallback
+(`0x0092EB27..0x0092EB80`). If primary `+0xB0` of the leaf returns null, the
+arm makes no request. That slot climbs `+0x240` through `0x0092B1F0` for the
+panel and tab classes, and the Window slot `0x00921BD0` returns itself.
+
+## Header press chain
+
+These are case conditions and are not counted:
+
+- The point resolves to an `ItemListWidget` header, and the hit leaf is the
+  `TabItem`, its template Grid, a header presenter or the element that
+  presenter shows. Header rectangles are a separate open question.
+- The window is the top hit, is not modal blocked, has SqwtIsEnableInput true
+  and its elements are enabled.
+- Before the press, `0x01357020` is outside this window and equals
+  `0x01356FCC`.
+- The pressed tab is not the selected one.
+- The script gates `updatecount` and `editWidgetOpen` are open.
+
+| # | Link | Rating |
+| --- | --- | --- |
+| J1 | The hit returns a leaf in this window. Which eligible leaf does not matter to J3 | STATIC under the case conditions |
+| J2 | Input slot 43 of the leaf reaches `0x0092EA10` on the left press. Slot 43 is `0x0092EB90` in the tables of TabItem, TabPanel, TabControl, Grid, StackPanel, VirtualizingStackPanel, ContentPresenter, TextBlock, ContentLabel, Border, TabItemBorder, SelectedContentPanel, ListBox, Label and Window. It calls `0x0092EA10` only for an unhandled event whose original source is the element | STATIC |
+| J3 | The request targets the owner Window. A Window leaf takes the arm at `0x0092EA4A`. Mode `0x0F` (`0x0092E6A7`) on a visible Focusable Window ends at worst in `0x00923020`, which is the window itself with no blocker, so the candidate is nonnull | INFERRED through L. The arms are STATIC |
+| J4 | `0x0091E3E0` admits the request. For the Window requester it can redirect to the remembered element of its route pair, to the first eligible descendant or to the Window itself. A failed redirect continues into the Window selector. The selector call at `0x0091E60B..0x0091E61E` runs for any requester that reaches it, so a redirected ListBox row also runs its own selector | STATIC gates. Inherits L where it climbs |
+| J5 | PreviewGotKeyboardFocus does not refuse it | STATIC under the case conditions, bounded to direct references. See below |
+| J6 | The commit writes both globals, and the query resolves the new recipient to this form | STATIC for the commit and the lookup. The form answer needs F, and L where it climbs |
+| J7 | Nothing moves `0x01356FCC` out of `ItemListWidget` before the TabChanged callback reads it | INFERRED. See below |
+
+The left press makes the request. Release performs selection, and
+`0x009BBB00` moves focus only when keyboard focus is already within the
+TabControl. The press does not rest on a separate activation call. Which
+element receives focus is UNKNOWN.
+
+This chain does not mean that every press focuses its window. A Focusable leaf
+that is not a tab stop and finds no candidate leaves focus unchanged, a
+disabled target is pre handled and a Window that is not Focusable gets no
+fallback request.
+
+### J5 reference census
+
+STATIC. Descriptor `0x01359450` (PreviewGotKeyboardFocus) has three cross
+references: the raise at `0x0091E678`, the initializer at `0x00F2318E` and the
+exit cleanup at `0x00F361A0`. No native handler store subscribes it by direct
+reference. Subscriptions through a computed descriptor are not excluded.
+
+The one slot 57 override, Window `0x00923D10`, selects with `0x00923020`, the
+routine that the hit query uses. Its branch under window E+`0x20` bit 0 removes
+and registers this window's own modal record before that selector call and
+does not set the handled byte.
+
+### J7 contents
+
+J7 is one join over everything that can run between the admitted press commit
+and the script read.
+
+- STATIC. The followups read are Window input slot 58 `0x00930D20`, TabItem
+  slot 58 `0x009BAD20` and the TabControl focus move at `0x009BBB00` on
+  release.
+- When the Window redirect picks a remembered element in the old tab content,
+  `0x009BBB00` requests focus on the added item or its content element and
+  hides the old content before the markup trigger. The
+  [anchor fallback](#focus-commit) can then run and can write `0x01356FCC`
+  alone. Whether its requests inside the window succeed in the live tree is
+  UNKNOWN.
+- A change of focus within can raise the window and raise Activated or
+  Deactivated. The `WINBasisWithTitle` template turns both into script
+  commands. The script reactions of the old and new focus owners are not
+  traced here.
+- Delivery and effect of the left click `MoveFocus` key configuration row,
+  an [open item of the pointer route](sqwt-pointer-route.md), are not traced.
+- LostFocus descriptor `0x013596E0` has the raise at `0x0091E7CF`, the
+  initializer at `0x00F2309E` and the exit cleanup at `0x00F36150` as its only
+  cross references.
+- LostKeyboardFocus descriptor `0x013595B4` has the raise at `0x0091E7A4`, the
+  initializer at `0x00F231EE`, the exit cleanup at `0x00F361C0` and one
+  subscription at `0x0069DB16` in the NumberInputBox constructor `0x0069D140`,
+  with handler `0x0069CE70`. It matters only when the old focus is in a
+  NumberInputBox. The change chains of the properties that handler writes were
+  not read.
+- Class virtual handlers of both events, the command handlers behind markup
+  triggers on them, script focus calls and the delay before the queued script
+  callback were not swept.
+
+## Activation and raise
+
+STATIC. The [raise arms](sqwt-pointer-route.md#raise) copy keyboard focus
+within into IsActive, and a true IsActive raises the window. The direct calls
+of raise routine `0x0093FD70` remove the visual from its parent and add it
+again (`0x0093F660`, `0x0093FBE0`). When its index changed it calls primary
+`+0x4C`. Its direct calls do not include the focus removal routines
+`0x0091D9D0` or `0x0091DBD0`. Its callees were not swept.
+
+No change of focus within, and so no raise by this route, follows when focus
+was already within the window. That a given press raises is INFERRED. The
+unproved join is that the GotKeyboardFocus bubble from the recipient reaches
+the Window unstopped. The query result does not depend on it.
+
+## Window show focus step
+
+STATIC. For `ShowInactive` the call at `0x00926403` runs
+`0x00925AA0(1,1,1)`. That routine sets Visibility at `0x00925B17`, calls
+`0x009237D0` at `0x00925B23` and only then can raise Shown at `0x00925B85`.
+`0x009237D0` requests focus on the window at `0x00923889` as follows.
+
+| Premise | Locator |
+| --- | --- |
+| The Anime write reaches `ShowInactive` through the [rewrite and dispatch gates](../resource/sqwt-anime-property.md#rule-for-a-ui-runtime) | Anime page |
+| PreviewExecuted and the base Executed handler leave the command unhandled, and the branch is not the log window skip | Anime page |
+| Keyboard focus within, E+`0x15D` mask `0x20`, is clear. A set bit skips the whole step | `0x009237D3` |
+| `0x00923020` returns this window. Another selected window is raised instead and receives no request here | `0x00923818..0x00923821` |
+| The incoming byte equals 1 | `0x0092386A` |
+| Focusable, E+`0x15C` mask `0x20`, is set | `0x00923871` |
+| The request passes the Focusable, visible chain, top level scope and preview gates of `0x0091E3E0` | `0x0091E3E0` |
+| No later focus change precedes the read | Not a native instruction |
+
+The native request on the window is STATIC under these premises. It can
+redirect, as J4 records, so the committed element can be a remembered element,
+a descendant or the window. That a later script query returns the
+`ItemListWidget` form needs link F, and link L where the committed element has
+no scope of its own. This is not an unconditional retail result.
+
+The first recipient is INFERRED to be the target of the form's `LogicalFocus`
+write. The missing step is that the name lookup in `0x00922AC0` succeeds
+during initialization, so that its route pair exists at show. For a ListBox
+target, the [row selector](../resource/sqwt-window-trigger-order.md#itemselectwidget-modal-show-and-cancel)
+can return a row. The exact element is UNKNOWN. Focus after later frames,
+including the Shown storyboard and reactions of other windows, was not traced.
+
+## Logical attachment on the header chain
+
+### Loader and dispatch
+
+STATIC. The XML arm `0x0096A580` calls `0x0096A4C0`. With no supplied markup
+object, that builds a root one through `0x009467D0` (table `0x0106D668`) and
+calls `0x009472C0`. Its slot 1 call reaches `0x00946940`, which for an element
+node calls slot 2, `0x0094AD90`, the element dispatch. The `Window` arm
+(`0x0094B628..0x0094B68E`) and the `Grid` arm (`0x0094B79F..0x0094B7EB`, markup
+object `0x0094E380`) are read there. The registered creators for StackPanel,
+TabControl and TabItem are `0x009516B0`, `0x00952E50` and `0x00952CA0`.
+
+STATIC. These paths build the markup object through `0x00946830`. For a
+nonnull element it calls slot 4 of the parent markup object, which in the
+cited tables is `0x00946AB0` and forwards to slot 1 of the parent's child add
+interface. This happens before the attributes of the child are read. The root
+markup object has no such interface.
+
+### Logical attach
+
+STATIC. `0x009313C0(parent, child)` returns when the child is the parent or
+already has it at `+0x240`. Otherwise it removes the child from an old parent,
+calls parent input slot `+0x50` and writes child `+0x240`. The write requires
+child flags `+0x248` mask `3`. The property is `Parent` (descriptor
+`0x01358B3C`, options `0x80` from `0x00F21D50`). The element constructor
+registers it through `0x0099D830`, which turns option bit 7 into flag bit 1, so
+the gate holds unless a later write clears it.
+
+### Attach rules by child kind
+
+STATIC.
+
+- **Panel add.** The Grid and StackPanel child add routine `0x00995650`
+  attaches visually (`0x00940B30`) and logically (`0x009313C0`). The two add
+  callbacks of the Panel children collection at E+`0x2A8` (`0x009955B0` and
+  `0x009955D0`, registered in `0x00995B70`) do both with the panel as parent.
+- **Content child.** The Window and TabItem child add routine `0x00935160` only
+  writes Content, E+`0x33C`. Change callback `0x00935980` calls `0x009349B0`,
+  which uses `0x0092B340` to find a ContentPresenter whose ContentSource, at
+  presenter `+0x2AC`, matches `Content` without regard to case. `Content` is
+  the constructed ContentSource (`0x0099D6BF..0x0099D6DE`), so an unnamed
+  presenter can match. The search does not enter child ContentControls. The
+  presenter callback arm `0x0099D0C6` attaches the content with the presenter
+  as logical parent. Slot `+0x118` of the Window table is a bare return. With
+  no matching presenter these routines give the content no parent.
+- **Later template.** `0x00934A50` places existing Content into the presenter
+  of a new template, subject to its tests of the current parent. The TabItem
+  routine `0x0096C4F0` calls it and also places the header.
+- **TabControl child.** `0x00960870` requires a null ItemsSource, a child with
+  no parent and the generator at E+`0x368`. Generator add `0x009BB450` reaches
+  `0x009C3FE0`, which queues the item while there is no items host and
+  otherwise adds it to the host's children through `0x00530FA0`. Set panel
+  `0x009C3BD0` drains the queue into the host. The logical parent of a TabItem
+  is therefore the items host panel and not the TabControl.
+
+### The chain, upward
+
+STATIC for each routine.
+
+| Child to logical parent | Routine |
+| --- | --- |
+| Element a header presenter shows to that presenter | Arm `0x0099D0C6` |
+| Header presenter to the header template Grid | Constructor `0x0096CA50`, Panel collection |
+| That Grid to the TabItem | [Template root attach](sqwt-button-local-focus-flags.md#element-attachment) `0x00936DF0` |
+| TabItem to items host panel | Generator paths above |
+| Items host is the `TabPanel` ItemsPanel | TabControl template change `0x009BC1A0` |
+| ListBox panel to ScrollViewer content | Viewer constructor `0x0096D140` sets Content, and a presenter shows it |
+| ScrollContentPresenter to ScrollViewer Grid | `0x00971EF0` |
+| That Grid to ScrollViewer | Template root attach |
+| ScrollViewer to the ListBox base of `TabPanel` | `0x0096DB91` and `0x0096DB99` |
+| `TabPanel` to the TabControl template Grid at `+0x2200` | `0x009BC57A..0x009BC7B8`, Panel collection |
+| That Grid to the TabControl | Template root attach |
+| TabControl through `Grid_TabList` and `StackPanel_1` to `Grid_Base` | Markup, `0x00995650` |
+| `Grid_Base` to the Window template ContentPresenter | Content push `0x009349B0` or later template `0x00934A50` |
+| That presenter through two template Grids to the Window | Markup, then template root attach |
+
+MARKUP. `ItemListWidget.form` nests `Window`, `Grid_Base`, `StackPanel_1`,
+`Grid_TabList`, `TabControl_ItemList` and `TabItem_1` to `TabItem_6`. Its
+`Window.Template` is a `StaticResource` of
+`ControlTemplate_Window_WINBasisWithTitle`. That template has one
+ContentPresenter, which has no Name or ContentSource attribute and lies in two
+Grids.
+
+The logical chain is therefore not the markup chain. Content and item children
+get their logical parent from a template presenter or an items host.
+
+Elements deeper inside a control that a header presenter creates were not read,
+and neither was the path that creates an element for a string header.
+
+**Link L**, INFERRED: the live templates are the ones read here.
+
+- The `Window.Template` property element sets the Template, and the
+  [resource lookup](sqwt-creation-pointer-joins.md#template-root) yields the
+  measured window template. Neither the property element handling nor the
+  lookup was traced. Without a live presenter, `Grid_Base` gets no logical
+  parent from the child add.
+- The constructed templates of TabControl, TabItem, `TabPanel` and
+  ScrollViewer are live, or a replacement attaches the same way and keeps a
+  `TabPanel` and content presenters.
+- These trees are placed by the routines above. Viewer table cell
+  `0x01071FA0` leads to `0x00971EF0`, but the call of that slot and the order of
+  the viewer content placement were not traced. Not every caller of visual
+  attach `0x00940B30` was checked.
+
+## Strict link count
+
+For a header press, from the press to the script seeing `ItemListWidget` hold
+keyboard focus, three links are unproved:
+
+1. **L**: the live templates on the header chain are the ones read.
+2. **F**: the form map holds the name scope of the loaded form elements.
+3. **J7**: nothing moves the script visible recipient out of the widget before
+   the TabChanged callback reads it.
+
+The case conditions are not counted. A client that moves item list keyboard
+focus on this press follows an INFERRED rule and not a retail observation. This
+chain does not name the receiving element.
+
+## Open items
+
+| Item | Tier | Missing step |
+| --- | --- | --- |
+| Live templates on the header chain (L) | INFERRED | Template property and resource lookup, replacement templates and the viewer placement calls |
+| Form map identity (F) | INFERRED | The flow of the load scope into completion `0x005387F0` |
+| No focus move before the callback (J7) | INFERRED | The [J7 contents](#j7-contents) |
+| First recipient after show | INFERRED | The `LogicalFocus` name lookup during initialization |
+| Element that holds focus after a press or a show | UNKNOWN | Live route pair, row materialization and descendant order |
+
+A live walk that would test the chain is to focus another widget, press an item
+tab header and observe whether the list contents follow. The script requests
+the new list only when its focus query does not return exactly false.
+
+## Reproduction
+
+1. Check the executable and markup digests.
+2. Disassemble `0x0091E3E0..0x0091E89E`, `0x0091B890..0x0091B9C6`,
+   `0x0092EB90`, `0x0092EA10`, `0x0092E650`, `0x0092B150`, `0x00923D10`,
+   `0x009237D0`, `0x00925AA0`, `0x0092E880`, `0x00930E60` and `0x0093FD70`.
+3. List cross references to `0x01356FCC`, `0x01357020`, `0x01359450`,
+   `0x013596E0`, `0x013595B4`, `0x0091B890` and `0x00538760`.
+4. Decompile `0x005359D0`, `0x005358C0`, `0x00535780`, `0x00535700`,
+   `0x008CF900`, `0x0096E580`, `0x00947040`, `0x00538760` and `0x005387F0`.
+5. Read the focus writes at the addresses in the
+   [constructed values](#constructed-focus-values-on-the-header-chain) table,
+   including the register value pushed at each call.
+6. Decompile `0x0096A580`, `0x0096A4C0`, `0x009467D0`, `0x009472C0`,
+   `0x00946940`, `0x00946830`, `0x009313C0`, `0x0099D830`, `0x00995650`,
+   `0x00935160`, `0x00935980`, `0x009349B0`, `0x00934A50`, `0x0092B340`,
+   `0x00960870`, `0x009BB450`, `0x009C3FE0`, `0x009C3BD0`, `0x009BC1A0`,
+   `0x0096CA50`, `0x0096D140` and `0x00971EF0`. Disassemble
+   `0x009955B0..0x009955F5`, `0x0099D0A0..0x0099D117` and
+   `0x0096DB8E..0x0096DB9D`.
+7. Decode the three markup files and check the cited nesting and attributes.
+
+Retail bytes, decoded markup and decompiled bodies stay outside the
+repository.
