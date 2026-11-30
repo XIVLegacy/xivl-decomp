@@ -207,8 +207,6 @@ are STATIC reads except for these unproved links:
 
 - No link from the call of `0x0096BA70` in step 1 to the worker `0x0096A7A0`
   in step 2 was read.
-- No link from the XML arm `0x0096A580` in step 2 to the element dispatch
-  `0x0094AD90` in step 3 was read.
 - What invokes the completion `0x006A5000` was not traced. Steps 4 and 6 rest
   on it.
 
@@ -230,7 +228,9 @@ the container at D+`0x490`.
 2. Worker `0x0096A7A0` reads the file. `0x0090FD10` tests the `SQEX` prefix
    and decrypts from offset 8. `0x00981050` selects a binary arm on first word
    `0x70DD`. Other input goes to the XML arm `0x0096A580`.
-3. Element dispatch `0x0094AD90` handles tag `Window` by constructing
+3. The XML arm reaches element dispatch `0x0094AD90`
+   ([loader and dispatch](sqwt-press-focus-script-query.md#loader-and-dispatch)).
+   The dispatch handles tag `Window` by constructing
    `0x009246F0` (`0x0094B61D`). `0x0094B693..0x0094B69A` stores the Window at
    container+`0x2C`. Bounded: the names registered by direct callers of
    `0x0094AA00` do not include `Window`.

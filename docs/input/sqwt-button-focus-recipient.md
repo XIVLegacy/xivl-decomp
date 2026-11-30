@@ -194,8 +194,10 @@ pass (STATIC for the constructed values).
   Popup hit queries do not run that test.
 - STATIC. `0x00923D10` also has a side branch under window E+`0x20` bit 0 that
   does not set handled. Its effect was not followed.
-- MARKUP. No markup names PreviewGotKeyboardFocus. UNKNOWN: native handler
-  store subscribers that could set handled.
+- MARKUP. No markup names PreviewGotKeyboardFocus. A
+  [reference census](sqwt-press-focus-script-query.md#j5-reference-census)
+  finds no native handler store that subscribes it by direct reference.
+  Subscriptions through a computed descriptor are not excluded.
 - STATIC. After the commit, GotKeyboardFocus arm `0x00930D20` forwards focus
   again only when the new focus element is in the set at `0x013615B0` (test
   `0x009A5F50`), to a remembered or first descendant element. That this set is

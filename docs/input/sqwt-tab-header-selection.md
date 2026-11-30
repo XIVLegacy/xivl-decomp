@@ -325,14 +325,14 @@ what the item list does on a tab key press.
 | Header text colour and content offset | UNKNOWN | Delivery of the picked row to the header text child |
 | NULL SkinReserved and bit 4 | UNKNOWN | The `0x0092A5F0` entry for a NULL skin |
 | Item order for the checked forms | INFERRED | Whether anything stores a sort key for XML TabItems (the only writer found is in `0x00964940`) |
-| ItemListWidget reaction when another widget held keyboard focus | UNKNOWN | That the header press sends a focus request landing inside ItemListWidget, then that the script focus query returns that widget before the TabChanged callback |
+| ItemListWidget reaction when another widget held keyboard focus | INFERRED | The [four links of the focus query chain](sqwt-press-focus-script-query.md#strict-link-count) |
 | Recipient of a tab key or pad command | UNKNOWN | Command target resolution |
 | Release inside selected content | UNKNOWN | TabItem child walk |
 
-For the ItemListWidget item, the press focus arm and its fallbacks are on the
-[pointer route](sqwt-pointer-route.md#focus-on-press) page, which leaves the
-actual recipient of a press UNKNOWN. The native tab switch does not depend on
-it.
+For the ItemListWidget item, the
+[header press chain](sqwt-press-focus-script-query.md#header-press-chain) rates
+the press focus request and the script query. The element that receives the
+focus stays UNKNOWN. The native tab switch does not depend on it.
 
 ## Reproduction
 
