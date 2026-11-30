@@ -600,6 +600,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group invitation relation and confirm answer](script/group-invitation-relation.md) -
   relation group 50001 work fields, the prompt chain and the 24303 answer.
 - [Script class definition and repeat definition](script/define-class-repeat-definition.md)
+- [Script require of an already recorded name](script/require-reentry.md) -
+  self-require and same-thread cycles, record insert and erase sites, the file
+  path name and the Achievements row script route.
 - [Judge sheet globals](script/sheet-globals.md)
 - [Chat log window, name plates and text path](script/chat-log-window-and-nameplate.md)
 - [Work update callback consumers](script/work-update-callbacks.md)
