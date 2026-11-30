@@ -6,10 +6,14 @@
 [Plain shader](bitmap-font-shader-consumers.md) |
 [Edge shader](bitmap-font-edge-shader-consumers.md)
 
-A Control Foreground or FontEdgeColor vector has four binary32 lanes. On the
-DrawingToolContext route to the bitmap font shaders, lane 0 becomes the fourth
-shader colour component, which is alpha. Lanes 1, 2 and 3 become red, green and
-blue. On the edge branch, output alpha comes from the Foreground vector.
+A Control Foreground or FontEdgeColor vector has four binary32 lanes. STATIC,
+under the [conditions](#conditions-and-limits): on the DrawingToolContext route
+to the bitmap font shaders, lane 0 moves to shader colour component 3 and lanes
+1, 2 and 3 move to components 0, 1 and 2. On the edge branch, output component
+3 comes from the Foreground vector. INFERRED, from the Direct3D 9 contracts:
+component 3 is alpha and components 0, 1 and 2 are red, green and blue. This
+page does not show which control's vectors colour a given drawn text. The
+[TimerLabel draw join](sqwt-timer-label.md#draw-join) is UNKNOWN.
 
 ## Identity and method
 
@@ -28,8 +32,10 @@ visible frame was observed.
 
 STATIC. DrawingToolContext table `0x00FA28E4` slot `+0x9C` is `0x0055A4E0`.
 `0x009370B0` calls it with the Foreground and edge colour vectors supplied from
-Control `+0x300` and `+0x308`. The slot stores each vector in source order 1, 2, 3, 0. The Foreground copy
-is at cached record `+0xAC..+0xB8` and the edge copy at `+0xBC..+0xC8`.
+Control `+0x300` and `+0x308`. The
+[peer push finding](damage-plate-form-rules.md#foreground-to-the-drawing-peer)
+owns the gates on that call. The slot stores each vector in source order
+1, 2, 3, 0. The Foreground copy is at cached record `+0xAC..+0xB8` and the edge copy at `+0xBC..+0xC8`.
 
 Flush `0x0054E890`, called at `0x00552841`, receives record `[peer+8]`. It
 first sends item `0x22` with the peer pointer. For dirty colours it sends item
@@ -114,28 +120,39 @@ coordinate output 0 and TEXCOORD1 to output 1 with identity swizzles.
 STATIC for the lane movement, using the linked decoded pixel programs. Let `C`
 be the packed first colour and `D` the packed second colour.
 
-| Pixel entry | RGB | Alpha |
+In the table, `.rgb` and `.a` are shader swizzle notation for components 0 to 2
+and component 3.
+
+| Pixel entry | Output `.rgb` | Output `.a` |
 |---|---|---|
 | 3 | `C.rgb` | `C.a` times coverage |
 | 4 | interpolation from `D.rgb` to `C.rgb` | `D.a` times a second sample, with `D.a` replaced by `C.a` |
 
-Output alpha therefore comes from Foreground lane 0 on both entries. Output
-red, green and blue take Foreground lanes 1, 2 and 3, and on entry 4 also edge
-lanes 1, 2 and 3. FontEdgeColor lane 0 is discarded on entry 4. Naming the four
-components red, green, blue and alpha follows the Direct3D 9 `UBYTE4N` memory
-order and colour output register contracts.
+Output component 3 therefore comes from Foreground lane 0 on both entries.
+Output components 0 to 2 take Foreground lanes 1, 2 and 3, and on entry 4 also
+edge lanes 1, 2 and 3. FontEdgeColor lane 0 is discarded on entry 4.
+
+INFERRED. Naming component 3 alpha and components 0, 1 and 2 red, green and blue
+follows the Direct3D 9 `UBYTE4N` memory order and colour output register
+contracts. The channel names therefore read the engine lanes as alpha, red,
+green, blue.
 
 ## Conditions and limits
 
-The route assumes:
+The lane route and the channel reading assume:
 
-- the Direct3D 9 contracts named above
+- for the channel names, the Direct3D 9 contracts named above
 - successful shader creation and binding, including paths where cached state
   skips setup
 - nonzero global `0x0134E06C`
 - the DrawingToolContext override branch at `0x0054D981` is not selected. It
   replaces both vectors, and its component order was not walked
-- cached DrawText reuses values from an earlier command
+- DrawText takes its non-cached path. The cached path reuses values from an
+  earlier command
+
+UNKNOWN. Which draw takes a particular control's vectors or peer record is
+outside this route. The linked TD-01 and TD-02 findings cover TextBlock draws
+that use that object's Control `+0x300` and `+0x308`.
 
 This is a lane order result. Blending, render targets, final pixels and other
 text drawing routes are not established.

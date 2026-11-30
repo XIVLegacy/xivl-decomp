@@ -8,9 +8,9 @@
 
 FontSize, FontType and FontEdge reach a child control by a copy into the
 child's own property holder. The copy is pulled when the child is attached and
-pushed when a parent value changes. A style name request on a
-[TimerLabel](sqwt-timer-label.md) writes none of those three on the label along
-the followed route.
+pushed when a parent value changes. INFERRED, within the bounds of the
+[style application search](#deferred-style-application): a style name request
+on a [TimerLabel](sqwt-timer-label.md) writes none of those three on the label.
 
 ## Identity and method
 
@@ -36,7 +36,7 @@ to children. Bit `0x20` marks an inheritable property.
 | FontEdge | `0x0135913C` | `0x3A` | `0x00F225B9` |
 | Foreground | `0x01359244` | `0x38` | `0x00F22559` |
 | FontEdgeColor | `0x013590C4` | `0x38` | `0x00F22589` |
-| Style | `0x01358958` | `0x3F` | not cited here |
+| Style | `0x01358958` | `0x3F` | `0x00F220D9` |
 
 ## Inheritable list
 
@@ -67,19 +67,36 @@ writes that descriptor to each child with mode 1
 notification.
 
 STATIC. Admission. Control holders take bit 0 from descriptor bit 5, which is
-set for these three, and bit 1 from bit 7, which is clear
-(`0x00938D55..0x00938D8E` through `0x009BD240`, with FontEdge at
-`0x00938DD0..0x00938DE8`). A mode 1 write is accepted while bit 0 stays set.
-An admitted local mode 0 write clears it.
+set for these three, and bit 1 from bit 7, which is clear. The FontType and
+FontSize holders are built through `0x009BD240`
+(`0x00938D55..0x00938D8E`). The FontEdge holder is built inline in packed byte
+`+0x333` (`0x00938FAB..0x00938FFC`). It reads the descriptor flag dword at
+`0x00938FCE` and `0x00938FE6`, as in the
+[FontEdge bridge](sqwt-font-edge-property-bridge.md#fe-01-named-descriptor-and-conditional-callback).
+A mode 1 write is accepted while bit 0 stays set. An admitted local mode 0
+write clears it.
 
 INFERRED. A control with these three holders and no local write receives the
 values that its parents supply through these two operations. This reading
 assumes that attachment goes through `0x009313C0`. In
 `0x0090F000..0x009D0000`, a scan for direct stores to `+0x240` and address
-formation of `+0x240` from a non-stack register found constructor
-initialization `0x0092F9A2`, detach `0x0092FC69` and attach `0x009313D9`. The
-scan does not exclude computed or out-of-range writes. The caller that parents
-a particular live control was not traced.
+formation of `+0x240` from a non-stack register found these sites:
+
+| Site | Use |
+|---|---|
+| `0x0092F9A2` | constructor initialization |
+| `0x0092FC69` | detach |
+| `0x009313D9` | attach |
+| `0x0092F08F`, `0x0092F0BF`, `0x0092F0EF` | `add ecx, 0x240` in wrappers `0x0092F070`, `0x0092F0A0` and `0x0092F0D0` |
+
+STATIC. The three wrappers pass Parent descriptor `0x01358B3C` and the
+`+0x240` holder address to store helpers `0x00926F10`, `0x009A5DF0` and
+`0x009CA040`. They are further Parent write paths beside attach. A search of the
+executable for a direct rel32 call or jump to the three wrapper entries, and for
+their absolute addresses as little-endian dwords, found none. This bounds the
+callers found and does not exclude computed transfers. The scan also does not
+exclude computed or out-of-range writes. The caller that parents a particular
+live control was not traced.
 
 STATIC. A direct call scan finds no caller of native font wrapper
 `0x00937E60` and one caller of `0x00937E90`, at `0x00688867` in another
@@ -128,9 +145,9 @@ getter `0x00911020`, font wrappers `0x00937E60` and `0x00937E90`, notification
 `0x00912AC0`, Content store `0x009367B0` or colour store `0x00939200`. No
 visited Sqwt body names the FontSize, FontType or FontEdge descriptor.
 
-On the followed route, the `LAB_null` request therefore does not write
-FontSize, FontType or FontEdge on the TimerLabel, whatever the style
-definition contains. The closure does not follow indirect calls or expand
+INFERRED. On the followed route, the `LAB_null` request does not write
+FontSize, FontType or FontEdge on the TimerLabel. This negative is bounded by
+the search. The closure does not follow indirect calls or expand
 targets outside `0x0090F000..0x009D0000`. Parent class overrides of slot
 `+0xC8`, which receive no style data, the style object virtuals inside the
 resolver, which are not given the element, and the target behind preprocess
@@ -140,4 +157,6 @@ predicate `0x00548610`, which receives only the string, were not walked.
 
 This page does not establish the contents of an installed style or form, the
 font values of a live control, slot `+0xEC` overrides of child classes, the use
-of style frame colours at draw time or any glyph raster result.
+of style frame colours at draw time, how a TimerLabel's font holders reach its
+drawn text (its [draw join](sqwt-timer-label.md#draw-join) is UNKNOWN) or any
+glyph raster result.

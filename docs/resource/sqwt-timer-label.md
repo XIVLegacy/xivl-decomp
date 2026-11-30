@@ -229,9 +229,11 @@ from `0x00986A10` on the same timer. The
 [Sqwt clock](sqwt-double-animation-clock.md#clock-source-units-and-epoch)
 owns its source, origin and conditional millisecond units. The timer function
 divides that value by 1000 (`0x0069B4EA..0x0069B4FA`,
-`0x0069B769..0x0069B779`). Whole seconds therefore rest on successful
-QueryPerformanceCounter and QueryPerformanceFrequency results and a
-`counter * 1000` product that fits 64 bits.
+`0x0069B769..0x0069B779`).
+
+INFERRED. Reading the quotient as whole seconds rests on successful
+QueryPerformanceCounter and QueryPerformanceFrequency results, a nonzero
+frequency and a `counter * 1000` product that fits 64 bits.
 
 ### Stored write-back and nested call
 
@@ -262,8 +264,12 @@ byte `+0x04` is 1. On the first admitted visit it sets the origin to the
 supplied clock plus the due value (`0x00986DE3..0x00986E27`). When the entry is
 due it calls callback slot `+0x04` (`0x00986E8B..0x00986E94`), which reaches
 thunk `0x008757E0` and then `0x0069B280`. The dispatcher makes no visibility
-test. `0x00986A10` returns the last dispatcher clock minus the origin, and zero
-while the entry is due or the origin is all ones.
+test.
+
+STATIC. `0x00986A10` returns zero while the due qword at timer `+0x18` or the
+origin qword at `+0x30` is all ones (`0x00986A13..0x00986A2E`). Otherwise it
+returns the last dispatcher clock minus the origin. It does not test whether
+the entry is due.
 
 The checked caller chain is
 `0x004DAA10 -> 0x005527A0 -> 0x0093DB50 -> 0x0093D6C0 -> 0x00986C70`. The
@@ -288,8 +294,10 @@ the context at reader `+0xE8` and later clears the thread local value. The
 asynchronous load bodies at `0x0096BA70` and `0x0096BCA0` store a new context
 there. Reader callback `0x0096AC90` calls `0x0096ABC0`, which merges that
 context into the current one through `0x009925C0` (`0x0096AC54`), including
-timer list `+0x20C8` (`0x00992A15..0x00992A74`). A flag branch at `0x0096AC4C`
-skips the merge. The frame method `0x004B3C50`, in table cell `0x00F8CC20`,
+timer list `+0x20C8` (`0x00992A15..0x00992A74`). Two branches skip the merge.
+The branch at `0x0096AC48` is taken when `0x00919D30`, which returns global
+byte `0x01356E14`, gives a nonzero value. A flag branch at `0x0096AC4C` is the
+other. The frame method `0x004B3C50`, in table cell `0x00F8CC20`,
 calls `0x004DAA10` at `0x004B3DD4`. Other direct writers of the thread local
 value were not searched. Lazy creation per thread means that access without a
 fault does not show one shared context.
@@ -366,15 +374,18 @@ exceeds the text length. It tests adjust flags `0x1C0` at stream offset `+0x10`
 (`0x004E7121`). With neither left `0x40` nor internal `0x100` set, it writes the
 fill before the text (`0x004E71AC -> 0x004E5730`). It then clears the width
 (`0x004E721E`). The initial stream flags are `0x201` (`0x0054048F`), and the
-timer function sets none of the adjust flags. These statements assume that the
-stream keeps that facet. A search for a replacement facet was not exhaustive.
+timer function sets none of the adjust flags.
 
-The result therefore has the shape `MM:SS` for a magnitude under one hour,
-including `00:SS` under one minute, and `HH:MM:SS` from one hour. Width 2 is a
-minimum, so an hour count of 100 or more keeps its digits. Locale grouping for
-longer hour counts was not assessed. This
-formatter uses no text sheet and selects nothing by language. The string goes
-to Content through `0x009350A0`, which supplies
+INFERRED. Applying this padding to the timer text assumes that the stream keeps
+that facet. A search for a replacement facet was not exhaustive.
+
+INFERRED, under the same facet assumption. The result has the shape `MM:SS`
+for a magnitude under one hour, including `00:SS` under one minute, and
+`HH:MM:SS` from one hour. Width 2 is a minimum, so an hour count of 100 or more
+keeps its digits. Locale grouping for longer hour counts was not assessed.
+
+STATIC. This formatter uses no text sheet and selects nothing by language. The
+string goes to Content through `0x009350A0`, which supplies
 [descriptor `0x01358F94`](sqwt-listbox-constructed-parts.md).
 
 ## Appearance
@@ -411,10 +422,19 @@ decimals:
 | `0x012BC818` | `(1, 0.898, 0.478, 0.271)` |
 | `0x012BC828` | `(1, 0.149, 0.149, 0.149)` |
 
-STATIC. On the [text colour lane route](sqwt-text-colour-lanes.md), lane 0 is
-the shader alpha and lanes 1, 2 and 3 are red, green and blue, under the
-conditions listed there. On its edge branch, FontEdgeColor lane 0 does not
-reach the output. Edge alpha comes from the Foreground vector. No framebuffer
+STATIC. On the [text colour lane route](sqwt-text-colour-lanes.md), under the
+conditions listed there, lane 0 moves to shader colour component 3 and lanes
+1, 2 and 3 move to components 0, 1 and 2. On its edge branch, FontEdgeColor
+lane 0 does not reach the output, and output component 3 comes from the
+Foreground vector.
+
+INFERRED. Under the Direct3D 9 contracts named on that page, component 3 is
+alpha and components 0, 1 and 2 are red, green and blue.
+
+No traced path shows that this control's vectors colour its drawn text. See the
+[draw join](#draw-join). The
+[peer push finding](damage-plate-form-rules.md#foreground-to-the-drawing-peer)
+owns the gates on the push from a Control to its own peer. No framebuffer
 colour is established. These lanes are decimal binary32 sources, and no
 equality with a parsed colour string or a rounding rule is established.
 
@@ -425,10 +445,23 @@ The constructor's `LAB_null` request does not name a font property.
 FontSize, FontType and FontEdge reach a control from its parents and what the
 style request can write on the TimerLabel.
 
+## Draw join
+
+UNKNOWN. No traced path shows how the control's Content, Foreground,
+FontEdgeColor, FontSize, FontType and FontEdge holders reach the text that is
+drawn. [TD-01](bitmap-font-edge-text-dispatch.md#td-01-retained-textblock-style-on-a-reached-run-path)
+and
+[TD-02](bitmap-font-edge-text-dispatch.md#td-02-command-colors-and-cached-state)
+cover TextBlock draws that use that object's Control `+0x300` and `+0x308`.
+No finding here shows that a TimerLabel builds or feeds such a TextBlock, or
+that its own peer record is the colour source of its drawn text. How the stored
+Visibility value affects drawing is not traced either.
+
 ## Limits
 
 This page does not establish which values a given form or script supplies for
 `FloatData.Value2`, `IntData.Value1` or `IntData.Value2`, whether any receiver
 handles the three commands, which font values a given form supplies, whether
-the [thread context](#thread-context) join holds or any rendered pixels.
+the [thread context](#thread-context) join holds, the
+[draw join](#draw-join) or any rendered pixels.
 Nonfinite and out-of-range numeric inputs are not assigned a result.

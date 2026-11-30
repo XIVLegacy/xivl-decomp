@@ -563,9 +563,13 @@ copies Foreground lanes 1, 2, 3 and 0 to record `+0xAC`, `+0xB0`, `+0xB4`
 and `+0xB8`, the FontEdgeColor lanes likewise to `+0xBC..+0xC8`, ORs 1
 into the byte at `+0x58` and stores 1 to the byte at `+0x5C`. Its only data reference is that table cell. A scan
 of `0x00540000..0x00560000` finds no other store to record `+0xB8`. STATIC.
-The record order puts lane 0 last. Classification 2, `(255,255,255,255)`
-with edge `(255,26,26,26)`, therefore reads as ARGB lanes, opaque white
-with a dark grey edge. INFERRED.
+The record order puts lane 0 last. The
+[text colour lane route](sqwt-text-colour-lanes.md) owns the movement from this
+record to the shader components, its conditions and the INFERRED reading of the
+engine lanes as ARGB. Under that reading, classification 2,
+`(255,255,255,255)` with edge `(255,26,26,26)`, is white text with a dark grey
+edge. On the edge branch, output alpha comes from the Foreground vector.
+INFERRED. Which draw takes a DamagePlate role's record is a condition there.
 
 The style parser `0x0099E5C0` reads Frame attributes `Skin`, `FontColor`
 and `FontEdgeColor` (`0x0107B268`, `0x0107B270`, `0x0107B27C`). Those strings
@@ -573,7 +577,12 @@ have no other reference. STATIC. How a Frame FontColor reaches the drawing
 record, and whether it wins over a pushed Foreground at draw time, is
 UNKNOWN. `0x009370B0` pushes only to the element's own peer and reads no
 parent. No Foreground inheritance from a root Window to descendant
-TextBlocks is found on this path. Inheritance elsewhere is UNKNOWN.
+TextBlocks is found on this peer push. The property copy between holders is a
+separate route. Foreground descriptor `0x01359244` has flag value `0x38` and is
+zero-based entry 11 of Control table `0x012E0E80`. The
+[inheritance gates](sqwt-font-property-inheritance.md#inheritance-gates) own the
+copy of such a property on attach and change. Whether a root Window's
+Foreground reaches a particular descendant TextBlock was not traced.
 
 ## Storyboard clock and root Window properties
 
