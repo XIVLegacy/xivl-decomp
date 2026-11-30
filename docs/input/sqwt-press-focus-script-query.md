@@ -187,8 +187,8 @@ not a tab stop. The leaf therefore fails the Focusable and enabled tests
 `0x0092B150` there finds nothing, and the press arm takes its owner Window
 fallback (`0x0092EB27..0x0092EB80`). If primary `+0xB0` of the leaf returns
 null, the arm makes no request. That slot climbs `+0x240` through
-`0x0092B1F0` for ContentLabel and for the panel and tab classes, and the
-Window slot `0x00921BD0` returns itself.
+`0x0092B1F0` for ContentPresenter, ContentLabel and the panel and tab
+classes, and the Window slot `0x00921BD0` returns itself.
 
 The missing tab stops alone would not reach the fallback. A leaf that is
 Focusable and enabled but not a tab stop goes to a descendant search and then
@@ -202,7 +202,9 @@ These are case conditions and are not counted:
 - The point resolves to an `ItemListWidget` header, and the hit leaf is the
   `TabItem`, its template Grid, a header presenter or the element that
   presenter shows. Header rectangles are a separate open question.
-- The ancestor search accepts no element above the Window.
+- The ancestor search accepts no element above the Window. This is a premise
+  about the live tree, not a choice of scenario. The parents above this Window
+  were not read, so it is assumed and left out of the count.
 - The window is the top hit, is not modal blocked, has SqwtIsEnableInput true
   and its elements are enabled.
 - Before the press, `0x01357020` is outside this window and equals
