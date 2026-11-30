@@ -61,6 +61,27 @@ The four dispatch-table regions were byte-checked in the pinned executable:
 | `0x0198` | 44 | `0x004DD39E` | Dedicated high-table handler |
 | `0x01A3` | 45 | `0x004DD391` | Dedicated high-table handler |
 
+## Element-routed opcodes
+
+These opcodes reach `0x004DCFFF`, which looks up the element by key and calls
+its slot 9. The set follows from the range tests and the table cells above.
+
+`0x000F`, `0x00CC..0x00D0`, `0x00D3..0x00E5`, `0x012E..0x013D`,
+`0x0144..0x0145`, `0x0157..0x016C`, `0x016F..0x0170`, `0x0175`, `0x0177`,
+`0x0179`, `0x017B`, `0x018E`, `0x0192`, `0x0194..0x0195`, `0x0197`,
+`0x0199..0x01A2`, and `0x01A4..0x01A8`.
+
+`0x0005`, `0x000D`, and `0x0010` also use slot 9, on the one object at
+dispatcher `+0x4E0` instead of a looked-up element. See
+[Layout element](seam-layout-staging.md#layout-element). Before either switch,
+the dispatcher calls `0x004CE190`, whose switch covers only `0x01C3..0x01E1`.
+Which of the element-routed opcodes a CharaElement admits while its rebuild
+gate is closed is owned by
+`xivl-client-structs:docs/client-architecture.md`, "The per-actor rebuild
+transaction".
+
+## Target dwords
+
 The byte index selects these exact target dwords:
 
 | Low table index | Target VA |

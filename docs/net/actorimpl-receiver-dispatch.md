@@ -410,7 +410,9 @@ the `0x0137!=0x00CC` comparison returns at `0x004D8BBC` before the
 ordinary switch. Otherwise the selected switch reaches `0x004D89EF`,
 which reloads L and returns if it is null. The two helper results are
 independent opaque results here; neither is established as an actor-state
-or binding test. The [holder finding](../input/chara-selection-producers.md#selected-actor-implementation-handle-and-slot23)
+or binding test. The two slot 2 bodies behind that helper are recorded in
+`xivl-client-structs:docs/client-architecture.md`, "The per-actor rebuild
+transaction". The [holder finding](../input/chara-selection-producers.md#selected-actor-implementation-handle-and-slot23)
 owns conditional construction/replacement of L's implementation.
 
 The admitted arm loads C=`dword[E+0x88]`, forms P=M+0x10, reuses its
