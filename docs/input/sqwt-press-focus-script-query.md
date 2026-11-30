@@ -8,7 +8,7 @@ statement here is a live observation.
 
 For the header press, the expected answer of the query for `ItemListWidget` is
 true. That answer is INFERRED and rests on exactly
-[three unproved links](#strict-link-count): L, F and J7.
+[four unproved links](#strict-link-count): L, H, F and J7.
 
 ## Input and method
 
@@ -109,6 +109,57 @@ markup load into the completion argument was not traced. What invokes
 An element that the reader registered carries its own scope, so the walk needs
 no logical parent for it. Any other element depends on the attachment below.
 
+## Header content element
+
+STATIC. HeaderedContentControl has the properties Header (descriptor
+`0x0135B318`, a content object at E+`0x36C`) and HeaderTextUI (`0x0135B33C`, a
+string at E+`0x384`), named by `0x00F244C0` and `0x00F244E0`. TabItem
+constructor `0x009BB0F0` calls its constructor `0x0096CA50` at `0x009BB11C`.
+The content object holds an element pointer at E+`0x370`. Its flags at
+E+`0x37C` record whether its last source carried an element (mask `4`) or a
+string (mask `2`).
+
+- **Default.** The constructor builds a member ContentLabel at E+`0x730` (call
+  to `0x009354E0` at `0x0096CB67`). Unless the property gate at E+`0x380` mask
+  `2` is set, it assigns Header an object that carries this member as its
+  element (`0x0096CD44..0x0096CDCA`). It gives the presenter at E+`0xD40` the
+  ContentSource `Header` (`0x0096CCA8..0x0096CCB3`).
+- **Change callback.** In the Header arm of `0x0096C710`, a string goes to the
+  member ContentLabel (`0x0096C822..0x0096C844`), and an object that carries an
+  element has it placed by `0x0096C390` (`0x0096C849..0x0096C85D`). The
+  HeaderTextUI arm (`0x0096C75D`) builds a string only object from E+`0x384`
+  and assigns it to Header.
+- **SetValue.** The Header arm (`0x0096C960`) of thunk `0x0096C920` calls
+  `0x0096CEA0`. A converter `0x00916310` result other than the marker
+  `0x01356DA8` becomes a string only object through `0x00936570` and
+  `0x009162D0`. For the marker, the arm sets mask `0x10` at E+`0x380` and
+  stores no value.
+- **Retention.** Copy routine `0x00936700` replaces the element pointer only
+  when the source carries an element. A string only assignment therefore keeps
+  the pointer. Template routine `0x0096C4F0` places the element at E+`0x370`
+  without testing mask `4`.
+
+STATIC for what ContentLabel builds. Constructor `0x009354E0` calls Control
+constructor `0x00938C80`, and its own body calls neither template root routine
+`0x0099B2B0` nor template setter `0x00938170`. Its three class tables differ
+from the Control tables only in slot 0 of each and in slots 10, 34, 47 and 55
+of primary table `0x0106B3A4` (Control `0x0106BB54`). Slot 10 (`0x00934A00`)
+jumps to the Control slot 10 target. Slot 34 (`0x00935D40`) draws the string
+itself. Slot 55 (`0x00935810`) measures a nonempty string and otherwise calls
+the Control routine `0x00937310`. Slot 47 (`0x00934DD0`) returns a name record
+for `Text`. None of these overrides adds a child. Its input slot 43 is
+`0x0092EB90`, and its primary `+0xB0` is the climb `0x0092B1F0`.
+
+MARKUP. The form writes a `Header` attribute with an `@` value on `TabItem_1`
+to `TabItem_4` and on `TabItem_6`. `TabItem_5` has none. No tab item has a
+`Header` property element.
+
+**Link H**, INFERRED: the element that each header presenter shows is this
+member ContentLabel. The unproved step is that Header of each tab item
+receives no element value. How markup applies the attribute, how its `@` value
+is resolved later and which styles, scripts or native code write Header at run
+time were not traced.
+
 ## Constructed focus values on the header chain
 
 | Element | Value | Tier and locator |
@@ -125,14 +176,24 @@ no logical parent for it. Any other element depends on the attachment below.
 | Window | Focusable true and IsTabStop false as constructed. The form root sets neither | STATIC on the Button page. MARKUP |
 
 These are constructed and markup values. Runtime writes by skins, styles,
-scripts or native code were not swept.
+scripts or native code were not swept. That live elements keep these values is
+part of [link L](#logical-attachment-on-the-header-chain).
 
-Given link L, no element of the header chain below the Window is both Focusable
-and a tab stop under these values. The ancestor search `0x0092B150` therefore
-finds nothing, and the press arm takes its owner Window fallback
-(`0x0092EB27..0x0092EB80`). If primary `+0xB0` of the leaf returns null, the
-arm makes no request. That slot climbs `+0x240` through `0x0092B1F0` for the
-panel and tab classes, and the Window slot `0x00921BD0` returns itself.
+Given links L and H, every header leaf that the [case
+conditions](#header-press-chain) admit is not Focusable. No element between
+that leaf and the Window is both Focusable and a tab stop, and the Window is
+not a tab stop. The leaf therefore fails the Focusable and enabled tests
+(`0x0092EAA1..0x0092EAB2`), which jump to `0x0092EB0D`. The ancestor search
+`0x0092B150` there finds nothing, and the press arm takes its owner Window
+fallback (`0x0092EB27..0x0092EB80`). If primary `+0xB0` of the leaf returns
+null, the arm makes no request. That slot climbs `+0x240` through
+`0x0092B1F0` for ContentLabel and for the panel and tab classes, and the
+Window slot `0x00921BD0` returns itself.
+
+The missing tab stops alone would not reach the fallback. A leaf that is
+Focusable and enabled but not a tab stop goes to a descendant search and then
+the ancestor search. With no candidate, the arm returns at `0x0092EAF8` without
+a request.
 
 ## Header press chain
 
@@ -141,6 +202,7 @@ These are case conditions and are not counted:
 - The point resolves to an `ItemListWidget` header, and the hit leaf is the
   `TabItem`, its template Grid, a header presenter or the element that
   presenter shows. Header rectangles are a separate open question.
+- The ancestor search accepts no element above the Window.
 - The window is the top hit, is not modal blocked, has SqwtIsEnableInput true
   and its elements are enabled.
 - Before the press, `0x01357020` is outside this window and equals
@@ -150,10 +212,10 @@ These are case conditions and are not counted:
 
 | # | Link | Rating |
 | --- | --- | --- |
-| J1 | The hit returns a leaf in this window. Which eligible leaf does not matter to J3 | STATIC under the case conditions |
-| J2 | Input slot 43 of the leaf reaches `0x0092EA10` on the left press. Slot 43 is `0x0092EB90` in the tables of TabItem, TabPanel, TabControl, Grid, StackPanel, VirtualizingStackPanel, ContentPresenter, TextBlock, ContentLabel, Border, TabItemBorder, SelectedContentPanel, ListBox, Label and Window. It calls `0x0092EA10` only for an unhandled event whose original source is the element | STATIC |
-| J3 | The request targets the owner Window. A Window leaf takes the arm at `0x0092EA4A`. Mode `0x0F` (`0x0092E6A7`) on a visible Focusable Window ends at worst in `0x00923020`, which is the window itself with no blocker, so the candidate is nonnull | INFERRED through L. The arms are STATIC |
-| J4 | `0x0091E3E0` admits the request. For the Window requester it can redirect to the remembered element of its route pair, to the first eligible descendant or to the Window itself. A failed redirect continues into the Window selector. The selector call at `0x0091E60B..0x0091E61E` runs for any requester that reaches it, so a redirected ListBox row also runs its own selector | STATIC gates. Inherits L where it climbs |
+| J1 | The hit returns one of the leaves that the case conditions list. J3 needs each of them to be not Focusable | STATIC under the case conditions |
+| J2 | Input slot 43 of the leaf reaches `0x0092EA10` on the left press. Slot 43 is `0x0092EB90` in the tables of TabItem, TabPanel, TabControl, Grid, StackPanel, VirtualizingStackPanel, ContentPresenter, TextBlock, ContentLabel, Border, TabItemBorder, SelectedContentPanel, ListBox, Label and Window. It calls `0x0092EA10` only for an unhandled event whose original source is the element | STATIC for these classes. That the presented element is a ContentLabel needs H |
+| J3 | The request targets the owner Window. A Window leaf takes the arm at `0x0092EA4A`. Mode `0x0F` (`0x0092E6A7`) on a visible Focusable Window ends at worst in `0x00923020`, which is the window itself with no blocker, so the candidate is nonnull | INFERRED through L and H. The arms are STATIC |
+| J4 | `0x0091E3E0` admits the request. For the Window requester it can redirect to the remembered element of its route pair, to the first eligible descendant or to the Window itself. If the remembered element's mode `0x0F` selector returns that element, `0x0091E5BE..0x0091E5E1` requests it and returns that result, even a failure. Execution continues into the Window selector when the selector returns null, or returns another element whose request fails. The selector call at `0x0091E60B..0x0091E61E` runs for any requester that reaches it, so a redirected ListBox row also runs its own selector | STATIC gates. Inherits L where it climbs |
 | J5 | PreviewGotKeyboardFocus does not refuse it | STATIC under the case conditions, bounded to direct references. See below |
 | J6 | The commit writes both globals, and the query resolves the new recipient to this form | STATIC for the commit and the lookup. The form answer needs F, and L where it climbs |
 | J7 | Nothing moves `0x01356FCC` out of `ItemListWidget` before the TabChanged callback reads it | INFERRED. See below |
@@ -163,10 +225,10 @@ The left press makes the request. Release performs selection, and
 TabControl. The press does not rest on a separate activation call. Which
 element receives focus is UNKNOWN.
 
-This chain does not mean that every press focuses its window. A Focusable leaf
-that is not a tab stop and finds no candidate leaves focus unchanged, a
-disabled target is pre handled and a Window that is not Focusable gets no
-fallback request.
+This chain does not mean that every press focuses its window. A Focusable and
+enabled leaf that is not a tab stop and finds no candidate leaves focus
+unchanged, a disabled target is pre handled and a Window that is not Focusable
+gets no fallback request.
 
 ### J5 reference census
 
@@ -344,10 +406,12 @@ Grids.
 The logical chain is therefore not the markup chain. Content and item children
 get their logical parent from a template presenter or an items host.
 
-Elements deeper inside a control that a header presenter creates were not read,
-and neither was the path that creates an element for a string header.
+The [header content element](#header-content-element) section covers what a
+header presenter shows.
 
-**Link L**, INFERRED: the live templates are the ones read here.
+**Link L**, INFERRED: the live templates are the ones read here, and the live
+header chain keeps the
+[constructed and markup focus values](#constructed-focus-values-on-the-header-chain).
 
 - The `Window.Template` property element sets the Template, and the
   [resource lookup](sqwt-creation-pointer-joins.md#template-root) yields the
@@ -356,7 +420,8 @@ and neither was the path that creates an element for a string header.
   parent from the child add.
 - The constructed templates of TabControl, TabItem, `TabPanel` and
   ScrollViewer are live, or a replacement attaches the same way and keeps a
-  `TabPanel` and content presenters.
+  `TabPanel` and content presenters. No live template gives the header
+  ContentLabel an element below it.
 - These trees are placed by the routines above. Viewer table cell
   `0x01071FA0` leads to `0x00971EF0`, but the call of that slot and the order of
   the viewer content placement were not traced. Not every caller of visual
@@ -365,11 +430,13 @@ and neither was the path that creates an element for a string header.
 ## Strict link count
 
 For a header press, from the press to the script seeing `ItemListWidget` hold
-keyboard focus, three links are unproved:
+keyboard focus, four links are unproved:
 
-1. **L**: the live templates on the header chain are the ones read.
-2. **F**: the form map holds the name scope of the loaded form elements.
-3. **J7**: nothing moves the script visible recipient out of the widget before
+1. **L**: the live templates on the header chain are the ones read, and its
+   elements keep the listed focus values.
+2. **H**: each header presenter shows the member ContentLabel.
+3. **F**: the form map holds the name scope of the loaded form elements.
+4. **J7**: nothing moves the script visible recipient out of the widget before
    the TabChanged callback reads it.
 
 The case conditions are not counted. A client that moves item list keyboard
@@ -380,7 +447,8 @@ chain does not name the receiving element.
 
 | Item | Tier | Missing step |
 | --- | --- | --- |
-| Live templates on the header chain (L) | INFERRED | Template property and resource lookup, replacement templates and the viewer placement calls |
+| Live templates and focus values on the header chain (L) | INFERRED | Template property and resource lookup, replacement templates, the viewer placement calls and runtime focus flag writes |
+| Header content element (H) | INFERRED | Markup application of the `Header` attribute, later `@` resolution and runtime Header writes |
 | Form map identity (F) | INFERRED | The flow of the load scope into completion `0x005387F0` |
 | No focus move before the callback (J7) | INFERRED | The [J7 contents](#j7-contents) |
 | First recipient after show | INFERRED | The `LogicalFocus` name lookup during initialization |
@@ -410,7 +478,12 @@ the new list only when its focus query does not return exactly false.
    `0x0096CA50`, `0x0096D140` and `0x00971EF0`. Disassemble
    `0x009955B0..0x009955F5`, `0x0099D0A0..0x0099D117` and
    `0x0096DB8E..0x0096DB9D`.
-7. Decode the three markup files and check the cited nesting and attributes.
+7. Disassemble `0x0096CB59..0x0096CB67`, `0x0096CCA8..0x0096CDCA`,
+   `0x0096C710..0x0096C85D`, `0x0096C960..0x0096C987`,
+   `0x0096CEA0..0x0096CF4B` and `0x009162D0..0x0091630A`. Decompile
+   `0x00936700`, `0x0096C390`, `0x0096C4F0`, `0x009354E0`, `0x00935D40`,
+   `0x00935810` and `0x00934DD0`. Compare the ContentLabel and Control tables.
+8. Decode the three markup files and check the cited nesting and attributes.
 
 Retail bytes, decoded markup and decompiled bodies stay outside the
 repository.
