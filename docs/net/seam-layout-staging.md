@@ -34,10 +34,14 @@ The dispatcher arm `0x004DCBF7` takes the pointer at dispatcher object
 `+0x4E0` and calls its slot 9 for opcodes `0x0005`, `0x000D`, and `0x0010`.
 `0x0059CED0` is in slot 9 of the MapLayoutElement table `0x00FAAD88`, at cell
 `0x00FAADAC`. The constructor `0x0059EE50` stores that table. The getter
-`0x004D7390` returns the same `+0x4E0` field of the object at element `+0x7C`.
-The identity of that object with the dispatcher object is the
-`xivl-client-structs:docs/client-architecture.md` model. This page calls the
-element L.
+`0x004D7390` returns the `+0x4E0` field of its receiver.
+[Map loading state and writers](../event/airship-scene-sequence.md#map-loading-state-and-writers)
+gives the construction chain from the factory callback to that field of the
+element container. It also records the `+0xB9` writers, including the store at
+`0x0059CF66` in the staging branch below and the reset `0x0059C8F0`.
+[Reset inputs](../event/airship-scene-sequence.md#reset-inputs) records the
+same container as the receiver of the main command dispatcher `0x004DC690`.
+This page calls the element L.
 
 ## STATIC: repeated SetMap
 
@@ -74,11 +78,24 @@ A non-self actor also reaches the store. The
 | `0x0059EF19` | The constructor |
 
 The `0x000E` dispatcher arm at `0x004DCC65` calls `0x004DAF00` at
-`0x004DCC73`, and the `0x0011` arm calls it at `0x004DCCA0`. It also has call
-sites at `0x004DB5D5`, `0x004DB657`, and `0x004DB676`, which are not traced.
-The conditions under which that routine and the other reset callers run are not
-traced. That the receivers of `0x0059C8F0` and `0x0059D0D0` are the layout
-element is INFERRED from the shared field offsets.
+`0x004DCC73`, and the `0x0011` arm calls it at `0x004DCCA0`. The call sites
+`0x004DB5D5`, `0x004DB657`, and `0x004DB676` are three arms of `0x004DB5B0`,
+slot 1 of the dialog event at container `+0x49C`. They serve values 2, 1, and 0
+of its second argument byte. With a non-null phase controller pointer at
+container `+0x4BC`, they request phases `0x18`, `0x0A`, and `0x0B`. The
+[dialog callback arms](zone-link-loss-error.md#button-handler-and-the-screen-after-it)
+record these effects.
+[Reset inputs](../event/airship-scene-sequence.md#reset-inputs) traces the
+message-dialog producer chain into the callback and reads that byte from
+message metadata, apart from the dialog result.
+
+At `0x004DAF91` the routine loads the receiver of `0x0059C8F0` from container
+`+0x4E0`, and it calls at `0x004DAFA2` when that pointer is not null. Reset
+inputs records the same call. That the receiver on the `0x0059EAB4` path and
+the receivers of `0x0059D0D0` are the layout element is INFERRED from the
+shared field offsets. No producer of a particular `0x000E` or `0x0011`
+record is identified. Whether a dialog completes at a map change, and the
+conditions for the `0x0059EAB4` and `0x0059D0D0` calls, are not traced.
 
 The consumer takes a region as its first stack argument. When it is nonzero it
 writes it to L `+0x94`. A zero region leaves `+0x94` unchanged. Both branches
@@ -124,9 +141,10 @@ arrival arm. The
 [receive case and arrival stages](../actor/animation-bank-routing.md#receive-case-immediate-arm-and-arrival-stages)
 record this rewrite. A self type `0x16` leaves its case early. A record that
 starts no arrival stage leads to none of the arrival clears, so the byte stays
-set unless another writer or an earlier arrival clears it. The links are the
-writer search limits and the untraced reset and consumer callers. What a staged same-region load does when no arrival reaches the
-consumer is UNKNOWN.
+set unless another writer or an earlier arrival clears it. The unproved links
+are the writer search limits, the untraced consumer callers, and which reset
+routes run at a map change. What a staged same-region load does when no arrival
+reaches the consumer is UNKNOWN.
 
 ## STATIC: arrival records on the wire
 
@@ -154,10 +172,13 @@ was not observed, so the reason is UNKNOWN.
 
 ## Seam join
 
-The self element is not removed by DeleteAllActors, as
+INFERRED. DeleteAllActors does not remove the self element.
 [Elements deleted before the trim](../actor/current-area-master-list.md#elements-deleted-before-the-trim)
-records. Two joins are needed before the static routes describe a seamless
-crossing, and neither is proved.
+records that the `0x0007` loops keep a key that the guard accepts, which is
+STATIC. That one accepted key is the self player key is INFERRED there.
+
+Two joins are needed before the static routes describe a seamless crossing,
+and neither is proved.
 
 1. At the repeated self `0x00CA`, slot 2 of the implementation that the self
    element's holder contains returns true. The
@@ -174,8 +195,9 @@ crossing, and neither is proved.
 
 INFERRED. With the second join, a seam SetMap for the loaded region takes the
 early return and stages no layout. With the first join, the closed gate drops
-a self `0x00CE` that sits between that `0x00CA` and its `0x00CC` and whose application `+0x04` is not `0xFFFFFFFF`, so it neither
-moves the actor nor starts an arrival.
+a self `0x00CE` that sits between that `0x00CA` and its `0x00CC` and whose
+application `+0x04` is not `0xFFFFFFFF`, so it neither moves the actor nor
+starts an arrival.
 
 Neither a static read nor the capture study shows these values in client
 memory. The camera at a seam and the layout streaming that follows are not
