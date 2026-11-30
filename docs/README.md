@@ -542,6 +542,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt untargeted Buttons with a local focus flag](input/sqwt-button-local-focus-flags.md) -
   Window focus redirect, null route stores and a class for each flagged Button.
 - [Escape routing and key sheet selection](input/escape-key-routing.md)
+- [Sqwt TabItem header selection](input/sqwt-tab-header-selection.md) -
+  Header release, selection write order, TabChanged, header placement and tab
+  command steps.
 - [Sqwt scroll and drag events](input/sqwt-scroll-and-drag-events.md)
 - [Sqwt drag and drop pipeline](input/sqwt-drag-drop-pipeline.md)
 - [Sqwt RaptureMouseDevice report provider](input/sqwt-rapture-mouse-device.md)
