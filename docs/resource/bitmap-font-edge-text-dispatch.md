@@ -138,7 +138,9 @@ complete-object locator 0x01140988, TypeDescriptor 0x012694AC, and name
 `.?AVRaptureFontModule@Misc@Application@@`.
 Its offset-8 entry at 0x00F8CBD8 is FUN_004B2CB0.
 The identity of every incoming context owner with that constructed owner
-remains a condition. Equal field offsets do not establish it.
+remains a condition. Equal field offsets do not establish it. The
+[text colour lane route](sqwt-text-colour-lanes.md#font-module-owner) follows
+this owner for its DrawingToolContext contexts.
 
 For this selected module table, the wrapper changes only second argument 3
 to zero at 0x004B2CB0..0x004B2CBF, then enters FUN_00C973C0.

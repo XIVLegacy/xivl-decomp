@@ -104,6 +104,11 @@ encoding of the performance counter. It is not an observed wall-clock
 timestamp or frame counter. STATIC for the calls and arithmetic, INFERRED
 for the units under those conditions.
 
+The only nonzero writer found for `0x0135C2AC` is `0x009741F8`. Its one direct
+caller is the Rapture construction site `0x0054E1BB`. `0x0093D6C0` passes the
+sample to the dispatcher, which stores it at `0x0135EA80`. STATIC for these
+direct references. Computed writes are not excluded.
+
 Timer reset `0x009871C0` stores due and period values and sets its origin
 qword `+0x30` to all ones. On first admitted dispatcher visitation,
 `0x00986C70` replaces that sentinel with the supplied current clock plus
