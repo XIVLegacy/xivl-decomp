@@ -86,8 +86,19 @@ container generator.
   TabPanel's panel (TabPanel E+`0x35C`) through `0x00963540`.
 - In property callback `0x00963140`, jump table `0x00963358` sends
   ItemsPanel (index 1) to `0x00963179`. That arm calls generator slot 9
-  (set panel, `0x009C3BD0`) at `0x009631BB..0x009631D1`. `0x009C3BD0` moves
-  the existing children from the old panel to the new one.
+  (set panel, `0x009C3BD0`) at `0x009631BB..0x009631D1`.
+- The generator constructor `0x009C3B70` sets its panel at `+0x08` to null.
+  While it is null, the add routine `0x009C3EA0` (slot 6 of the base generator,
+  reached from the TabControl override `0x009BB400`) stores the item in a list
+  that the generator holds at `+0x10`.
+- `0x009C3BD0` has two arms. With a null old panel it moves the held list into
+  the new panel. When one panel replaces another it moves the children of the
+  old panel to the new one. The TabControl constructor does not call ItemsPanel
+  writer `0x00963540`. Among TabControl functions only `0x009BC1A0` and the
+  destructor `0x009BB7D0` reference it. So the first assignment takes the held
+  list arm, which carries every item added before it into the TabPanel panel.
+  An item added after it goes into that panel through the other arm of
+  `0x009C3EA0`.
 
 So the index of a hit header is its position among the items of the tab strip
 panel.
@@ -190,7 +201,8 @@ no CommandParameter, property name or target. `TabControl_Status` in
 STATIC. SourceType is the published dot component class path test on the event
 source, so a ListBox or TabPanel source does not pass `TabControl`.
 
-STATIC, from the published delivery contract joined to this declaration. The
+INFERRED. This joins the MEASURED declaration above, the published native
+delivery contract and the subscription that the scripts register. The
 command record is kind 0 and its source and target are the TabControl. With
 the numeric priority 5 subscription that the scripts register, the
 [script entry](../resource/sqwt-command-parameter-consumer.md#script-entry) is
@@ -258,15 +270,28 @@ STATIC. VirtualizingStackPanel arrange `0x009B81B0` with `+0x304` equal to 0
   no gap.
 - A nonzero per child value from `0x00995A90` replaces the cursor x. It is
   zero when absent.
-- The walked list comes from `0x00995F70`. It is ordered by an attached
-  integer that `0x00995F10` reads (comparator `0x00995A00`, 0 when absent)
-  before item order.
+- The walked list comes from `0x00995F70`. It builds a list from the child
+  walk of the panel, caches it at panel `+0x2F4` and calls `0x00995F10`, which
+  reads no key and passes the cached list to sort routine `0x00996AE0`. For at
+  most 32 entries that routine runs insertion sort `0x00996230`. The sort calls
+  key getter `0x00995A00` once for each of two elements (for example at
+  `0x00996269` and `0x00996271`), compares the two results and moves an element
+  ahead only when its key is strictly less, so equal keys keep their built
+  order.
+- The getter reads a per thread map at `+0x2148` and returns 0 for an absent
+  element. The only writer found for that map is `0x00995E90`, whose one cross
+  reference is `0x00964F6A` in `0x00964940`. That call passes a generated
+  container and its loop index. The loop is bounded by the vector of 8 byte
+  records at `+0x3B4`, the vector that `0x00960DE0` searches when ItemsSource
+  is set.
 
 Measure `0x009B7FD0` sums child desired widths and takes the maximum height.
 
-INFERRED. The headers of the two checked forms are placed in item order. These
-forms and templates declare no SqwtDrawOrder. The missing step is the name of
-the attached property behind `0x00995F10`.
+INFERRED. The headers of the two checked forms are placed in item order. This
+assumes that no sort key is stored for their XML TabItems and that the child
+walk follows item order. The missing step is whether anything stores a key for
+XML TabItems. The only writer found is in `0x00964940`, and whether that loop
+runs for these items is not traced.
 
 UNKNOWN. How the desired width of a header is composed from the header
 presenter of the HeaderedContentControl template (built at `0x0096CA50`),
@@ -299,7 +324,7 @@ what the item list does on a tab key press.
 | Selected and selected hover header skin | INFERRED | TabItem peer row pick from the status value |
 | Header text colour and content offset | UNKNOWN | Delivery of the picked row to the header text child |
 | NULL SkinReserved and bit 4 | UNKNOWN | The `0x0092A5F0` entry for a NULL skin |
-| Item order for the checked forms | INFERRED | Name of the attached sort property |
+| Item order for the checked forms | INFERRED | Whether anything stores a sort key for XML TabItems (the only writer found is in `0x00964940`) |
 | ItemListWidget reaction when another widget held keyboard focus | UNKNOWN | That the header press sends a focus request landing inside ItemListWidget, then that the script focus query returns that widget before the TabChanged callback |
 | Recipient of a tab key or pad command | UNKNOWN | Command target resolution |
 | Release inside selected content | UNKNOWN | TabItem child walk |
@@ -316,6 +341,8 @@ Hash each half open range through the file backed sections. Disassemble the
 ranges with `llvm-objdump` and check the handled test and call in
 `0x0096ED00`, the two jump table arms, the event id test and call order in
 `0x0096EA60`, the Visibility writes in `0x009BBB00`, the two constructor
-writes at `0x009BD0BF..0x009BD0E4` and both step loops in `0x009BB520`. Decode
-the four markup files in memory and confirm the cited lines. Retail bytes and
+writes at `0x009BD0BF..0x009BD0E4` and both step loops in `0x009BB520`. Check
+the null panel arms of `0x009C3EA0` and `0x009C3BD0`, the strictly less test in
+`0x00996230` and the map offset in `0x00995A00` and `0x00995E90`. Decode the
+four markup files in memory and confirm the cited lines. Retail bytes and
 decoded markup stay outside the repository.
