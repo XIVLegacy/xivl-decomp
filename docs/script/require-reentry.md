@@ -6,8 +6,12 @@ it compiles and runs the chunk. When `require` asks for a recorded name,
 `_luaGameEngineLoad`, and `require` returns no values. This covers a chunk that
 requires itself and a cycle inside one script thread, such as A requires B and
 B requires A. On that path the module is not compiled or run again, and the
-caller does not wait or yield. B continues while A's chunk is unfinished. The
-limits are in [Scope and limits](#scope-and-limits).
+caller does not wait or yield. B continues while A's chunk is unfinished. That
+result holds for a request that finds the name recorded with fewer than `0x40`
+call stack entries on the thread. That a running chunk's name is still recorded
+when its own request is tested is not fully established. See
+[What a leading self-require needs](#what-a-leading-self-require-needs) and
+[Scope and limits](#scope-and-limits).
 
 Labels: STATIC means read from instructions or data in the pinned executable.
 SHIPPED means read from the installed retail script bytecode. UNKNOWN is not
@@ -18,7 +22,7 @@ established.
 | Item | Identity |
 |---|---|
 | Executable | `ffxivgame.exe`, 1.23b `2012.09.19.0001`, PE32 x86, 15,996,808 bytes, SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base `0x00400000`. Addresses are VAs |
-| Tools | Capstone 5.0.7 x86-32 over the original file bytes. Direct caller sets are Ghidra 12.1.4 cross references |
+| Tools | Capstone 5.0.7 x86-32 over the original file bytes. Direct caller sets are Ghidra 12.1.4 cross references, and function entries and sizes are its function list |
 | Scripts | LPB files under the install's `client/script`, decoded with `xivl-client-scripts:tools/retail_script.py` and read with `ChunkReader` and `instruction` of `xivl-client-scripts:tools/build_quest_contracts.py`. PCs are zero-based. `main/fN` is direct child N of the chunk root |
 
 No client code ran.
@@ -123,11 +127,26 @@ STATIC. The direct callers of the insert `0x00D0E8A0` are `0x00D0CADA` and
 `0x00D0BA2B`. The direct callers of the erase `0x00D0F720` are `0x00D0CC07`,
 `0x00D0CE3E` and `0x00D0BE34` in `0x00D0BCF0`. The sweep `0x00D0BA80` also
 removes elements, those whose count is 1. Its one direct caller is
-`0x00CDB057` in `0x00CDAEB0`. UNKNOWN: the conditions that reach `0x00D0BCF0`
-and `0x00CDAEB0`, and whether the sweep can remove the name of a chunk that is
-still running. No instruction of `0x00D0CA50` between the insert and the run
-call directly calls the erase or the sweep. Their reach through other calls was
-not enumerated.
+`0x00CDB057` in `0x00CDAEB0`.
+
+STATIC. On the path that reaches the run call, no instruction of `0x00D0CA50`
+between the insert and the run call directly calls the erase or the sweep. The
+erase at `0x00D0CC07` lies between them in address order, on compile error
+branches that skip the run.
+
+STATIC. Around the run, `0x00D0CA50` also puts the name on a list at loader
+`+0xEC` that is kept for the running thread (`0x00D0CD0C`) and takes the last
+entry off after the run (`0x00D0CDC3`). The one direct caller of `0x00D0BCF0`
+is `0x00D0BF60`, the destructor of
+`Component::Lua::GameEngine::LpbLoader::ResumeChecker`. Its deleting
+destructor `0x00D10420` is referenced from `0x0110F1AC`. When the checker is on
+the list at loader `+0xE4` and its byte `+0x76` is zero, `0x00D0BCF0` erases
+from the record the names on the `+0xEC` list for that entry's thread.
+
+UNKNOWN. The conditions that destroy such a checker or reach `0x00CDAEB0` at
+run time. A set element alone gives its entry one holder, and this page
+establishes no other holder for the entry of a running chunk. It therefore does
+not exclude that a sweep during the run removes that name.
 
 ## Self-require and same-thread cycles
 
@@ -137,8 +156,42 @@ ends as in [Test before any load](#test-before-any-load), and the chunk
 continues at its next instruction. In a cycle, A is recorded while its chunk
 runs, so B's request for A ends the same way and B sees whatever A has done up
 to its request for B. The path has the one set lookup and no separate cycle
-detector. This assumes that the requested name, after `./` removal, has the
-bytes that were recorded, and that no other erase or sweep removed them.
+detector. This assumes fewer than `0x40` call stack entries, that the requested
+name after `./` removal has the bytes that were recorded, and that the element
+is still in the set at the test.
+
+## From the run call to the nested test
+
+This section covers a chunk whose first statement is a `require` of a literal
+name, between the insert of the chunk's name and the record test of that
+nested request. SHIPPED: the first three instructions of
+`widget/achievementlistwidget` are `GETGLOBAL require`, `LOADK` of
+`/Widget/AchievementListWidget` and `CALL` with `B=2` and `C=1`.
+
+| Leg | Instructions read |
+|---|---|
+| Insert to run | `0x00D0CAAC` to `0x00D0CD32`, without the compile error branches `0x00D0CBB4` to `0x00D0CC65` |
+| Run call | `0x00CF4010` to the protected call at `0x00CF409D`, which enters `0x00DCE900`. It passes `0x00DCE8E0` to `0x00DCFDC0`, and `0x00DCE8E0` calls `0x00DCFC30` |
+| Native require | `0x00D08A10` to `0x00D08CC9`, through the branch that continues to the call of `0x00D0CFB0` |
+| Loader | `0x00D0CFB0` to the record test call at `0x00D0D00B`. This range has no earlier call |
+
+STATIC. A closure was taken from the direct call targets in the first and third
+legs and in `0x00CF4010` to `0x00CF409D`, plus `0x00DCFC30`, `0x00DCFDC0` and
+`0x00D0B970`. It follows each direct call or jump to a listed function entry
+and reads each function from its entry over its listed size. It holds 391
+functions. None of them is the erase `0x00D0F720`, `0x00D0BCF0`, the destructor
+`0x00D0BF60`, the sweep `0x00D0BA80`, `0x00CDAEB0`, the yield wrapper
+`0x00CF38D0`, `0x00DCF7D0` or `0x00DCF020`. The legs are bounded on purpose.
+`0x00D0CFB0` as a whole directly calls `0x00D0CA50` at `0x00D0D284`, after the
+test.
+
+UNKNOWN. This does not show that the element survives. The closure has 136
+indirect call sites in 50 of its functions, and their targets were not
+resolved. The Lua instructions of this statement run through the interpreter,
+where function pointers, metamethods, finalizers, the allocator and hooks were
+not enumerated. No lock or thread affinity was traced for the loader, so it is
+not established that no other operating system thread can erase or sweep
+between the insert and the test. That needs no yield on this thread.
 
 STATIC. A nested request that needs a fetch can yield inside A's run. The
 [script thread fiber record](../net/target-lock-decide-senders.md) and
@@ -204,12 +257,44 @@ early.
 The other scripts are pinned on the linked pages. `/Widget/` joined to
 `AchievementListWidget` has the same bytes as the module's literal.
 
-UNKNOWN. One native step is open: that the command dispatch behind
+UNKNOWN. It is not established that the command dispatch behind
 `_executeCommand` delivers the name operand unchanged to the third formal of
-`WidgetOpenCommand.command`. If it does, and the script route reaches that
-body, an outer load under the joined name records it, and the module's first
-statement is a self-require. If the outer name differed in any byte, the
-module's literal would be a different record name.
+`WidgetOpenCommand.command`, or that the script route reaches that body. This
+page does not establish the name under which retail first runs this chunk.
+
+## What a leading self-require needs
+
+Let L be the literal in the first statement of
+`widget/achievementlistwidget`. At the nested record test there are two cases.
+
+| L at the test | What follows |
+|---|---|
+| Recorded | STATIC below `0x40` entries: the wrapper skips the load and `require` returns no values |
+| Not recorded | The request goes on to the path tests and the fetch. A load through the wrapper records L at `0x00D0CADA` before it runs the chunk, and that run reaches the same statement |
+
+INFERRED. The first statement returns without error, and the chunk goes on to
+its next instruction, under whichever name the chunk first runs, if all three
+of these hold. None of the three is established.
+
+1. The element inserted for a running chunk survives until the nested test.
+   [From the run call to the nested test](#from-the-run-call-to-the-nested-test)
+   gives the direct call result and what it leaves open.
+2. The thread holds fewer than `0x40` call stack entries at each of these
+   requests. At the limit the native returns false before the test, and the
+   effect of its two reporting calls is not established.
+3. When the chunk first runs under a name whose bytes differ from L and L is
+   not yet recorded, the nested request completes and control returns to the
+   first statement without an error. The fetch, a pending yield and its resume,
+   the load through `0x00D0D470`, the nested run and the failure reporters were
+   not traced to that result. The self-require inside that nested run depends
+   on links 1 and 2 again.
+
+These three links do not use the menu route or the command dispatch. The
+delivered name does bear on how many times the chunk body runs, because bytes
+other than L leave L unrecorded by the first load. This page does not establish
+that number. It also does not establish that the main menu reaches this chunk
+in retail, that later statements of the chunk succeed, or that the
+Achievements window opens.
 
 ## Scope and limits
 
@@ -222,5 +307,5 @@ module's literal would be a different record name.
   insert.
 - The listener slot `+4` is called for a recorded name even when the recorded
   chunk has not finished. Its meaning was not traced.
-- These are static reads. No live client run observed a self-require or the
-  Achievements route.
+- These are static and shipped-script reads. No live retail run observed a
+  self-require or the Achievements route.
