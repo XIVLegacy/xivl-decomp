@@ -6,10 +6,13 @@ it compiles and runs the chunk. When `require` asks for a recorded name,
 `_luaGameEngineLoad`, and `require` returns no values. This covers a chunk that
 requires itself and a cycle inside one script thread, such as A requires B and
 B requires A. On that path the module is not compiled or run again, and the
-caller does not wait or yield. B continues while A's chunk is unfinished. That
-result holds for a request that finds the name recorded with fewer than `0x40`
-call stack entries on the thread. That a running chunk's name is still recorded
-when its own request is tested is not fully established. See
+native require and the loader do not wait or yield. B then continues while A's
+chunk is unfinished. That result holds for a request that finds the name
+recorded with fewer than `0x40` call stack entries on the thread, and
+`require` returns once `_luaGameEngineRequireEnd` returns normally, which is
+not established. At `0x40` entries the request raises a Lua error. That a
+running chunk's name is still recorded when its own request is tested is not
+fully established. See
 [What a leading self-require needs](#what-a-leading-self-require-needs) and
 [Scope and limits](#scope-and-limits).
 
@@ -22,7 +25,7 @@ established.
 | Item | Identity |
 |---|---|
 | Executable | `ffxivgame.exe`, 1.23b `2012.09.19.0001`, PE32 x86, 15,996,808 bytes, SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base `0x00400000`. Addresses are VAs |
-| Tools | Capstone 5.0.7 x86-32 over the original file bytes. Direct caller sets are Ghidra 12.1.4 cross references, and function entries and sizes are its function list |
+| Tools | Capstone 5.0.7 x86-32 over the original file bytes. Direct caller sets are Ghidra 12.1.4 cross references, and function entries and sizes are its function list. The depth limit failing branch and the compile call's callers were read with Ghidra 12.1.4 disassembly and cross references, and its exception handler data from the file bytes |
 | Scripts | LPB files under the install's `client/script`, decoded with `xivl-client-scripts:tools/retail_script.py` and read with `ChunkReader` and `instruction` of `xivl-client-scripts:tools/build_quest_contracts.py`. PCs are zero-based. `main/fN` is direct child N of the chunk root |
 
 No client code ran.
@@ -53,19 +56,36 @@ and passes that string to `0x00D0CFB0` (`0x00D08CC9`, its one direct caller).
 
 One branch comes first. `0x00D08BE2` calls `0x00CCD1B0`, which pushes a call
 stack entry. Its test `0x00CFFC20` fails when the thread already holds `0x40`
-entries of `0x3C` bytes. `0x00D08A10` then returns false without calling
-`0x00D0CFB0`, so the record is not tested. The failing branch of `0x00CCD1B0`
-also calls `0x00CF3360` and `0x00CF38A0` with a
-`LuaThreadImpl::PushCallStack` string. UNKNOWN: the effect of those calls. The
-results below assume fewer than `0x40` entries.
+entries of `0x3C` bytes. The failing branch then raises a Lua error before the
+record test.
+
+| Address | Step on the failing branch |
+|---|---|
+| `0x00CCD251` | The string formatted as `%s,%i` from a `LuaThreadImpl::PushCallStack` name goes through `0x00CF3360` to `0x00DCE1F0`, which puts it on the Lua stack |
+| `0x00CCD258` | `0x00CF38A0` stores boolean true in the registry (`0xFFFFD8F0`) under the state pointer as a light userdata (`0x00DCE380`, `0x00DCE360`, `0x00DCE680`), then calls `lua_error` `0x00DCEBC0` |
+| `0x00DCEBC5` | `0x00DD1E60` runs a configured error handler, then passes status 2 to `0x00DCF9C0` (`0x00DD1EDA` to `0x00DD1EDD`). A handler value that is not a function passes status 5 first (`0x00DD1E7B`) |
+| `0x00DCF9C0` | With a nonzero `L+0x70`, throws a C++ exception through `__CxxThrowException` `0x009D1B9F` (`0x00DCF9E4`). With zero, calls a non-null panic function and then `0x009D910E` with 1, the process exit path |
+
+So `0x00CF38A0` does not return normally. The instructions after it in
+`0x00CCD1B0` that return false, and the false arm of `0x00D08A10` at
+`0x00D08BEF` for a failed push, are not reached through it. The C++ exception
+handler data of `0x00CCD1B0` (`0x0124E80C`) and of `0x00D08A10`
+(`0x01255910`) lists no try block. At the limit `require` therefore does not
+return values and the statement does not return normally. The
+[TimeSpan return selection](../resource/sqwt-timer-icon-recast-inputs.md#timespan-return-selection)
+reaches the same error path. The results below assume fewer than `0x40`
+entries.
 
 STATIC. `0x00D0CFB0` calls the record test `0x00D0B970` at `0x00D0D00B`, before
 the path tests, the resource request and the pending branch. On true it calls
 slot `+4` of a non-null listener (`0x00D0D014` to `0x00D0D020`) and returns 2
 (`0x00D0D022`). `0x00D08A10` takes the arm at `0x00D08D2E` for 2, reaches
 `0x00D08BEF` and pushes boolean false through `0x00CF3320` and `0x00DCE360`.
-It returns one value to the wrapper. The wrapper therefore skips the load and
-`require` returns nothing. For comparison, return 1 pushes true
+It returns one value to the wrapper. The wrapper therefore skips the load. It
+still calls `_luaGameEngineRequireEnd`, and `require` returns, with no values,
+only when that call returns normally. `0x00D08E50` calls `0x00CCDED0`, which
+makes indirect calls (`0x00CCDFD5` is one). UNKNOWN: that it returns normally.
+For comparison, return 1 pushes true
 (`0x00D08D43`) and return 0 reaches the yield at `0x00D08DCF`.
 
 ## The record
@@ -150,15 +170,16 @@ not exclude that a sweep during the run removes that name.
 
 ## Self-require and same-thread cycles
 
-STATIC. A chunk that requires its own recorded name reaches the test at
-`0x00D0D00B` while the element inserted at `0x00D0CADA` is present. The request
-ends as in [Test before any load](#test-before-any-load), and the chunk
-continues at its next instruction. In a cycle, A is recorded while its chunk
-runs, so B's request for A ends the same way and B sees whatever A has done up
-to its request for B. The path has the one set lookup and no separate cycle
-detector. This assumes fewer than `0x40` call stack entries, that the requested
-name after `./` removal has the bytes that were recorded, and that the element
-is still in the set at the test.
+STATIC. A chunk that requires its own name reaches the record test at
+`0x00D0D00B`. If the element inserted at `0x00D0CADA` is still in the set
+there, the request takes the recorded arm of
+[Test before any load](#test-before-any-load), and the chunk continues at its
+next instruction once `_luaGameEngineRequireEnd` returns normally. In a cycle,
+if A's element is still in the set when B requests A, B's request ends the same
+way on the same terms, and B then sees whatever A has done up to its request for
+B. The path has the one set lookup and no separate cycle detector. Both results
+also assume fewer than `0x40` call stack entries and a requested name that,
+after `./` removal, has the bytes that were recorded.
 
 ## From the run call to the nested test
 
@@ -269,27 +290,35 @@ Let L be the literal in the first statement of
 
 | L at the test | What follows |
 |---|---|
-| Recorded | STATIC below `0x40` entries: the wrapper skips the load and `require` returns no values |
+| Recorded | STATIC below `0x40` entries: the wrapper skips the load, and `require` returns no values once `_luaGameEngineRequireEnd` returns normally |
 | Not recorded | The request goes on to the path tests and the fetch. A load through the wrapper records L at `0x00D0CADA` before it runs the chunk, and that run reaches the same statement |
 
 INFERRED. The first statement returns without error, and the chunk goes on to
-its next instruction, under whichever name the chunk first runs, if all three
-of these hold. None of the three is established.
+its next instruction, under whichever name the chunk first runs, if all five of
+these hold. None of the five is established.
 
 1. The element inserted for a running chunk survives until the nested test.
    [From the run call to the nested test](#from-the-run-call-to-the-nested-test)
    gives the direct call result and what it leaves open.
 2. The thread holds fewer than `0x40` call stack entries at each of these
-   requests. At the limit the native returns false before the test, and the
-   effect of its two reporting calls is not established.
+   requests. At the limit the request raises a Lua error before the test, as in
+   [Test before any load](#test-before-any-load).
 3. When the chunk first runs under a name whose bytes differ from L and L is
    not yet recorded, the nested request completes and control returns to the
    first statement without an error. The fetch, a pending yield and its resume,
    the load through `0x00D0D470`, the nested run and the failure reporters were
    not traced to that result. The self-require inside that nested run depends
-   on links 1 and 2 again.
+   on the other links again.
+4. Every run of this chunk goes through the recording loader `0x00D0CA50`. A
+   run by another route need not record a name. The compile call `0x00CF4680`
+   that `0x00D0CA50` uses has other direct callers, in `0x00CD7DC0`,
+   `0x00CD8990` (the wrapper text above is one of its calls), `0x00CF4A50` and
+   `0x00CDCF40`. What each of them can compile and run was not traced, and
+   routes to the Lua loader that bypass `0x00CF4680` were not enumerated.
+5. `_luaGameEngineRequireEnd` (`0x00D08E50`, then `0x00CCDED0`) returns
+   normally. Its indirect calls were not resolved.
 
-These three links do not use the menu route or the command dispatch. The
+These five links do not use the menu route or the command dispatch. The
 delivered name does bear on how many times the chunk body runs, because bytes
 other than L leave L unrecorded by the first load. This page does not establish
 that number. It also does not establish that the main menu reaches this chunk
@@ -307,5 +336,9 @@ Achievements window opens.
   insert.
 - The listener slot `+4` is called for a recorded name even when the recorded
   chunk has not finished. Its meaning was not traced.
+- The five links under
+  [What a leading self-require needs](#what-a-leading-self-require-needs) are
+  open, including runs that bypass `0x00D0CA50` and the normal return of
+  `_luaGameEngineRequireEnd`.
 - These are static and shipped-script reads. No live retail run observed a
   self-require or the Achievements route.
