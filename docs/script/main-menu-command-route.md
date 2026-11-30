@@ -520,7 +520,9 @@ STATIC. The custom-control factory's TimerTextBlock branch at
 table `0x00FCE644` identifies
 `.?AVTimerTextBlock@CustomControl@SqwtInterface@Main@Application@@`.
 The separate `TimerLabel` branch at `0x005496D1..0x00549709` uses
-`0x0069BB90`. TimerTextBlock calls the TimeTextBlock base constructor
+`0x0069BB90`. The
+[TimerLabel finding](../resource/sqwt-timer-label.md) owns that control.
+TimerTextBlock calls the TimeTextBlock base constructor
 with a 250 millisecond period. Its inherited notification slot 6
 (`0x008752D0`) tests descriptor `0x0135F908` (`IntData.Value0`) at
 `0x008752DE`, then resets the embedded timer at `+0x370` with zero
