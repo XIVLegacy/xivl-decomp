@@ -89,8 +89,9 @@ record these effects.
 message-dialog producer chain into the callback and reads that byte from
 message metadata, apart from the dialog result.
 
-At `0x004DAF91` the routine loads the receiver of `0x0059C8F0` from container
-`+0x4E0`, and it calls at `0x004DAFA2` when that pointer is not null. Reset
+At `0x004DAF91` the reset routine `0x004DAF00` loads the receiver of
+`0x0059C8F0` from container `+0x4E0`, and it calls at `0x004DAFA2` when that
+pointer is not null. Reset
 inputs records the same call. That the receiver on the `0x0059EAB4` path and
 the receivers of `0x0059D0D0` are the layout element is INFERRED from the
 shared field offsets. No producer of a particular `0x000E` or `0x0011`
