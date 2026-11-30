@@ -538,13 +538,16 @@ Hidden. STATIC for the calls, INFERRED for the content element.
 Tab headers. The `TabItem` constructor at `0x009BB0F0` creates a `TabItemBorder`
 and keys itself with `TabItem:Background_Header`. `TabItem` registers
 `IsSelected` and `TabStripPlacement`, and `HeaderedContentControl` supplies
-`Header`. Which of the seven skin slots a selected header draws was not traced.
+`Header`. The [tab header selection](../input/sqwt-tab-header-selection.md#selected-header-status-and-skin)
+page records the status value of a selected header. That the status picks the
+skin slot of the same number is INFERRED there.
 The install gives `TBI_basis_header` the skins `TBI_basis_header_N` for Normal,
-`_A` for Active, `_H` for Hover and `_R` for Reserved. UNKNOWN, see the open
-questions.
+`_A` for Active, `_H` for Hover and `_R` for Reserved.
 
-Tab strip layout. `TabPanel` derives from `ListBox`, and its items panel,
-orientation and spacing were not traced. UNKNOWN, see the open questions.
+Tab strip layout. `TabPanel` derives from `ListBox`. Its orientation and header
+placement are on the
+[tab header selection](../input/sqwt-tab-header-selection.md#header-placement)
+page. Header width remains UNKNOWN.
 
 The `LogWidget` template addresses the panel by the path
 `TabControl_Log:PART_SelectedContentPanel` and the headers by
@@ -946,16 +949,15 @@ fields, see the open questions.
 
 ## Open questions
 
-- UNKNOWN. Which skin slot a selected TabItem header draws. The style gives
-  TBI_basis_header separate Active and Reserved skins. Trace targets are the
-  IsSelected change path of TabItem and the consumer that picks one of the seven
-  slots that 0x00933E70 reads for TabItem:Background_Header. A painter needs an
-  authored choice until then.
-- UNKNOWN. How the TabPanel places its TabItem headers. Trace targets are the
-  TabPanel constructor at 0x009BCFC0, which calls the base constructor at
-  0x0096D980, and the TabPanel vftable at 0x01081A7C beyond slots 54 and 55, for
-  the items panel, orientation and spacing. A painter needs an authored
-  placement until then.
+- INFERRED. Which skin slot a selected TabItem header draws. The
+  [tab header selection](../input/sqwt-tab-header-selection.md#selected-header-status-and-skin)
+  page traces the status value. The consumer that picks one of the seven slots
+  that 0x00933E70 reads for TabItem:Background_Header is not traced. A painter
+  needs an authored choice until then.
+- UNKNOWN. How the desired width of a TabItem header is composed. The
+  [tab header selection](../input/sqwt-tab-header-selection.md#header-placement)
+  page records how TabPanel places headers of a known width. A painter needs an
+  authored width until then.
 - UNKNOWN. How HorizontalOffset and VerticalOffset move the content child during
   arrange. The ContentPresenter arrange at 0x0099CA00 was not traced.
 - UNKNOWN. The meaning of the TextBox arrange host fields at +0x113C and
@@ -1023,5 +1025,5 @@ A painter for installed forms needs these rules before it can admit and paint
    a static draw, since they hold only triggers.
 
 Items 1 to 8 do not settle the open questions above. A painter that needs the
-selected header skin, the header placement, the `NULL` part resolution or the
+selected header skin, the header width, the `NULL` part resolution or the
 caret before those are answered has to label its choice as authored.

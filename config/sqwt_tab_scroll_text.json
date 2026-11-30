@@ -975,12 +975,12 @@
   ],
   "open": [
     {
-      "label": "UNKNOWN",
-      "text": "Which skin slot a selected TabItem header draws. Trace targets are the IsSelected change path of TabItem and the consumer that picks one of the seven slots that 0x00933E70 reads for TabItem:Background_Header. A painter needs an authored choice until then."
+      "label": "INFERRED",
+      "text": "Which skin slot a selected TabItem header draws. docs/input/sqwt-tab-header-selection.md traces the status value. The consumer that picks one of the seven slots that 0x00933E70 reads for TabItem:Background_Header is not traced. A painter needs an authored choice until then."
     },
     {
       "label": "UNKNOWN",
-      "text": "How TabPanel places its TabItem headers. Trace targets are the TabPanel constructor at 0x009BCFC0, which calls the base constructor at 0x0096D980, and the TabPanel vftable at 0x01081A7C beyond slots 54 and 55, for the items panel, orientation and spacing. A painter needs an authored placement until then."
+      "text": "How the desired width of a TabItem header is composed. docs/input/sqwt-tab-header-selection.md records how TabPanel places headers of a known width. A painter needs an authored width until then."
     },
     {
       "label": "UNKNOWN",
