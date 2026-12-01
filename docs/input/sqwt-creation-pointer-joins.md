@@ -32,9 +32,10 @@ and I = E+`0xB4` is its input interface. D is the object held at global
 | When the row item's handler store runs the row delegate, its first argument is that ListBoxItem | STATIC |
 | A Click raised by the enabled `Button_WorldSelect` walks to its row item and runs `0x00867670` given the measured template, the unchanged style value and the retained state below | INFERRED |
 | The creation forms are windows under the traced desktop, and the traced pointer rules apply to elements on them | INFERRED |
-| Five shown main phase windows are in D+`0x490` with parent D | INFERRED |
+| The standard WorldSelection reader completion can Show its retained Window on D and fill the world rows | STATIC on the admitted native path |
+| An ordinary pointer press and release can reach the enabled world row Click on that Window | INFERRED |
 
-The STATIC result holds on the traced construction paths while the state those
+The STATIC results hold on the traced construction paths while the state those
 paths write stays unchanged. Writes by native code outside those paths were
 not exhausted. No chain from a pointer to a world pick is STATIC from end to
 end.
@@ -317,31 +318,80 @@ template application preserves the Button's parent, Command, handlers and
 triggers. The Button's receipt and any earlier item handler must also leave
 the stop and handled bytes clear.
 
+### Ordinary world-row pointer source
+
+STATIC. On the ordinary physical branch of the
+[mouse preview producer](sqwt-mouse-preview-producer.md#target-selection-and-route-result),
+`0x0091E980` has neither a preferred nor an explicit target. Its input
+`+0x58` query reaches D's `0x0091AC40 -> 0x0091A4E0`. For the registered
+WorldSelection Window, query `0x00923090` calls `0x00939B10` at
+`0x009230F2` on the
+[modal-permitted arm](sqwt-pointer-route.md#modal-block). The
+[child-first visual query](../resource/sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
+is `0x00939B64 -> 0x0097E1A0 -> 0x0097DE40`. The target's
+[effective enable test](sqwt-pointer-route.md#disabled-rule) at
+`0x0091EBBB..0x0091EBE2` can pre-handle the mouse event even after a hit.
+
+STATIC. For an admitted hit interface, `0x0091E1C0` takes the physical
+original source from I+`0x64` at `0x0091E1FC..0x0091E20C`. Tunnelling
+uses the retained logical I+`0x60` route. Each visited Button can see
+left preview down or up via `0x0091D4BE..0x0091D4DB`, slots 43 and 44.
+The [Window input gate](sqwt-pointer-route.md#window-input-gate) can
+mark the event handled first. The Button down base's original-source
+test governs its focus path. The specialized press write at
+`0x0097F003..0x0097F05A` tests handled, local hit visibility and a
+nonzero low two-bit field at E+`0x3AE`, then sets IsPressed if clear.
+It has no additional original-source comparison. Release tests handled
+and the local hit bit, snapshots IsPressed and clears it on the eligible
+update path. With ClickMode 2 and the set snapshot, `0x0097F11E`
+calls `0x0097EBA0`. See the
+[button mouse source](../resource/sqwt-command-parameter-consumer.md#button-mouse-source)
+for the refresh and state bits. The new Click receives the Button E as
+both source fields at `0x0097EBDA..0x0097EBDE` and walks from the Button I.
+ButtonBase constructs ClickMode 2 at `0x0097F232..0x0097F272`.
+
+MEASURED. The standard template lines 3 to 8 declare
+`Button_WorldSelect` with no ClickMode or DragDrop values. Its visual
+subtree includes `TextBlock_WorldName` and `Border_WorldCrowded`. The
+standard form line 10 sets `Label_menu.IsEnabled` False. The template
+declares the `MenuOpen` CommandTrigger at line 35, with nameless discrete
+targets for IsEnabled True and IsHitTestVisible True at lines 43 to 47.
+These are declarations. The delivered target, effective keyframe writes
+and their first eligible frame are UNKNOWN.
+
+INFERRED. With the [standard Window attached](#standard-worldselection-completion),
+the [selected template retained](#template-root), and the
+[enabled style unchanged](#enabled-row-style-write), each physical hit
+may be the Button itself or a current child whose logical route visits
+that same Button. Both previews must reach it unhandled with its own hit
+bit set. The arm must survive until release, and the Click must reach
+the row's own store under the [retained conditions](#retained-state).
+ListBox release runs on the tunnel before the Button, so any nested
+selection work must preserve those conditions. This joins delivered
+ordinary mouse previews to the registered row Click. Actual picked
+leaf, geometry, clipping, competing windows, capture, effective
+ancestry enable and phase pick gates remain conditions.
+
 ## Desktop join
 
-INFERRED, taken as a whole. Three parts are open:
-
-- The [main phase window result](#main-phase-windows) is itself INFERRED and
-  has unproved links.
-- No show or attach chain is mapped for the
-  [windows outside the main phase result](#windows-outside-the-main-phase-result).
-  They include the three picker windows of BirthdayPhase and the many form
-  instances of five Appearance classes.
-- The [world-row parent chain](#resource-scope-at-the-row-write) is conditional
-  on the retained attachments and loaded form. The path from
-  `Button_MenuBig_N` to its Window remains open.
+The [standard WorldSelection path](#standard-worldselection-completion)
+joins its successful ordinary reader completion to Show and row fill.
+The other [main phase windows](#main-phase-windows) remain grouped by their
+shared calls. How they are reached or retained in a live phase is open.
+The show and attach chains for the
+[windows outside the main phase result](#windows-outside-the-main-phase-result)
+are outside this join. The path from `Button_MenuBig_N` to its Window
+remains open.
 
 ### Main phase windows
 
-INFERRED, taken as a whole. When shown on the path below, the main phase
-windows of this table are Sqwt Windows in D+`0x490` with parent D.
-`BootupMenu.form` is covered here through RacePhase only. The numbered steps
-are STATIC reads except for these unproved links:
-
-- No link from the call of `0x0096BA70` in step 1 to the worker `0x0096A7A0`
-  in step 2 was read.
-- What invokes the completion `0x006A5000` was not traced. Steps 4 and 6 rest
-  on it.
+INFERRED for the class group. When shown on the admitted path below with D
+present, the main phase windows of this table are Sqwt Windows in D+`0x490`
+with parent D. `BootupMenu.form` is covered here through RacePhase only.
+The numbered steps are STATIC. See the
+[standard WorldSelection case](#standard-worldselection-completion) for the
+same-reader worker and completion that join steps 1, 2 and 4 on its
+ordinary asynchronous path.
 
 | Phase and form | Constructor | Command `0x18` queued | Zero for both flag bytes |
 | --- | --- | --- | --- |
@@ -395,6 +445,61 @@ After the `SQEX` decryption none starts with the binary word `0x70DD`.
 
 This result does not say that an element inside one of these windows is
 attached, hit visible, enabled or returned by the hit walk.
+
+### Standard WorldSelection completion
+
+STATIC. The WorldSelection constructor passes the standard path literal
+`0x0104BCD0` at `0x00863577..0x00863591` to `0x006A52D0`. The base
+constructor builds reader R at phase+`0x68` at `0x006A528D..0x006A5290`.
+`0x0096B157` stores R at R+`0x0C`, `0x0096B15A` stores the registration
+token at R+`0x10`, and `0x0096B16C` installs the completion collection
+table `0x01071318` at R+`0x14`.
+
+`0x006A530E..0x006A5316` supplies the phase and `0x006A5000` to the
+handler constructor `0x006A59F0`. With allocation successful,
+`0x006A58E3..0x006A58E6` retains them at handler+`0x18` and
++`0x1C`. The caller loads R through phase+`0x74` at `0x006A5327`.
+`0x0096BE0C -> 0x0096C30C` appends the handler to the vector at
+R+`0x14`+`0x0C`. The phase then opens the same R through
+`0x006A533B..0x006A533E -> 0x0096BA70`.
+
+On the admitted
+[ordinary asynchronous loader path](../resource/sqwt-timer-label.md#ordinary-asynchronous-form-completion),
+`0x0096B4C9` queues R to the shared Desktop loader, the worker calls
+`0x0096A7A0` with R at `0x0096AA55..0x0096AA57`, and a later
+Sqwt update calls `0x0096AC90` with the completed R through
+`0x0096B0EC -> 0x0096BF6B`. After the merge and activation succeed,
+`0x0096ACB5..0x0096ACD3` passes R and the completion arguments to the
+collection. Cell `0x0107131C` selects `0x0096C1B0`, which reads the
+same vector at `0x0096C1CD..0x0096C230` and calls the handler slot
+`+8` at `0x0096C235`. Cell `0x00FCFE98` selects `0x006A54F0`,
+which restores the phase receiver and jumps to `0x006A5000`.
+
+`0x006A5014..0x006A502B` transfers the result container through phase
++`0x1B0` and reads its retained Window from phase+`0x1B4` then
+container+`0x2C`. It sets phase+`0x34` at `0x006A5056` and calls
+phase virtual `+0x10` at `0x006A507F`. WorldSelection cell
+`0x0104C474` selects `0x0086A110`, which binds the
+[current list](#resource-scope-at-the-row-write). With an earlier
+pending Show, `0x006A508A..0x006A50B8` clears phase+`0x35`, calls
+`0x0096DE30(1, 0)` on the retained container and, on success, calls
+phase `+0x18`. If already loaded when command `0x18` arrives, the
+`0x008D5BF0 -> 0x006A4D60` path does the same Show call and invokes
+phase `+0x18` at `0x006A4D94`. WorldSelection cell `0x0104C47C`
+selects `0x0086D1B0` for both. With phase+`0x34` set it calls the
+base [MenuOpen path](sqwt-creation-menu-pointer.md#menu-open-names)
+at `0x0086D1BA` and then world row fill at `0x0086D1F6`.
+
+The Window Show at `0x00925AA0` reads current D from `0x01356E10`
+at `0x00925AE6` before the [attach](#main-phase-windows) and requests
+Visibility value 2 through `0x0093C2A0` at `0x00925B17`.
+`0x0096DE30` reports success after the nonnull Window call even if D
+was null. Establishing actual Desktop membership and lasting visibility
+requires evidence beyond row fill. WorldSelection can subsequently
+request Show for its help phase at `0x0086D225`, or dispatch that
+phase's slot `+0x24` at `0x0086D232`. A physical hit on the world
+list requires the current Desktop, retained Window and a query that
+reaches it.
 
 ### Windows outside the main phase result
 
@@ -482,8 +587,8 @@ and is not written again before the call. Where that
 ## Open items
 
 - The open parts of the [desktop join](#desktop-join).
-- The live hit result on a world row: geometry, clipping, hit flags, enabled
-  state and the returned leaf.
+- The live [ordinary world-row hit](#ordinary-world-row-pointer-source)
+  and active state after MenuOpen or a help-phase Show.
 - The [pick gates](sqwt-creation-menu-pointer.md#world-rows) in `0x00867670`
   decide whether a delivered Click picks.
 - Retention of the current form, items host, logical parent chain and
@@ -524,6 +629,16 @@ and is not written again before the call. Where that
    Disassemble the factory arms around the five command calls and
    `0x006B05F1..0x006B0692` and `0x006B11F0..0x006B121F`. Read table
    `0x006B25EC` and class slots 9 and 10. Decode the `.form` roots.
+   For the standard world case, read `0x006A528D..0x006A52A2`,
+   `0x006A530E..0x006A533E`, `0x0096B14A..0x0096B176`,
+   `0x0096BE00..0x0096BE11`, `0x0096C2F0..0x0096C33E`,
+   `0x0096AC90..0x0096ACD9`, `0x0096C1B0..0x0096C26F`,
+   `0x006A54F0..0x006A54F8`, `0x006A58E3..0x006A58E6`,
+   `0x006A5014..0x006A50B8`, `0x006A4D60..0x006A4D9F` and
+   `0x0086D1B0..0x0086D232`. Read the collection, delegate and
+   WorldSelection cells above. Apply the linked ordinary loader,
+   preview producer and Button recipient reproduction to the
+   standard WorldSelection form and template.
 5. Other windows: decompile `0x00864A70`, `0x008D7A40`, `0x008D7B30`,
    `0x008D7C30`, `0x00869260`, `0x00867E60`, `0x008684D0`, `0x00868190`,
    `0x00863970`, `0x00863750`, `0x0085E6B0`, `0x0085E5C0`, `0x0085EF10`,

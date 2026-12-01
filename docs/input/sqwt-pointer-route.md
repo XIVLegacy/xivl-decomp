@@ -595,10 +595,11 @@ over CharacterCreation classes. That the phase classes are not elements, and
 that the creation forms are SQWT windows under this desktop so the sections
 above apply to elements on them, are INFERRED. The
 [creation pointer joins](sqwt-creation-pointer-joins.md#main-phase-windows)
-page traces steps of the window part for five shown main phase windows. That
-part stays INFERRED there. The link from the loader call `0x0096BA70` to the
-worker `0x0096A7A0` is unproved, and what invokes the completion `0x006A5000`
-is untraced. The
+page gives the shared main phase Window calls. For
+[standard WorldSelection](sqwt-creation-pointer-joins.md#standard-worldselection-completion)
+the same-reader completion and Show chain is STATIC on the admitted route.
+Its [physical pointer source](sqwt-creation-pointer-joins.md#ordinary-world-row-pointer-source)
+remains conditional on a current attached Window and eligible hit. The
 [character creation menu pointer route](sqwt-creation-menu-pointer.md) traces
 the form the menu phases load and the base menu and world row subscriptions.
 Other subscription sites were not traced, and how the phase classes receive
