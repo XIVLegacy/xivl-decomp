@@ -764,11 +764,12 @@ The call at `0x009B1996` selects BeginStoryboard cell
 #### Ordinary pointer crossings
 
 STATIC. MouseMove dispatch calls the router for preview at `0x0091A952`
-and for the ordinary event at `0x0091A972`. The router publishes the new hit
-to `0x01357028` at `0x0091EA3F`. If the second call gets the same hit, the
-comparisons at `0x0091EA59` and `0x0091EC04` bypass both transition
-lists. On the enabled paths, the leave encounter clears event bytes
-`+0x19`, `+0x14` and `+0x15` at `0x0091EAFD..0x0091EB05` and the
+and passes its nonnull hit to ordinary dispatch at `0x0091A972`.
+The null preview result bypasses the ordinary call at `0x0091A959`.
+If the new hit published to `0x01357028` at `0x0091EA3F` stays current,
+the comparisons at `0x0091EA59` and `0x0091EC04` bypass both transition
+lists on ordinary dispatch. On the enabled paths, the leave encounter
+clears event bytes `+0x19`, `+0x14` and `+0x15` at `0x0091EAFD..0x0091EB05` and the
 enter encounter clears them at `0x0091ECDD..0x0091ECE5`. Each clear
 precedes the preview list. The list reversals at `0x0091EB43`,
 `0x0091EB82`, `0x0091ECC1` and `0x0091ED38` give outer-to-inner preview
@@ -792,14 +793,19 @@ ancestor is the Label, the source list excludes the Label and its
 own-source visit is absent.
 
 STATIC. For repeated Begin of the same action, `0x009C2505..0x009C2507`
-skips stopping the action and setup runs again through `0x009AF73F`.
+skips stopping the action. The child Begin at `0x009AF73F` runs setup
+again at `0x009AC4CD` when its target passes `0x009AC4B4`.
 See [repeated begin](sqwt-double-animation-clock.md#setup-current-value-and-repeated-begin).
-The timer registration path through `0x009871C0` resets its epoch at
-`0x0098734B..0x0098734E`. It calls `0x00986AD0` to mark the active entry
-for the same pointer at `0x00986B55` and remove matching pending entries
-at `0x00986BD4..0x00986C0C` before appending at `0x009873A5`. For the
-two admitted visits to a single Begin, the second visit restarts that
-clock with a fresh setup.
+The child Begin calls `0x009871C0` at `0x009AC4EB` and clears the timer's
+prior sample to the all-ones sentinel at `0x0098734B..0x0098734E`.
+The subsequent registration call at `0x009AC4F3` enters `0x00987370`,
+which calls `0x00986AD0` at
+`0x00987376`. That helper marks the active entry for the same pointer
+at `0x00986B55` and removes matching pending entries at
+`0x00986BD4..0x00986C0C`. Registration appends at `0x009873A5`. For the
+two admitted visits to a single Begin, the second visit rearms the same
+clock, and its first admitted dispatch establishes the new epoch. Target
+setup repeats when its target remains admitted.
 
 #### Anchor delivery
 
