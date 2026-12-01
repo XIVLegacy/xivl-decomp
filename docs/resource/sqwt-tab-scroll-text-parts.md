@@ -869,6 +869,57 @@ Ghidra CLI 0.2.2 and LLVM objdump 21.0.0, compare the activation calls,
 the two operand pairs and their matcher cell, then follow the Executed
 handler and CaretIndex writer against the pinned PE section data.
 
+### Shift arrow binding and selection callback
+
+STATIC. TextBoxBase registers two more single-key down gestures in
+the same input collection as the ordinary caret arrows. The modifier
+table at `0x0094700C-0x00947016` pairs `Shift` at `0x0106D04C` with
+`0x04`. The existing matcher compares the exact modifier dword at
+`0x0068C674-0x0068C67C` after the key and up-flag checks. The routed
+keyboard producer combines the low bit of input `+0x44` into bit 2 at
+`0x0055300A-0x00553024`.
+
+| Key and modifier | Gesture setup | Binding and command | Collection add |
+| --- | --- | --- | --- |
+| Left `0x25` with `0x04` | `0x0097C486-0x0097C49E`, gesture `0x0135D198` | `0x0097C51B-0x0097C532`, `TextBoxBase.CaretLeftSelect` at `0x0135E3B8` | `0x0097C578` |
+| Right `0x27` with `0x04` | `0x0097C6AE-0x0097C6C6`, gesture `0x0135CF98` | `0x0097C743-0x0097C75A`, `TextBoxBase.CaretRightSelect` at `0x0135DA90` | `0x0097C7A0` |
+
+The command initializers at `0x00F257F9-0x00F25819` and
+`0x00F258F9-0x00F25919` use the names at `0x01074C74` and
+`0x01074CAC`. The [generic command route](../input/player-movement-command-origin.md#conditional-command-recipients)
+constructs the admitted Executed event using the command itself in
+both fields `+0x1C` and `+0x20` (`0x009280B5-0x009280C4`,
+`0x00929164-0x00929167`). The editor's PreviewExecuted cell
+`0x00FC156C` uses the shared provider dispatch at `0x0091CC10`.
+
+STATIC. If Executed reaches the same RaptureTextBox with either
+selection descriptor still at `+0x1C`, the unhandled arm of
+`0x0095A980` sets editor `+0x197C` bit 0 at `0x0095A9FC` and
+jumps at `0x0095AA03` directly to its clear at `0x0095B3B8`. The branch bypasses
+the caret setter and the common Executed handled store. The ordinary
+Left and Right branches compare event `+0x20` to their plain
+descriptors after this branch.
+
+STATIC. The CaretIndex callback can extend a selection when reached
+with that bit set. If SelectionStart is negative, it requests the
+previous caret stored at editor `+0x1974` as SelectionStart
+(`0x00959024-0x0095903A`). It requests signed SelectionLength
+as the new caret minus SelectionStart (`0x0095903F-0x0095904E`),
+then updates `+0x1974` to the new caret (`0x00959056`). With the bit
+clear, a changed ordinary arrow requests SelectionStart -1 and
+SelectionLength 0 on its usual one-position move
+(`0x00959001-0x0095901E`). The outward endpoint bypasses the setter.
+The plain moves use the current caret and the document endpoints.
+
+UNKNOWN. A current provider or other recipient that turns either
+shifted gesture into an admitted caret write with the extension bit set
+remains unjoined for the current standard editor.
+
+To reproduce, verify the pinned executable identity above and use LLVM
+objdump 21.0.0 to follow the modifier table, activation sites, command
+construction, Executed branch and CaretIndex callback. Compare the
+command-name bytes and PreviewExecuted cell against the PE section data.
+
 ### Ordinary Home and End in the LogWidget editor
 
 MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
