@@ -92,6 +92,7 @@ corresponding properties follows those associations.
 | `+0x2B4` | Value | `0x01360F74` | `0x0107A3A4` | `0x00F28530..0x00F28553` |
 | `+0x2BC` | ViewportSize | `0x01360F08` | `0x0107A3AC` | `0x00F28560..0x00F28583` |
 | `+0x2C4` | Orientation byte | `0x01360F2C` | `0x0107A398` | `0x00F28500..0x00F28523` |
+| `+0x2C6` mask `0x20` | IsDirectionReversed | `0x01360EC0` | `0x0107A374` | `0x00F28470..0x00F28493` |
 
 The constructor passes `1.0` for Maximum, `0.0` for Minimum, Value and
 ViewportSize, and byte `1` for Orientation to the respective property helpers.
@@ -99,8 +100,8 @@ These helper arguments do not establish universal effective defaults. It sets
 `+0x2C8` to `this+0x2CC` and calls `0x009CA650` at that member. STATIC.
 
 Arrange selects width-axis arithmetic for Orientation byte zero and
-height-axis arithmetic for any nonzero byte. The flag at `+0x2C6` bit
-`0x20` is described by its formula below. Its property name is not established.
+height-axis arithmetic for any nonzero byte. IsDirectionReversed
+selects direction in the forward rectangle and inverse value requests below.
 
 ## Height-axis Track request
 
@@ -550,6 +551,71 @@ Each result component is raised only when the child desired component at
 `+0x128/+0x12C` is greater. STATIC. The seed and child desired sizes
 remain inputs. Thumb inherits Control arrange and measure, with no separate
 geometry override at slots `54/55`.
+
+## Vertical Thumb value request
+
+STATIC. Track primary cell `0x0107A650` selects `0x0099BBB0`.
+The [ScrollBar Thumb move](../input/sqwt-scroll-and-drag-events.md#thumb-pointer-into-the-vertical-listbox-offset)
+passes both coordinates of the current move delta to that slot.
+With nonzero Track Orientation, `0x0099BBFD..0x0099BC0F` subtracts
+the retained Thumb's `+0x1AC` from Track `+0x1AC` and stores the result
+as a float. These fields hold
+[ActualHeight](sqwt-tab-scroll-text-parts.md#plain-logwidget-caret-rectangle).
+For finite inputs, a nonpositive difference returns Track Minimum directly
+(`0x0099BC13..0x0099BC22 -> 0x0099BBE0`).
+
+For positive travel `D` from that stored difference, the ordered
+finite arithmetic is as follows. `M`, `m` and `v` are the current
+Track Maximum, Minimum and Value, with `m <= M`.
+
+1. Compute `deltaY * ((M-m)/D)` through the x87 instructions at
+   `0x0099BC24..0x0099BC3F`. The input is the second float.
+2. If IsDirectionReversed is set, negate that adjustment at
+   `0x0099BC45..0x0099BC4B`.
+3. Add it to `v`. Floor the proposal at `m`, then cap it at `M`,
+   through `0x0099BC4F..0x0099BC9B`.
+
+The travel, adjustment and proposed value have float stores
+in this body. The algebra describes the direction and boundaries
+for finite ordinary inputs. Nonfinite arithmetic and effective
+pixel dimensions remain UNKNOWN.
+
+### Direction on the standard Emote List Track
+
+STATIC. Track construction clears mask `0x20` at `0x0099C563`.
+The remaining constructor writes to that byte install descriptor
+flags in masks `0x02` and `0x01`. The reflected IsDirectionReversed
+getter at `0x0099BFF4 -> 0x0093E220` reads mask `0x20`.
+Setter ordinal 0 at `0x0099C225..0x0099C246` selects the same field.
+An admitted changed Boolean sets or clears the mask at
+`0x0099C7CF..0x0099C7F1` through the string setter's
+`0x00932247 -> 0x0099C780` path.
+
+The vertical factory `0x00972500` takes the default ScrollBar
+constructor. It supplies Orientation 1 at `0x0098A2D0`, and the
+custom constructor path creates and attaches its own Track
+(`0x0098A78F..0x0098A80D`). Track itself receives Orientation 1
+at `0x0099C55A..0x0099C55E`. The checked custom construction,
+part application and arrange bodies contain no reversal write.
+The ScrollBar's own descriptor table at `0x012E6090` adds only
+Orientation and ViewportSize to its inherited property lists.
+IsDirectionReversed flags `0x24` admit the inheritable destination
+flag but lack the `0x10` source propagation flag.
+
+MEASURED. The [standard Emote List carrier pair and title template](../input/sqwt-tab-header-selection.md#standard-emotelist-headers)
+contain no Track declaration or IsDirectionReversed property.
+The pinned style's `LIB_basis` and `SCB_basis` parts at lines
+5726-5732 and 5623-5632, and the two basis sliding Thumb styles
+at lines 1253-1274, declare no override of this property.
+
+INFERRED for the retained constructed Track under that standard
+vertical selection. With the constructor direction retained, downward
+motion increases the proposed offset and upward motion decreases it
+within the active range. The
+[viewer notification and inherited refresh](#scrollbar-inheritance-into-track)
+can update Track Value before a later move. Moves before the drain
+can still sample the preceding value. ActualHeight, dispatch cadence
+and drawn pixels remain layout or runtime inputs.
 
 ## Arrange request boundary
 
