@@ -1038,6 +1038,74 @@ text event, input and document virtual cells, and the insertion and erase
 branches at `0x009586C0..0x009587D3`. Compare those branches against the
 file-backed PE instructions and the editor and style in the standard pair.
 
+### Ordinary Delete in the LogWidget editor
+
+MEASURED. The same [standard form and template](#logwidget-declared-hit-filters)
+declare no Delete key binding or `TextBoxBase.Delete` command consumer.
+The editor bindings are at form lines 79-88, the Window's consumed
+command list is at line 1, and the selected editor style is at template
+lines 264-269.
+
+STATIC. The [ordinary key-down route](#ordinary-left-and-right-in-the-logwidget-editor)
+also admits virtual key `0x2E`. The byte at `0x0130E1F6` preserves it.
+For an admitted first down, WndProc posts kind 1 at
+`0x00D31909..0x00D31916`. The routed KeyDown reaches the current
+RaptureTextBox input interface through cell `0x00FC1504 -> 0x0066BB40`.
+With completion depth at editor `+0x1A64` zero, Delete reaches the
+base KeyDown call at `0x0066BCD9`. The nonzero-depth path can mark
+that key handled at `0x0066BCD2` and is outside this case.
+
+The TextBoxBase activation constructs gesture `0x0135CD98` with
+key `0x2E` and zero modifier word, range end and up flag
+(`0x0097C8CC..0x0097C8EA`). It constructs the binding at
+`0x0097C95E..0x0097C97E` with null command target and clear
+handled-events option, and adds it to the input collection at
+`0x0097C9C4`. The command is `0x0135E278`, whose initializer
+`0x00F25AF9..0x00F25B0C` pairs it with `TextBoxBase.Delete`
+at `0x01074D18`. The shared binding walker at `0x0091F4A5`
+and single-key matcher at `0x0068C602..0x0068C67C` require a
+matching unmodified down and the admitted PreviewExecuted and
+Executed route.
+
+STATIC. RaptureTextBox Executed cell `0x00FC1570 -> 0x0066A3C0`
+passes Delete to base `0x0095A980` at `0x0066A425`. After the
+inherited handler, the base checks the handled byte at `0x0095A9CE`
+and compares the command with `0x0135E278` at `0x0095AB41`.
+The Delete arm requires the IsReadOnly bit at complete editor
+`+0x371` clear. With SelectionLength zero, it compares current
+CaretIndex N with the document's current end from virtual `+0x1C`
+(`0x0095AB48..0x0095AB73`). At or beyond that end it bypasses the
+edit and reaches the Executed handled-byte store at `0x0095B3B4`.
+
+Below the end, `0x0095AB90` calls editor virtual `+0x124`
+(`0x00FC16B8 -> 0x00958400`) with SelectionStart N and
+SelectionLength 1. It then invokes the empty-text path through
+virtual `+0x11C` at `0x0095ABA1`. With those writes admitted,
+`0x00958779` calls `0x009585D0`, which dispatches document
+erase with N and N+1 at `0x00958605`. The
+[shared erase path](#ordinary-short-ascii-edits-in-the-logwidget-editor)
+orders the endpoints. With no fixed records, `0x0066AA20`
+forwards the half-open interval `[N,N+1)` to LineTextDocument
+and `0x0066AAEB` returns N. The empty string bypasses insertion
+at `0x00958789`. The selection clears, and `0x00958DBC..0x00958DCF`
+skips an equal CaretIndex value. Without composition the edited
+document synchronizes to Text through `0x00958A80` at `0x00958E40`.
+The successful branch also reaches the Executed handled-byte store.
+
+INFERRED for one admitted unmodified down in the current focused,
+writable standard editor, with short single-line ASCII, an empty
+selection, no marked ranges or composition and the checked writes
+admitted. Delete at index 1 in `axb` leaves `ab` and index 1.
+Delete at the end of `ab` leaves the text and index 2 unchanged.
+Repeats, modified keys, selections, marked text and IME behavior
+remain outside this case.
+
+To reproduce, verify the pinned PE and the two decoded carrier
+identities above. Inspect the SQEX declarations with Expat. Use
+Ghidra CLI 0.2.2 and LLVM objdump 21.0.0 to follow the key map,
+gesture creation, command identity, Executed branch, and erase
+cells against the PE.
+
 ## Registered property names
 
 The executable registers these names in static initializers laid out per class
