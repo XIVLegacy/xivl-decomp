@@ -290,6 +290,56 @@ objdump 21.0.0 to disassemble
 `0x006A505A..0x006A5077`, `0x006A526C..0x006A5288` and
 `0x00865401..0x00865497`.
 
+## Standard ClassTypePhase rows
+
+STATIC. Manager selector `0x11` reaches `0x006AFC40` through
+`0x006B00D8`. The call at `0x006AFCBE` constructs ClassTypePhase.
+Selector `0x0F`, the TemplatePhase forward destination, reaches the
+AppearancePhase factory through `0x006B00D0 -> 0x006AFB73`. The
+constructing arm calls `0x00869260` at `0x006AFBFA`. Appearance supplies
+the ClassType forward selector `0x11` at `0x00869290`.
+
+ClassType loads the standard `BootupMenu.form` at `0x0085FA71`. The
+factory queues Show with both flag bytes zero at `0x006AFCF2`.
+Cell `0x0104C11C` selects shared Show `0x008D5BF0`. The after-Show
+cell `0x0104C10C` selects
+`0x0085FB30`. It stores 4 large rows at `0x0085FB35` and walks the
+bound Button lane at `phase+0x260` in ascending tag order 0 through 3
+(`0x0085FB41..0x0085FB6C`). For each tag it calls `0x006A9700(tag, 0)`
+at `0x0085FB50` and takes the record's dword `+0x10` at `0x0085FB55`.
+`0x006A4400` at `0x0085FB5E` writes the plain `@%d` caption to the
+bound Button. The lookup walks 18 records of stride `0x20` from
+`0x012BE0D8`, comparing keys at record `+0x08` and `+0x0C` at
+`0x006A9711..0x006A9718`.
+
+| Row tag | First matching record | Caption row |
+| ---: | ---: | ---: |
+| 0 | `0x012BE0D8` | 100701 |
+| 1 | `0x012BE178` | 100702 |
+| 2 | `0x012BE1B8` | 100703 |
+| 3 | `0x012BE218` | 100704 |
+
+The call at `0x0085FB70` then runs the shared menu opener `0x008D6170`.
+With the retained selector `0x11`, the lookup at `0x0085FB9A` reads title
+row 100306 from `0x012BF178`. The title writer at `0x0085FBA5` uses
+that row. The constructor supplies two small rows. Table cell `0x0104C124`
+selects `0x008D5C10`, the [shared footer caption writer](#standard-tribephase-small-buttons),
+which supplies `@100208` and `@100274` to the first and second Buttons.
+
+For the admitted Previous tag -1, `0x0086572F` stores close type 1.
+For Exit tag -2, `0x0086578A` stores type 2. Both use small index 1
+at `0x00865777` and `0x008657D6` for `0x008D5E70` at `0x008657DE`.
+The close loop compares that index with the zero-based small slot
+at `0x008D5F90`. With both stock Buttons retained, this selects the
+second small slot for the slow close and its completion in either
+case. ClassTypePhase cell `0x0104C114` selects `0x00865340` for the
+completion event. Type 1 queues selector `0x0F` for Appearance and
+type 2 queues 5 for the roster.
+
+The table and calls come from LLVM objdump 21.0.0 and file-backed PE
+section reads of the identified executable. Actual hit admission,
+first focus and painted samples remain UNKNOWN.
+
 ## Menu open names
 
 STATIC. `0x008D5DE0` copies the literals `MenuOpen` (`0x0106295C`) and
