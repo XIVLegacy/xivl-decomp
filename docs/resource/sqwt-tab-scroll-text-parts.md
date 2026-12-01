@@ -8,7 +8,7 @@ the property names the executable registers, and the elements and attributes
 the installed forms use. It ends with what a painter for installed forms needs
 before it can paint `LogWidget`.
 
-The machine-checked form of every STATIC fact is
+The machine-checked part tables and layout rules are in
 [`sqwt_tab_scroll_text.json`](../../config/sqwt_tab_scroll_text.json), checked
 by `tools/verify_sqwt_tab_scroll_text.py` against the pinned bytes. The
 reference models of the layout rules are in that tool. The install census tool
@@ -105,7 +105,8 @@ layout and unresolved style-part behavior remain UNKNOWN.
   text, including Visible, to 2. STATIC.
 - The default part table holds 66 records keyed by part name. STATIC.
 - No installed style file defines a Caret widget, so Caret:Background resolves
-  to no skin. INFERRED.
+  to no skin. INFERRED. The native Caret has a
+  [solid rectangle draw path](#plain-logwidget-caret-rectangle). STATIC.
 - The chat scroll bar style SCB_chat defines no HorizontalBackground or
   VerticalBackground part. INFERRED.
 - The LogWidget part closure is read from the style file that the form root
@@ -654,7 +655,8 @@ with `TextBox:Background`. `TextBoxBase` creates a `TextBoxScrollViewer` named
 The [native local-hit profile](sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
 joins that constructor and name to its callback tables. The caret is named `PART_Caret` and keyed `Caret:Background`. No
 installed style file defines a `Caret` widget, and the default part table has no
-caret record. INFERRED that the caret draws no skin.
+caret record. The [plain caret draw](#plain-logwidget-caret-rectangle)
+uses a separate solid rectangle.
 
 A `TextBox` holds a `Sqwt::DocumentModel::TextDocument`. The chat input sets no
 `Text`, and every installed `TextBox` element sets `CaretIndex`. INFERRED.
@@ -863,6 +865,97 @@ Window binding declarations and selected text style with Expat. With
 Ghidra CLI 0.2.2 and LLVM objdump 21.0.0, compare the activation calls,
 the two operand pairs and their matcher cell, then follow the Executed
 handler and CaretIndex writer against the pinned PE section data.
+
+### Plain LogWidget caret rectangle
+
+MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
+select the same TextBox and style as the ordinary Left and Right route.
+The editor declares no TextAlignment or VerticalContentAlignment, and the
+selected editor style supplies neither. The case here is one realized,
+short and unmarked ASCII row in the current active editor.
+
+STATIC. The CaretIndex callback first calls the view-adjustment method
+`0x009578A0` at `0x0095905C`, then the rectangle update `0x00957430` at
+`0x00959063`. The latter passes the retained index at TextBox `+0x1750`
+to `0x009571E0` at `0x00957464` and delivers the returned rectangle to
+its TextBoxScrollInfo at TextBox `+0x1010` through `0x0097B660` at
+`0x00957478`. The builder calls the current document at TextBox
+`+0x1978` through virtual `+0x3C` twice, using the clamped start of the
+first visible row and the caret index at `0x00957255` and `0x00957270`.
+
+On the retained WrapTextDocument, cell `0x01077CA8` reaches `0x0098C530`.
+It finds the row and its start, fetches the row through virtual
+`+0x48` at `0x0098C5CF` and supplies index minus row start to the prefix
+constructor `0x00988730` at `0x0098C5F4`. The prefix width is the
+FormattedText `+0x24` result read at `0x0098C648`. The deferred
+measurement at `0x0098C63F` uses `0x00988480`, which stores the
+font measurement result in that field at `0x009884DF`. The rectangle
+uses the accumulated row Y from `0x0098C62A` and the current font
+height from `0x00988090` at `0x0098C619`. The document's provisional
+width 1.0 at `0x0098C675` is replaced by the TextBox builder.
+
+TextBox construction obtains TextAlignment byte 0 at
+`0x0095C468..0x0095C485`. The base Control initializes
+VerticalContentAlignment byte 0 at `0x00938F39..0x00938F44`. With those
+values retained, the optional alignment corrections are inactive
+(`0x00957272..0x009573C1`). The final X is the measured prefix width
+minus the horizontal view offset at TextBox `+0x34C`. The final Y is
+the caret row's document Y minus the first visible row's document Y.
+The builder forwards the document rectangle height
+(`0x009573EB..0x00957414`). That height uses the current font interface.
+On the RaptureFontInterface branch, cell `0x00FA2B70` reaches
+`0x005546F0`, which uses the resolved font's virtual `+0x08` or
+the 16.0 fallback at `0x00FA2B8C` when the font pointer is absent.
+
+TextBox construction stores 4.0 from `0x00FC3328` into `+0x1960`
+at `0x0095C687..0x0095C693`. The TextBoxScrollInfo constructor seeds
+its `+0x591` byte to 1 at `0x0097BC78`. The builder reads that byte
+through `0x00979F20` and uses the truncated TextBox value as width if
+the byte is nonzero, otherwise zero (`0x009573C3..0x0095740D`).
+`0x0097B660` stores the changed rectangle and requests the owned
+Caret's Margin, Width and Height at `0x0097B6F3`, `0x0097B708`
+and `0x0097B71D`. It divides the document height by the current
+[layout scale](sqwt-layout-scale.md) for the request. For retained
+construction values the requested caret is four local layout units
+wide. Under default scale 1 its requested height is the font height.
+
+STATIC. The TextBoxScrollInfo constructs the Caret at its `+0x2D0`
+through `0x0097B920` at `0x0097BC37` and attaches it visually and
+logically at `0x0097BCDF` and `0x0097BCE7`. Caret primary table
+`0x01075214` has COL `0x0117D7B0` and descriptor `0x012E4C80`
+(`.?AVCaret@TextBoxBase@Primitives@Controls@Sqwt@@`). The draw cell
+`0x0107529C` selects `0x0097ABF0`. With the byte at Caret `+0x2A4`
+equal to 1, it submits a local rectangle at `(0,0)` using the
+element's ActualWidth and ActualHeight at `+0x1B4/+0x1AC`. The
+FrameworkElement constructor binds those fields at `0x0092F6DB..0x0092F712`
+to the descriptors initialized at `0x00F21D80` and `0x00F21DB0`. It
+submits the same rectangle with a unit-white SolidColorBrush at
+`0x0097ACDA` and an all-zero SolidColorBrush at `0x0097AD28`, with
+intervening drawing commands. The brush table is `0x0106EC34`.
+
+The brush virtual `+0x08` selects `0x009A2E50` through cell
+`0x0106EC3C`. Its context call reaches DrawingToolContext cell
+`0x00FA28EC` and builder `0x0054D640`, which constructs
+DrawRectangle (`0x00FA29B0`) through `0x00553E00`. The rectangle's
+execute cell `0x00FA29B4` selects `0x00696C00`, which multiplies
+the brush colour by the current draw-state colour and calls
+`0x00CA5760` with a null texture. This rectangle path obtains its
+fill without an installed Caret skin.
+
+INFERRED for the standard editor with its admitted, retained defaults
+and no horizontal scrolling. On the first visible row, the caret's
+local origin follows the measured width of the text before the
+insertion position. A selected draw phase uses a solid rectangle four
+layout units wide and the current font high, before inherited clipping,
+scale and colour. The exact draw phase, composited pixels, empty
+document behavior and other text classes remain UNKNOWN.
+
+To reproduce, verify the pinned PE and the two decoded carriers above.
+Use Ghidra CLI 0.2.2 for vtable and cross-reference lookups and LLVM
+objdump 21.0.0 to follow both calls at the end of the CaretIndex
+callback. Read the Wrap, Caret, brush, DrawingToolContext and
+DrawRectangle cells from the PE and compare the output fields and
+render arguments against the cited instruction ranges.
 
 ### Ordinary short ASCII edits in the LogWidget editor
 
@@ -1137,8 +1230,8 @@ fields, see the open questions.
   document, which this page does not trace.
 - UNKNOWN. Whether Lua or a command changes the tab selection before the first
   paint.
-- UNKNOWN. How the caret is drawn. It has the part PART_Caret and the key
-  Caret:Background, and no style file defines it.
+- UNKNOWN. When the caret draw phases are visible in the composed frame and
+  what happens when the current document has no realized row.
 
 ## Reproduction
 
@@ -1183,12 +1276,14 @@ A painter for installed forms needs these rules before it can admit and paint
    defaults and the final height is at least the one-line floor.
 7. Draw the chat input frame from `TEB_chat_input` with no text and no caret
    skin, the log scroll bar parts from `SCB_chat`, and the bar Visibility from
-   the table in the `ScrollViewer` section. Drawing no caret and no track skin is
-   INFERRED, since the caret draw and the resolution of an undefined part are
-   UNKNOWN, so a painter marks both as authored choices.
+   the table in the `ScrollViewer` section. For an active editor with a
+   realized short ASCII row, use the
+   [plain caret rectangle](#plain-logwidget-caret-rectangle) when the draw
+   phase is admitted. The empty-document case and the resolution of an
+   undefined track part remain UNKNOWN.
 8. Treat the `Style_TextBox` and `Style_LogControl` template styles as inert for
    a static draw, since they hold only triggers.
 
 Items 1 to 8 do not settle the open questions above. A painter that needs the
 selected header skin, the header width, the `NULL` part resolution or the
-caret before those are answered has to label its choice as authored.
+caret phase before those are answered has to label its choice as authored.
