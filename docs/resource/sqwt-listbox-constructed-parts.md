@@ -324,6 +324,46 @@ in `xivl-client-scripts:docs/standard-emote-command-contract.md#separator-rows`.
 Initial native anchoring, exact key delivery and actual visible focus
 or scroll for this widget remain separate conditions.
 
+### Vertical scan endpoints
+
+STATIC. The mode byte starts at zero at `0x009642EE`. The ListBox
+checks the attached property descriptor `0x0135FFC8`,
+`KeyboardNavigation.DirectionalNavigation`, at `0x009642F7`.
+A successful preflight requests its string at `0x00964324`.
+The converter `0x00915570..0x00915599` writes 1 only for a match to
+`Cycle` at `0x01068B74` and otherwise writes 0. The context constructor
+clears BL at `0x00991ACB` and stores that zero as the register default
+at `0x00992272`.
+
+STATIC. When the Down or Up scan cannot commit a different in-range
+candidate, a second traversal is possible only for a vector with at
+least two entries, a clear traversal flag and a zero command
+`+0x98` word. The resolved mode byte must be 1. Down starts the second pass
+at index 0, Up at the final vector index. Both reuse the candidate
+predicate and skip the original source index
+(`0x0096440F..0x00964461`, `0x009644EB..0x00964538`).
+This bounds the wrapping arm for an admitted non-repeated event.
+Actual repeat timing and initial focus remain separate.
+
+STATIC. At `0x009642E2` the caller uses the complete ListBox for
+both the preflight and the read. The preflight takes an exact
+receiver lookup at `0x0095F09E -> 0x0095EC10 -> 0x0071D420`.
+The getter passes that receiver to the register's virtual slot
+`+4` at `0x0095EEA8`. The register table for this descriptor
+(`0x010785A4`) selects the same per-owner `0x009600E0` lookup as
+the [StringValue2 register](#stringvalue2-default-and-receiver-qualification).
+Neither lookup walks to a visual or logical parent.
+
+MEASURED. Line 1 of the standard `EmoteListWidget.form` gives
+`KeyboardNavigation.DirectionalNavigation=Cycle` to the Window.
+`ListBox_EmoteList` has no local declaration. Its own template,
+`WINBasisWithTitle.tpl` and the pinned `common/default.style`
+do not declare the property. See
+[standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers)
+for the input identities. The Window's value alone does not
+establish the value at the ListBox. A later property copy or
+write to that ListBox before input remains UNKNOWN.
+
 ### Realized focus after the visibility change
 
 STATIC. The
