@@ -232,6 +232,120 @@ and selection of the Main Menu in the reverse group-1 scan. The actual
 record population and effective visibility at a retail pointer event
 remain open.
 
+### Standard inventory and item submenu
+
+MEASURED. The ordinary `Window_ItemListWidget` and `Window_ItemSubWidget` are
+separate `Window` roots. Both omit local `SqwtDrawOrder`, `SqwtModalOrder`,
+`SqwtModalGroup` and `IsModal`. The inventory root starts at Left/Top with
+margin 64,36,0,0 and width constrained to 502. The submenu selects
+`common/WINBasisLight.tpl`. These are the installed carrier identities.
+
+| Client-relative carrier | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `client/sqwt/widget/ItemListWidget.form` | 49304 | `65a8c82bc93664231778fe1b704b27254e03a759f4ec37fa23e6ae2f516a46be` |
+| `client/sqwt/widget/ItemSubWidget.form` | 4331 | `39f34b32d9fdeb1aa1d83cc3cc6085446f33a07b806ae9e0d5419a4ab4c017f1` |
+| `client/sqwt/common/WINBasisLight.tpl` | 6233 | `bc50dbd15b1dee7175845c97628909b0d81a9cbda056e831786c0537e3eca939` |
+
+OBSERVED (installed Lua bytecode). The
+[Main Menu selection](../script/main-menu-command-route.md#selection) supplies
+literal `true` after the inventory name and parent. The
+[widget command boundary](../script/require-reentry.md#shipped-route-for-the-achievements-menu-row)
+leaves native delivery conditional. On the stock initialized inventory with
+that extra operand, ItemListWidget `main/f0` PCs 227..230 forward it to
+`setInitialData`, which requests `setModal` at
+`main/f3` PCs 0..2. ItemListWidget `main/f1` PCs 61..65 request
+`initChildWidget("ItemSubWidget", false, true)`. The common helper (f37
+PCs 0..9) forwards the inventory widget as Lua parent to the desktop
+connector's `openInitialChildWidget` (f524 PCs 3..10). DesktopWidget
+`createWidget` (f2 PCs 16..28) passes that Lua parent and the initial
+visibility false in the factory arguments. The successful connector f532 Show arm
+shows only children whose visible flag is true (PCs 48..57), then requests
+Show for the inventory itself (PCs 59..60).
+
+Each inherits common `initCommon` before subclass initialization
+(`widgetbaseclass` f0 PCs 83..95). Its non-Desktop arm requests modal group 1
+and draw priority 0.1 (`widgetbaseclass_common` f0 PCs 71..80).
+`setDrawPriority` f147 PCs 0..3 writes `SqwtDrawOrder`. The Window's
+inherited Visual float starts at zero (`0x00940701..0x0094071B`).
+An admitted change from the script targets that float at E+`0x70`.
+The separate modal float at E+`0x3D0` starts at zero
+(`0x0092499F..0x009249BB`). The selected declarations and initialization
+request no modal order change.
+
+ItemSubWidget f0 PCs 34..41 request Cancel focus, Hide and `setModal(true)`.
+The parent's `openSubWidget` f60 PCs 0..4 reuse that child, PCs 20..21
+position it, and PCs 394..402 enable Cancel, set the submenu modal and
+request Show. The focus branch follows (PCs 403..545), and PC 547 sets
+`work.submenu` true. In the fresh Cancel branch, the child requests
+`LogicalFocus` on `Button_Cancel`. Its explicit keyboard focus write
+requires the desktop's current keyboard-focused widget to be that child
+(ItemSubWidget f3 PCs 4..14). The installed Lua identities and placement
+formula are in
+`xivl-client-scripts:docs/item-sub-menu-and-discard-flow.md` and
+`xivl-client-scripts:docs/item-list-widget-contract.md`, "Sub-widget positioning".
+The formula clamps the submenu's right edge to 544 at exactly 640x480.
+With the inventory arranged at x=64 with width 502, and the submenu initially
+placed at its right edge, this clamp moves the submenu's horizontal span into
+the inventory. A shared eligible hit point also requires the arranged vertical
+intersection, clipping and event predicates.
+
+STATIC. The admitted no-argument common Show (f40 PCs 35..40) takes the
+normal non-log `ShowInactive` route at `0x00926403`. For either root,
+`0x00925AFD -> 0x0091A270` uses the same native desktop. A new VisualParent
+write goes through `0x00940B30`, `0x0093FF1F` and `0x0093FAF0`. Window slot
+`+0x40` at `0x0106A0FC` selects `0x00923100`. With the desktop as the
+new parent it registers the Window's input interface and current draw float at
+`0x0092315C..0x00923164`. A missing logical parent attaches independently at
+`0x0091A29F`. The Lua parent association leaves both native Window roots
+eligible for these direct desktop joins.
+
+After requesting visible at `0x00925B17`, Show calls `0x009237D0`.
+With focus outside and activation bit 0 set, it refreshes the modal
+record with byte 1 before raising the visual at `0x00923811`. The modal
+reverse scan then prefers the submenu among the pair's visible equal keys
+while that registration stays latest and group 0 supplies no blocker.
+The visual reinsert sorts among equal current draw floats. Only a changed
+visual index calls Window slot `+0x4C` at `0x0093FDF3` and refreshes the
+desktop hit entry (`0x00921FF0 -> 0x0091AF80`). An unchanged index leaves
+that entry as it was. If the submenu's Show changes its index past the
+inventory at 0.1, this refresh puts it ahead of the inventory's registration
+at the same or lower key until a later refresh. On the admitted renderer
+path the changed sibling index also updates the
+[renderer list](../resource/sqwt-keyframe-target-binding.md#sibling-order-changes).
+A visual index and a desktop hit insertion each follow their own update.
+
+MEASURED and OBSERVED. Submenu form line 27 declares `Button_Cancel` with
+`UILuaCommands.WidgetClose` and no local `CommandTarget` or
+`CommandParameter`. ItemSubWidget f1 PCs 42..44 and f2 PCs 0..8 read its
+command and register that named control with it. With the
+[ordinary Button target fallback](../resource/sqwt-command-parameter-consumer.md#actionmenu-arrow-target-fallback),
+delivery requires the selected recipient to route to that registration.
+The inherited command dispatcher (f13 PCs 31..38) calls ItemSubWidget f7,
+which reads the Lua parent and tailcalls `closeSubWidget` (PCs 0..3).
+The parent invokes child `hide()`, clears `work.submenu` and requests
+its own display update outside materia mode (ItemListWidget f61 PCs
+0..15). Its focus update requests logical focus on the named list. The
+helper explicitly requests keyboard focus only when the inventory is the
+desktop's focused widget (f15 PCs 32..35, f16 PCs 127..129, f18 PCs 4..14).
+
+The child `hide()` requests `Anime="Hide"` on the ordinary path (common
+f43 PCs 11..24). The selected light template's Hiding trigger at lines
+37..47 stops Opening and Closing, begins a 200 ms Hiding storyboard and
+declares `ApplicationCommands.InvisibleWindow` on completion. Under the
+[admitted Hiding latch](../resource/sqwt-anime-property.md#cancel-byte),
+the immediate Hidden request is skipped. An admitted completion to the
+same root requests Hidden at `0x00926788`. The modal scan tests effective
+visibility even while a registration exists. Clearing the Lua submenu flag
+does not establish that the child has left the scan or the parent acquired
+focus. The Window hit identity, arrangement, latch delivery and renderer
+submission in a retail session remain UNKNOWN. No original client ran.
+
+The Lua PCs are zero-based direct child prototype indices, checked with
+the LPB reader, unluac and Lua 5.1 ChunkReader from `xivl-client-scripts`.
+For the new native join, disassemble `0x0091A270`, `0x00940B30`,
+`0x0093FF1F`, `0x0093FB7D`, `0x0092315C`, `0x009237D0`,
+`0x0093FD70`, `0x00921FF0` and `0x0092675C` with Ghidra CLI.
+
 ### Window input gate
 
 STATIC. `SqwtIsEnableInput` is E+`0x3E0` bit 5, constructed true at
