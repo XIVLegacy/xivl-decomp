@@ -529,6 +529,83 @@ opening loop, `0x008630AE` calls the caption writer `0x006A4400` and
 Other phase writers, live activation and event delivery, sample timing and
 the resulting opacity are unresolved.
 
+### BootupMenu pointer and anchor trigger delivery
+
+MEASURED. Each large `Button_MenuBig_N` is in the content Grid of its
+`Label_MenuBig_N` (template lines 98 to 165). The Button selects
+`Style_Sound`. Its `MouseEnter` and `LostAnchor` EventTriggers each
+select a SoundPlayerAction (lines 378 to 382). The four opacity
+EventTriggers in the Label's `ControlTemplate_Label_Anime` have no
+`SourceName` or `SourceType`. Each selects one BeginStoryboard. The
+outer `Label_menu` starts with `IsEnabled=False` and
+`IsHitTestVisible=False` (form line 10). The evidence below requires
+that the current large Button pass the effective enabled test.
+
+STATIC. The Label's child add through `0x01073778 -> 0x00935160`
+requests the Grid as Content. The selected ContentPresenter template
+root attaches to the Label through `0x00936ECF..0x00936ED7`. The
+[content payload route](sqwt-timer-label.md#presenting-the-child)
+attaches the Grid to the presenter at `0x0099D108..0x0099D110`.
+The Grid's Button child adds through `0x01074418 -> 0x00995650`.
+Grid, presenter and Label input cells `0x0107447C`, `0x0107A8DC`
+and `0x010737DC` select `0x0091E180`, which stores the input parent
+at `0x0091E1B2` on the admitted add. With these joins retained,
+the Button's input `+0x60` path goes through the Grid and presenter
+to the Label. INFERRED for the current installed composition.
+
+STATIC. On a physical hit change, the
+[enter and leave router](../input/sqwt-pointer-route.md#enter-and-leave)
+compares old and new hits and takes their nearest common input ancestor
+at `0x0091EA45`. It admits local hit-test-visible sources below that
+ancestor. The Button and Label constructors both retain the base hit
+bit set at `0x0093C8B3..0x0093C8BF`, absent later writes. The Grid
+and presenter constructors request false at `0x00995CF5` and
+`0x0099D7CB`. These local bits do not prune descendants from the hit
+query. The leave pass supplies `MouseLeave` descriptor `0x01359704`
+at `0x0091EB8D..0x0091EB94`. After the main event, the enter pass
+supplies `MouseEnter` descriptor `0x01359520` at
+`0x0091ED0E..0x0091ED43`. `0x0091E3AE..0x0091E3B9` assigns each
+listed source and bubbles it along the current route. The retained
+Button and Label bits can yield a Button-sourced visit and a separate
+Label-sourced visit to the Label. The number of actions that execute
+also depends on the event flags and route at each visit.
+
+STATIC. Label input cell `0x010737C0` selects
+`0x00935380 -> 0x00938BA0`. The
+[current Template pass](sqwt-window-trigger-order.md#conditional-event-passes)
+visits Template `+0x24` at `0x00938C5E`. EventTrigger cell
+`0x0107D55C -> 0x009B1820` compares the descriptor at
+`0x009B1865..0x009B186B`. Empty source-filter holders skip both
+source tests at `0x009B1878` and `0x009B18F5`, so a matching event
+can enter its action walk with a Button source. The global trigger
+gate skips when both event bytes `+0x14` and `+0x15` equal 1.
+On a cleared pair, the Button's admitted sound action has flags
+`(0,1)`, so its normal walk can set event `+0x15` alone. The Label's
+Begin action has flags `(1,0)` and still passes the selected walk.
+See [action flag construction and dispatch](sound-effect-triggers.md#actionmenu-page-turns).
+The call at `0x009B1996` selects BeginStoryboard cell
+`0x0106D7DC -> 0x009AF6F0`, whose child begin call is at `0x009AF73F`.
+
+STATIC. The anchor path is independent of the pointer source list.
+At focus commit, `0x0091E762` calls `0x0091B890`. It routes
+`LostAnchor` from the old recipient at `0x0091B925` and `GotAnchor`
+from the new recipient at `0x0091B9AD`, when the respective recipient
+exists and the current AnchorElement at `0x01356F34` has Visibility 2.
+The new recipient store at `0x0091B949` has no such visibility gate.
+If a large Button is the old or new event recipient, the ordinary
+bubble can visit its Label's same collection. The Button's ordinary
+GotAnchor subscription separately calls phase preview through
+`0x008D5DC0`. See
+[focus transfer](sqwt-window-trigger-order.md#focus-transfer-and-refresh)
+and [menu subscriptions](../input/sqwt-creation-menu-pointer.md#menu-subscriptions).
+
+INFERRED. A move from a known hit outside the Label to an effective-enabled
+large Button, then back outside, can reach that Label's ordinary enter and
+leave actions when their template, retained route and event gates admit the
+visits. Actual hit geometry, initial hover, effective enable after the open
+sequence, intervening handlers, anchor visibility, action multiplicity and
+rendered samples remain UNKNOWN.
+
 ## OBSERVED effective opacity at the selected skin quad
 
 The checked form names `common/default.style` at line 1 and nests
