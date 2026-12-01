@@ -517,6 +517,26 @@ If the declared and constructed values persist and query byte `+0x10`
 is zero, these root surfaces skip their own hit. A descendant of
 either Window can still answer.
 
+MEASURED. The final `Border` under the background Grid at line 37
+supplies `SqwtStyle=CharaMakeBase` and no other local property. Its
+entry in `bootup.style`, lines 656 to 667, selects Frame skins by
+condition. That carrier is 84445 bytes, SHA-256
+`ce35e150d45eb7d2ce3a49314dd4f0b38ddabd10c917b8e6562693813eea5ba3`.
+The same SQEX round trip and Expat read verify these declarations.
+
+STATIC. The Border constructor calls Decorator at `0x009B590A`.
+Decorator's local `IsHitTestVisible` request at `0x009C9C3E` calls
+`0x0093C300` with value zero, mode zero and notification 1.
+The setter uses the holder at `+0x15A` and metadata with zero flags
+at `0x0135936C`. Its store at `0x0099C7F1` clears the inherited
+hit bit. Border primary `+0x38` cell `0x0107E054` selects
+`0x0092B640`. The ordinary router supplies zero filter arguments at
+`0x0091E9EF..0x0091E9F0`, so the local hit bit governs this self hit.
+The observed Frame selection supplies no override, and the checked
+initializer loop at `0x00883B99..0x00883C7F` updates the three named
+city Borders. The anonymous Border skips its own hit with the
+constructor value retained.
+
 STATIC. The [Desktop hit query](sqwt-pointer-route.md#hit-order-across-windows)
 returns the Desktop interface at `0x0091A59B..0x0091A5AF` after every
 registered child misses and the blocked byte stays clear. The block
