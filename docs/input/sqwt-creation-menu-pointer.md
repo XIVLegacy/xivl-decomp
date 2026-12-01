@@ -478,15 +478,18 @@ Name confirmation passes callback `0x00866640` to the validator at
 `0x006B2610` selects `0x006B0C90`. At substate `0x2D` with the first
 mode byte zero, that arm reads the draft world at `0x006B0DA4` and calls
 `0x004E09F0` at `0x006B0DB6`. The wrapper uses the supplied world at
-`0x004E0A78`, sets character-modify action 1 at `0x004E0A82` and clears
-both character ID words at `0x004E0A8E..0x004E0A96`. When the stored
-Name callback is reached, its nonnegative result path at `0x00866694`
-advances to Location through the direct or close-completion paths above.
+`0x004E0A78`, sets character-modify action 1 (RESERVE)
+at `0x004E0A82` and clears the character ID and adjacent dword at
+`0x004E0A8E..0x004E0A96`. The arm later calls the stored callback with
+zero at `0x006B0E25..0x006B0E35` for substate `0x14D`, or with bit 31
+set at `0x006B0DE5..0x006B0E01` for substate `0x1BC`. The callback's
+nonnegative branch at `0x00866694` advances to Location through the
+direct or close-completion paths above.
 
 Admitted Decision tag 0 queues command `0x0C` at `0x00865A91`. Table
 cell `0x006B2618` selects `0x006B0EF5`, which calls `0x004DFBA0` at
-`0x006B0F26` in substate zero. That wrapper sets action 2 (MAKE) at `0x004DFC34` and
-explicitly clears the request world word at `0x004DFC48`.
+`0x006B0F26` in substate zero. That wrapper sets action 2 (MAKE) at
+`0x004DFC34` and explicitly clears the request world word at `0x004DFC48`.
 
 Both wrappers install the operation parameter through `0x00DA4AE0` and
 submit it through the shared [operation admission path](../net/retainer-lobby-record-consumers.md#snapshot-clone-and-command-construction).
