@@ -317,6 +317,9 @@ widget scripts run.
   keep factory selection, storage installation and stored values separate.
 - The meaning of `_assignForChild` and of the `nesting` operand `72` and the
   `string` operand `64`, including whether they count bytes or bits.
+  [Work arrays of nesting members](work-nesting-arrays.md#operand) reads the
+  operand of a `nesting` array element as bytes. The factory of the scalar
+  `common` entry was not traced.
 - The record kinds accepted by `0x00CE16C0` (`0x0130D4FC`, `0x0130D500`,
   `0x0130D504`) and the meaning of the chain position index, the parent name
   and the `+0x210` record passed to `0x00D174B0`.

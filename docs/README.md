@@ -608,6 +608,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Work update callback consumers](script/work-update-callbacks.md)
 - [CharaBaseClass nameplate visibility requests](script/chara-nameplate-visibility.md)
 - [Native tag member handling](script/work-tag-handling.md)
+- [Work arrays of nesting members](script/work-nesting-arrays.md) -
+  element capacity and layout, group control construction and `_onInit`, the
+  holder release, the group name of text row 33626 and the element property
+  path strings.
 - [Work-callback readiness gate](script/work-callback-readiness-gate.md)
 - [DesktopWidget user config reads](script/desktop-user-config-reads.md)
 - [Main menu command route](script/main-menu-command-route.md)
