@@ -81,9 +81,8 @@ loaded template root that has no logical parent, the store of the first
 wrapped element as that root and the routed walker. Two conditions join them
 to an enabled row `Button_WorldSelect`:
 
-- The lookup `0x00948EF0` yields the
-  [measured template markup](#template-root), so the template root is that
-  Button.
+- The [selected template path](#template-root) creates the Button and
+  the template assignment attaches it to the current row.
 - The Button retains the measured template's admitted `SqwtStyle` value
   when the [enabled row fill](#enabled-row-style-write) requests it again.
 
@@ -117,28 +116,142 @@ zeroed at `0x0096E53F`. `0x00946895..0x009468AA` stores the first element
 wrapped while that field is zero. The registered creator for `Button` is
 `0x009500C0`, which constructs through `0x00974410`.
 
-STATIC. The load `0x0099AF80` calls `0x0096A610`. That routine builds a
-`TemplateMarkupObject` (`0x00949330`) and a `XamlStaticResource`
-(`0x004EC490`) and calls `0x0094A270`. That one calls the lookup
-`0x00948EF0`. Only on a nonnull result does it call `0x0096A4C0`, with the
-found node's `+0xBC` pointer plus 8, or zero when that pointer is null.
+MEASURED. In both installed forms, `Window.Resources` (line 2) holds a
+`ResourceDictionary.MergedDictionaries` entry with one `Source` (line 5).
+The source names the corresponding template. In each template,
+`ControlTemplate_ListBoxItem_WorldSelect` is the first dictionary child
+(line 2), has `TargetType` ListBoxItem and starts with
+`Button_WorldSelect` (line 3). A scan of the decoded SQEX files under
+`client/sqwt/` finds the key in these two templates only. The Button name
+also occurs in `system/bootup/bootup.style`.
 
-UNKNOWN: which node the lookup returns. The lookup was not traced to a
-dictionary. The markup wrappers and element dispatch calls that
-`0x0096A4C0` reaches for that node were not read, nor whether one of them
-parents the root first.
+| Carrier under `client/sqwt/system/bootup/charactercreation/` | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `WorldSelection.form` | 943 | `ab005ff3f58ec49424e5e3d50706736159af144a7fa5386fbcf0f7af1f6fce2d` |
+| `WorldSelection.tpl` | 13303 | `3340e71e48c6eac051142603d3aaf1df0d6b2c2f4b66a436c4e786d7ed8318b4` |
+| `WorldSelection.sd.form` | 946 | `0514ede4a37cf8deedef24be58c99329f328a9f0eef5b95e6be03c29c3188a72` |
+| `WorldSelection.sd.tpl` | 13450 | `80949774edfb2a292dd1fd49b1d3d5aadbfe105995d73decc501b6643dbb2c33` |
 
-MEASURED. `WorldSelection.tpl` is a `13303` byte carrier with SHA-256
-`3340e71e48c6eac051142603d3aaf1df0d6b2c2f4b66a436c4e786d7ed8318b4`.
-`WorldSelection.sd.tpl` is a `13450` byte carrier with SHA-256
-`80949774edfb2a292dd1fd49b1d3d5aadbfe105995d73decc501b6643dbb2c33`. Both
-define the template key and put `Button Name="Button_WorldSelect"` first. A
-scan of the decoded `SQEX` files under `client/sqwt/` finds the key in these
-two files only. The Button name also occurs in `system/bootup/bootup.style`.
+STATIC. WorldSelection constructor `0x00863500` supplies the standard
+form path at `0x00863577..0x00863591`. The
+[opener](../resource/sqwt-form-locale-resolution.md#the-opener)
+owns the actual lookup and its locale fallback. The SD declarations
+establish their own asset pair, with SD selection outside this trace.
 
-INFERRED: the lookup yields this markup. Then the root is that Button with no
-earlier parent, and the [parent link](#parent-link) makes its row item its
-logical parent.
+#### Resource scope at the row write
+
+STATIC. `0x0086A110` looks up `ListBox_WorldList` in the loaded form
+name map at `0x0086A1C5..0x0086A1EF`. Helper `0x0053E7C0` stores the
+result of the FrameworkElement-to-ListBox cast at phase `+0x384`. The
+fill inserts the fresh item into that list before its Template request
+(`0x0086CB2E..0x0086CB72`). `0x009606C0` requires a null ItemsSource,
+no current item logical parent and a generator. It jumps through
+generator `+0x14` at `0x009606EF`.
+
+The [constructed ListBox](../resource/sqwt-listbox-constructed-parts.md#constructed-item-viewport)
+retains its embedded panel as ItemsPanel. Its constructor installs
+generator table `0x01071E04` at `0x0096DA8D` and requests retention at
+ListBox `+0x368` through `0x0096DCCD -> 0x009635D0`. The generator
+notification arm (`0x009632AE..0x009632D6`) passes the retained ItemsPanel
+to cell `0x01071E28 -> 0x009C3BD0`, which sets generator `+8`. With
+that host, the add cell `0x01071E18 -> 0x009C3FE0` adds the row to
+panel `+0x2A8` at `0x009C4028`. The collection callback at
+`0x00530FD2` uses the panel constructor's `0x009955D0` callback
+(`0x00995C38..0x00995C53`). That callback attaches the row visually
+and logically at `0x009955DD` and `0x009955EC`. With no host, the
+generator's `0x009C40D8` branch queues the row instead.
+
+STATIC. The normal markup dispatcher recognizes the `.Resources`
+property suffix and passes the current Window to `0x0094E770` at
+`0x0094BA00`. Its XamlResources table `0x0106D980` handles the
+dictionary child at `0x0094A330`. That child retains the Window at
+wrapper `+0xD0` through `0x0094A40C -> 0x00545F20`. The
+`ResourceDictionary.MergedDictionaries` arm at `0x0094A5BF` passes
+the same Window to the nested XamlResources wrapper. Its nested
+dictionary again reaches the XamlResourceDictionary table `0x00FA2680`.
+Through its `+0x1C/+0x20` hooks, `0x00946660 -> 0x009465B0`
+reads the Source attribute and passes a nonempty path to
+`0x00983BE0` at `0x00946604`. The ordinary textual provider path
+enters the DOM parser at `0x00983573` in `0x00983290`.
+The [Source reader](../resource/sqwt-form-locale-resolution.md)
+owns the separate file opening conditions.
+
+With a nonnull provider and retained Window, `0x00946693` enters
+`0x00930E90`. The latter allocates the Window's resource container
+when needed at `0x00930EBC..0x00930EF6` and calls `0x009330D0` at
+`0x00930F07`. Its call at `0x009330E4` appends the provider to the
+container range at `+8/+0x0C`. The ordinary markup child walk
+`0x0094722C..0x00947285` visits the represented children in order.
+The resource declaration precedes the Grid in both forms.
+
+INFERRED, with current ordinary template and ContentPresenter attachment.
+The items panel can reach the list through the viewer's presenter and
+grid. The measured list path in the selected Label template runs through
+`Grid_WorldList`, `Label_WorldList`, the Canvas and the template root
+Grid. Panel children attach to their panel. The inner Label's authored
+content can attach through its default presenter. The template root
+attaches to `Label_menu`. That Label is a child of `Grid_base`, which
+can attach through the form Window's presenter. These are the
+[ordinary content and panel attach rules](sqwt-press-focus-script-query.md#attach-rules-by-child-kind).
+The join assumes that those presenters and items host stay current
+through the row addition and that their parent stores succeed.
+
+#### Lookup and materialization
+
+STATIC. `0x0099AF80` supplies the requesting item from T `+0xC8` to
+`0x0096A610` at `0x0099B04A`. This constructs a TemplateMarkupObject M
+with M `+0x10` holding the item and M `+0x0C/+0x14` zero
+(`0x00949356..0x0094935F`). XamlStaticResource wrapper X has M as its
+markup parent and X `+0x10` zero. Its lookup call at `0x0094A2BD`
+passes the key at X `+0x74`.
+
+Lookup `0x00948EF0` checks the element at markup `+0x10`. It follows
+markup `+0x0C` to the next context when present, then follows the last
+element's logical parent `+0x240` (`0x00948F9D..0x00948FC2`). On
+this request that starts the element walk at the row item in M. For
+each element, getter `0x00929F80` retrieves `+0x294`. The lookup
+walks its provider vector in ascending order and tests each provider's
+nonnull `+0xBC` pointer and clear byte at that pointer `+0x10A`
+(`0x00948F26..0x00948F84`). The matcher `0x009480E0` walks represented
+children in order for the requested tag, then checks `x:Key` at
+`0x00948224..0x00948274`. The first successful provider returns at
+`0x00948FDB..0x00948FE4`.
+
+INFERRED. With the admitted installed standard form, its loaded
+textual dictionary, the retained parent chain above and no earlier
+provider matching the key, this search selects the provider for
+`WorldSelection.tpl` by way of the form Window. General dictionary precedence and live confirmation of the active
+Window and row remain open.
+
+STATIC. `0x0094A2C6..0x0094A2E0` passes the matched provider's
+`+0xBC` pointer plus 8 to `0x0096A4C0`, supplying X as the markup
+wrapper. That call takes the nonnull-wrapper branch at `0x0096A549`.
+`0x009472C0` dispatches the ResourceDictionary node to X's
+`+0x08 -> 0x0094A190`. It constructs the XamlResourceDictionary wrapper
+through `0x0094A215 -> 0x00545F20`. Its ControlTemplate arm constructs
+XamlFrameworkTemplate H via `0x0094A639 -> 0x0094E8E0`. Template
+attributes are visited before the header guard at
+`0x00947226 -> 0x00947300`, which checks the retained key and the
+requested target type against the parsed type.
+
+The admitted visual child reaches `0x0094BDF0 -> 0x0094AD90` at
+`0x0094BE97`. The registered Button creator runs through
+`0x0106DE18 -> 0x009500C0`. It calls the Button constructor at
+`0x0095012B` and wraps the result at `0x0095017A`. With the
+requested template container `+0x30` still empty, that wrap stores
+the Button as its root at `0x009468AA`. The framework-template
+wrapper inherits the null child-add interface from X
+(`0x004EC4BF..0x004EC4CE`, `0x0094E910..0x0094E93A`).
+The parent's slot `+0x10 -> 0x00946AB0` therefore skips adding the
+Button before its attributes are visited. The fresh FrameworkElement
+constructor passes a null parent to holder initialization
+(`0x0092F996..0x0092F9B0 -> 0x0099D830`).
+
+INFERRED. The first visual child on this admitted installed path is
+the Button at T `+0xB0`. If it remains unparented through the rest
+of the parse, the [template assignment](#parent-link) attaches it
+to its row item. This establishes the attachment path separately
+from a hit or a delivered Click.
 
 ### Click walk
 
@@ -214,10 +327,9 @@ INFERRED, taken as a whole. Three parts are open:
   [windows outside the main phase result](#windows-outside-the-main-phase-result).
   They include the three picker windows of BirthdayPhase and the many form
   instances of five Appearance classes.
-- No chain from an element on a creation form up to its Window is traced. The
-  [Button walk](#world-row-button-walk) stops at the row item. The path from
-  that item through the items host, the `Label_menu` template and `Grid_base`
-  to the Window is open. So is the path from `Button_MenuBig_N` to its Window.
+- The [world-row parent chain](#resource-scope-at-the-row-write) is conditional
+  on the retained attachments and loaded form. The path from
+  `Button_MenuBig_N` to its Window remains open.
 
 ### Main phase windows
 
@@ -374,12 +486,12 @@ and is not written again before the call. Where that
   state and the returned leaf.
 - The [pick gates](sqwt-creation-menu-pointer.md#world-rows) in `0x00867670`
   decide whether a delivered Click picks.
-- The node that the resource lookup `0x00948EF0` returns and the dispatch
-  that `0x0096A4C0` runs on it.
+- Retention of the current form, items host, logical parent chain and
+  selected textual provider when the row's Template is requested.
 - The current effective style at the fill write and the state after any
   earlier deferred style application. The enabled-row equality path is
-  conditional. These conditions and template lookup keep the
-  [Button walk](#world-row-button-walk) INFERRED.
+  conditional. These conditions keep the [Button walk](#world-row-button-walk)
+  INFERRED.
 
 ## Reproduction
 
@@ -396,7 +508,15 @@ and is not written again before the call. Where that
    Disassemble `0x0086CE67..0x0086CE81`, `0x0086CFA0..0x0086D07F`,
    `0x00930962..0x00930983` and `0x0098400D..0x00984060`. Read
    `0x0104BDBC`, `0x0104BDE4`, `0x012E0BC8` and the Button primary table.
-   Decode the two templates and `bootup.style`.
+   Decode the four WorldSelection carriers and `bootup.style`.
+   For the lookup, read `0x0086A1BF..0x0086A1EF`,
+   `0x0086CB2E..0x0086CB72`, `0x00948EF0..0x00948FE6`,
+   `0x009480E0..0x00948343`, `0x0094B9DA..0x0094BA15`,
+   `0x0094A330..0x0094A651`, `0x009465B0..0x00946699`,
+   `0x00983290..0x009835BC`, `0x00930E90..0x00930F1D`,
+   `0x009330D0..0x00933116` and the wrapper and generator cells cited
+   above. For the attachment, check `0x0094E8E0..0x0094E99D` and
+   `0x00946895..0x009468BB` before the linked Template setter.
 4. Desktop join: decompile `0x006A52D0`, `0x0096BA70`, `0x0096A7A0`,
    `0x0090FD10`, `0x00981050`, `0x0096A580`, `0x0094AD90`, `0x006A5000`,
    `0x008D5BF0`, `0x006A4D60`, `0x0096DE30`, `0x00925AA0`, `0x0091A270`,
