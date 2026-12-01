@@ -529,6 +529,116 @@ opening loop, `0x008630AE` calls the caption writer `0x006A4400` and
 Other phase writers, live activation and event delivery, sample timing and
 the resulting opacity are unresolved.
 
+### BootupMenu opening enable writes
+
+MEASURED. Standard `BootupMenu.form` starts the `Label_menu` at line
+10 with `IsEnabled=False` and `IsHitTestVisible=False`. Its outer
+`Grid_base` at line 9 has no initial IsEnabled override. The disabled
+Canvas at template line 87 holds `Label_MenuTitle`. The eight large
+rows are in the sibling branch at lines 95 to 169. Their Labels,
+Buttons and intervening declared containers have no IsEnabled override.
+The installed carrier and decoded identities are listed above.
+
+STATIC. The [TribePhase opening](../input/sqwt-creation-pointer-joins.md#standard-tribephase-carrier)
+reads the record's count at `0x00863076..0x0086307C`. It can request
+Visibility 2 for the bound large Labels below the count and 0 for the
+others at `0x008630CB`. With the retained `Label_menu` at phase
+`+0x22C`, the [base open call](../input/sqwt-creation-menu-pointer.md#menu-open-names)
+passes that control and the name `MenuOpen` at `0x008D5E38`.
+The helper builds the argument from `1` at `0x006A4F1B..0x006A4F57`
+and passes the selected control's input interface and a null source
+event at `0x006A4FA9..0x006A4FC2`. The separate `MenuOpenSmall` call
+uses phase `+0x230`. For an admitted lookup and routed command,
+`0x00927FA0` sends `Executed` when preview leaves it unhandled.
+The current Label template's `CommandTrigger` checks id `0x2A` and
+the retained command identity at `0x009B11FF..0x009B120E`.
+The explicit command route has separate admission from the physical
+pointer's effective enabled test.
+
+MEASURED. The `MenuOpen` trigger at template line 173 begins one
+Storyboard. Its title movement is 1 second at line 176. Its nameless
+`IsEnabled=True` discrete animation is at lines 177 to 178. The trigger
+then issues `MenuOpen2` with eight pathless ElementName CommandTarget
+bindings to the large Labels, in index order (lines 182 to 189).
+Sound and the named `Grid_base.IsEnabled=True` Setter follow. The
+row's `MenuOpen2` trigger at line 36 begins a separate Storyboard
+with 1-second movement and nameless discrete `VisualOpacity=1`,
+`IsHitTestVisible=True` and `IsEnabled=True` (lines 39 to 47).
+These discrete frames omit `KeyTime`.
+
+STATIC. The ExecuteCommandAction markup arm constructs the action at
+`0x00949BBC`, appends it at `0x00949BD9` and reads its attributes
+through `0x00949A15`. Its attribute cell `0x0106DB2C -> 0x00946BA0`
+passes the action's dependency subobject to the generic setter.
+The deferred ElementName binding searches from that subobject through
+action cell `0x0107D7C4 -> 0x009ADC90`, which returns the parent
+CommandTrigger. Cell `0x0107D2A4 -> 0x009C24D0` returns the template.
+The template's owner is the outer `Label_menu`. With retained names
+and children, the [binding search](#observed-page-peer-binding-initialization)
+can select the corresponding large Label. The
+[pathless transfer](sqwt-qualified-property-lookup.md#actionmenu-stackpanel-focus-declarations)
+formats that object as a handle. The action setter at
+`0x009550D6 -> 0x00954480` decodes it and the admitted changed write
+stores it in action `+0x4C` at `0x00999F8D`. Dispatch at
+`0x009B2B40..0x009B2B7E` uses the retained explicit target when
+nonnull. When no explicit target is retained, dispatch tries the
+trigger's event source. The row's template receives the explicit
+command only when that target resolves and the command route admits it.
+INFERRED for the installed names and retained composition.
+
+STATIC. The line-191 Setter is a trigger action, constructed at
+`0x00949C32`, appended at `0x00949C4F` and invoked through
+`0x0107D5F8 -> 0x009B22C0`. It looks up `Grid_base` from the current
+event source with parent fallback at `0x009B2345`, then requests the
+named IsEnabled write at `0x009B2395` on a hit. On this installed
+open route the source is the outer Label and the named Grid is its
+form parent, if retained. The action walk can request the write as
+part of the command itself. There is no clock wait in this Setter.
+
+STATIC. Each nameless property animation takes the template owner
+through the [timeline seed](#observed-target-cache-and-begin). The
+outer enable target is `Label_menu`. The row targets are their own
+large Labels. The discrete frame constructor at `0x009AE6C5` calls
+`0x009CB120`, which supplies the zero-fill qword at `0x013637C0`.
+Helper `0x009CB330` copies it to frame `+0x28`. On the retained
+default path the omitted KeyTime is therefore zero. When the movement
+child is admitted with positive finite span and the group runs on
+its default forward clock, the first elapsed-zero group callback skips
+its children. The first admitted nonzero group visit can apply these
+zero-time writes through `0x009ADEC1`. It can do so before the
+movement child ends. See the
+[group visit rule](#storyboard-child-order-and-zero-span-writes).
+
+STATIC. Effective enable at `0x00939E30` requires its input gates and
+bit 0 of the complete element `+0x134` across the current parent walk.
+Button, Grid, ContentPresenter and Label primary `+0x60` select
+`0x0092AF60`, which reads logical parent `+0x240`. An admitted local
+enable write can leave bit 0 clear when the other enable lane is clear.
+See the [packed setter and child notification](sqwt-is-enabled-literal-setter.md).
+The outer Label's local hit flag is separate from enable. A false
+ancestor hit flag does not prune children on the checked
+[ordinary hit query](sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query).
+
+STATIC and MEASURED for the close boundary. `0x008D5EA0` sets phase
+`+0x218` before its row command loop. The selected row's slow branch
+uses `MenuClose_Slow` at `0x008D5F54..0x008D5F61`, with Button
+preferred over the row Label where present. The template's slow trigger
+has the immediate `Grid_base.IsEnabled=False` Setter at line 66 and
+zero-time row false requests for IsHitTestVisible and IsEnabled at
+lines 57 to 61. The fast trigger carries the row requests at lines 73
+to 77. These are conditional on the close command and write admission.
+Phase `+0x218` separately guards the registered native pick and preview
+thunks.
+
+INFERRED. A visible large Button below the current row count can pass
+the post-open enable barrier once admitted writes leave the outer Label,
+the row Label and every other current ancestor enabled. This requires
+admission of the relevant command, bindings, targets and clock visits,
+plus retention through the next physical hit. The authored movement
+span does not by itself locate the first enabled frame. Active count,
+settled property bytes, clock scheduling and the first visible pointer
+reaction remain UNKNOWN.
+
 ### BootupMenu pointer and anchor trigger delivery
 
 MEASURED. Each large `Button_MenuBig_N` is in the content Grid of its
