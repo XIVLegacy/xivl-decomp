@@ -866,6 +866,80 @@ Ghidra CLI 0.2.2 and LLVM objdump 21.0.0, compare the activation calls,
 the two operand pairs and their matcher cell, then follow the Executed
 handler and CaretIndex writer against the pinned PE section data.
 
+### Ordinary Home and End in the LogWidget editor
+
+MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
+declare no Home or End KeyBinding and name neither caret command in the
+Window's consumed list or the selected editor style. The form's bindings
+are at lines 18-19 and 79-88. The selected style is at template lines 264-269.
+
+STATIC. The [ordinary key-down route](#ordinary-left-and-right-in-the-logwidget-editor)
+preserves End `0x23` and Home `0x24` at map bytes `0x0130E1EB` and
+`0x0130E1EC`. With RaptureTextBox as the current focus recipient and
+completion depth zero, the keys reach the base KeyDown at `0x0066BCD9`.
+TextBoxBase activation `0x0097BDF0` attaches the following single-key
+bindings with zero modifiers, zero up flag, null command target and
+a clear handled-events option.
+
+| Key | Gesture setup and object | Binding constructor and command | Collection add |
+| --- | --- | --- | --- |
+| Home | `0x0097C25C..0x0097C27A`, `0x0135D398` | `0x0097C2EE..0x0097C30E`, `TextBoxBase.CaretHome` at `0x0135D910` | `0x0097C354` |
+| End | `0x0097C36C..0x0097C38A`, `0x0135D298` | `0x0097C3FE..0x0097C41E`, `TextBoxBase.CaretEnd` at `0x0135DB50` | `0x0097C464` |
+
+Startup `0x00F259F9..0x00F25A19` and `0x00F25A79..0x00F25A99`
+pair those commands with strings `0x01074CE8` and `0x01074D00`.
+The same local binding walker, single-key matcher and conditional
+PreviewExecuted and Executed route as Left and Right apply.
+
+STATIC. RaptureTextBox Executed forwards at `0x0066A425`. After the
+inherited handler and its handled check, the Home and End arms
+`0x0095AA08..0x0095AAAB` both require IsReadOnly mask `0x20` clear at
+input base `+0x2BD` (complete editor `+0x371`). They query the realized
+row at the current CaretIndex through WrapTextDocument virtual `+0x20`,
+cell `0x01077C8C -> 0x0098C490 -> 0x0098EDF0`. They query that row's start
+through `+0x28`, cell `0x01077C94 -> 0x0098C4A0 -> 0x0098DE50`.
+Home requests the start. End also reads the row span through `+0x2C`,
+cell `0x01077C98 -> 0x0098C4B0`. The WrapTextElement cell
+`0x01077BB0 -> 0x0098C1C0` returns the retained span.
+End requests start plus span minus one at `0x0095AAA6`.
+Both call the CaretIndex setter at `0x0095AA49`. Equal indices skip
+the property write at `0x00926ED7..0x00926EE4`. A changed index takes
+the ordinary selection and caret-geometry path. Both commands then copy
+the retained caret X from TextBoxScrollInfo `+0x57C` to `+0x58C` through
+`0x00979F90` and reach the handled store at `0x0095B3B4`.
+
+STATIC. LineTextDocument construction calls `0x0098BE20` at `0x0098D77E`.
+That helper appends a one-unit row containing the internal terminal
+byte `0x7F` at `0x0098BE5B..0x0098BEA4`. Erase restores a terminal row
+when the source row count reaches zero at `0x0098CF59..0x0098CF69`.
+The last-line export at `0x0098C040` omits its final unit. During an
+admitted unwrapped ASCII fit, the [font control path](bitmap-font-text-key-consumers.md#control-replacement-and-failure-boundaries)
+skips advance for `0x7F` at `0x00CC0021`, while the no-wrap arm adds
+the run's character count at `0x00CC0BE7..0x00CC0BF9`. The fitter
+forwards that count at `0x00CC22D1..0x00CC22D7`. The line-record
+construction at `0x0055B9D8..0x0055BA0E -> 0x00556690` writes it to
+record `+0x18` at `0x005566F9`. WrapTextElement construction copies it
+to row `+0x1C` at `0x0098C414..0x0098C417`.
+
+INFERRED for one admitted unmodified down in the current writable
+standard editor, with short printable ASCII, no selection, marked ranges
+or composition, and one realized row containing the terminal unit.
+For N printable characters that row starts at zero and spans N+1 units.
+Home reaches 0 and End reaches N from any current insertion index
+in `[0,N]`. Either stays at zero for the realized terminal-only line.
+The commands leave Text unchanged. With genuinely empty WrapTextDocument
+storage, the row query returns -1 at `0x0098EDF6..0x0098EE1F`.
+The Home start getter returns zero, and the End span getter reaches the
+invalid-iterator call at `0x0098C4D6`. That pre-layout or missing-row
+state, wrapped text, modifiers and repeats are outside this result.
+
+To reproduce, authenticate the executable and standard carriers above.
+Decode the two SQEX basenames and inspect the Window and editor key
+bindings and the selected style with Expat. With Ghidra CLI 0.2.2 and
+LLVM objdump 21.0.0, read the map, constructor operands, command strings,
+Executed arms and WrapTextDocument cells above. Follow the terminal
+row constructor and the no-wrap count to the WrapTextElement span.
+
 ### Plain LogWidget caret rectangle
 
 MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
