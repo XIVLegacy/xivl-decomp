@@ -864,6 +864,87 @@ Ghidra CLI 0.2.2 and LLVM objdump 21.0.0, compare the activation calls,
 the two operand pairs and their matcher cell, then follow the Executed
 handler and CaretIndex writer against the pinned PE section data.
 
+### Ordinary short ASCII edits in the LogWidget editor
+
+MEASURED. The standard `TextBox_ChatInput` at form line 78 declares
+`CharacterCasing=Normal` and `MaxLength=512b`, and supplies no local
+`IsReadOnly` or allowed-character override. Its declared bindings at
+lines 79-88 do not bind Backspace. The selected `Style_TextBox` at
+standard template lines 264-269 only declares the PressEnterTrigger
+rule. The bounded edit begins with the same loaded and focused editor
+as the [caret route](#ordinary-left-and-right-in-the-logwidget-editor).
+
+STATIC. The WndProc dispatch at `0x00D3182E..0x00D3183C` reaches cell
+`0x00D31A48 -> 0x00D319D5` for WM_CHAR `0x0102`. The value is the
+message's `wParam`. For ASCII the encoder stores the byte as supplied
+at `0x0044561C..0x00445624`. The producer sets kind 4 and queues the
+record through `0x004B4590` at `0x00D31A04..0x00D31A0E`.
+This is separate from the arrow KeyDown path.
+
+On the ordinary text-record arm in `0x00552DF0`, the saved suppression
+byte must differ from 1 (`0x00552ECD`). A payload matching keyboard
+`+0x27C` is suppressed and clears that field, except for `/`
+(`0x00552F11..0x00552F30`). The admitted arm constructs an event and
+sets descriptor `0x01356E40` at `0x00552FA1`. Constructor `0x00545C70`
+sets the empty metadata string at `+0x58`. The [desktop text route](sqwt-number-input-pointer-edit.md#ordinary-ascii-text-after-the-first-digit)
+rejects exact LF and CR, then submits PreviewTextInput and TextInput
+at `0x0091ACE9` and `0x0091ACF8` to the current-focus route.
+
+STATIC. The [RaptureTextBox tables and document construction](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/autotranslate-selection-contract.md#native-completion-boundary)
+select input cell `0x00FC14F4 -> 0x0066B5F0` for TextInput. For a clear
+character latch at complete editor `+0x1A6C`, completion depth zero at
+`+0x1A64` and admission by its current capacity checks, the override
+can reach base `0x0097A570` at `0x0066B7ED`. A nonmatching latch can
+also pass. The base calls the inherited store first. It requires the
+IsReadOnly bit to be clear at complete editor `+0x371` and the
+routed handled byte to remain zero (`0x0097A579..0x0097A596`).
+
+The base dispatches primary `+0x120` at `0x0097A629`. Cell `0x00FC16B4`
+selects the character and capacity gate `0x0095B3F0`. For admitted
+plain input it calls primary `+0x11C`, cell `0x00FC16B0 -> 0x00958C80`.
+With empty composition and selection, the insert at `0x009586C0`
+uses current CaretIndex at `+0x1750` (`0x009586C8..0x009586D5`), then
+calls document `+0x14` at `0x009587B0`. WrapTextDocument cell
+`0x01077C80 -> 0x0098C180` forwards to the CompletionDocument cell
+`0x00FC1758 -> 0x0066B400`. With no fixed records and its temporary
+string empty, that method calls the inner LineTextDocument insertion
+at `0x0066B47A` (`0x01077C20 -> 0x0098C8F0`). For a short unmarked
+ASCII line it adds the input in the selected line at `0x0098C9EE` and
+returns the supplied position plus the inserted character count
+(`0x0098CBC7..0x0098CC0A`).
+The editor stores the admitted changed index at `0x00958DCF`. With its
+composition-start field `+0x1730` equal to -1, it synchronizes the
+document to Text through `0x00958A80` at `0x00958E40`.
+
+STATIC. Backspace can use the same admitted TextInput route with byte
+`0x08`. At `0x0095870F` an empty selection and a positive caret `N`
+lead to SelectionStart `N` and SelectionLength `-1` requests at
+`0x00958731` and `0x0095873E`. The empty-text call at `0x00958752`
+reenters `0x00958C80 -> 0x009586C0`. `0x009585D0` passes `N` and
+`N-1` to the WrapTextDocument erase cell `0x01077C84 -> 0x0098C1A0`
+at `0x00958605` and clears the selection on admitted writes. The
+CompletionDocument erase cell `0x00FC175C -> 0x0066A880` orders the
+endpoints at `0x0066A8AB..0x0066A8C1`. With its fixed-record vector
+empty, `0x0066AA20` passes `[N-1,N)` to the inner LineTextDocument
+cell `0x01077C24 -> 0x0098CC40`. The completion wrapper returns `N-1`
+at `0x0066AAEB` for the same caret and Text update path. At caret zero
+`0x00958728` bypasses the erase call.
+
+INFERRED for the retained editor, admitted unmodified input, no selection,
+no character filtering or composition, and writable editor holders. If
+Left moves `ab` from caret 2 to 1, one admitted `x` produces `axb` with
+caret 2. An admitted Backspace then restores `ab` and caret 1. At caret
+zero Backspace leaves the short buffer and index unchanged. Physical key
+ordering, marker ranges, selection edits, repeated input and rendered
+caret pixels are outside this case.
+
+To reproduce, verify the pinned PE and the two decoded SQEX carrier
+identities above. Read switch cell `0x00D31A48` and disassemble the WM_CHAR
+arm and encoder with LLVM objdump 21.0.0. Use Ghidra CLI 0.2.2 to follow the
+text event, input and document virtual cells, and the insertion and erase
+branches at `0x009586C0..0x009587D3`. Compare those branches against the
+file-backed PE instructions and the editor and style in the standard pair.
+
 ## Registered property names
 
 The executable registers these names in static initializers laid out per class
