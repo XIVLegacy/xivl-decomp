@@ -331,6 +331,47 @@ on the identified executable at `0x00867040..0x00867178`,
 `0x00865340..0x0086549F`, and `0x006AFA24..0x006AFADC`.
 Resolve the phase and manager cells through the file-backed PE sections.
 
+### Selected actor on Previous
+
+STATIC. Let B be the BootupManager. The standard Tribe forward
+completion at `0x0086536D..0x0086538C` queues selector `0x0E` with
+second dword zero. Tribe's slot `+0x44` at `0x0104C3E8` selects
+`0x008D5D10`, which returns zero. The Template factory queues
+command `0x27` with mode 4 and flag zero at `0x006AFAE3`, then
+command 7 for mode 4, slot 0 at `0x006AFAF3`.
+
+On Template Previous, `0x006A9350(0x0D)` returns 3 and `0x006A93F0`
+adds one. The Click branch queues `0x28` with mode 4, slot 0 and
+byte 1, then command 7 with mode 4 and slot 0
+(`0x0086707C..0x008670E5`). Command `0x28` reaches `0x006AA8A0`
+at `0x006B18C3`, which skips slot 0 in its actor loop at
+`0x006AA8E0..0x006AA8E4`. The completion payload `(0x0D, 1)`
+enters the Tribe factory. It queues `0x27` with mode 3 and flag 1
+at `0x006AFA34`, command 7 for mode 3 and the retained slot
+`B+0x1CC` at `0x006AFA4D..0x006AFA56`, then Show with the second
+dword 1 and both flag bytes zero at `0x006AFAB8..0x006AFAC4`.
+
+Command `0x27` reaches the actor builder at `0x006B18B0`. Its
+mode 4 arm for flag zero bypasses the fresh look builder for slot 0
+(`0x006ADB8C` and the predicate at `0x006AC503..0x006AC55F`). It
+moves the actor from mode 3 slot `B+0x1CC` into mode 4 slot 0 at
+`0x006ADB9C..0x006ADBB5`. The mode 3 arm on return bypasses the
+fresh look builder only for `B+0x1CC` under flag 1
+(`0x006ADAAA` and `0x006AC4E5..0x006AC4F5`). That slot takes the
+mode 4 slot 0 actor at `0x006ADAF1..0x006ADAF8`. Both transfers use
+`0x006A9400`, which copies the same pointer into the new bank and
+clears the source slot at `0x006A941C..0x006A9427`. An admitted,
+populated actor keeps its appearance through the transfer.
+
+The [fresh actor look builder](../resource/character-select-status-block.md#tribe-preview-look-source)
+supplies the initial appearance and gear. The first painted actor
+sample and timing relative to the phase Show remain UNKNOWN. To
+reproduce, disassemble the cited ranges with LLVM objdump 21.0.0,
+including `0x006ADAA0..0x006ADBF7`. Read the command dispatch at
+`0x006B2684..0x006B2688`, the actor-bank table at `0x006A8F18`,
+the mode predicate table at `0x006AC5F0`, and the builder table at
+`0x006AE45C` from the identified executable.
+
 ## Standard ClassTypePhase rows
 
 STATIC. Manager selector `0x11` reaches `0x006AFC40` through

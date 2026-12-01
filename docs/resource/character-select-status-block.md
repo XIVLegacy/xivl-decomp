@@ -513,6 +513,41 @@ slot (`0x006AF363..0x006AF3F5`, `boot_skillequip` at
 The decoded sheet shapes are in
 `xivl-client-data:docs/character-creation-sheet-shapes.md`.
 
+### Tribe preview look source
+
+STATIC. With a nonzero fresh-build predicate, the mode 3 actor
+builder reads the tribe record with `0x006A99C0(B+0x1C8, slot)` at
+`0x006ADB09`. It passes record `+0x00` as the zero-based tribe
+index and preset slot zero to `0x006AB2A0` at `0x006ADB1A`, then
+passes the resulting record to `0x006ACBE0` at `0x006ADB2A`.
+The first Tribe slot on a forward entry instead takes the existing
+mode 2 actor of the selected race through `0x006ADAD4..0x006ADAE0`.
+Fresh mode 2 actors use `0x006AB2A0` with preset slot zero at
+`0x006ADA78`. The representative indices there are 0, 3, 7, 11 and
+13, the tag-zero tribes in the table at `0x012BEAF0`.
+
+Manager construction calls `0x006A9500` at `0x006B382A`. The
+routine initializes one permutation of 0 through 3 per tribe at
+`B+0x39D8`, using a draw modulo the remaining count at
+`0x006A957F..0x006A95A8`. `0x006AB2A0` reads the permuted ordinal
+for its input slot at `0x006AB2AF..0x006AB2B7`. The vector at
+`0x006AB2E5..0x006AB30C` uses that ordinal. The loader takes the first
+cell of each of the four `boot_charaTemp` pairs at
+`0x006B1B17..0x006B1B53` as a key into `boot_charaLook`
+(`0x006B1BF8..0x006B1C14`) and retains 41 cells from that look row at
+`0x006B1C30..0x006B1C96`.
+
+The builder copies look cells 26 through 31 into its record at
+`+0x78..+0x8C` (`0x006AB6C6..0x006AB77F`). On a present actor,
+`0x006ACBE0` calls `0x006A8B20` at `0x006ACBFD`, which copies
+those equipment dwords into the actor at `0x006A8C17..0x006A8C71`.
+The [Template Previous transition](../input/sqwt-creation-menu-pointer.md#selected-actor-on-previous)
+can retain that actor without applying another look. The
+permutation and actual first painted sample of a particular session
+remain UNKNOWN. Use LLVM objdump 21.0.0 on the executable identified
+above to reproduce the cited ranges and read the tribe records from
+its file-backed PE sections.
+
 ### Parts loader
 
 STATIC. The BootupManager update arm at `0x006B19BD..0x006B1A3D` reads the
@@ -643,9 +678,8 @@ the binary64 values `0x01052110` and `0x01052118`, the strings at
 - The actor builder that takes the roster appearance, the meaning of actor
   message `0x25`, and the select update slots of the CharaCreate and
   CharaFocus camera contexts.
-- The readers of `boot_charaTemp`, `boot_charaLook` and `boot_skillequip`,
-  the vector `0x00867040` indexes by dword 1 of the window table, and the
-  window that id 16 serves.
+- The `boot_skillequip` reader, the vector `0x00867040` indexes by dword 1
+  of the window table, and the window that id 16 serves.
 - The poster of BootupManager command 34, which sends view state 4.
 - The consumer of the BootupBg Label commands and the sizes its init
   divides.
