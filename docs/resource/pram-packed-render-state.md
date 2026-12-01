@@ -17,7 +17,7 @@ a complete material format or a live rendered result.
   disassembly, cross-reference and memory reads of the same image for the
   blend, anti-aliasing, depth-bias, light-mask and context-byte rows. LLVM
   `llvm-objdump` `21.0.0` bounded disassembly verifies the header conversion
-  and the additional body accesses in Payload handoff.
+  and the additional body and draw-context accesses.
 - Confirmation: map every displayed instruction through the PE section table
   and compare its encoded bytes with the supplied executable. Read referenced
   strings, lookup tables, and floating-point constants from the same image.
@@ -129,6 +129,47 @@ to a signed 64-bit integer. It takes the low 32 bits and compares them with
 value is sent to identifier `24`, `D3DRS_ALPHAREF`. This is not a
 clamp-to-zero operation for negative inputs. NaN, infinity, overflow, and
 unusual floating-point environments have no consumer interpretation here.
+
+## Ordinary draw context
+
+V. The [three collection loops](floor-shadow-context.md#explicit-writer-order)
+in `0x00C583A0` dispatch MeshDrawTag vtable slot 1 at
+`0x00C58834`, `0x00C58C4F` and `0x00C58FAB`. When the drawable pointer
+changes, each loop writes context vector `+0xBE4..+0xBF3`. The first two
+replace its last lane with the float `1.0` from `0x00FB7A60` before storing
+it at context `+0xBF0` (`0x00C58669-0x00C58687`,
+`0x00C58A7E-0x00C58AA2`). The third loop instead stores drawable
+`+0xBC` there (`0x00C2DCC0`, `0x00C58E18-0x00C58E3C`).
+Reusing the drawable skips that loop's write.
+
+V. Ordinary slot 1, `0x00C439C0`, copies tag `+0xA0..+0xAF` into
+context `+0xBF4..+0xC03` at `0x00C43A60-0x00C43A78`. Thus its
+context `+0xC00` comes from tag `+0xAC`. The constructor and tag setup
+call `0x00C417D0` at `0x00C448BB` and `0x00C448F2`. It stores
+`1.0` from `0x00F54F70` at tag `+0xAC` (`0x00C417DB`, `0x00C41852`).
+In vtable `0x010D7A04`, slot 6 (`0x00C45280`) returns the tag vector
+address and slot 7 (`0x00C45290`) replaces the vector from its argument.
+
+V. Context initialization at `0x00C48C40` clears `+0x776` and `+0xB9E`
+at `0x00C48F06` and `0x00C48FFF`. It initializes `+0xBF0` and `+0xC00`
+to `1.0` at `0x00C49084` and `0x00C490A4`. The alternate MeshDrawTag
+slot sets and clears `+0xB9E` at `0x00C44037` and `0x00C444B5`.
+The pass at `0x00C26420` sets and clears `+0x776` through `0x00C47A30`
+at `0x00C26434` and `0x00C2656D`. In ordinary slot 1, a difference
+between the signed tag word at `+0x04` and context `+0x1A4` clears
+the cached material pointer at `0x00C43AA1` before the material
+application at `0x00C43EC3`. [Material upload order](floor-material-alpha.md#upload-order).
+
+I. For a newly encountered drawable in either of the first two loops,
+a tag whose alpha remains `1.0` supplies two unit factors if the writes
+reach material application unchanged. With both guard bytes zero and a
+cache miss, word `0x081A` then takes the alpha-reference conversion with
+unit multiplier and requests disabled alpha blending. The two factors
+also multiply to `1.0` if the PixelLight callback reads them.
+
+U. The collection loop selected for a particular installed cutout,
+intervening writes to its tag alpha and context, and the application-wide
+cache lifetime are unjoined.
 
 ## Blend factors and operation
 
@@ -313,7 +354,7 @@ disabled. This is arithmetic over the observed masks, not evidence that
 either word belongs to a particular model, shader variant, or gameplay state.
 
 Alpha reference depends on the body float and context factor. Blending also
-depends on context. The context factors available across ordinary draws,
-cache lifetime and state restoration remain open. The observations
+depends on context. The selected installed draw and state restoration
+remain open. The observations
 do not establish texture aliases, a fixed cutoff, skeleton matrices, shader
 output equivalence, another device-wrapper variant, or live retail parity.
