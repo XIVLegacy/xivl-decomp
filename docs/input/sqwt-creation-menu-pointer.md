@@ -27,22 +27,16 @@ The phase classes are in namespace
 
 ## Desktop join
 
-The handlers below are STATIC. That a pointer press and release reaches one
-of these elements at all also rests on the INFERRED join of the
-[pointer route](sqwt-pointer-route.md#character-creation-forms): the creation
-forms are SQWT windows under the traced desktop and the traced pointer rules
-apply to elements on them. The
-[pointer joins](sqwt-creation-pointer-joins.md#main-phase-windows) page keeps
-it INFERRED that five shown main phase windows are in the desktop container.
-Its unproved link runs from the loader call `0x0096BA70` to the worker
-`0x0096A7A0`. What invokes the completion `0x006A5000` is also untraced. That
-result covers none of the
-[other creation windows](sqwt-creation-pointer-joins.md#windows-outside-the-main-phase-result).
-They include the `BootupMenu.form` windows of TribePhase, TemplatePhase,
-ClassTypePhase, ClassIdPhase and LocationPhase, the BirthdayPhase picker
-windows and the Appearance windows. The show and attach chains of those
-windows and the chains from elements up to their Windows are open. No chain on
-this page from a pointer to a pick is STATIC from end to end.
+The handlers below are STATIC. The
+[standard WorldSelection completion](sqwt-creation-pointer-joins.md#standard-worldselection-completion)
+connects its ordinary asynchronous loader to Show and row fill. The
+[ordinary world-row pointer source](sqwt-creation-pointer-joins.md#ordinary-world-row-pointer-source)
+joins a conditional physical hit and both preview events to the row
+Click. Actual hit and pick admission remain INFERRED. The
+[shared main phase path](sqwt-creation-pointer-joins.md#main-phase-windows)
+describes the broader window calls. The show and attach chains for the
+[other creation windows](sqwt-creation-pointer-joins.md#windows-outside-the-main-phase-result)
+remain open, as do the chains from their elements up to their Windows.
 
 ## Menu phase forms
 
@@ -145,9 +139,10 @@ argument at `0x0086053C`. When it is zero it makes no such call. That this code
 is later invoked, and that its first argument is then the phase, were not
 traced.
 
-What calls `+0x18` on these phases was not traced, so this section does not
-establish when or how often an override runs. `0x008D6170` has other direct
-callers that are outside these four phases and the table above.
+The [WorldSelection Show paths](sqwt-creation-pointer-joins.md#standard-worldselection-completion)
+call its `+0x18` override after an admitted Show on either loaded or
+pending completion. The timing and frequency of those paths in a live phase
+remain open. `0x008D6170` has other direct callers outside the table above.
 
 ## Menu subscriptions
 
@@ -260,6 +255,10 @@ below -3. The writes to S listed here also store a change code at `S+0x28`
 and are skipped when S is null.
 
 ## World rows
+
+The [ordinary world-row pointer source](sqwt-creation-pointer-joins.md#ordinary-world-row-pointer-source)
+gives the conditional route from a physical hit to the registered Click.
+The handler below applies its own pick gates.
 
 STATIC. WorldSelection list fill `0x0086CA20` builds one
 `Sqwt::Controls::ListBoxItem` per world (constructor `0x0099E140`) with the
