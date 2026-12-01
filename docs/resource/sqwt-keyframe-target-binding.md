@@ -607,13 +607,18 @@ pointer's effective enabled test.
 
 MEASURED. The `MenuOpen` trigger at template line 173 begins one
 Storyboard. Its title movement is 1 second at line 176. Its nameless
-`IsEnabled=True` discrete animation is at lines 177 to 178. The trigger
-then issues `MenuOpen2` with eight pathless ElementName CommandTarget
-bindings to the large Labels, in index order (lines 182 to 189).
-Sound and the named `Grid_base.IsEnabled=True` Setter follow. The
-row's `MenuOpen2` trigger at line 36 begins a separate Storyboard
+`IsEnabled=True` animation has `BeginTime="0:0:1"` at lines 177 to 178.
+The trigger then issues `MenuOpen2` with eight pathless ElementName
+CommandTarget bindings to the large Labels, in index order (lines 182
+to 189). Sound and the named `Grid_base.IsEnabled=True` Setter follow.
+The row's `MenuOpen2` trigger at line 36 begins a separate Storyboard
 with 1-second movement and nameless discrete `VisualOpacity=1`,
-`IsHitTestVisible=True` and `IsEnabled=True` (lines 39 to 47).
+`IsHitTestVisible=True` and `IsEnabled=True` (lines 39 to 47). Only its
+enable child declares a 1-second BeginTime. The opacity child declares
+zero, and the hit-test child omits it. The small menu's outer
+`IsEnabled=True` child at line 358 and its regular Button enable child
+at line 239 also declare `BeginTime="0:0:1"`. The disabled Button
+variant at line 289 uses the same delay with `IsEnabled=False`.
 These discrete frames omit `KeyTime`.
 
 STATIC. The ExecuteCommandAction markup arm constructs the action at
@@ -647,17 +652,27 @@ part of the command itself. There is no clock wait in this Setter.
 
 STATIC. Each nameless property animation takes the template owner
 through the [timeline seed](#observed-target-cache-and-begin). The
-outer enable target is `Label_menu`. The row targets are their own
-large Labels. The discrete frame constructor at `0x009AE6C5` calls
+large menu enable targets are `Label_menu` and the individual row
+Labels. The discrete frame constructor at `0x009AE6C5` calls
 `0x009CB120`, which supplies the zero-fill qword at `0x013637C0`.
 Helper `0x009CB330` copies it to frame `+0x28`. On the retained
-default path the omitted KeyTime is therefore zero. When the movement
-child is admitted with positive finite span and the group runs on
-its default forward clock, the first elapsed-zero group callback skips
-its children. The first admitted nonzero group visit can apply these
-zero-time writes through `0x009ADEC1`. It can do so before the
-movement child ends. See the
-[group visit rule](#storyboard-child-order-and-zero-span-writes).
+path the omitted KeyTime is zero within its child timeline.
+
+STATIC. BeginTime descriptor `0x01361850` (`0x00F290C0..0x00F290CF`)
+routes through `0x009AD2A4..0x009AD2BB` to the timespan setter
+`0x009BF130`. It calls `0x009152B0` at `0x009BF186`. The seconds
+component is multiplied by 1000 at `0x00915351` and combined with the
+other components at `0x00915381..0x009153C2`, so `0:0:1` is 1000 ms
+on this path. Setup copies the holder `+0x58` to `+0x110` at
+`0x009AD05D..0x009AD06D`. For each normal forward child visit with
+nondecreasing input and retained default SpeedRatio, the comparisons at
+`0x009AC990..0x009AC9A8` skip evaluation below BeginTime. The subtract
+at `0x009AC9D5..0x009AC9D7` gives local child time on admission. The
+first nonzero [group visit](#storyboard-child-order-and-zero-span-writes)
+can apply the large row's zero-BeginTime opacity and hit-test frames.
+The delayed enable frames reach their zero KeyTime only once their own
+clocks admit the 1000 ms BeginTime. The Grid Setter directly targets
+`Grid_base` independently of these delayed local requests.
 
 STATIC. Effective enable at `0x00939E30` requires its input gates and
 bit 0 of the complete element `+0x134` across the current parent walk.
