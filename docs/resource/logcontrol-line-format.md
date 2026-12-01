@@ -18,7 +18,7 @@ This page does not establish the colour a category draws in, the wrap rule, the 
 | Instruments | `ghidra-cli 0.2.2` disassembly, cross-reference sets and decompilation as a lead |
 | LogWidget script | `client/script/n1635q/yv3n1635q.le.lpb`, 19090 bytes, SHA-256 `d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7`. The decoded chunk is 19077 bytes, SHA-256 `f40fdae854b956352b045242defcfbedf964944bd2219dc621f9f802600b9a91`. It was decoded with `XIVLegacy/xivl-client-scripts:tools/retail_script.py` and its pinned unluac, so the line numbers below are lines of that unluac output |
 | Form | `client/sqwt/widget/LogWidget.form`, decoded with the SQEX Blowfish rule of `XIVLegacy/xivl-tools:docs/formats/sqex.md` |
-| Text sheet | `xtx/_text_ui`, read in the installed `en` table through the formatter of `XIVLegacy/xivl-tools` as a lead, and not decompiled |
+| Text sheet | `xtx/_text_ui`, selected English rows independently decoded from the pinned data, enable and offsets resources. The formatter of `XIVLegacy/xivl-tools` supplied the broader worksheet in LF-05 |
 | Body decoder | Python 3.11.15 and Capstone 5.0.7 x86-32, reading the raw PE bytes through the section table |
 
 All addresses are VA. Executable size and SHA-256 were checked first. Every native claim was read from the disassembly. RTTI names were read from the type descriptor at `+0x0C` of the complete-object locator at `[vtable - 4]`. This was static analysis, without client execution.
@@ -137,7 +137,95 @@ Both paths call `0x005928E0(property, category, out, sender, text)`. It reads th
 
 So for a numeric `LogFormat` the text row of a line is `LogFormat + category`, and for a numeric `LogFormat2` it is `LogFormat2 + category`. There is no clamp or table between the category and the row.
 
-`0x00592760(row, out, sender, text)` wraps the sender and then the text as string arguments, in that order, into a parameter set (`0x004D3420` and `0x004D50D0` twice), and calls `0x004B58B0` on the object `ECX` holds. `0x00592760` loads that `ECX` from the static `[0x0133C638]`, which it initialises to `[0x0133C63C] + 0x3C`, where `[0x0133C63C]` is the result of `0x00974220`, the global at `0x0135C2AC` (`0x005927A3..0x005927CC`, `0x005928AA`). `0x004B58B0` pushes the address `ECX + 4`, the row, the dword at `ECX + 0x288`, the parameter set and the output string, and calls slot +0xC of the object at `ECX + 0x268` with them (`0x004B58B1..0x004B58D8`). That is the five argument contract of `0x00CA0930` in the [ordinary text lookup contract](logcontrol-text-lookup.md): key K, row R, column selector, parameter set P and output O. So `ECX + 0x288` is the column selector and the key K is at `ECX + 4`. The out string is the output O. STATIC for the argument order. Whether the object at `ECX + 0x268` is the TextModule, the value of K and the value of the column selector are not traced here, so which sheet the log rows come from is UNKNOWN on this chain. The installed LogWidget rows named in LF-05 were read in `xtx/_text_ui` as a lead. The row text is then expanded by the formatter with the supplied vector `[sender, text]`.
+`0x00592760(row, out, sender, text)` wraps the sender and then the text as string arguments, in that order, into a parameter set (`0x004D3420` and `0x004D50D0` twice), and calls `0x004B58B0` on the object `ECX` holds. `0x00592760` loads that `ECX` from the static `[0x0133C638]`, which it initialises to `[0x0133C63C] + 0x3C`, where `[0x0133C63C]` is the result of `0x00974220`, the global at `0x0135C2AC` (`0x005927A3..0x005927CC`, `0x005928AA`). `0x004B58B0` pushes the address `ECX + 4`, the row, the dword at `ECX + 0x288`, the parameter set and the output string, and calls slot +0xC of the object at `ECX + 0x268` with them (`0x004B58B1..0x004B58D8`). That is the five argument contract of `0x00CA0930` in the [ordinary text lookup contract](logcontrol-text-lookup.md): key K, row R, column selector, parameter set P and output O. So `ECX + 0x288` is the column selector and the key K is at `ECX + 4`. The out string is the output O. STATIC for the argument order. The retained object at `ECX + 0x268` is the TextModule on the constructed path, the default key at `ECX + 4` is `xtx/_text_ui`, and the English constructor input selects logical field 1 at `ECX + 0x288`. These are the same receiver and fields as the [default table and language lookup](sqwt-plain-text-reference-lookup.md#default-table-and-named-language-fields). The row text is then expanded with the supplied vector `[sender, text]`.
+
+### First English fixed phrase in local Say
+
+The [local Say store](../net/chat-sent-line-local-log.md#sl-03-say-shout-and-emote)
+assigns display type 1. For the [first English fixed phrase submission](https://github.com/XIVLegacy/xivl-client-structs/blob/f1099ea3d71696a9bc50406bf179193ba9428e61/docs/autotranslate-selection-contract.md#first-english-fixed-phrase-submission),
+the stored body is the single selector `0x2E` control for key 101. On
+LF-03's TextModule path (`0x004C40DF -> 0x00CA1D60`), handler `0x00C9FEF0`
+for a ready mode-zero lookup appends the retained marker prefix, the
+English primary value, and the suffix at `0x00CA0025..0x00CA004F`. These
+are the two eight-byte selector `0x1E` frames for `(450,50)` and `(451,50)`
+in that order.
+
+OBSERVED (private install). With the stock numeric format values, a nonempty formatted sender
+uses row 2401. An empty formatted sender uses row 2601. The installed English
+rows are enabled and each fills one scrambled string frame in physical column
+0. The [English definition and backing identities](sqwt-plain-text-reference-lookup.md#uistr-01-selected-english-backing-strings)
+pin definition `0x0B450082` and the data, enable and offsets resources
+`0x0B4502B5`, `0x0B4502B6` and `0x0B4502B7`.
+
+| Row | Data span | Decoded bytes | Decoded SHA-256 | Body reference |
+| ---: | --- | ---: | --- | --- |
+| 2401 | `[12341,12384)` | 39 | `833c135f3486c19f596d36cf38bd601ea87b1bc4cd99d2b852dbb157e82d85f0` | `0x29` frame starts at byte 23 |
+| 2601 | `[18261,18299)` | 34 | `fd142129773cf7a405fe93fbf005cc898303d7d58216be3c91a3d2cbf08f0fe8` | `0x29` frame starts at byte 18 |
+
+Row 2401 has foreground and edge controls, the supplied string 1 frame
+starting at byte 15, ASCII colon and space at bytes 21 and 22, then supplied
+string 2 and the two
+colour resets. Row 2601 has foreground and edge controls, supplied string
+2, then the resets. Both body references have operand `EA 03`, which
+selects supplied string 2.
+
+STATIC. LF-04 constructs tag-1 arguments (`0x004D3493`) and places the
+expanded body second at `0x00592859..0x0059286C`. Selector `0x29` takes
+`0x00CA15B0` through decoder cell `0x01108F3C` to `0x00C9FAB0`. Its `EA`
+arm at `0x00CB2C21..0x00CB2C4F` bounds the one-based index, checks the
+string tag through `0x00779BC0` and copies its wrapper. `0x00C9FB27`
+appends those bytes through `0x00447C80` without another formatter pass.
+Thus the two `0x1E` frames survive body substitution, and the line builder
+appends its trailing LF. The named case requires a nonempty formatted
+sender and admission of display type 1 by the current control.
+
+### Fixed phrase row fitting and paint
+
+STATIC. The entry wrapper copies the formatted string at `0x005991DD` and
+inserts it at `0x00593117`. On the BitmapFont fit path below, the ordinary
+processor reaches the `0x1E` handler and counts each accepted eight-byte
+frame and one display unit (`0x00CC1DE3..0x00CC1DE7`, `0x00CC13CA`).
+The width and height checks at `0x00CC134B..0x00CC1376` can stop that fit
+at a marker before it is consumed. The current row slices decide which
+marker envelopes are present at paint.
+
+STATIC. The LogControl's TextBoxScrollInfo draw (`0x01075564 -> 0x0097A250`)
+forwards the context to owner `+0x16C`. LogControl cell `0x00FA94C8`
+selects `0x0095A440`, which visits rows from the retained scroll start
+within the document extent (`0x0095A5D0..0x0095A603`). Its ordinary
+row call at `0x0095A907` selects LogControl cell `0x00FA94D8 -> 0x00593CF0`.
+The row routine checks the wrapped and admitted row bounds at
+`0x00593D51..0x00593D96` and fetches the row at `0x00593E9D` through
+WrapTextDocument `+0x48 -> 0x0098C710`.
+
+The WrapTextDocument retains the LogDocument at `+0xAC` (`0x0098DB84`).
+The source fetch `0x0098C7D8` reaches LogDocument cell
+`0x00FA9564 -> 0x00593740`, which rebuilds an admitted entry with LF-03
+at `0x005937FF`. `0x0098C7DA..0x0098C822` slices the rebuilt entry
+using the retained byte start and count. The marker join requires a
+consistent rebuilt entry and a visible row slice holding the full frame.
+The resulting slice reaches the FormattedText constructor at `0x00593EBE`.
+
+The ordinary FontColorBrush built at `0x0095A871` runs through
+`0x00593F24 -> 0x0098B470 -> 0x009A2EA0`. With the active
+DrawingToolContext, `0x009A2ED4` dispatches to
+`0x00559F00 -> 0x0054D7B0`, which copies the slice to DrawText `+0x92`
+at `0x0054DB97..0x0054DBB3`. On the [selected bitmap renderer](bitmap-font-edge-text-dispatch.md#td-04-renderer-retained-pointers-and-glyph-dispatch),
+renderer calls `0x00697346` and `0x00697549` pass those bytes through
+cell `0x0110C180 -> 0x00CBFE40 -> 0x00CC2320`. This sets mode 2 at
+`0x00CC2333` and enters the processor at `0x00CC23ED`. Selector `0x1E`
+takes the ordinary dispatch at `0x00CC1DCD` through `0x00B24240` and
+BitmapFont processor cell `0x0110C0D8 -> 0x00CC11B0`.
+
+The [marker renderer and World texture manager](https://github.com/XIVLegacy/xivl-client-structs/blob/f1099ea3d71696a9bc50406bf179193ba9428e61/docs/autotranslate-selection-contract.md#bitmap-font-rendering-of-the-phrase-markers)
+own the marker width calculation, active-manager guard and the two resources.
+The handler reads the current manager from `0x0137788C` and calls
+`0x00CA2170` at `0x00CC1231`. With the admitted World manager,
+slot `+4 -> 0x004B6670` maps the marker IDs to `0x1C5901C2` and
+`0x1C5901C3`. A ready resource reaches the draw at `0x00CC12EB` with
+width based on the current font height and operand 50. Actual font,
+row bounds, layout state, active manager, resource readiness and final
+pixels remain runtime conditions.
 
 ## LF-05: Installed LogWidget and NpcSay values
 
@@ -284,7 +372,7 @@ The italic advance does not change in the draw. In `0x00CAC330` the slant local 
 - How bold draws beyond the added advance of 1, and the role of bit 2 that code `0x1B` sets.
 - The rendered result. No row break or shear was observed in a running client.
 - The complete default filter set, the remaining string-to-vector cases of `Categories`, and the category values a server sends.
-- The formatter's rejection conditions and its output for a sender or text holding a byte `0x02` (LF-03).
+- The formatter's rejection conditions and results for other control-bearing sender or body inputs (LF-03).
 - Whether the `Categories` conversion accepts an empty first token (LF-05).
 
 ## Reproduction bounds
