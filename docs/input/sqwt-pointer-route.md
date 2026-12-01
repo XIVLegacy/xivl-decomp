@@ -667,6 +667,37 @@ descendant, and 15 logical focus. Codes 7 and 8 (arm `0x0092E7D9`) and 12 (arm
 SqwtFocusedIndex row under flags, and DesktopWindow `0x0091A140` returns nothing
 for 9.
 
+### Directional movement and anchor visibility
+
+STATIC. Desktop initialization calls `0x0091BF40` at `0x00919FCE`.
+It publishes the AnchorElement at `0x01356F34` through `0x0091BFA5`.
+Its base constructor supplies the raw Visibility value 2 at `0x0093C853`
+and `0x0093C8AA`, with the holder store at `0x00973F11`. Destruction
+clears the global pointer at `0x0091BEE9`. The setter at `0x0091B530`
+requests 0 for zero and 2 for a nonzero argument, via `0x0091B54E`.
+The cursor controller `0x0090EBC0` instead uses `0x013569C4`.
+
+For the standard [Layout0 vertical bindings](../resource/sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus),
+MoveFocus parameters 2 and 4 both enter `0x0092E672` through the
+`0x0092E838` byte table and `0x0092E830` address table. The call to
+`0x0091B7B0` tests the global AnchorElement's raw Visibility for 2.
+On a failed test, `0x0092E67D` requests that the separate cursor hide,
+`0x0092E684` requests anchor Visibility 2, and `0x0092E68C`
+returns null. This command supplies no new candidate to `0x0091CD74`.
+With the gate already open, the same parameters can reach the
+directional search at `0x0092E808 -> 0x0092C920`. A returned candidate
+can receive the ordinary focus request at `0x0091CD7F`.
+
+The AnchorElement `+0x7C` visibility callback `0x0091B9D0` checks its
+own source at `0x0091BA03` and a retained recipient at `0x0091BA73`
+before sending AnchorVisibleChanged at `0x0091BACB`. Its
+test at `0x0091BAD7` chooses LostAnchor (`0x0091BAEE`) for zero or
+GotAnchor (`0x0091BB76`) for nonzero. The subsequent event at
+`0x0091BBB3` uses the recipient reloaded from `0x01356FCC`. A successful
+reveal can therefore send GotAnchor to the retained recipient even
+when that command returns no new focus candidate. INFERRED for the
+default key binding, ordinary slot and admitted visibility callback.
+
 ### Standard LeftClick MoveFocus binding
 
 MEASURED. Standard `key_config` row 251 is inside the first enabled range
