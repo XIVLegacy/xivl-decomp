@@ -21,8 +21,10 @@ and painted gaps remain UNKNOWN.
 
 All addresses are VA. RVA is VA minus `0x00400000`. Ghidra disassembly,
 focused decompilation and referenced data were checked against section-mapped
-bytes of the identified PE. STATIC labels instruction and data observations.
-INFERRED labels their interpretation. UNKNOWN labels an unresolved boundary.
+bytes of the identified PE. LLVM objdump 21.0.0 cross-checks the
+vertical arrow edge and ScrollEvent operands. STATIC labels instruction and
+data observations. INFERRED labels their interpretation. UNKNOWN labels an
+unresolved boundary.
 This is static evidence. Runtime outcomes are UNKNOWN.
 
 The [parts study](sqwt-tab-scroll-text-parts.md#classes-and-layout-slots)
@@ -652,8 +654,9 @@ maximum desired width of the measured end buttons and Track. The
 stock strips supply a 16-wide unit-scale input. The arranged Auto
 column and presenter scissor follow current part measurements and
 the retained clip. The [Track request](sqwt-track-rectangle-requests.md#scrollbar-measure-and-track-request)
-owns the track and thumb rectangle from supplied sizes. Arrow and
-thumb activation and the exact presented scissor are UNKNOWN.
+owns the track and thumb rectangle from supplied sizes.
+[Ordinary arrow activation](#standard-emote-list-vertical-arrows)
+uses the current bar. The exact presented scissor is UNKNOWN.
 
 ### Ordinary wheel admission and step
 
@@ -715,6 +718,81 @@ negative when ListBox focus-within is clear, skipping the restore
 call at `0x00965175`. This bounds a wheel slice over a realized
 Button while focus is outside the list. The exact redraw and
 already-focused-row reveal sequence remain UNKNOWN.
+
+## Standard Emote List vertical arrows
+
+MEASURED. The current [basis bar style chain](#selected-viewport-and-basis-bar)
+selects `LIB_basis` and `SCB_basis` for the standard list.
+In the selected `common/default.style` (353783 bytes, SHA-256
+`632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`),
+the two end button style rows address only skin selection and offsets. The
+[install method](sqwt-tab-scroll-text-parts.md#identity-and-method) decodes
+the style in memory and the
+[carrier identity](../input/sqwt-tab-header-selection.md#standard-emotelist-headers)
+identifies the standard form and template.
+
+STATIC. Successful part construction at `0x0098A5D0` constructs two
+RepeatButtons through `0x009988C0` and retains them at ScrollBar
+`+0x384` (up) and `+0x388` (down).
+The call at `0x0098A822` reaches the vertical branch of `0x00989280`
+with the current parts. Its part keys are `ScrollBar:UpButton` and
+`ScrollBar:DownButton` at `0x01077728` and `0x0107773C`.
+The branch gives both buttons the owning ScrollBar as explicit
+CommandTarget at `0x00989572` and `0x0098962B` and requests
+Focusable false at `0x00989583` and `0x0098963C`.
+
+| Part | Command assignment | RoutedCommand initializer | Vertical Scroll type |
+| --- | --- | --- | --- |
+| Up | `0x00989519..0x0098951E` selects `0x0135F450` | `0x00F262C0`, `ScrollBar.LineUpCommand` | 5 at `0x00989C10` |
+| Down | `0x009895D1..0x009895D6` selects `0x0135EF50` | `0x00F26140`, `ScrollBar.LineDownCommand` | 6 at `0x00989C73` |
+
+STATIC. RepeatButton retains ButtonBase ClickMode 2 from `0x0097F26D`.
+The [shared RepeatButton edges](sqwt-number-input-pointer-edit.md#short-primary-button-gesture)
+use input cells `0x010798A8` and `0x010798AC`. An admitted left preview
+down arms IsPressed. An eligible left preview up snapshots and clears it,
+then raises Click via `0x0097F11E` for a set snapshot. MouseLeave can
+clear the arm. The separate MouseRepeat cell `0x0107989C` reaches
+`0x00998890` and needs a repeat report. INFERRED for an ordinary click
+whose two preview edges reach the same enabled, hit-visible constructed
+arrow with no preferred pointer, intervening leave or repeat report.
+
+STATIC. The Click recipient `0x0097ECE0` resolves the explicit bar from
+the arrow at `0x0097ED2E` and starts the command on its input interface
+at `0x0097ED73`. This is the
+[explicit command route](sqwt-command-parameter-consumer.md#target-and-route).
+It can start without a current keyboard focus recipient. The press also
+runs the [shared focus request](../input/sqwt-button-focus-recipient.md#when-the-recipient-is-something-else),
+which can examine the ancestor chain of the nonfocusable arrow.
+
+STATIC. When PreviewExecuted and Executed leave the command admitted,
+bar input cell `0x01077968` reaches `0x009899C0`. It compares the
+Command pointer at `0x00989A38` (up) or `0x00989A22` (down).
+Constructor `0x00989210` places the type byte in ScrollEvent
+`+0x20` at `0x00989252`, using descriptor `0x0135EE04`
+(id `0x37`). The event starts on that same bar at `0x00989C2C`
+or `0x00989C8F`. The command identity and type byte carry the direction.
+
+The vertical bar factory attaches this descriptor to the viewer's
+callback at `0x009725B7..0x009725DB`. The constructor supplies
+`0x009701C0` as that callback at `0x00973429..0x00973445`.
+The event reaches the bar's local handler store through `0x00966B20`,
+`0x00938BA0` and `0x0092D060`. With the current vertical bar as
+source, the callback uses table `0x009702FC`. Its type 5 and 6 cells
+`0x0097030C` and `0x00970310` point to `0x009702A3` and `0x009702B5`,
+which call viewer `+0x12C` (up) or `+0x120` (down) and mark
+the event handled. The bar sees handled at `0x00989C32` or
+`0x00989C95` and skips its own Value/SmallChange fallback.
+
+Those slots drive the [shared panel step](#ordinary-wheel-admission-and-step)
+at `0x009B7E60` (subtract) and `0x009B7DA0` (add).
+With the panel's normal step flag clear, `0x009B7B60` loads
+24.0 layout units. The admitted step adds or subtracts 24 from the
+current vertical offset, clamps it to the finite viewport's scrollable
+range through `0x009B7D00`, and stores a changed offset at
+panel interface `+0x1C` at `0x009B7D77`.
+INFERRED for the joined current standard list, bar and arrow.
+The focused-row reveal after a press, repeated holds, track paging and
+thumb gestures remain UNKNOWN for this slice.
 
 ## Panel axis and local stacking requests
 
