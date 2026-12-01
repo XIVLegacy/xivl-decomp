@@ -107,6 +107,9 @@ layout and unresolved style-part behavior remain UNKNOWN.
 - No installed style file defines a Caret widget, so Caret:Background resolves
   to no skin. INFERRED. The native Caret has a
   [solid rectangle draw path](#plain-logwidget-caret-rectangle). STATIC.
+- The [plain caret draw sequence](#plain-logwidget-caret-draw-sequence)
+  holds a white and then a transparent rectangle for 500 clock units
+  each. Each hold advances the cursor for a later eligible draw. STATIC.
 - The chat scroll bar style SCB_chat defines no HorizontalBackground or
   VerticalBackground part. INFERRED.
 - The LogWidget part closure is read from the style file that the form root
@@ -1021,8 +1024,9 @@ and no horizontal scrolling. On the first visible row, the caret's
 local origin follows the measured width of the text before the
 insertion position. A selected draw phase uses a solid rectangle four
 layout units wide and the current font high, before inherited clipping,
-scale and colour. The exact draw phase, composited pixels, empty
-document behavior and other text classes remain UNKNOWN.
+scale and colour. The [draw sequence](#plain-logwidget-caret-draw-sequence)
+controls the selected phase. Composited pixels, empty document behavior
+and other text classes remain UNKNOWN.
 
 To reproduce, verify the pinned PE and the two decoded carriers above.
 Use Ghidra CLI 0.2.2 for vtable and cross-reference lookups and LLVM
@@ -1030,6 +1034,74 @@ objdump 21.0.0 to follow both calls at the end of the CaretIndex
 callback. Read the Wrap, Caret, brush, DrawingToolContext and
 DrawRectangle cells from the PE and compare the output fields and
 render arguments against the cited instruction ranges.
+
+### Plain LogWidget caret draw sequence
+
+STATIC. The admitted Caret draw at `0x0097ABF0` supplies color
+`(1,1,1,1)` to DrawingToolContext slot `+0x24` at `0x0097AC94`.
+Table `0x00FA28E4` selects `0x00559F70 -> 0x0054DC90`, which appends
+the color push. Slot `+0x38` at `0x0097ACAC` appends a four-byte
+operand 1. The white rectangle follows at `0x0097ACDA`. Slot `+0x28`
+at `0x0097ACEA` selects `0x00559F80 -> 0x0054DD30` and appends the
+color pop. Calls at `0x0097ACFA` and `0x0097AD3F` each pass the
+same four 32-bit values `(0, 500, 0, 0)`, prepared at
+`0x0097AC80..0x0097AC90`. The transparent rectangle sits between
+them at `0x0097AD28`.
+
+STATIC. Slot `+0x38`, cell `0x00FA291C`, reaches
+`0x0055A040 -> 0x0054E0D0`. The builder constructs a DrawingCommand
+header through `0x00555CE0` and appends the header and supplied payload
+as two copies at `0x0054E118` and `0x0054E127`. The constructor at
+`0x00555D19` installs the table `0x00FA2C8C`. Its locator
+`0x0114643C` reaches descriptor `0x0126E948`
+(`.?AVDrawingCommand@DrawParam@Window@Command@Scene@Application@@`).
+The header stores payload length at `+4`. The flush at
+`0x0054E971..0x0054EA3F` submits nonterminal buffer chunks with
+operation `0x19` and the final chunk with `0x1A`. The latter dispatch
+cell at `0x008CF420` reaches `0x008CEEE1`. Its admitted arm resets
+the WindowContext stream cursor at `+0x7C` to zero and enables the
+stream draw at `0x008CEEF0..0x008CEEFE`.
+
+STATIC. The [performance counter in whole milliseconds](sqwt-double-animation-clock.md#clock-source-units-and-epoch)
+comes from `0x00555B20`. Window draw callers at `0x007F9814`,
+`0x007F9A3F` and `0x007F9B71` sample it and pass the low and high
+words to `0x008CE7D0`. The stream pass at `0x008CEB32` forwards
+that sample through `0x008CE6F1..0x008CE70B` to the temporary command
+context. Its builder stores the words at `+0x88/+0x8C` at
+`0x008CFA6F..0x008CFA75`.
+
+STATIC. The stream pass starts at the held cursor
+(`0x008CE564..0x008CE567`) and calls each command's execute cell at
+`0x008CE765..0x008CE772`. DrawingCommand cell `0x00FA2C90` selects
+`0x00696A60`. The first payload value selects the timed arm when
+zero. That arm reads the 500-unit threshold from `+0x0C`, seeds the
+initially zero epoch words at `+0x10/+0x14` from the current sample,
+and sets the pass stop byte `+0xC0` to 1. Below the threshold it
+retains the current stream cursor. On an elapsed difference of at
+least 500 it clears the epoch words and stores the next cursor at
+WindowContext `+0x7C`. If that cursor is at or beyond the stream
+length it stores zero (`0x00696A60..0x00696AE0`). The pass exits at
+`0x008CE776..0x008CE77D` after either timed arm. Operand 1 advances
+by its header and payload size without taking that arm.
+
+INFERRED for a newly installed stream containing the admitted Caret
+draw and retaining the positive window draw gates. It starts with
+the white rectangle. The draw that meets its 500 ms threshold still
+uses white. The next eligible pass starts the transparent rectangle's
+own 500 ms hold. Its threshold pass remains transparent, and the next
+eligible pass returns to white. A pass delayed by several nominal
+intervals advances one hold, because the following hold obtains its
+own origin on first visitation. Which focus and edit operations
+replace the stream and when that replacement reaches the draw remain
+UNKNOWN.
+
+To reproduce, use the pinned `ffxivgame.exe` and the tool versions
+above. Read the Caret draw range and both DrawingToolContext tables,
+then check `0x0054E0D0..0x0054E145`, `0x00555CE0..0x00555D39`,
+the WindowContext flush and execute paths, and the timed command
+threshold and cursor writes. Follow the draw caller's counter through
+the command context constructor. Distinguish the two holds by the
+rectangle call before each pass stop.
 
 ### Ordinary short ASCII edits in the LogWidget editor
 
