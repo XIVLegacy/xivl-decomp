@@ -1091,9 +1091,8 @@ uses white. The next eligible pass starts the transparent rectangle's
 own 500 ms hold. Its threshold pass remains transparent, and the next
 eligible pass returns to white. A pass delayed by several nominal
 intervals advances one hold, because the following hold obtains its
-own origin on first visitation. Which focus and edit operations
-replace the stream and when that replacement reaches the draw remain
-UNKNOWN.
+own origin on first visitation. A [changed caret rectangle](#replacement-after-a-caret-rectangle-change)
+can install a new stream through the deferred redraw request.
 
 To reproduce, use the pinned `ffxivgame.exe` and the tool versions
 above. Read the Caret draw range and both DrawingToolContext tables,
@@ -1102,6 +1101,52 @@ the WindowContext flush and execute paths, and the timed command
 threshold and cursor writes. Follow the draw caller's counter through
 the command context constructor. Distinguish the two holds by the
 rectangle call before each pass stop.
+
+#### Replacement after a caret rectangle change
+
+STATIC. The rectangle setter `0x0097B660` compares its proposed
+local X, Y, width and height against the retained four values through
+`0x00941BD0`. Equal finite values take `0x0097B67C -> 0x0097B72B`
+before the three property requests and Caret virtual `+0x5C`. This
+comparison applies directly to repeated rectangles at default scale 1.
+On the changed path, `0x0097B729` calls that virtual. Caret cell
+`0x01075270` selects `0x0093B130`. With bit 0 set at Caret `+0x135`,
+it finds the client thread context through TLS and enqueues the Caret
+in its `+0x2018..+0x201C` redraw queue if the same object is absent.
+
+STATIC. Construction at `0x004DC414 -> 0x004DBF40` installs the
+RaptureElementContainer table `0x00F912E4` at `0x004DBFAB`.
+The caller passes that container at `0x004DC597..0x004DC59B` to
+`0x0054E190`, which retains it at interface `+0x24` (`0x0054E20F`).
+The ordinary update `0x004DAB33 -> 0x005527A0` calls container slot
+`+0x90` at `0x005527D1`. Cell `0x00F91374` reaches
+`0x00919E10 -> 0x0093AEE0`, which drains the redraw queue. An admitted
+entry with a current drawing context calls Caret slot `+0x88` at
+`0x0093B012`, selecting `0x0097ABF0` through `0x0107529C`. The same
+update visits dirty drawing proxies through `0x0054E890` at
+`0x00552841` after the queue pass.
+
+STATIC. With its draw byte `+0x2A4` still equal to 1, the Caret queues
+the two rectangles and newly zeroed timed commands. Its final context
+call at `0x0097AD48` reaches `0x00559E60`, which marks the changed
+nonempty stream for flushing. An admitted complete prior flush empties
+the staging buffer at `0x0054EA56..0x0054EA64`. The first admitted
+replacement chunk clears the completed WindowContext stream through
+`0x008CEBE6..0x008CEC12`. Operation `0x1A` then installs the new start
+cursor and re-enables the stream as described above.
+
+INFERRED for a changed rectangle in the active plain editor when
+these queue, proxy and draw gates all admit. The first eligible draw
+after the replacement starts white with a new hold origin. For an equal
+rectangle at scale 1 this setter exits before queuing a replacement.
+The result is tied to the measured rectangle and admitted draw. Other
+invalidations, partial submissions and the interval between a successful
+stream installation and an eligible draw remain UNKNOWN.
+
+To reproduce, start with the rectangle comparison and trace the Caret
+table, thread queue, container slot and proxy flush using the pinned PE
+and tools above. Compare the changed and equal branches before following
+the draw and stream installation.
 
 ### Ordinary short ASCII edits in the LogWidget editor
 
