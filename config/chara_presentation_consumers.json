@@ -3042,7 +3042,7 @@
     "The unit of the frame delta behind the turn timer, the origin of the controller dword at +0x258 and the default controller scale at +0xF8",
     "The marker icon table behind 0x00680730 and any reader of the marker strings at chara +0x3E4 and +0x438",
     "The writers of NpcBase +0x154 and the role of the ready byte at +0x5C",
-    "What the object at actor +0x0C does with the visibility argument"
+    "Visibility effects on separate attachments, nameplates, targeting, effects and other draw paths"
    ]
   }
  },
@@ -3056,7 +3056,7 @@
   "chara-turn-and-field-consumers": [
    "CALIBRATION: the unit of the frame delta behind the 10.0 turn timer",
    "UNPROVED: the origin of the low 6 bits of the controller dword at +0x258 and the rotation that follows 0x007A4CD0",
-   "UNPROVED: the object at actor +0x0C and any other reader of the visibility byte at actor +0xE8",
+   "UNPROVED: other readers of actor +0xE8 and the timing of model visibility writes against pending draws",
    "UNPROVED: the icon table behind 0x00680730 and the display of marker numbers 1 to 0x40",
    "NOT FOUND: a reader of the marker strings at chara +0x3E4 and +0x438",
    "NOT FOUND: a store to NpcBase +0x154 by any function of the NpcBase vtable"

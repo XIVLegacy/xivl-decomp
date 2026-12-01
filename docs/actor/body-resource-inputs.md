@@ -197,7 +197,9 @@ The [mask-1 collection](body-mesh-pass-admission.md#reached-pass-and-context)
 therefore requires a subsequent enable transition for this newly initialized
 Drawable. The zero argument alone does not prove an entire actor group is
 quiescent, or exclude other phases, callbacks or existing attachments. The
-later enable writer/current flags and reached layer/bucket remain unjoined.
+[later enable writer](chara-turn-and-field-consumers.md#model-draw-admission)
+reapplies the saved Boolean. Its scheduling, the flags at collection and the
+reached layer and bucket require a runtime join.
 
 If this root actually loads the pinned body and normal material construction
 selects the [matching mesh](body-mesh-pass-admission.md#exact-body-mesh-and-material),
