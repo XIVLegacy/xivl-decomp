@@ -449,19 +449,28 @@ MEASURED with Expat after SQEX decode and carrier body round-trip.
 corresponding `SparkleControl_1` through `SparkleControl_8` as literal
 `SqwtDesignData.StringValue0`. The named SparkleControl is the first child
 of the Label content Grid, two lines after each Label. The `Template`
-attribute precedes the design-data attribute at all eight sites.
+attribute precedes the design-data attribute at all eight sites. Each
+large Label declares `Canvas.Left=500` before its opening commands.
 
 `ControlTemplate_Label_Anime` declares a ContentPresenter at line 83.
-The four selected DoubleAnimations bind `Storyboard.TargetName` OneWay
-from `TemplatedParent.SqwtDesignData.StringValue0` with no converter.
-They target `VisualOpacity` and declare duration 0.4 seconds.
+Each selected BeginStoryboard contains two DoubleAnimations in declaration
+order. The first binds From OneWay from `TemplatedParent.Canvas.Left`
+and targets `Canvas.Left` without a target name. Both endpoints select
+SlowDown, with From strength 0.7 and To strength 0.5. The second binds
+`Storyboard.TargetName` OneWay from `TemplatedParent.SqwtDesignData.StringValue0`
+and targets `VisualOpacity`, with `BeginTime=0` and duration 0.4 seconds.
+Neither binding declares a converter.
 
-| EventTrigger and line | DoubleAnimation line | From / To |
-| --- | ---: | --- |
-| `MouseEnter`, 4 | 8 | 0 / 1 |
-| `MouseLeave`, 12 | 16 | 1 / 0 |
-| `GotAnchor`, 20 | 24 | 0 / 1 |
-| `LostAnchor`, 28 | 32 | 1 / 0 |
+| EventTrigger and line | Motion line | Motion To / duration (seconds) | Opacity line | Opacity From / To |
+| --- | ---: | --- | ---: | --- |
+| `MouseEnter`, 4 | 7 | 10 / 0.6 | 8 | 0 / 1 |
+| `MouseLeave`, 12 | 15 | 50 / 1 | 16 | 1 / 0 |
+| `GotAnchor`, 20 | 23 | 10 / 0.6 | 24 | 0 / 1 |
+| `LostAnchor`, 28 | 31 | 50 / 1 | 32 | 1 / 0 |
+
+The `LostAnchor` BeginStoryboard at line 29 names `LostAnim`. The
+`MenuClose_Slow` trigger declares a StopStoryboard for that name at
+line 67. The other three BeginStoryboard declarations are unnamed.
 
 STATIC. The [DoubleAnimation attached target path](#observed-mixed-numeric-target-writes)
 uses the same proxy, forward transfer and cache as the page animation.
@@ -528,6 +537,47 @@ opening loop, `0x008630AE` calls the caption writer `0x006A4400` and
 `0x008630DD`. That loop supplies neither target name nor design-data text.
 Other phase writers, live activation and event delivery, sample timing and
 the resulting opacity are unresolved.
+
+### Paired row motion
+
+STATIC. With the Label supplying TemplatedParent through the EventTrigger
+cells above, the forward binding reads qualified `Canvas.Left` descriptor
+`0x0135FE60`. `0x009110A9` reaches `0x0095EE10`, which gets the per-element
+proxy at `0x0095EEA8` and reads its suffix at `0x0095EEB6`. The registration
+at `0x00992193..0x009921BB` supplies the full descriptor, float provider
+`0x01078590` and suffix metadata `0x0135FE84`. Its initializer selects
+getter `0x0095E630` at `0x00F27450`. The admitted getter formats the
+float at proxy `+0x24` through `0x00988D50` at `0x0095E645`.
+
+The ordinary OneWay transfer requests From descriptor `0x0136215C`,
+named at `0x00F29890..0x00F2989F`. DoubleAnimation setter dispatch
+`0x009B50D0` selects index zero at `0x009B50E5`. At `0x009B5106` it
+supplies receiver `+0x130` to `0x0098A8B0`. On a successful conversion
+through `0x00988CD0` at `0x0098A8FB`, the helper passes the numeric value
+to the float holder writer `0x009B9320` at `0x0098A927`. Begin setup uses
+a retained non-sentinel From at `0x009B48CB..0x009B48F6`. A successful
+binding transfer before setup therefore supplies the owner's current
+property as From. If From still has the sentinel, setup can read the
+same target property through the [current-value path](sqwt-double-animation-clock.md#setup-current-value-and-repeated-begin).
+
+STATIC. The timeline target seed for the nameless motion is the
+requesting Label. Its evaluator requests a qualified `Canvas.Left`
+write at `0x009B4CA0`. The Canvas arrange pass tests that child's
+descriptor through `0x0095F020` at `0x009B9614` and reads and
+converts it at `0x009B9641` and `0x009B9650`. The [nonlinear setup
+and evaluator](damage-plate-numeric-presentation.md#conditional-native-doubleanimation-sample)
+take the declared strengths and use the cubic Y coordinate directly.
+Both tracks share the [group visit rule](#storyboard-child-order-and-zero-span-writes).
+With admitted positive finite spans, normal defaults and completed setup,
+the first elapsed-zero group callback does not write either track. Later
+admitted visits sample in declaration order, and the opacity lane can
+reach its own endpoint before the motion lane completes.
+
+INFERRED for an isolated stock Begin whose bindings, current targets and
+sample writes stay admitted. Capturing the retained current `Canvas.Left`
+at setup preserves the relationship between the motion and attached
+opacity target. Binding refresh order at a live event, timing quantization,
+overlapping Begin or Stop, and the resulting row pixels remain UNKNOWN.
 
 ### BootupMenu opening enable writes
 
