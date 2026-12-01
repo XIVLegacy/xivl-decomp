@@ -822,6 +822,15 @@ GotAnchor subscription separately calls phase preview through
 [focus transfer](sqwt-window-trigger-order.md#focus-transfer-and-refresh)
 and [menu subscriptions](../input/sqwt-creation-menu-pointer.md#menu-subscriptions).
 
+An admitted [directional reveal](../input/sqwt-pointer-route.md#directional-movement-and-anchor-visibility)
+can send GotAnchor to a retained row even though MoveFocus returns no
+new candidate.
+The shared phase helper `0x008D6170`, called at `0x008630DD` for Tribe
+and `0x00862E8C` for Template, issues menu commands and lane visibility
+requests. It makes no direct row focus or global AnchorElement visibility
+request. The global anchor value and recipient at the first ordinary
+stock phase focus remain UNKNOWN.
+
 #### Overlapping row highlights
 
 MEASURED. The identified `BootupMenu.tpl` has no attributes on the
