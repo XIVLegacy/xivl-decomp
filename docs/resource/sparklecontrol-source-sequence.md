@@ -682,15 +682,105 @@ a renderer present. That method stores the low byte at renderer
 Both the constructor value and the admitted stock value select
 the documented [mode-0 blend](#texture-sampling-and-blend).
 
+### Arranged control and quad origin
+
+MEASURED. The selected Label content template is a lone ContentPresenter
+at line 83. Each row Label contains a Grid with no track declarations
+at lines 99, 108, 117, 126, 135, 144, 153 and 162. Its SparkleControl
+has no attached Grid position or span and declares neither a
+`RenderTransform` nor `ClipToBounds`. The outer menu template holds the
+rows on Canvases beneath a StackPanel. Their current Label origins are
+separate layout inputs.
+
+STATIC. Source apply puts the package dimensions in control
+`+0x2C0/+0x2C4` at `0x0098FF3F` and `0x0098FF4D`. The measure
+and arrange cells of SparkleControl table `0x0107801C` select
+`0x0098FFD0` (+0xDC) and `0x00990010` (+0xD8). Measure returns that
+pair times inherited scale `+0xC8`. Arrange calls the base child
+arrange at `0x00990022`, then returns the same scaled package pair
+at `0x00990027..0x00990050`. These override outputs are intermediate
+layout values. The [scale getters](sqwt-layout-scale.md#virtual-dispatch)
+use separate `+0xC4`, `+0xC8` and `+0xCC` lanes for authored
+dimensions, natural dimensions and the margins on this path.
+
+The [measure wrapper](sqwt-number-input-button-frames.md#layout-minimum)
+preserves the natural width when Width is omitted, replaces the
+natural height with the explicit scaled Height and applies bounds
+before adding margins. The inherited `+0x9C` target `0x008E92C0`
+reads `+0x288/+0x28C`. The base constructor sets both from 16.0
+at `0x0106A334` times its scale at `0x0092FAA9..0x0092FB0D`.
+On the admitted unit-scale path with those bounds retained and
+the package loaded, the desired pair including margins is 340 by 10.
+
+The arrange wrapper `0x0092FD20` uses the desired pair, slot width,
+explicit Height and scaled margins to form its size candidate
+(`0x0092FD54..0x0092FEC9`). The floor and ceiling apply at
+`0x0092FECB..0x00930006`. Its `+0xD8` call at `0x00930012`
+returns the natural package dimensions into a temporary. The normal
+branch at `0x00930087` keeps the candidate. The alternate
+`IsScrollContentPanel` byte mask `0x20` at `+0x204` admits a
+different size calculation and starts clear at `0x0092F853`.
+With unchanged defaults, unit scale and a finite slot width `W`
+below the large-size sentinel, the candidate width is
+`max(16, min(360, W))`.
+The candidate height is 20.
+
+The alignment readers `0x00914670` and `0x00914730` select byte
+zero for Left and Top. Their arrange arms at `0x00930190` and
+`0x00930219` add the corresponding signed margin to the slot origin.
+`0x0093028C..0x009302A9` returns that origin with the arranged
+extents. `0x00930422` submits the rectangle through `0x00939720`,
+which retains the extents at `+0x178/+0x17C` and forwards the
+position to the VisualOffset setter `0x00940110`.
+
+INFERRED for the selected attachment. With the [retained content chain](sqwt-keyframe-target-binding.md#bootupmenu-bound-opacity-targets),
+Label arrange cell `0x0107398C` selects `0x00937480` and passes its
+template child an inset rectangle. For zero retained padding and border
+insets, the rectangle starts at the Label origin. ContentPresenter
+arrange `0x0099CA00` starts the child request at zero and its constructor
+`0x0099D650` initializes the matched-content alignment bytes to zero
+at `0x0099D724` and `0x0099D749`. With these values retained, the
+request stays at zero and reaches `0x0093A870` via `0x0099C850`.
+An ordinary arranged one-cell Grid supplies a child slot at its own
+zero origin through `0x00978A53..0x00978A8C`. With the intervening
+zero offsets retained, the SparkleControl's unit-scale origin is
+`(-20, -10)` relative to the Label. The same relative offset applies
+from the actual Grid cell origin independent of its slot width.
+
+STATIC. Width and height change arms at `0x0092DBB5..0x0092DC01`
+request VisualBounds `(0, 0, width, height)`. Proxy cell
+`0x00FA2914 -> 0x00559FB0` and flush
+`0x0054ECA6..0x0054ECC2` carry that rectangle as local command 2.
+WindowContext cell `0x008CF3C0` reaches
+`0x008CED9B -> 0x008CC2D0` and keeps integer-truncated extents at
+`+0xF8/+0xFC`. They must be nonzero for the renderer visit.
+
+VisualOffset follows the [translation staging and accumulation](#timericon-draw-order-and-translation-only-placement).
+With null context transform fields, `0x008CE9D6..0x008CE9DD` builds
+the translation from accumulated origin. Otherwise the draw uses
+the retained matrix at context `+0x24`. At `0x008CEA77`,
+`0x008CF4A0` writes the selected matrix pointer to draw argument
+`+0x18`. RenderSparkle reads it at `0x008E3B3F` or
+`0x008E3BE2`. Its local scale reads the separate scalar at
+`0x012DCDD0` (file value 1.0), and its translation pair starts
+at zero. The leaf submission takes its
+extent from the selected source rectangle at
+`0x008E1BD0..0x008E1C57`.
+
+With unit renderer scale, zero renderer offset and the admitted
+translation-only layout above, the 360 by 60 quad spans
+`[-20, 340]` by `[-10, 50]` relative to the Grid cell origin before
+projection and clipping. The ClipToBounds mask starts clear at
+`0x0093CA1D`. The draw can inherit a scissor separately at
+`0x008CE838`. Live attachment, the current parent extent and position,
+retained scales, actual clip and presented coverage remain UNKNOWN.
+
 ### Projection boundary
 
-The selected package and static route support a real textured preview
-with the source crops above, effective alpha from the admitted
-control and a supplied context transform. With unit renderer scale
-and zero renderer offset, the crop covers local `[0, 360]` by
-`[0, 60]` before the context transform. The declared height 20 is a
-separate layout input. Live attachment, arrangement, scale, clip,
-asset resolution, event delivery and present cadence remain UNKNOWN.
+The selected package and static route support a textured preview with
+the source crops, admitted arranged origin, effective alpha and context
+transform above. Asset resolution, event delivery and present cadence
+remain UNKNOWN.
 
 Reproduce the file read with little-endian SPKL reads and big-endian
 GTEX header reads. Use sorted section offsets and the file end to
