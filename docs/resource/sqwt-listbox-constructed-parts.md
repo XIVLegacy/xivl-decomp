@@ -600,6 +600,122 @@ pairs. The relative grid and style evidence gives no fixed pixel width
 for the Auto column. Its effective width, exact scissor and pixel gap
 remain UNKNOWN.
 
+## Standard Emote List wheel
+
+### Selected viewport and basis bar
+
+MEASURED. The standard [Emote List carriers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers)
+select `ListBox_EmoteList` in the first tab at form line 16.
+The list declares `Height=160`, `MaxHeight=160`, horizontal Disabled,
+`LIB_basis` and no vertical override. The selected
+`ControlTemplate_ListBox_EventExchange` has a bare ContentPresenter
+at template line 21 and the three event triggers at lines 23, 26 and 29.
+The wheel admissions below use the constructed viewer.
+
+STATIC. ListBox inserts the embedded viewer as a visual and logical
+child at `0x0096DB8E..0x0096DB99` and supplies its embedded panel
+as the viewer's Content. The viewer builds its own Grid template
+and presenter at `0x00971EF0..0x00972054`. With its attached
+Grid and unparented panel Content, `0x00934A50` resolves the
+default ContentSource and hands the panel to that presenter at
+`0x00934AB8..0x00934AC3`. Presenter callback
+`0x0099D0E0..0x0099D110` adds it as a child. This supplies the
+bounded panel clip independently of the outer ListBox template's
+presenter. INFERRED for the retained stock attachment.
+[Constructed item viewport](#constructed-item-viewport).
+
+The constructor's Auto mode at `0x0096D1A1..0x0096D1B1` applies
+to this viewer. In the finite stock branch `0x00973660` computes
+Visible only when extent height exceeds viewport height.
+The computed-visibility change arm of `0x00972660` calls
+`0x00972500` for nonzero visibility. That factory retains the
+vertical bar at `+0xC78` and assigns Grid column 1. Subsequent extent
+updates supply the existing bar with the computed visibility and
+scroll values. The panel is translated by negative offset within
+the presenter in column 0. [Offset and bar geometry](#offset-application-and-scrollbar-geometry).
+
+MEASURED. The pinned [basis style and skin](sqwt-tab-scroll-text-parts.md#identity-and-method)
+declare these vertical parts. Dimensions in the last column are
+source pixels from `common/default.skin`.
+
+| Part | Style in `common/default.style` | Skin lines | Width and strip heights |
+| --- | --- | --- | --- |
+| Up | `BTN_basis_scrollUp`, 1241-1250 | 110-114 | 16 by 16 |
+| Down | `BTN_basis_scrollDown`, 1205-1214 | 92-96 | 16 by 16 |
+| Thumb | `BTN_basis_scrollSlidingV`, 1265-1274 | 126-134 | 16 by 12, 4, 12 |
+| Background | `SCB_basis_bgV`, 195-204 | 202-205 | 16 by 9, 2, 9 |
+
+The normal and hover end-button and thumb skins have matching
+dimensions. Constructor `0x0098A240` enables custom layout at
+`0x0098A2DA`. In the vertical branch, measure `0x00989D60` uses the
+maximum desired width of the measured end buttons and Track. The
+stock strips supply a 16-wide unit-scale input. The arranged Auto
+column and presenter scissor follow current part measurements and
+the retained clip. The [Track request](sqwt-track-rectangle-requests.md#scrollbar-measure-and-track-request)
+owns the track and thumb rectangle from supplied sizes. Arrow and
+thumb activation and the exact presented scissor are UNKNOWN.
+
+### Ordinary wheel admission and step
+
+STATIC. The [mouse feed](../input/sqwt-rapture-mouse-device.md#state-feed-and-mutation-order)
+builds a wheel event for a changed nonzero sample at
+`0x00547F42..0x00547F6A`. It routes PreviewMouseWheel (id
+`0x1D`, tunnel) at `0x00547F89` and passes the returned target to
+MouseWheel (id `0x1E`, bubble) at `0x00547FA4`. The latter arm
+is `0x0091D367` and selects input virtual `+0x74`. The standard
+Button, ListBoxItem, ListBox and embedded viewer input tables
+`0x01073B84`, `0x0107AE8C`, `0x010720EC` and `0x01071E4C`
+share the generic MouseWheel binding dispatcher `0x0091F270`.
+With ordinary hit selection, no preferred pointer, and a current
+enabled realized Button in the admitted presenter clip, the
+[route ancestry](../input/sqwt-pointer-route.md#dispatch-tables)
+can deliver the bubble to its embedded viewer. INFERRED for that
+retained stock row chain.
+
+The base ScrollViewer constructor supplies its own input subobject
+at `0x009731E5` and constructs a MouseBinding at viewer `+0xB88`
+(`0x009734EC..0x00973514`). The gesture at `0x012E47C8` holds
+action 7 and modifier mask zero. The constructor passes command
+`0x0135C0B0` (LineUpCommand) and the viewer input target, with
+three flags clear. `0x009821FF..0x0098223F` retains the explicit
+target, gesture and flags in the binding. The ordinary binding
+dispatch at `0x0092132F..0x009213C3` requires an unhandled event,
+a visible target, a matching gesture and admitted command execution.
+Its target-visibility slot selects `0x00939AA0`.
+The matcher at `0x0094DAB5..0x0094DAD2` accepts id `0x1E`
+and a nonzero device wheel scalar after the modifier check in
+`0x0094D8E0`. This explicit command route can operate while
+keyboard focus is absent.
+
+The gesture copies its signed scalar into argument `+0x60` at
+`0x0094DBCB..0x0094DBE2`. The executed-event constructor
+`0x00929100` copies that dword to event `+0x84` in the block
+at `0x0092917C..0x00929187`.
+Viewer input cell `0x01071F50` reaches `0x009713D0`. The unhandled
+LineUpCommand branch calls viewer `+0x12C` once per positive
+unit or `+0x120` once per negative unit
+(`0x0097144F..0x009714E8`). The embedded viewer forwards those
+slots through its current panel interface to `0x009B7E60` and
+`0x009B7DA0`, respectively. `0x009B7B60` takes the normal binary32
+24.0 constant at `0x0107F56C` when panel `+0x32C` mask `0x04`
+is clear. With the constructor's clear flag retained
+(`0x009B870B..0x009B8747`), the initial unit subtracts 24 for
+positive input and adds 24 for negative input. The panel clamps
+the finite request through `0x009B7D00`. The line methods clear
+the flag after applying the step at `0x009B7DCA` and `0x009B7E8A`,
+so uninterrupted subsequent units also use 24. Each unit corresponds
+to one signed [native wheel quotient](../input/sqex-mouse-numeric-callback.md#signed-quotient-and-wheel-scalar-interpretation).
+The step is in layout units.
+
+The offset application queues ScrollChanged and does not request
+a new focus or selection in this branch. The container refresh
+can retain rows around the stored focused index. Its separate
+focus-restoration index at `0x0096499D..0x009649B4` remains
+negative when ListBox focus-within is clear, skipping the restore
+call at `0x00965175`. This bounds a wheel slice over a realized
+Button while focus is outside the list. The exact redraw and
+already-focused-row reveal sequence remain UNKNOWN.
+
 ## Panel axis and local stacking requests
 
 The panel constructor initializes `Orientation` storage at panel `+0x304`
