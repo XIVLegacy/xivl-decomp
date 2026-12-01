@@ -496,6 +496,36 @@ Decrypt both carriers after their eight-byte SQEX header using their
 respective basenames as the key. Read the Window declarations and named
 template children in XML order.
 
+#### Hit queries in a gap between menu controls
+
+MEASURED. `BootupMenu.form` line 1 declares local
+`IsHitTestVisible=False` on the `menu_big_button` Window. Its
+`Grid_base` at line 9 omits that attribute. The large and small menu
+Labels at lines 10 and 11 each declare false. The separately installed
+`BootupBg.form` Window `CharaMakeBase` also declares false at line 1.
+Its carrier is 2329 bytes, SHA-256
+`e043f86b2a6b1acea804f1968773f064f889fdf4bdb7dcafb1e4ce279d8b8387`.
+SQEX basename-key decoding produces 2321 bytes with SHA-256
+`b132e9be50de728fae7281290833cd09ebd076ac54e6f064eee83c1079784e9c`.
+Re-encoding reproduces the encrypted body. Expat gives the declaration
+locations.
+
+STATIC. Grid's constructor requests local false at `0x00995CF5`.
+The [child-first hit query](../resource/sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
+visits descendants before considering the parent's local hit bit.
+If the declared and constructed values persist and query byte `+0x10`
+is zero, these root surfaces skip their own hit. A descendant of
+either Window can still answer.
+
+STATIC. The [Desktop hit query](sqwt-pointer-route.md#hit-order-across-windows)
+returns the Desktop interface at `0x0091A59B..0x0091A5AF` after every
+registered child misses and the blocked byte stays clear. The block
+at `0x0091A57A..0x0091A583` instead returns null. A settled gap can
+therefore supply a positive outside hit through an admitted descendant
+of a different owner or through the Desktop after that complete miss.
+The retained topmost owner and hit at a specific gap coordinate remain
+UNKNOWN.
+
 #### Before the first Tribe input
 
 STATIC. The loaded Show at `0x006A4D7A..0x006A4D94` and the pending
