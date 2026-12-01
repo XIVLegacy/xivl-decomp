@@ -281,34 +281,120 @@ its caller findings own the other route into `0x0093D6C0`.
 
 ### Thread context
 
-UNKNOWN. Attached holders and the timer list belong to a Sqwt context held at
-thread local offset `+0x1C`. No traced path shows that the script writer, the
-form construction or load request and the timer dispatcher run with one
-context. The missing step is a path from the dispatching frame thread to the
-script writer `0x006F4F70` and to the form construction or asynchronous load
-request. Periodic reads of script values depend on this join. The synchronous
-property hook reads on the writing thread and does not depend on it.
+STATIC. The dispatcher, timer constructor and qualified property
+fallbacks select the same TLS index at `0x01363F38` through `FS:[0x2C]`.
+The timer constructor uses context `+0x1C` at `0x009870DB..0x0098710B`.
+Dispatcher `0x00986C70` reads that context at `0x00986C77..0x00986C9F`.
+The qualified writer and reader use its attached register map `+0x21B0`
+at `0x0095ED50..0x0095ED7C` and `0x0095EE10..0x0095EE3C`.
 
-INFERRED, as partial locators for that step. `0x009924E0` installs the thread
-local context. Its found direct callers are DependencyObject constructor
-`0x00912DB0` (call `0x00912E82`), which creates a context when the thread has
-none, and XamlReader load body `0x0096A7A0` (call `0x0096A828`), which adopts
-the context at reader `+0xE8` and later clears the thread local value. The
-asynchronous load bodies at `0x0096BA70` and `0x0096BCA0` store a new context
-there. Reader callback `0x0096AC90` calls `0x0096ABC0`, which merges that
-context into the current one through `0x009925C0` (`0x0096AC54`), including
-timer list `+0x20C8` (`0x00992A15..0x00992A74`). Two branches after the common path bypass
-the merge call.
-The branch at `0x0096AC48` is taken when `0x00919D30`, which returns global
-byte `0x01356E14`, gives a nonzero value. A flag branch at `0x0096AC4C` is the
-other. The frame method `0x004B3C50`, in table cell `0x00F8CC20`,
-calls `0x004DAA10` at `0x004B3DD4`. Other direct writers of the thread local
-value were not searched. Lazy creation per thread means that access without a
-fault does not show one shared context.
+#### Ordinary asynchronous form completion
 
-That the script's part name resolves to the intended live label is also a
-runtime condition. The [name lookup cache](sqwt-name-lookup-cache.md) owns the
-part lookup.
+STATIC. The [form request](sqwt-form-locale-resolution.md#lua-entry)
+constructs reader R at `0x0053781E` and calls the selected opener at
+`0x00537892`. On successful open, the opener constructs a new context at
+`0x0096BC1F`, stores it at R `+0xE8` and calls `0x0096B4B0` at
+`0x0096BC38`. The shared loader at `0x0135B290` is installed by the
+successful allocation branch of `0x0096AF50` at `0x0096AF95`. The Desktop
+constructor calls that initializer at `0x0091B1FC`.
+
+With the shared loader present, `0x0096B4C9` appends R to the range at
+loader `+8/+0x0C`. The Sqwt update wrapper calls `0x0096B470` after the
+timer work returns (`0x0093DB6C..0x0093DB73`). Its nonnull-loader branch
+enters `0x0096AFE0`, which swaps that range with worker range
+`+0x18/+0x1C` when the worker is idle (`0x0096B01B..0x0096B074`).
+The loader constructor installs worker method `0x0096AA10` at
+`0x0096AEE4` and starts its thread at `0x0096AF2D`. That worker passes
+each reader to `0x0096A7A0` at `0x0096AA55..0x0096AA57` and clears the
+busy byte at `0x0096AA6A`. The reader adopts R `+0xE8` at
+`0x0096A828` through `0x009924E0`, which installs it only if the worker's
+TLS context is empty. Its ordinary text path parses at `0x0096A8A2`
+and clears the worker TLS context at `0x0096A8D3` on return.
+When that parse constructs the retained TimerLabel, its constructor
+registers the embedded timer at `0x0069BC10` and writes the attached
+properties on the same receiver at `0x0069BCA9`, `0x0069BCBB` and
+`0x0069BCCD`.
+
+A later idle-loader swap makes the completed range available to the
+update wrapper. The frame calls `0x0096BF50` at `0x0096B0EC` with
+`0x0096AC90`, which is invoked on each completed reader at
+`0x0096BF68..0x0096BF6B`. On its admitted path, the callback passes
+flag 0 to `0x0096ABC0` at `0x0096ACAC`. With shutdown clear, that
+function merges R `+0xE8` through `0x009925C0` at `0x0096AC54` and
+drains activation at `0x0096AC59` before the completion event at
+`0x0096ACD3`. The merge requires a nonnull current TLS context
+(`0x009925C6..0x009925E5`). It appends the source active and pending
+timer ranges to that context through `0x009874C0` at `0x00992A04` and
+`0x00992A7A`. It also reaches the [attached register
+transfer](sqwt-keyframe-target-binding.md#observed-page-peer-binding-initialization)
+at `0x00992EB8 -> 0x009911A0`. Register lookup uses context `+0x21B0`
+and transfers per-owner entries for matching registers at
+`0x0099123F -> 0x0095F4D0`. The insertion at `0x00994A90` uses the
+owner key and can keep an existing destination entry. Load context
+destruction follows the merge.
+
+#### Deferred status refresh
+
+STATIC. The normal-return [Rapture update](sqwt-double-animation-clock.md#timer-dispatch-order-and-lifetime)
+calls the Sqwt wrapper at `0x005527C1`. Its sample dispatches at
+`0x0093D701` and `0x0093DB2E` precede shared reader completion at
+`0x0093DB73` on the normal exit. The tail transfer at `0x004DAB41`
+then enters the gated update `0x004DA680`. This step can drain the
+[shared receiver retry queue](../event/order-receiver-retry-queue.md#retry-cadence)
+through `0x004DA948 -> 0x00578970` and
+`0x00578A1A -> 0x005836D0`. The latter attempts its front through
+`0x00794250` at `0x00583770`. When slot 2 returns the success marker, the
+dispatcher calls receiver slot 3 at `0x00794279`. The queued
+[status receiver](../actor/status-wire-translation.md#receiver-use)
+selects `0x008A3630` from cell `0x010575D4`. Its admitted owner arm
+calls `0x007084B0` at `0x008A3687`, then `0x00707D60` at
+`0x007084CC`. A changed status takes the call at `0x00707F2B` to
+`0x00CC7A90` with method name `_onChangeSubStatStatus`.
+
+The admitted method invocation enters `0x00CCF7D0` at `0x00CC7ABC`,
+then calls `0x00CCECB0` at `0x00CCF862` and `0x00CCFFE0` at
+`0x00CCED4D`. The [VM call paths](../script/delegate-command-producer.md)
+at `0x00CD009C` and `0x00CD00AB` run the method inline up to a yield,
+error or return on their admitted fresh-invocation arms. The
+[local-player Lua branch](../script/status-effect-widget-lifecycle.md#population-and-refresh)
+refreshes static widget 16 at connector `main/f79` PCs 84..88, with
+the call at LPB offset `0xFF3D`. In StatusEffectWidget `main/f10`, a positive
+status with changed lost time and positive remaining and lost times
+passes (slot, remaining time, 0) at PCs 76..80. The other timing arm
+passes (slot, 0, 0) at PCs 86..90. In the called `main/f15`, PCs 0..5 build
+`Button_StatusEffect_<i>:CustomControl_TimerLabel`. Calls at PCs 10,
+15 and 20 (LPB offsets `0x12BB`, `0x12CF` and `0x12E3`) request
+`FloatData.Value0` from the second argument, `FloatData.Value1` from
+the third and integer `IntData.Value0=1` through `setControlProperty`.
+Common `main/f68` PCs 0..5 forward (nil, part, property, value) to
+`_setProperty` at LPB offset `0x49DF`. The loaded form and registered
+WidgetBase callable at `0x006F4F70` must be selected.
+
+The [form name lookup](sqwt-name-lookup-cache.md#lookup-0x00537950)
+has a root fallback at `0x00537A6F..0x00537AA3`. It builds the name
+path through `0x0052D420 -> 0x004EC300`. That parser finds colon
+bytes at `0x004EC309..0x004EC33E`, hashes the segments and stores
+their count at `0x004EC37C`. The root fallback enters `0x00910980`
+through `0x0053C31C`. Its loop passes each segment to the selected
+node's `+0x20` (`0x009109A2..0x009109BF`). Button, Label and
+TimerLabel use the recursive logical-child lookup `0x00910A10` in
+that slot. A retained cache hit can instead supply the part directly.
+
+INFERRED. The shared loader must merge the timer constructed under R's
+context into the frame context and retain that same TimerLabel in the form.
+The matched attached registers must preserve its owner-keyed holders.
+When the part lookup selects that label and the admitted Lua call writes
+before a yield without changing Sqwt context, the timer and its numeric
+holders are available in the same context.
+
+The changed integer write restarts the timer within the Lua write.
+The reset through `0x009871C0` sets due 0 and period 125, and writes
+an all-ones origin at `0x0098734B..0x0098734E`. The first later admitted
+[dispatcher visit](#timer-dispatch) sets a new origin from its sample
+and calls the due-zero timer at elapsed zero. Later due callbacks
+read the same holders. Frame cadence, the first
+sample's delay and frame, live part resolution and earlier immediate
+or startup delivery remain UNKNOWN.
 
 ## Displayed value
 
@@ -628,6 +714,7 @@ The actual selected instance, retained presenter and effective runtime
 font remain UNKNOWN. The standard Main Menu
 [Return template](../script/main-menu-command-route.md#return-countdown)
 declares TimerTextBlock and uses a separate draw route. The
-[thread context](#thread-context) join, attached inputs on a live part,
-command consumers, rendered pixels and nonfinite or out-of-range inputs
-remain outside this finding.
+[thread context](#thread-context) join is conditional on the deferred
+status and ordinary shared-loader routes. Actual attached inputs on a
+live part, command consumers, rendered pixels and nonfinite or
+out-of-range inputs remain outside this finding.
