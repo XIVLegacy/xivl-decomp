@@ -203,8 +203,74 @@ again. CharaActor slot 43, `0x0061FF40`, answers true when the byte is 0.
 When the answer changed, `0x007CCCC0` calls `0x00A5FA10`, which forwards the new
 value to virtual offset `0x6C` of the object at actor `+0x0C`, and then calls
 virtual offset `0x250` of the actor. For CharaActor that slot is `0x00712B40`,
-which returns at once. The object at `+0x0C` was not identified. What other
-code reads the byte at `+0xE8` was not traced.
+which returns at once.
+
+### Model draw admission
+
+STATIC. CharaActor construction follows the
+[actor constructor chain](../resource/actor-motion-resource-provider.md#construction-and-initialization)
+through RaptureActor `0x007CEF80`. It obtains the static factory through
+`0x007CEFAD -> 0x007CFAC0` and passes it to `0x00A60B80`.
+Factory table `0x00FEA500` is installed at `0x007CFA95`, and cell
+`0x00FEA504` selects `0x008C7F70`. The engine Actor constructor
+calls that slot at `0x00A60C61` and retains its result at actor
+`+0x0C` at `0x00A60CB2`. A successful allocation reaches
+`0x008DD0A0` at `0x008C7FBA` and installs the RaptureModelObject
+table `0x010653A4` at `0x008DD0E1`. The
+[body loader](body-mesh-pass-admission.md#ownership-before-registration)
+owns the loaded Drawable and its registration.
+
+STATIC. The visibility forwarder `0x00A5FA10` reaches model cell
+`0x01065410 -> 0x008DE860`. This saves the effective Boolean in
+bit 3 of model `+0x29C` at `0x008DE878`. If model bit 2 is set
+and model slot `+0x148` returns the current Drawable, the routine
+assigns Drawable `+0xA0` bit 0 to the same Boolean at `0x008DE8C4`.
+Cell `0x010654EC -> 0x006576B0` reads model `+0xD8`. For true,
+`0x008DE8A8..0x008DE8B2` skips that assignment when Drawable bit 8
+is set. False clears bit 0 even when bit 8 is set. With model bit 2
+clear or the Drawable absent, only the saved request changes. This
+agrees with the
+[shared model enable contract](../resource/floor-model-render-path.md#drawable-enable-and-render-list-admission).
+
+STATIC. The [body initializer's zero fifth argument](body-resource-inputs.md#enable-and-pre-submission-admission)
+clears model bit 2 and initially leaves Drawable bit 0 clear.
+The later-enable body `0x00A61780` sets model bit 2 when it is clear
+at `0x00A617EF..0x00A617FE` and passes saved bit 3 back to slot
+`+0x6C` at `0x00A61804..0x00A61812`. Model cell
+`0x010653C4 -> 0x00A62630` either reaches that body directly at
+`0x00A6266D` or passes it with the same model as a job callback at
+`0x00A62650..0x00A62663`.
+
+STATIC. The [ordinary DrawManager layer path](body-mesh-pass-admission.md#reached-pass-and-context)
+requests mask 1 at `0x00C29395` or `0x00C293A3`. The reached
+collection routines test the same complete Drawable's `+0xA0`
+for all requested mask bits before adding it.
+
+| Collector | Per-Drawable mask test and append or store |
+|---|---|
+| `0x00C38AD0`, vector branch | `0x00C38B6F..0x00C38B7D`, `0x00C38B88` |
+| `0x00C38AD0 -> 0x00C71190` | `0x00C711DA..0x00C711E8`, `0x00C711F3` |
+| `0x00C38920 -> 0x00C6EA40` | `0x00C6EB01..0x00C6EB0E`, `0x00C6EB52` |
+| `0x00C38920 -> 0x00C53EF0 -> 0x00C53980` | `0x00C539DE..0x00C53A04`, `0x00C53A8C` |
+| `0x00C38920 -> 0x00C71000 -> 0x00C8D770` | `0x00C8D83A..0x00C8D848`, `0x00C8D87A` |
+| `0x00C38920 -> 0x00C71000 -> 0x00C54000` | `0x00C5415C..0x00C5417D`, `0x00C54209` |
+
+INFERRED. For a loaded CharaActor whose effective visibility changes
+to false while model bit 2 is set, the write excludes its current
+Drawable from a subsequent mask-1 collection that would otherwise
+admit it, provided no intervening writer or replacement changes that
+identity or bit. The exclusion precedes Drawable tag submission at
+`0x00C2954F -> 0x00C57FD0`. Re-enabling the bit permits collection
+subject to the other admission gates. The exact frame of the write
+relative to pending render jobs and the scheduling of the later-enable
+slot remain open. The route leaves separately owned attachments, nameplates,
+targeting, effects and passes using other admission paths unresolved.
+
+To reproduce, verify the pinned PE and map the cited vtable cells from the
+PE sections as little-endian dwords. With LLVM objdump 21.0.0, follow
+the constructor's slot call and `0x008DE860` through both Boolean
+branches, then check the mask tests and append branches. This trace uses
+static instructions and data.
 
 ## Floating offset
 
@@ -297,7 +363,7 @@ searched for.
 
 - CALIBRATION: the unit of the frame delta behind the 10.0 turn timer
 - UNPROVED: the origin of the low 6 bits of the controller dword at +0x258 and the rotation that follows 0x007A4CD0
-- UNPROVED: the object at actor +0x0C and any other reader of the visibility byte at actor +0xE8
+- UNPROVED: other readers of actor +0xE8 and the timing of model visibility writes against pending draws
 - UNPROVED: the icon table behind 0x00680730 and the display of marker numbers 1 to 0x40
 - NOT FOUND: a reader of the marker strings at chara +0x3E4 and +0x438
 - NOT FOUND: a store to NpcBase +0x154 by any function of the NpcBase vtable
@@ -320,7 +386,7 @@ What stays blocked, and why:
 - The unit of the frame delta behind the turn timer, the origin of the controller dword at +0x258 and the default controller scale at +0xF8
 - The marker icon table behind 0x00680730 and any reader of the marker strings at chara +0x3E4 and +0x438
 - The writers of NpcBase +0x154 and the role of the ready byte at +0x5C
-- What the object at actor +0x0C does with the visibility argument
+- Visibility effects on separate attachments, nameplates, targeting, effects and other draw paths
 
 ## Reproduction
 
