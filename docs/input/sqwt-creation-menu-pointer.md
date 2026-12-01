@@ -92,6 +92,92 @@ ClassPhase and LocationPhase forms. Unproved link: no path composed at run
 time or read from data names them. The composed path above does not, and
 other ways of building a path were not exhausted.
 
+## Standard TribePhase row captions
+
+STATIC. In the [standard TribePhase opening](sqwt-creation-pointer-joins.md#standard-tribephase-carrier),
+`0x006A9FD0` reads BootupManager `+0x1C8` as the race key. At
+`0x006A9888..0x006A98B4`, the race lookup compares that key with the
+first dword of the five `0xDC`-byte records at `0x012BE6A0` and
+returns their first record on a miss. `0x00863076..0x0086307C` copies
+the selected record's dword `+0xD8` to the phase's `+0x2D0` count.
+The opening visits zero-based indices 0 through 8. A bound Label
+below the count selects a row record and receives a Visibility 2
+request. A bound Label at or above the count receives 0
+(`0x0086308A..0x008630D9`). The standard template supplies eight
+large pairs.
+
+STATIC. `0x006A99C0` searches fifteen `0x2C`-byte records at
+`0x012BEAF0` by the original race key at record `+0x10` and the
+within-race row index at `+0x18`. The comparisons are at
+`0x006A99D0..0x006A99DE`. A miss returns the first tribe record at
+`0x006A99EE`. The race-count fallback and the tribe-row fallback
+are independent. The five matched cases read as follows from the
+file-backed PE section, with the displayed order set by `+0x18`.
+
+| Race key | `+0xD8` count | Tribe key `+0x04` in menu order | Caption row `+0x20` in menu order |
+| ---: | ---: | --- | --- |
+| 0 | 3 | 1, 2, 3 | 100606, 100607, 100608 |
+| 1 | 4 | 4, 5, 6, 7 | 100609, 100610, 100611, 100612 |
+| 2 | 4 | 8, 9, 10, 11 | 100613, 100614, 100615, 100616 |
+| 3 | 2 | 12, 13 | 100617, 100618 |
+| 4 | 2 | 14, 15 | 100619, 100620 |
+
+STATIC. The opener uses record `+0x20` and the Button at phase
+`+0x260 + 4 * index` for `0x006A4400` at `0x008630A4..0x008630AE`.
+The Button name format at `0x010628FC` is `Button_MenuBig_%d`.
+`0x008D687B..0x008D68DF` binds one-based names into that Button
+array. The adjacent Visibility request targets the Label array at
+phase `+0x23C + 4 * index`. The caption writer formats `@%d`
+from `0x00FCFC70` and sends the resulting string to Button Content
+through `0x009350A0` at `0x006A4476`, with mode 0 and notify 1.
+
+MEASURED. `Button_MenuBig_1` through `Button_MenuBig_8` at template
+lines 102 to 165 select `Style_Sound` and `SqwtStyle=menu_big_button`.
+They declare no Content or Template override. The selected skin in
+`client/sqwt/system/bootup/bootup.style` likewise declares neither.
+The style carrier SHA-256 is
+`ce35e150d45eb7d2ce3a49314dd4f0b38ddabd10c917b8e6562693813eea5ba3`.
+
+STATIC. The [generated ContentLabel path](../resource/sqwt-timer-label.md#generated-contentlabel)
+can allocate the caption peer through `0x00935A1B..0x00935A93`
+for a changed string Content request with a null existing payload.
+The callback passes the retained text to `0x00935200` at
+`0x00935ACE`. The peer's Text descriptor `0x01358F70` comes from
+initializer `0x00F222A0..0x00F222B9`. Its holder is peer `+0x33C`,
+with preprocessing enabled by constructor and descriptor
+(`0x00935514..0x00935556`, `0x00944C47..0x00944C5F`). Writer
+`0x00935281 -> 0x009322D0` passes the caption reference to
+`0x00916310` at `0x00932306` when that holder's `0x40` bit is set.
+The pending case marks holder `+4` bit `0x10` at `0x00932315`.
+Under the [plain reference conditions](../resource/sqwt-plain-text-reference-lookup.md#conditional-reference-admission),
+the default sheet is `xtx/_text_ui`, definition `0x0B450082`, using
+the current language field. Its installed English block
+`0x0B4502BB/BC/BD` has all fifteen caption keys enabled with one
+nonempty plain string frame each. The
+[English caption values](https://github.com/XIVLegacy/xivl-client-data/blob/e0d0530107ddf0603319355a8d2f131acc8138d5/docs/boot-select-and-error-rows.md#status-block-rows)
+are already documented. With admitted Content attachment through the
+Button's [default presenter](../resource/sqwt-timer-label.md#presenting-the-child),
+the generated peer can display the completed reference. INFERRED for
+the retained installed composition and rendering.
+
+STATIC. The manager constructor zeros the race and tribe indices at
+`0x006B36D5` and `0x006B36E9`. The previous phase's race preview
+queues selector 2 at `0x008609AC..0x008609B5`. Tribe preview queues
+selector 3 with its nonnegative row tag at `0x0086313C..0x00863145`.
+The command-7 table cell `0x006B2604 -> 0x006B0BB1` passes the
+selector and tag at `0x006B0BB4..0x006B0BC0`. An admitted actor
+selection stores the tag in manager `+0x1C0 + 4 * selector`
+at `0x006AAB6B`. Caption population reads the already stored race
+key. The row loop reads neither manager `+0x1CC` nor the current
+Sqwt anchor. Effective row visibility, current selected actor,
+initial visual focus and caption completion remain separate gates.
+
+To reproduce, compare the two record tables' selected dwords and the
+caption format in the identified PE. Follow `0x00863050`, `0x006A4400`,
+`0x00935200` and `0x009322D0` with `ghidra disasm`. Compare the named
+standard Buttons after SQEX decode and confirm the fifteen keys against
+the installed English block's enable ranges and row offsets.
+
 ## Menu open names
 
 STATIC. `0x008D5DE0` copies the literals `MenuOpen` (`0x0106295C`) and
