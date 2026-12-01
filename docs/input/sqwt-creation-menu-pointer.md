@@ -69,8 +69,9 @@ STATIC. `0x00865340`, slot 8 of the base phase table `0x0104C024`, queues
 `BootupMenu.Finished`, with `+0x374` as the first payload dword. For
 `BootupMenu.MenuClose_Small_Slow_Completed` it queues `0x1E` with `+0x370`
 when the close type at `+0x378` is 1, and with 5 when the type is 2. The
-Finished arm can also queue command `0x22`. The mapping from these values to
-the next phase was not read.
+Finished arm can also queue command `0x22`. The
+[standard TribePhase small Buttons](#standard-tribephase-small-buttons)
+show two admitted destination paths.
 
 MEASURED. A scan of the executable for ASCII and UTF-16LE text finds
 `BootupMenu.form` 9 times in ASCII. It finds no `RacePhase.form`,
@@ -177,6 +178,51 @@ caption format in the identified PE. Follow `0x00863050`, `0x006A4400`,
 `0x00935200` and `0x009322D0` with `ghidra disasm`. Compare the named
 standard Buttons after SQEX decode and confirm the fifteen keys against
 the installed English block's enable ranges and row offsets.
+
+### Standard TribePhase small Buttons
+
+MEASURED. The two regular small Buttons at installed BootupMenu template
+lines 333 and 337 each select `Style_Sound` and `menu_small_button`.
+Their local Content is absent. The two separate disabled variants
+declare Collapsed. See the [standard carrier identity](sqwt-creation-pointer-joins.md#standard-tribephase-carrier).
+
+STATIC. The shared initializer `0x008D6610` binds regular small slots
+from the array beginning at phase `+0x2A8` (`0x008D6AF6`). With the
+two standard slots admitted, it gives them tags -1 and -2 through the
+[menu subscriptions](#menu-subscriptions). After the loop it calls phase
+virtual `+0x30` at `0x008D6DF2`. TribePhase cell `0x0104C3D4` selects
+`0x008D5C10`. In the first two regular slots, it requests Button Content
+through `0x006A4400` at `0x008D5C23` and `0x008D5C3A`. The literals
+at `0x008D5C1D` and `0x008D5C32` supply rows 100208 and 100274,
+respectively. Successful retained [text reference presentation](#standard-tribephase-row-captions)
+is INFERRED for the standard rows.
+
+STATIC. The [pick](#pick-effects) sets close type 1 or 2. After a
+qualifying `BootupMenu.MenuClose_Small_Slow_Completed`, phase cell
+`0x0104C3C4` uses `0x00865340` to queue command `0x1E`. The two
+TribePhase virtual return paths are cells `0x0104C3EC` and `0x0104C3F0`,
+which return 1 from `0x008D5D20` or 2 from `0x008D5D30`.
+
+| Regular Button | Close type | Two payload dwords | Next retained phase |
+| --- | ---: | --- | --- |
+| `Button_MenuSmall_1` | 1 | `0x0C, 1` | RacePhase |
+| `Button_MenuSmall_2` | 2 | `5, 2` | CharacterSelectionPhase |
+
+The Bootup command dispatch at `0x006B0692` indexes the table by command
+minus one. Cell `0x006B2660` selects `0x006B145A`, whose call
+`0x006B1469` sends the two payload dwords to `0x006AF200`. That function's
+phase table at `0x006AF24E` also indexes by phase minus one. Cell
+`0x006B00C4 -> 0x006AF966` reuses the RacePhase at manager `+0x1C5C`
+or constructs it via `0x006AF9DE -> 0x00860760`. It queues Show
+command `0x18` at `0x006AFA16`. Cell `0x006B00A8 -> 0x006AF587`
+reuses the CharacterSelectionPhase or constructs it via
+`0x006AF76E -> 0x0088B070`, which supplies its class table. For
+selector 5 its retained pointer is also addressed as
+manager `+0x1C2C + 4 * 5`. It queues `0x18` at `0x006AF7AC`.
+
+INFERRED for a currently shown, effectively enabled standard recipient,
+successful Click and completed close. Window focus after Show, exact
+transition pixels and delayed command timing remain UNKNOWN.
 
 ## Menu open names
 
