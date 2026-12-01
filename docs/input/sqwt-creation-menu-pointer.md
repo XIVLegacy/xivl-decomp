@@ -650,6 +650,87 @@ call its `+0x18` override after an admitted Show on either loaded or
 pending completion. The timing and frequency of those paths in a live phase
 remain open. `0x008D6170` has other direct callers outside the table above.
 
+### Standard AppearancePhase footer opening
+
+STATIC. AppearancePhase constructor `0x00869260` stores 7 large and
+3 small slots at `0x008692C2` and `0x008692CC`. It supplies the standard
+AppearancePhase form path from `0x0104A2A0` to the loader at `0x008692F7`.
+Load-completion cell `0x0104C57C` selects `0x008695A0`, which calls the
+shared binder at `0x008695CC`. The override then reads the three regular
+small Buttons from `+0x2A8`, `+0x2AC` and `+0x2B0` and requests their
+Content references through `0x006A4400`.
+
+| Button | Row | Content helper call |
+| --- | ---: | --- |
+| `Button_MenuSmall_1` | 100209 | `0x00869637` |
+| `Button_MenuSmall_2` | 100208 | `0x0086964A` |
+| `Button_MenuSmall_3` | 100274 | `0x0086965D` |
+
+On the [admitted Show path](sqwt-creation-pointer-joins.md#main-phase-windows),
+cell `0x0104C584` selects `0x00863E20`. Its call at `0x00863F1C` reaches
+the shared opener above. When the two Labels are retained,
+`MenuOpen` targets `Label_menu` before `MenuOpenSmall` targets
+`Label_menu_Small`. The count-based requests after those commands set
+Visible and derived IsVisible for the three retained regular footer
+Buttons (`0x008D6250..0x008D6294`).
+
+MEASURED. The standard carriers are under `client/sqwt/system/bootup/`.
+
+| Carrier path | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `charactercreation/AppearancePhase.form` | 938 | `cf56b6190358c94b85d691cb9fcd8626663215cdd0ba89414e604f708ec1cf18` |
+| `charactercreation/AppearancePhase.tpl` | 20829 | `0b3339f4c95dd7952b2c3e3d141d5147c7fa93863a33079d8b15416a6d3bdc3f` |
+| `bootup.style` | 84445 | `ce35e150d45eb7d2ce3a49314dd4f0b38ddabd10c917b8e6562693813eea5ba3` |
+| `bootup.skin` | 38751 | `a3fa56c092851203c4ae1884ddf53f588b69ae0ca1aed212c2b6e234bf3193f0` |
+
+Form lines 1 and 5 select the style and template above. Lines 9 to 11 put
+the two Labels directly under `Grid_base` in Window `CharaCustomMain`.
+The template's `MenuOpen` at lines 266 to 284 addresses the title and
+seven large Buttons and requests `Grid_base.IsEnabled=True`.
+The `MenuOpenSmall` trigger at lines 100 to 111 starts its owner's
+1-second delayed enable and sends `MenuOpen2_Small` to the three Buttons
+through ElementName bindings, in order.
+
+At template lines 85 to 98, the footer template has a right-aligned Grid
+and a StackPanel of three separate Canvases. Each Button at lines 89, 92
+and 95 has no local Content or dimensions and starts at `Canvas.Left=500`.
+Its selected Button template handles `MenuOpen2_Small` at lines 37 to 52.
+The unnamed movement targets the Button's own `Canvas.Left` from 500
+to 100 over one second, with SpeedUp and SlowDown strengths both 0.5.
+Its OneWay BeginTime binding reads the Button's `StringData.Value0` of
+0.06, 0.12 or 0.18 seconds by slot. Opacity and local hit visibility
+request 1 and true at child time zero. The Button enable uses BeginTime
+zero and a one-second KeyTime. The outer Label instead delays BeginTime
+by one second and omits KeyTime. Neither opening group has a completion
+command.
+
+STATIC and INFERRED for the retained composition. The
+[bound command and timeline setup](../resource/sqwt-keyframe-target-binding.md#bootupmenu-opening-enable-writes)
+joins the same ElementName action and nameless target rules. The
+BeginTime parser's no-colon arm at `0x009152ED..0x00915319` selects the
+seconds conversion at `0x0091534B..0x0091537C`. The movement endpoints
+are nominally 1060, 1120 and 1180 ms from their own group origins.
+The first elapsed-zero group visit skips its children. The 1000 ms
+enable requests and movement spans describe admitted timeline writes.
+Initial effective enable, fractional conversion rounding, which retained
+window wins a hit, and contact with a specific painted frame remain UNKNOWN.
+
+MEASURED. All three regular Buttons select `menu_small_button`. The
+Button style at `bootup.style` lines 149 to 159 selects four non-null
+Frame skins. Their single Stretch cells in `bootup.skin` at lines
+115, 438, 444 and 590 each supply 423 by 38 with no HitMargin.
+The [Button Frame measure path](../resource/sqwt-number-input-button-frames.md#layout-minimum)
+therefore gives a 423 by 38 lower bound at layout scale one, INFERRED
+for this installed composition under the
+[creation scale assumptions](../resource/sqwt-layout-scale.md#conclusion-and-its-unproved-links).
+The actual arranged and clipped Button boxes remain UNKNOWN.
+
+Reproduce with LLVM objdump 21.0.0 at `0x00869260..0x00869304`,
+`0x008695A0..0x00869662`, `0x00863E20..0x00863F21`, the shared opener
+and the parser ranges above. Read the named table cells and path from the
+file-backed PE sections. Use `xivl extract-resource --as sqwt` on the
+four basename-keyed inputs and compare the cited declaration metadata.
+
 ## Menu subscriptions
 
 STATIC. `0x008D6610` is the base menu initializer. Slot 4 of each of these
