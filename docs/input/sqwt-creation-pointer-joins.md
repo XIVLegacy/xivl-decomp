@@ -388,7 +388,8 @@ remains open.
 INFERRED for the class group. When shown on the admitted path below with D
 present, the main phase windows of this table are Sqwt Windows in D+`0x490`
 with parent D. The [standard TribePhase case](#standard-tribephase-carrier)
-shares the reader and Show callers for `BootupMenu.form`.
+and [standard TemplatePhase case](#standard-templatephase-carrier-and-captions)
+share the reader and Show callers for `BootupMenu.form`.
 The numbered steps are STATIC. See the
 [standard WorldSelection case](#standard-worldselection-completion) for the
 same-reader worker and completion that join steps 1, 2 and 4 on its
@@ -398,6 +399,7 @@ ordinary asynchronous path.
 | --- | --- | --- | --- |
 | RacePhase, `BootupMenu.form` | `0x00860760` | `0x006AFA16` | `0x006AF97B` |
 | TribePhase, `BootupMenu.form` | `0x00862F20` | `0x006AFAC4` | `0x006AFABC`, `0x006AFAC0` |
+| TemplatePhase, `BootupMenu.form` | `0x00862D30` | `0x006AFB65` | `0x006AFB5D`, `0x006AFB61` |
 | AppearancePhase | `0x00869260` | `0x006AFC32` | `0x006AFB9F` |
 | BirthdayPhase | `0x00864A70` | `0x006AFDF3` | `0x006AFD8D` |
 | WorldSelection | `0x00863500` | `0x006AFE63` | `0x006AFDFD` |
@@ -557,6 +559,81 @@ call to `0x0086311B`, and read `0x008D6170..0x008D62A7`,
 `0x0093DB0E..0x0093DB2E` and `0x0091B6B0..0x0091B7A0`. Check the form
 and template enable and focus attributes in the decoded standard pair.
 
+### Standard TemplatePhase carrier and captions
+
+STATIC. Manager phase selector `0x0E` uses table cell
+`0x006B00CC -> 0x006AFADC`. The factory reuses manager `+0x1C64` or
+constructs the phase at `0x006AFB2D -> 0x00862D30`. The constructor
+installs TemplatePhase table `0x0104C33C`, sets four large rows at
+`+0x2D0` and two small rows at `+0x2D4`, and at `0x00862DBF` loads
+the standard `BootupMenu.form` path from literal `0x0104BA64`.
+It uses the same reader and [standard carrier pair](#standard-tribephase-carrier)
+as TribePhase. The factory queues Show command `0x18` at `0x006AFB65`
+with its two flag bytes zero, then stores the selector in manager
+`+0x1C98` at `0x006B0079`.
+
+On the [admitted window path](#main-phase-windows), completion invokes
+phase cell `0x0104C34C -> 0x00862E50`. It binds the shared menu parts
+through `0x008D6610`, then seeds title row 100501 through `0x008D6050`
+at `0x00862E64`. The initializer binds `TextBlock_MenuTitle` at
+`0x008D67A0..0x008D67DB`. The title helper uses `@%d` at `0x00FCFC94`
+and TextBlock.Text setter `0x009556A0` at `0x006A47D6`.
+The same initializer uses TemplatePhase cell
+`0x0104C36C -> 0x008D5C10` for the two regular small Button captions,
+the shared [Previous and Exit references](sqwt-creation-menu-pointer.md#standard-tribephase-small-buttons)
+100208 and 100274.
+
+The dequeued Show reaches `0x0104C364 -> 0x008D5BF0`. With the
+current Window attached and Show admitted, after-Show cell
+`0x0104C354 -> 0x00862E80` clears phase `+0x218` and calls
+`0x008D6170` at `0x00862E8C`. The [two menu open commands](sqwt-creation-menu-pointer.md#menu-open-names)
+precede the visibility requests. With the constructor counts retained,
+the large Label, Button and Border lanes request Visible for the first
+four bound slots and Collapsed for the rest (`0x008D61A7..0x008D623E`).
+The small loop does the same for the first two regular Buttons, then
+requests derived IsVisible for each retained regular Button in line with
+its count (`0x008D6250..0x008D6294`).
+
+The after-Show branch reads the now-current selector through
+`0x006A9BE0` and takes the non-`0x19` title path at
+`0x00862E97..0x00862EC1`. The selector `0x0E` resolves to row 100304
+through `0x006A9BF0` and the pair at `0x012BF160`. The function
+requests the new title via `0x008D6050` after its separate helper call.
+The other helper Window's behavior is outside this phase result.
+
+The four loop visits at `0x00862ED0..0x00862EEB` read Buttons from
+phase `+0x260 + 4 * index`. Each calls `0x006A44B0` with row 100238
+and its one-based ordinal. That helper formats `@%d/i%d` from
+`0x00FCFC74` and submits Button Content at `0x006A4533 -> 0x009350A0`
+with mode 0, notify 1. The four references are `@100238/i1` through
+`@100238/i4`.
+
+MEASURED. The stock template's `TextBlock_MenuTitle` at line 91 has no
+local Text. `Button_MenuBig_1` through `Button_MenuBig_4` at lines
+102, 111, 120 and 129 have no local Content and use the same
+`menu_big_button` style as the [TribePhase rows](sqwt-creation-menu-pointer.md#standard-tribephase-row-captions).
+In the [identified English text block](../resource/sqwt-plain-text-reference-lookup.md#uistr-01-selected-english-backing-strings),
+the enabled row 100238 occupies offsets `[6533,6548)` in resource
+`0x0B4502BB`. Its decoded string is a five-byte ASCII prefix followed
+by one integer-output frame, handler `0x20` with supplied argument selector
+`0xE8` and index 1. Enabled row 100304 spans `[9073,9093)` and is a
+plain string.
+
+INFERRED for the admitted standard Window and generated caption peer.
+The [parameterized reference path](../resource/sqwt-plain-text-reference-lookup.md#sqtp-04-supplied-argument-selectors-and-output-handlers)
+feeds the ordinal to the existing English row, so the four Buttons
+show that localized caption with ordinals 1 to 4. Attachment, reference
+completion, current effective input and first painted pixels remain
+conditions. Portrait asset selection is outside this result.
+
+To reproduce, read the TemplatePhase table and dispatch cell from the
+authenticated PE. Compare `0x006AFADC..0x006AFB6E`, `0x006B0079`,
+`0x00862D30..0x00862DEC`, `0x00862E50..0x00862EF0`,
+`0x006A44B0..0x006A456D` and `0x006A9BE0..0x006A9C16` with
+LLVM objdump 21.0.0. Decode the two standard SQEX carriers by basename.
+Read only rows 100238 and 100304 from the matched English enable,
+offset and string files, using the reference and row framing above.
+
 ### Standard WorldSelection completion
 
 STATIC. The WorldSelection constructor passes the standard path literal
@@ -666,7 +743,6 @@ Their Show and attach chains remain open.
 | ClassIdPhase | `0x0085F7D0` | `0x0085F841` |
 | ClassTypePhase | `0x0085FA00` | `0x0085FA71` |
 | LocationPhase | `0x0085FED0` | `0x0085FF62` |
-| TemplatePhase | `0x00862D30` | `0x00862DBF` |
 
 These other objects load a form of their own:
 
