@@ -262,8 +262,11 @@ and the script read.
   Deactivated. The `WINBasisWithTitle` template turns both into script
   commands. The script reactions of the old and new focus owners are not
   traced here.
-- Delivery and effect of the left click `MoveFocus` key configuration row,
-  an [open item of the pointer route](sqwt-pointer-route.md), are not traced.
+- The [standard LeftClick MoveFocus binding](sqwt-pointer-route.md#standard-leftclick-movefocus-binding)
+  can run during bubbling MouseDown after the press request. For an
+  admitted row 251, MoveFocus uses the low byte of integer device X.
+  Direction 11 can request an earlier eligible focus recipient. Row
+  admission, the actual coordinate and the resulting focus are open.
 - LostFocus descriptor `0x013596E0` has the raise at `0x0091E7CF`, the
   initializer at `0x00F2309E` and the exit cleanup at `0x00F36150` as its only
   cross references.

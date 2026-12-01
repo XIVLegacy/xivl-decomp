@@ -553,6 +553,95 @@ descendant, and 15 logical focus. Codes 7 and 8 (arm `0x0092E7D9`) and 12 (arm
 SqwtFocusedIndex row under flags, and DesktopWindow `0x0091A140` returns nothing
 for 9.
 
+### Standard LeftClick MoveFocus binding
+
+MEASURED. Standard `key_config` row 251 is inside the first enabled range
+`(1,262)`. The five selectable gesture columns give bare `LeftClick`.
+Column 2 is 16, column 4 is `**`, columns 5 through 7 are zero, column 8
+is `ApplicationCommands.MoveFocus`, column 9 is zero, column 10 is `**`
+and column 11 is zero. Use the authenticated definition and data, enable
+and offset resources under [Key bindings](../net/target-command-handler.md#key-bindings).
+
+STATIC. At `0x00553397..0x005533A5` the loader uses range index 0 for
+the first source group list. Generator `0x0054F340` uses that list for
+context 0. Its type-16 arm at `0x00551904..0x005519E6` emits
+`MouseBinding` with the action text. The tests at
+`0x00551CFE..0x00551D52` omit CommandParameter for parameter flag 0.
+With the measured row, the generated binding also omits CommandTarget,
+HandledEventsToo, IsRepeat and SqwtShowAnchor.
+
+The parser uses the ordinary MouseBinding arm
+`0x0054BF70 -> 0x0094A80F..0x0094A863`. Constructor
+`0x00556D20` and default argument initializer `0x0052D330` supply
+a null target and kind 0 with zero numeric payload. The selected
+[LeftClick reader](../resource/sqwt-combobox-dropdown.md#leftclick-gesture)
+parses action 0. `0x00947684` and `0x009476DE -> 0x009461F0`
+construct the MouseGesture and MouseBinding. Binding `+0x18` gets
+the resolved command, `+0x1C` the argument, `+0x94` the null
+target, `+0x98` the gesture and `+0x9C` its flags. See
+`0x0098234D..0x009823CC`. The low two flag bits remain clear.
+The parsed collection receiver is selected at
+`0x0054A799..0x0054A7BF`, with collection append through
+`0x00547A30 -> 0x0094AC5A`. For context 0 it is the first collection
+at profile `+0x18` in the
+[configuration provider](player-movement-command-origin.md#provider-and-configuration-boundary).
+
+STATIC. The producer issues the left preview press through the call at
+`0x0091AA79`, then the bubbling MouseDown id 8 at `0x0091AA97` if
+the first call returns a target. With the desktop on that route, its
+slot-47 cell `0x00F91278` selects `0x00936F70`, whose call
+`0x00936FA5` enters `0x0091F4B0`. The current provider at
+I+`0x6C` uses slot `+4 -> 0x005472E0` to select the context-0
+collection for the desktop. `0x0091F509` runs its mouse binding loop.
+This runs after the preview press, which can request focus, and before
+the preview release at `0x0091ABCE`. The separate
+[tab header release](sqwt-tab-header-selection.md#release-to-selectedindex)
+selects through the TabControl and TabPanel preview-up slots. A stop
+before the desktop or a handled byte of 1 at `0x0092132F` prevents
+admission of the binding with its ordinary flags.
+
+STATIC. The loop calls gesture cell `0x0106D800 -> 0x0094DB20` at
+`0x0092138A`. With the row's retained defaults, matcher
+`0x0094D8E0` requires modifier dword `0x01356FC8` equal to zero,
+descriptor id 8, device slot `+0x1C(1)` equal to zero and A+`0x24`
+equal to 1. The release arm is bypassed. The ordinary inspected
+device supplies current bit 0 through device+`0x08`; mouse
+construction copies it to A+`0x24` at `0x00545B96..0x00545B9A`.
+The matcher does not compare A+`0x40` to the left-button mask.
+
+The successful gesture overwrites the retained argument with kind 3
+and integer device coordinates X and Y at argument `+0x58` and
+`+0x5C`, then device slot `+8` result at `+0x60`.
+`0x00919B90` reads the device's `+0x28` coordinate slot,
+`0x009D6600` supplies the integer conversion, and
+`0x0094DB85..0x0094DBE2 -> 0x00545780` stores the argument.
+The gesture supplies zero at argument `+0x74`. The physical coordinate
+space of the device slot and its actual values are UNKNOWN.
+
+STATIC. MoveFocus initializes `0x01357968` as a RoutedCommand through
+`0x00F21209..0x00F21229`. Its table `0x0106A78C` selects
+`0x00927E70` and `0x00927FA0` for admission and execution.
+The loop passes the rewritten argument and null target to both at
+`0x009213A0` and `0x009213C3`. Execute receives a null
+source event. `0x0091F590` uses the current keyboard-focus route
+when admitted. Then `0x0092917C..0x00929187` copies the integer X dword
+into the command event at `+0x7C`. After the handled gate, the
+FrameworkElement MoveFocus arm reads that byte as the direction at
+`0x0092D30B`, without a kind test. It marks the command handled,
+calls input slot `+0x64` and issues `NotMovedFocus` if that call
+fails. See `0x0092D311..0x0092D35C`. An Execute result of 1 and an
+unchanged collection version reach the gesture callback
+`0x005584F0` at `0x009213FD`, which marks the MouseDown handled.
+
+INFERRED. The direction depends on the low byte of the converted
+device X. For example, direction 11 in the ordinary focus selector
+calls history `0x0091D030` at `0x0092E7AA`. The history scan
+can request a previous eligible root or its remembered recipient
+through `0x0091D14B` or `0x0091D158`. This command can therefore
+affect the focus state before release. Current profile and collection,
+event handling by earlier bindings, exact X, command admission,
+history contents and a completed focus transfer remain conditions.
+
 ## Enter and a default button
 
 STATIC. The executable holds no ASCII or UTF-16LE `IsDefault`, `IsCancel` or
@@ -568,9 +657,8 @@ ApplicationCommands.Operate and MoveFocus 9, as the
 [main menu route](../script/main-menu-command-route.md#decide-and-chat-input)
 and [key wait](../resource/logcontrol-key-wait.md) pages record. Operate goes to
 the keyboard focus route. MoveFocus 9 asks for a focusable descendant and is not
-a button search. The order and handled interplay of the three Enter rows, and
-the effect of `key_config` row 251 (`LeftClick` to MoveFocus with no
-parameter), are UNKNOWN.
+a button search. The order and handled interplay of the three Enter rows
+remain UNKNOWN.
 
 MEASURED: `NamePhase.tpl` (raw carrier 16255 bytes, SHA-256
 `74885fb996a8d41daa8b714c8ee02d7ab80c3f2f311313e3185d4c387d3c80a3`) binds
@@ -645,3 +733,10 @@ Command results is UNKNOWN.
    `0x009244F0`, `0x0098A8B0` and `0x009B9320`, and the changed-property
    arm at `0x00923B15`.
 7. Decode the cited markup, check sizes and hashes and read the cited lines.
+8. For row 251 check the enabled range, column types and row span in the
+   cited `key_config` resources. Follow the generator at
+   `0x00551904..0x005519E6`, the parameter and flag gates, the ordinary
+   MouseBinding construction and the context-0 collection. Disassemble
+   `0x0091F4B0`, `0x009212A0`, `0x0094DB20`, `0x0094D8E0`,
+   `0x00545780`, `0x00929100`, `0x0092D2FD..0x0092D35C` and
+   `0x0091D030`. Read the cited dispatch cells from the PE sections.
