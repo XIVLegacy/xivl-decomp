@@ -458,6 +458,51 @@ the switch and virtual table cells from its file-backed PE sections.
 Physical input admission, confirmation response delivery and the value
 retained by a particular lobby session remain UNKNOWN.
 
+### Draft world and registration requests
+
+STATIC. The manager constructs the holder at `+0x3D3C` through
+`0x006B3575..0x006B357B`. The holder constructor stores the new draft at
+`+0x0C` at `0x00866CA9`. The draft constructor calls `0x00860A70` at
+`0x00866A62`, which clears the draft world word at `+0x80` at
+`0x00860AEF`. The holder reset at `0x00862230` calls the same routine
+when the draft exists. Admitted WorldSelection writes the selected
+record's first word to that field at `0x0086757D..0x0086758C`.
+`0x008625B0` reads the field or returns zero for an absent draft.
+A fresh draft following the WorldSelection skip with this field unchanged
+therefore supplies world zero.
+
+Name confirmation passes callback `0x00866640` to the validator at
+`0x00868EBB..0x00868ECE`. After the length checks at
+`0x00866540..0x0086658B`, the admitted path queues command `0x0A` at
+`0x008665DC..0x0086661F` with both mode bytes zero. Table cell
+`0x006B2610` selects `0x006B0C90`. At substate `0x2D` with the first
+mode byte zero, that arm reads the draft world at `0x006B0DA4` and calls
+`0x004E09F0` at `0x006B0DB6`. The wrapper uses the supplied world at
+`0x004E0A78`, sets character-modify action 1 (RESERVE)
+at `0x004E0A82` and clears the character ID and adjacent dword at
+`0x004E0A8E..0x004E0A96`. The arm later calls the stored callback with
+zero at `0x006B0E25..0x006B0E35` for substate `0x14D`, or with bit 31
+set at `0x006B0DE5..0x006B0E01` for substate `0x1BC`. The callback's
+nonnegative branch at `0x00866694` advances to Location through the
+direct or close-completion paths above.
+
+Admitted Decision tag 0 queues command `0x0C` at `0x00865A91`. Table
+cell `0x006B2618` selects `0x006B0EF5`, which calls `0x004DFBA0` at
+`0x006B0F26` in substate zero. That wrapper sets action 2 (MAKE) at
+`0x004DFC34` and explicitly clears the request world word at `0x004DFC48`.
+
+Both wrappers install the operation parameter through `0x00DA4AE0` and
+submit it through the shared [operation admission path](../net/retainer-lobby-record-consumers.md#snapshot-clone-and-command-construction).
+The parameter constructor writes mode zero at `0x00DA86DA`. The copy at
+`0x00DA821D..0x00DA8221` retains the world word. The mode-zero encoder
+branch at `0x00DAA1FF` builds opcode `0x000B` at `0x00DAA2E4`. It writes
+the request's world word at body `+0x12` at `0x00DAA4FC` for action 1
+and `0x00DAA38E` for action 2.
+
+The same LLVM objdump and PE table procedure above recovers these paths.
+The server's interpretation of world zero, response delivery, and draft
+state restored from other paths remain UNKNOWN.
+
 ## Menu open names
 
 STATIC. `0x008D5DE0` copies the literals `MenuOpen` (`0x0106295C`) and
