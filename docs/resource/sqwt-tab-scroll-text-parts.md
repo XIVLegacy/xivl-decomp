@@ -780,6 +780,90 @@ These declarations establish neither trigger delivery nor effective
 eligibility, script overrides, viewport/clip bounds, actual selection,
 scroll behavior or live rendering.
 
+### Ordinary Left and Right in the LogWidget editor
+
+MEASURED. The standard form and template are the two carriers in the
+[identity table above](#logwidget-declared-hit-filters). Form line 78
+names `TextBox_ChatInput`, selects `Style_TextBox` and seeds
+`CaretIndex=0`. Its own key bindings at lines 79-88 name Return, Up,
+Down, PageUp and PageDown. The Window binds Control+Left and
+Control+Right to tab changes at lines 18-19. Its `ConsumedCommand`
+list at line 1 omits both caret commands. The selected text style
+at template lines 264-269 handles PressEnterTrigger. These declarations
+supply no competing unmodified Left or Right binding.
+
+STATIC. On the pinned executable, WM_KEYDOWN `0x0100` selects
+`0x00D31843`. The byte map at `0x0130E1C8` preserves input
+codes `0x25` and `0x27`. For an admitted first down with the prior
+state bit clear, `0x00D31909..0x00D31916` posts keyboard record
+kind 1 with that mapped key. The
+[routed keyboard producer](../input/keyboard-movement-bindings.md#routed-key-down-and-key-up)
+sends PreviewKeyDown and KeyDown through `0x0091EE90`.
+The bounded recipient is the current keyboard-focus interface at
+`0x01357020` for the loaded editor. The
+[RaptureTextBox construction](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/autotranslate-selection-contract.md#routed-tab-opening-and-escape-dismissal)
+identifies its input base at editor `+0xB4`. Input cell `0x00FC1504`
+reaches `0x0066BB40`. With completion depth at editor `+0x1A64`
+zero, Left and Right pass to base KeyDown at `0x0066BCD9`.
+
+STATIC. RaptureTextBox activation cell `0x00FC15BC` reaches
+`0x0095C1B0`, which calls the TextBoxBase activation `0x0097BDF0`.
+It constructs two KeyGestures and attaches their KeyBindings to
+the editor's input collection at input `+0x28`.
+
+| Key | Gesture setup | Binding setup and command | Collection add |
+| --- | --- | --- | --- |
+| Left `0x25` | `0x0097BE3E..0x0097BE4E`, gesture `0x0135D798` | `0x0097BEC4..0x0097BEDB`, `TextBoxBase.CaretLeft` at `0x0135DD78` | `0x0097BF20` |
+| Right `0x27` | `0x0097C049..0x0097C05D`, gesture `0x0135D598` | `0x0097C0D7..0x0097C0EE`, `TextBoxBase.CaretRight` at `0x0135E098` | `0x0097C134` |
+
+Base KeyDown calls `0x0091F440` at `0x0097A3AC`. Its local
+binding pass at `0x0091F4A5` follows the earlier handler and
+provider passes. The two bindings have a null command target
+and a clear handled-events option. Gesture cell `0x00FC5AB8`
+selects `0x0068C5D0`. On the single-key branch it matches the exact
+event key at `0x0068C66F`, the zero up flag at `0x0068C602`
+and the zero modifier word at `0x0068C674..0x0068C67C`.
+The command uses the
+[conditional focus route](../input/player-movement-command-origin.md#conditional-command-recipients)
+and requires admission of PreviewExecuted and Executed.
+
+STATIC. RaptureTextBox Executed cell `0x00FC1570` selects
+`0x0066A3C0`, which passes these commands to `0x0095A980`
+at `0x0066A425`. The handler runs the inherited store first and
+checks the handled byte at `0x0095A9CE..0x0095A9D4`. The Left
+block at `0x0095AAAC..0x0095AAC6` requests current CaretIndex
+minus one only above zero. The Right block at
+`0x0095AB18..0x0095AB3F` requests index plus one only below
+the current document's end. It reads that end through document
+virtual `+0x1C`, which the retained WrapTextDocument dispatches
+through cell `0x01077C88` to `0x0098C380`. That getter returns
+zero for empty row storage, otherwise its retained count at
+document `+0x5C` minus one.
+
+Both moving branches use `0x009583A0`, which selects CaretIndex
+descriptor `0x0135A5F4` and editor cell `+0x1750`. With an admitted
+changed value, `0x00926EE4` writes the index. The ordinal-2 callback
+arm at `0x00958FD9` checks the document end again. With its selection
+extension bit clear, it requests SelectionStart -1 and SelectionLength
+0 before the caret geometry refresh at `0x0095905C..0x00959063`.
+The outward arrow at either endpoint bypasses the write.
+
+INFERRED for one admitted key-down in the current writable, focused
+standard editor, with short single-line ASCII, no marked ranges,
+selection or composition, and no earlier handled or stopped event.
+The caret moves one insertion position or stays at the crossed endpoint.
+For example, with `ab` at index 2, Left reaches 1 and Right from 1
+returns to 2 without replacing the text. The runtime binding collection,
+endpoint event handling by other recipients and current caret pixels
+remain UNKNOWN.
+
+To reproduce, verify the executable identity and standard SQEX carriers
+above. Decode the carriers by basename and inspect the named editor,
+Window binding declarations and selected text style with Expat. With
+Ghidra CLI 0.2.2 and LLVM objdump 21.0.0, compare the activation calls,
+the two operand pairs and their matcher cell, then follow the Executed
+handler and CaretIndex writer against the pinned PE section data.
+
 ## Registered property names
 
 The executable registers these names in static initializers laid out per class
