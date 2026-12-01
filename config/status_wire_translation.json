@@ -185,12 +185,12 @@
       {
         "va": "0x0076c7b1",
         "function": "0x0076c720",
-        "branch": "stack temporary"
+        "branch": "heap"
       },
       {
         "va": "0x0076c83c",
         "function": "0x0076c720",
-        "branch": "heap"
+        "branch": "stack temporary"
       },
       {
         "va": "0x0076d4d4",
@@ -343,9 +343,9 @@
     }
   ],
   "unresolved": [
-    "the handle registry's treatment of a key with no status object beyond the receiver's done-clear exit: the bodies behind 0x00CD80F0, 0x00CD8160, 0x00CD81D0 and 0x00DDDE20 and whether a failed receiver is retried or dropped",
+    "the handle registry's treatment of a key with no status object beyond the receiver's done-clear exit: the bodies behind 0x00CD80F0, 0x00CD8160, 0x00CD81D0 and 0x00DDDE20",
     "how 0x00D03A50 builds the handle from the key, and the table at handle table +0x1C4 that it extends",
-    "the value of the byte at 0x0134C560, which has no file backing, and whether it separates a failed receiver from a ready one",
+    "the runtime byte at 0x0134C560, which has no file backing, and whether it differs from the dispatcher success marker on a done-clear exit",
     "whether any retail server emitted a wire id above 0x8000, since no retained capture carries one",
     "which status rows the retail 1.23b server sent as rows 251001 and 253001 to 253003",
     "the single-slot opcode 0x0177 beyond its dispatcher case: the retained samples are not decoded here",
@@ -431,20 +431,68 @@
       "note": "Slots 0 to 4 of the receiver class."
     },
     {
-      "name": "call site LuaActorImpl stack temporary",
+      "name": "call site LuaActorImpl heap",
       "kind": "signature",
       "va": "0x0076c7a1",
       "pattern": "8b 4c 24 50 8b 54 24 4c 51 8b 4c 24 20 52 50 56 e8 9a 6b 13 00",
       "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
-      "note": "0x0076C720 passes the slot and wire arguments to the constructor with a stack-allocated receiver branch."
+      "note": "The nonempty-queue branch supplies the heap allocation as the constructor receiver."
     },
     {
-      "name": "call site LuaActorImpl heap",
+      "name": "call site LuaActorImpl stack temporary",
       "kind": "signature",
       "va": "0x0076c82c",
       "pattern": "8b 54 24 50 8b 4c 24 4c 52 51 50 56 8d 4c 24 34 e8 0f 6b 13 00",
       "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
-      "note": "0x0076C720 passes the same two arguments on its second branch."
+      "note": "The empty-queue branch forms the constructor receiver address on the stack."
+    },
+    {
+      "name": "status queue count and heap allocation",
+      "kind": "signature",
+      "va": "0x0076c75e",
+      "pattern": "8b a8 f4 00 00 00 39 5d 10 0f 84 a7 00 00 00 6a 18 e8 c1 53 26 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Reads the queue and takes the stack branch on zero count. The other branch allocates 0x18 bytes."
+    },
+    {
+      "name": "status nonempty queue append",
+      "kind": "signature",
+      "va": "0x0076c800",
+      "pattern": "8b cd e8 69 8d 01 00 c7 44 24 44 ff ff ff ff e9 a0 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Appends the constructed receiver and jumps past the immediate attempt."
+    },
+    {
+      "name": "status immediate attempt and clone gate",
+      "kind": "signature",
+      "va": "0x0076c85a",
+      "pattern": "e8 f1 79 02 00 8a 44 24 17 3a 05 20 31 2c 01 75 38 8d 4c 24 24 e8 cc 79 02 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Calls the common dispatcher and selects the clone only when its result equals the retry byte."
+    },
+    {
+      "name": "status immediate retry append",
+      "kind": "signature",
+      "va": "0x0076c898",
+      "pattern": "8b cd e8 d1 8c 01 00",
+      "mask": "ff ff ff ff ff ff ff",
+      "note": "The retry branch appends the clone to the same queue."
+    },
+    {
+      "name": "receiver dispatcher slot 3 admission",
+      "kind": "signature",
+      "va": "0x00794265",
+      "pattern": "ff d2 8a 00 3a 05 af 41 2c 01 75 1b 8b 16 8b 42 0c 57 8b ce ff d0",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "The shared dispatcher calls slot 3 only when slot 2 returns the success marker."
+    },
+    {
+      "name": "deferred receiver attempt",
+      "kind": "signature",
+      "va": "0x00583770",
+      "pattern": "e8 db 0a 21 00 8a 44 24 17 3a 05 20 31 2c 01 0f 84 fc 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "The drain attempts its front through the same dispatcher and branches on the retry byte."
     },
     {
       "name": "call site NullActorImpl",

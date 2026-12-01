@@ -23,7 +23,8 @@ model that the tests exercise.
   with the section table parsed by hand. Ghidra 12.1.4 decompiled
   `0x008A3350` as an independent reading. It renders the key as
   `(-(uint)(0x8000 < param_5) & 0x4350) + 200000 + (uint)param_5`, which
-  agrees with the instruction reading below.
+  agrees with the instruction reading below. LLVM objdump decoded the
+  submission and frame call sites from the same pinned PE.
 - Tiers: STATIC is read directly from instructions and data. INFERRED needs
   the assumption stated in the row. Anything else is listed as unresolved.
 - Notation: `+0xNN` on its own is an offset in the receiver object.
@@ -129,8 +130,9 @@ absent it passes the status handle to `0x00CC7170` unless the handle is the
 sentinel. STATIC.
 
 A slot-2 pass that exits with the status object unresolved leaves the done
-flag clear. The return-byte meaning and what the registry does with that
-receiver later are unresolved.
+flag clear. The common dispatcher compares the returned byte with its success
+marker. The runtime value from the done-clear exit and the registry's later
+handling remain unresolved.
 
 ## Producers
 
@@ -166,6 +168,47 @@ byte table at `0x0058D994` and jumps through the dword table at
 Both opcodes use the same translation. The byte table entries are `7` at
 `0x0058D9D6` and `8` at `0x0058D9D8`, and the dword entries are `0x0058D45B`
 at `0x0058D94C` and `0x0058D488` at `0x0058D950`. STATIC.
+
+## Submission and frame order
+
+STATIC. LuaActorImpl slot 88 loads the receiver queue Q at `0x0076C75E`
+and tests its count at `0x0076C764`. Submission follows that test.
+
+| Count | Receiver storage and submission |
+|---|---|
+| Nonzero | Allocates `0x18` bytes at `0x0076C76D..0x0076C76F`. With a successful allocation, it constructs the heap receiver at `0x0076C7B1` and appends it to Q at `0x0076C802`. This arm makes no dispatch attempt. |
+| Zero | Uses the stack address formed at `0x0076C838` for the constructor at `0x0076C83C`. It attempts that receiver through `0x00794250` at `0x0076C85A`. A return equal to the retry byte at `0x012C3120` (`0x0076C863`) takes the slot-1 clone thunk at `0x0076C86F` and appends the result at `0x0076C89A`. Other returns skip the append. The stack receiver is destroyed at `0x0076C8AF`. |
+
+The deferred consumer attempts its front through the same `0x00794250`
+at `0x00583770`. The [shared queue ownership chain](../event/order-receiver-retry-queue.md#queue-identity)
+records how the consumer obtains its queue. A deferred attempt on a
+receiver submitted above requires both routes to select Q.
+On both routes `0x00794250` calls slot 2 at `0x00794265` and compares its
+result with the byte at `0x012C41AF` at `0x00794269`. Equality calls
+slot 3 at `0x00794279` and returns the byte at `0x0134BB04`. Inequality
+returns the retry byte. The retry byte has file value 1 and the other cell
+has initial value 0 in zero-filled image storage. The comparison at the
+call site governs retry in memory.
+
+STATIC. Rapture update `0x004B3C50` calls `0x004E30A0` at `0x004B3CCC`.
+Network phases 4 and 5 call `0x004E20A0` at `0x004E3304` and `0x004E3391`
+respectively. The admitted record loop calls `0x004DC690` at `0x004E221D`.
+Its [Element route](../net/receive-dispatch-ranges.md#element-routed-opcodes)
+for `0x0177` and `0x0179` looks up the target at `0x004DD005` and calls
+its slot 9 at `0x004DD01A`. On a matching CharaElement the slot selects
+`0x0058CCA0`. With entry admission, the two cases call `0x00588D20`
+at `0x0058D47E` and `0x0058D4B6`, respectively, reaching the slot-88
+submission above inline when the actor implementation is LuaActorImpl.
+
+On the same update's normal return from network processing, the later call
+at `0x004B3DD4` enters `0x004DAA10`. Its two regular Sqwt timer passes
+and reader completion precede the gated receiver drain. An admitted slot-3
+call during immediate submission therefore precedes those passes. An
+admitted slot-3 call during the later drain follows them, whether the
+receiver entered the queue in this update or an earlier one. This order
+depends on the selected branches returning and both frame stages running.
+The [TimerLabel context and clock](../resource/sqwt-timer-label.md#status-refresh)
+owns the local-player Lua write and conditional timer sample that follow.
 
 ## Sheet row space
 
@@ -250,8 +293,8 @@ The manifest lists these as `unresolved`.
 - The registry's treatment of a key with no status object beyond the
   done-clear exit of slot 2.
 - How `0x00D03A50` builds the handle from the key.
-- The value of the byte at `0x0134C560`, which has no file backing, and whether
-  it separates a failed receiver from a ready one.
+- The runtime byte at `0x0134C560`, which has no file backing, and whether it
+  differs from the dispatcher's success marker on a done-clear exit.
 - Whether any retail server emitted a wire id above `0x8000`.
 - Which statuses the retail server sent as rows 251001 and 253001 to 253003.
 - The retained `0x0177` samples, which this page does not decode.
