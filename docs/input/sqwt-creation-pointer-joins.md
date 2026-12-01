@@ -387,7 +387,8 @@ remains open.
 
 INFERRED for the class group. When shown on the admitted path below with D
 present, the main phase windows of this table are Sqwt Windows in D+`0x490`
-with parent D. `BootupMenu.form` is covered here through RacePhase only.
+with parent D. The [standard TribePhase case](#standard-tribephase-carrier)
+shares the reader and Show callers for `BootupMenu.form`.
 The numbered steps are STATIC. See the
 [standard WorldSelection case](#standard-worldselection-completion) for the
 same-reader worker and completion that join steps 1, 2 and 4 on its
@@ -396,6 +397,7 @@ ordinary asynchronous path.
 | Phase and form | Constructor | Command `0x18` queued | Zero for both flag bytes |
 | --- | --- | --- | --- |
 | RacePhase, `BootupMenu.form` | `0x00860760` | `0x006AFA16` | `0x006AF97B` |
+| TribePhase, `BootupMenu.form` | `0x00862F20` | `0x006AFAC4` | `0x006AFABC`, `0x006AFAC0` |
 | AppearancePhase | `0x00869260` | `0x006AFC32` | `0x006AFB9F` |
 | BirthdayPhase | `0x00864A70` | `0x006AFDF3` | `0x006AFD8D` |
 | WorldSelection | `0x00863500` | `0x006AFE63` | `0x006AFDFD` |
@@ -424,7 +426,7 @@ the container at D+`0x490`.
    `0x006B25EC` entry 23, counted from 0, is `0x006B11F0`. With payload byte 9
    zero it calls phase slot 10 (`0x006B121D`). The factory arm stores zero in
    both flag bytes.
-6. The five phases hold `0x008D5BF0` in slot 10. It calls
+6. These phases hold `0x008D5BF0` in slot 10. It calls
    `0x006A4D60(1, 1, 0)`. A loaded menu reaches `0x0096DE30`. Otherwise
    completion calls it at `0x006A50A8`. `0x0096DE30` passes the Window at
    container+`0x2C` through `0x00925BB0` to `0x00925AA0`.
@@ -445,6 +447,52 @@ After the `SQEX` decryption none starts with the binary word `0x70DD`.
 
 This result does not say that an element inside one of these windows is
 attached, hit visible, enabled or returned by the hit walk.
+
+### Standard TribePhase carrier
+
+STATIC on the admitted reader and Show paths. `0x00862F20` calls the
+shared base through `0x00862F53 -> 0x0085F620`, `0x0085F64D -> 0x008D6440`
+and `0x008D6473 -> 0x006A5230`. That base constructs the reader at phase
+`+0x68` as below. The constructor installs primary table `0x0104C3A4` at
+`0x00862F60`. At `0x00862F95` it supplies path literal `0x0104BA84`,
+`\system\bootup\BootupMenu.form`, to its load call at `0x00862FAF`.
+
+The factory retains the phase at manager `+0x1C60` and queues command
+`0x18` with that phase and two zero flag bytes (`0x006AFA9D..0x006AFAC4`).
+The dispatcher reads cell `0x0104C3CC` for slot `+0x28`, reaching
+`0x008D5BF0`. Both Show paths described below use the container
+produced by the reader. Completion cell `0x0104C3B4` selects
+`0x00863040 -> 0x008D6610` for the menu subscriptions. The after-Show cell
+`0x0104C3BC` selects `0x00863050`. At `0x00863076..0x0086307C` it copies
+the record's dword `+0xD8` to phase `+0x2D0`. It loops over the bound large
+menu controls at `0x0086308A..0x008630D9` and calls `0x008D6170` at
+`0x008630DD`. See [menu subscriptions and picks](sqwt-creation-menu-pointer.md#menu-subscriptions)
+for the registered Click, slot `+0x50` and tag contract.
+
+MEASURED in the installed standard pair under `client/sqwt/system/bootup/`.
+`BootupMenu.form` declares a Window at line 1, loads `BootupMenu.tpl` at
+line 5 and selects the large and small Label templates at lines 10 and 11.
+The template has large Buttons 1 through 8 at lines 102 through 165 and
+small Buttons 1 through 5 at lines 333 through 349. The native registration
+loop can ask for a ninth large Button. That name is absent from this pair.
+
+| Carrier | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `BootupMenu.form` | 994 | `03a7ed41fd94e9f2477e7110214d04dfcbecdba20dc2e65808e11896371a4cf8` |
+| `BootupMenu.tpl` | 31789 | `9b0c107a80592f34ce282b7001798c05a98ea1d98cf77015339a860f77516777` |
+
+INFERRED. Given the retained standard Window and the successful
+materialization of its selected templates, the supplied named controls are
+the candidates queried by the phase. The successful name lookup across the
+Label template boundaries, current hit eligibility and the active Button
+recipient of an ordinary pointer edge remain open.
+
+For reproduction, disassemble `0x00862F20`, `0x006AFA64..0x006AFAC4`,
+`0x006B11F0..0x006B121D` and `0x00863040..0x008630DD`. Read
+`0x0104BA84` as an ASCII string and `0x0104C3A4` as 32-bit slots.
+Decrypt both carriers after their eight-byte SQEX header using their
+respective basenames as the key. Read the Window declarations and named
+template children in XML order.
 
 ### Standard WorldSelection completion
 
@@ -547,9 +595,8 @@ table stands for `AppearancePhase<name>Win.form`.
 | Hair | HairStyle, HairVa | HairColor, HairMColor |
 | Feature | Feature | FColor, FTColor |
 
-These other phase classes load `BootupMenu.form` in their constructors. The
-main phase result covers that form through RacePhase only, and their show and
-attach chains were not read for it.
+These other phase classes load `BootupMenu.form` in their constructors.
+Their Show and attach chains remain open.
 
 | Class | Constructor | Loader call |
 | --- | --- | --- |
@@ -557,7 +604,6 @@ attach chains were not read for it.
 | ClassTypePhase | `0x0085FA00` | `0x0085FA71` |
 | LocationPhase | `0x0085FED0` | `0x0085FF62` |
 | TemplatePhase | `0x00862D30` | `0x00862DBF` |
-| TribePhase | `0x00862F20` | `0x00862FAF` |
 
 These other objects load a form of their own:
 
