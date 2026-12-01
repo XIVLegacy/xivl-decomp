@@ -920,6 +920,78 @@ objdump 21.0.0 to follow the modifier table, activation sites, command
 construction, Executed branch and CaretIndex callback. Compare the
 command-name bytes and PreviewExecuted cell against the PE section data.
 
+### Pointer selection in the LogWidget editor
+
+MEASURED. The [standard carriers](#logwidget-declared-hit-filters) select
+`TextBox_ChatInput` at form line 78. The template's `Log.FadeIn` trigger
+at line 185 sets `IsHitTestVisible` true on the editor's
+`PART_ContentHost:PART_TextArea` at line 200. The `Log.IsHitFalse`
+trigger at line 243 sets it false at line 247. The bounded case here uses
+the current writable editor, its attached hit-eligible text area, a
+short printable ASCII row, zero completion depth and absent composition.
+
+STATIC. The text area input table `0x010753B4` is at area `+0xB4`.
+The generic MouseDown, MouseMove and MouseUp cells are:
+
+| Event | Cell and target | Local action |
+| --- | --- | --- |
+| MouseDown | `0x01075470 -> 0x0097AB10` | After inherited handling, requires a clear handled byte, changed-button mask 1 at event `+0x40`, owner `IsKeyboardFocusWithin` and owner composition start `+0x1730 <= -1` (`0x0097AB21-0x0097AB45`). Sets the preferred pointer to this input receiver at `0x0097AB4E`, then calls owner slot `+0x170` with the area-local point at `0x0097AB77`. |
+| MouseMove | `0x01075430 -> 0x0097AB90` | After inherited handling, requires preferred-pointer equality with this input receiver and owner `IsKeyboardFocusWithin` (`0x0097ABA1-0x0097ABBB`). Calls owner slot `+0x174` with the area-local point at `0x0097ABE4`. |
+| MouseUp | `0x01075474 -> 0x0097A2C0` | After inherited handling, unconditionally calls input slot `+0x40` at `0x0097A2D4`. That clears the preferred pointer without another caret sample. |
+
+MouseMove id `0x12` dispatches at `0x0091D385`. The text area table
+selects `0x0091C640` to set, `0x0091C4E0` to compare and `0x0091C650`
+to clear the preferred pointer. The producer tests this pointer before
+its ordinary hit query. The initial down still requires delivery to the
+exact text area. [Pointer target and preferred pointer](../input/sqwt-mouse-preview-producer.md#target-selection-and-route-result).
+
+STATIC. The RaptureTextBox owner table `0x00FC1594` joins slots
+`+0x170/+0x174` through cells `0x00FC1704/0x00FC1708` to
+`0x0095BFC0/0x00956BE0`. The move wrapper sets editor `+0x197C` bit 0
+at `0x00956BEF`, calls `+0x170` at `0x00956BF9` and clears the bit
+at `0x00956BFB`. Slot `+0x170` maps the point and writes an admitted
+changed CaretIndex at `0x0095C02D`, then runs its change notification
+at `0x0095C02F`. The [selection callback](#shift-arrow-binding-and-selection-callback)
+uses the previously published caret as SelectionStart on the first
+admitted changed move if SelectionStart is negative. It requests signed
+SelectionLength from that start to the moved caret.
+
+STATIC. Point helper `0x00919BB0` obtains the pointer coordinates and
+subtracts the area's and its ancestors' translations
+(`0x00919BE0-0x00919BF8`). The editor's mapper `0x0095B670` uses the
+current scroll values and selects a document row
+(`0x0095B6B3-0x0095B77E`). It lays out text from that row with the
+adjusted X as the width argument at `0x0095B823`. With ordered X at
+least the fitted first layout row's width, it adds the fitted count
+to the document row start (`0x0095B845-0x0095B884`). The subsequent
+document end and row checks are at `0x0095B88B-0x0095B8FE`.
+
+On the RaptureFontInterface path, `0x0055B8A8` truncates the supplied
+width to an integer cap. A zero count takes a second fit with a
+character cap at `0x0055B8F4-0x0055B92E`. In the BitmapFont branch,
+slot `+0x24` reaches `0x00CC04C0` and forwards to
+`+0x28 -> 0x00CC0220`. For the plain glyph arm, the width comparison
+at `0x00CC0362-0x00CC037E` advances the count while accumulated width
+including the full glyph advance is at most the cap. Break policy can
+then adjust the count (`0x00CC038C-0x00CC03F3`).
+
+INFERRED. If the focused down publishes a changed caret with extension
+clear and a later preferred-pointer move publishes another position in
+the same row, the range spans those positions. The local MouseUp clears
+the preferred pointer and leaves the range set if inherited handlers and
+providers leave it alone.
+
+UNKNOWN. The current installed editor's resolved font backend and its
+fit and retry results for every point remain unjoined. Selection paint,
+final pixel boundaries, focus changes and other capture owners remain
+open.
+
+To reproduce, verify the pinned PE and named carrier hashes above. Inspect
+the two template gates with Expat and read the input and owner vtable cells
+through the PE section table. With LLVM objdump 21.0.0, follow down, move
+and up through the preferred-pointer helpers, changed-index callback and
+font fit calls.
+
 ### Ordinary Home and End in the LogWidget editor
 
 MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
