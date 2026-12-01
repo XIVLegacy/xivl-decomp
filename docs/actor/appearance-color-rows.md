@@ -276,13 +276,51 @@ MeshDrawTag constructor `0x00C44A80` (`direct-xref-set`). The vftable
 `0x010D7A04` (`SQEX::CDev::Engine::Dw::Renderer::MeshDrawTag`, RTTI catalog
 RVA `0xcd7a04`) is stored by `0x00C43290`, `0x00C44830` and `0x00C44A80`.
 
-INFERRED. `0x00C42240` acts on MeshDrawTag objects, since it uses the
-same `+0x1C` and `+0x3C` fields. Every attribute then starts off, and only
-a row cell of 1 turns the group of the matching name on. The draw
-consumer of the byte vector is `UNKNOWN`, so that an off attribute hides
-its group's triangles is not established.
+## Effect of the attribute bytes on indices
+
+STATIC. After the mode 3 row apply call at `0x006BE46C`, the retained
+drawable arm passes flag 0 to `0x00C3AEB0` at `0x006BE49E..0x006BE4A0`.
+It uses `0x00C32C10` to obtain the same kind of component child and
+calls `0x00C41D80` at `0x00C3AEF2`. For the retained MeshDrawTag, the
+flag-zero arm passes Mesh `T+0x1C` and byte vector `T+0x3C` to
+`0x00C71BB0` at `0x00C41E7D`. The predicate returns true on a nonzero
+byte in the group range and returns false for all zero bytes
+(`0x00C71BC4..0x00C71BD8`). Its false result bypasses the
+in-place index update at `0x00C41EA0`. The bypass leaves the existing
+indices in place. Recovery of a previously modified buffer remains open.
+
+The in-place consumer `0x00C71F60` requires `Mesh+0xFD` equal to zero
+at `0x00C71F77..0x00C71F82` and a successful map of the ordinary u16
+index buffer at `0x00C7202D..0x00C72076`. It checks the selected group's
+byte at `0x00C720C7..0x00C720D4`. Zero skips the group. A nonzero byte
+admits its triangle occurrences. `0x00C72BA0` supplies the u16 triangle
+ordinal. `0x00C72102` multiplies it by three, and
+`0x00C7214C..0x00C72159` copies the first index over the second and third,
+degenerating the triangle. Each selected group is visited independently,
+including a repeated occurrence of a triangle. The normal close of the
+map sets `Mesh+0xFD` to 1 at `0x00C7218B`.
+
+The nonzero flag arm can prepare a private index buffer through
+`0x00C71BE0` and `0x00C721B0`, reached at `0x00C41DDD` and
+`0x00C41E09`. The second mutator uses the same group byte test at
+`0x00C722D8..0x00C722DF` and first-index copies at
+`0x00C7235B..0x00C72368`. The builder result, which can be null,
+replaces the tag's override at `0x00C41E3A`. The flag-zero arm updates
+the base buffer and leaves that override in place. The ordinary indexed
+submission at `0x00C423B7..0x00C423D2` chooses the override when present
+and the retained Mesh's `+0xF4` buffer otherwise.
+
+INFERRED for the same retained Drawable, tag and Mesh across the mode 3
+calls. A row cell of 1 sets the matched byte and suppresses that group's
+triangles on the admitted index update. A zero byte leaves that group
+eligible. Other admitted groups can still suppress a shared triangle.
+Material, draw admission and buffer reuse across appearance changes
+remain separate conditions.
 
 Reproduce with `ghidra disasm 0x006bab90 -n 120`,
 `ghidra disasm 0x00c3ae20 -n 40`, `ghidra disasm 0x00c42240 -n 50`,
 `ghidra disasm 0x00c448e0 -n 40`, `ghidra x-ref to 0x00c422f0`,
 `ghidra x-ref to 0x00c448e0` and `ghidra x-ref to 0x010d7a04`.
+LLVM objdump 21.0.0 verifies the mode 3 continuation, the branches in
+`0x00C41D80`, and the index operations in `0x00C71BB0`, `0x00C71F60`
+and `0x00C721B0` on the identified executable.

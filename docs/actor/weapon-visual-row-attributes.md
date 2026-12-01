@@ -91,9 +91,11 @@ valid current storage. B1 is not equated to B0 across the opaque handler.
 The normalization tests the flag's low byte and writes one byte per matched
 index. It is neither a full-dword truth test nor a packed-bit operation.
 The observed row caller's F=1 therefore sets matching reached bytes to 1.
-The constructed source profile below identifies E/U conditionally. The actual
-directory/buffer producers and later byte readers remain unqualified; no
-shader/GPU effect follows from this byte update.
+The constructed source profile below identifies E/U conditionally. The
+[mode 3 continuation](appearance-color-rows.md#effect-of-the-attribute-bytes-on-indices)
+uses this byte vector to degenerate selected group triangles. The join from
+the WeaponVisual row call to that update remains conditional on the same
+retained objects and an admitted update.
 
 ### Constructed tag and Mesh profile
 
@@ -125,11 +127,10 @@ Only the zero arm reaches that separate test at `0x00C43F11`, before a
 reached `0x00C423B0(T,R)` call at `0x00C43F2D`. Current context R is
 the explicit argument on both calls.
 
-These are whole-tag forwarding/storage edges, without an authenticated
-attribute-buffer argument or read. Their callees and untracked aliases remain
-outside this bounded check. A current-T byte-buffer reader or actual buffer/
-directory producer is needed to advance the attribute effect beyond the
-qualified named-byte write; whole-tag forwarding alone supplies no GPU effect.
+These are whole-tag forwarding and storage edges. The separately traced
+index update reads the byte vector, and the ordinary draw separately
+selects its buffer. A joined WeaponVisual call, update and draw on one
+retained tag remain open.
 The same context field has a separate
 [component LightSet-list role](../resource/model-lightset-source.md#component-list-and-conditional-pixellight-read),
 which does not identify a reader of T's attribute-byte buffer.
