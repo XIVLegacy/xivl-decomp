@@ -197,11 +197,65 @@ at `0x008D5C1D` and `0x008D5C32` supply rows 100208 and 100274,
 respectively. Successful retained [text reference presentation](#standard-tribephase-row-captions)
 is INFERRED for the standard rows.
 
-STATIC. The [pick](#pick-effects) sets close type 1 or 2. After a
-qualifying `BootupMenu.MenuClose_Small_Slow_Completed`, phase cell
-`0x0104C3C4` uses `0x00865340` to queue command `0x1E`. The two
-TribePhase virtual return paths are cells `0x0104C3EC` and `0x0104C3F0`,
-which return 1 from `0x008D5D20` or 2 from `0x008D5D30`.
+#### Previous and Exit close
+
+STATIC. Previous writes close type 1 at `0x008672F4` and calls
+`0x008D5E70` with small index 0 at `0x00867373`. Exit writes type 2
+at `0x0086738C` and calls the same helper with small index 1 at
+`0x008673E0`. Both pass -1 in the large index lane. The helper sets
+the phase input guard `+0x218` at `0x008D5EA0` before its first command.
+It requests `MenuClose_Title` for `Label_MenuTitle` (lookup
+`0x008D6749..0x008D6784`, send at `0x008D5EC9`),
+`MenuClose_Fast` for the bound large rows (`0x008D5F1C..0x008D5F61`),
+and `MenuClose_Small_Slow` for the selected regular small Button
+(`0x008D5FF4..0x008D601C`). The remaining regular small Button and
+its bound disabled alternative are sent `MenuClose_Small_Fast` at
+`0x008D6008` and `0x008D601C`. The two small command literals are at
+`0x010629A8` and `0x010629C0`. The pick returns after sending the
+close commands. The phase still holds the loaded Window.
+
+MEASURED. `BootupMenu.tpl` lines 248 to 262 select the regular small
+Button's slow Storyboard. Its `Canvas.Left` moves to 500 over 1.4 seconds
+after a 0.2-second BeginTime. With From omitted, the native
+[DoubleAnimation setup](../resource/sqwt-double-animation-clock.md#setup-current-value-and-repeated-begin)
+reads the current property. `VisualOpacity` runs from 1 to 0 over
+1.4 seconds after a 0.4-second BeginTime. The same trigger requests local
+hit and enable false at zero key time, disables `Grid_base` with a Setter
+and requests StopStoryboard for `LostAnim_S`. Lines 264 to 272 give the
+fast Storyboard a 0.6-second move from 100 to 500 after the row's
+`StringData.Value0` and omit a CompletedCommand. The title move is at
+lines 193 to 196. The large-row fast trigger is at lines 69 to 77.
+
+INFERRED for admitted default clocks. The slow Storyboard takes the
+[largest prepared child span](../resource/target-bar-enmity.md#conditional-loopanime-group-clock)
+through `0x009CAB40`. The finite child setup at
+`0x009AD169..0x009AD1E0` includes BeginTime and Duration. The longest
+declared child is the fade, giving a nominal group span of 1.8 seconds.
+The [timer epoch](../resource/sqwt-double-animation-clock.md#clock-source-units-and-epoch)
+begins at the first admitted dispatcher visit.
+
+MEASURED. Line 250 names `BootupMenu.MenuClose_Small_Slow_Completed`
+without a separate CompletedCommandTarget or parameter. STATIC. The
+markup loader seeds the [completion target](../resource/sqwt-keyframe-target-binding.md#observed-page-storyboard-completion-target)
+from the terminal markup owner at `0x00949D5C..0x00949D87`. For this
+ControlTemplate the candidate is the same regular Button. On group
+completion `0x009AD450` calls the Storyboard hook `0x009A6490`, which
+uses the stored command and target at `0x009A649D..0x009A64C9`.
+The [RoutedCommand path](../resource/sqwt-command-parameter-consumer.md#executed-event-delivery)
+raises Executed when the preview is unhandled.
+
+STATIC. Form completion `0x006A505A..0x006A5075` subscribes the retained
+Window to Executed descriptor `0x01358738` using phase `+0x38`.
+The delegate constructed at `0x006A526C..0x006A5283` calls `0x006A4D30`,
+which extracts the command name and calls phase virtual `+0x20` at
+`0x006A4D4A`. TribePhase cell `0x0104C3C4` selects `0x00865340`.
+The matching name at `0x0104B000` takes `0x00865401..0x00865417`
+to request Hide on the old Window through `0x006A4DB0 -> 0x0096DE70`.
+The native [Window Hide](../resource/sqwt-anime-property.md#show-and-hide-routines)
+has its own visibility and cancellation gates. Close type 1 or 2 then
+selects the `0x1E` enqueue at `0x0086544D` or `0x00865483`.
+TribePhase cells `0x0104C3EC` and `0x0104C3F0` return 1 from
+`0x008D5D20` or 2 from `0x008D5D30`.
 
 | Regular Button | Close type | Two payload dwords | Next retained phase |
 | --- | ---: | --- | --- |
@@ -220,9 +274,21 @@ reuses the CharacterSelectionPhase or constructs it via
 selector 5 its retained pointer is also addressed as
 manager `+0x1C2C + 4 * 5`. It queues `0x18` at `0x006AF7AC`.
 
-INFERRED for a currently shown, effectively enabled standard recipient,
-successful Click and completed close. Window focus after Show, exact
-transition pixels and delayed command timing remain UNKNOWN.
+INFERRED for a currently shown and effectively enabled standard recipient.
+After the admitted Click, the old attachment owns the closing animations
+and its phase guard rejects another pick or preview. The destination
+advances on the selected slow Storyboard's delivered completion. Exact
+clock rounding, first and last painted frames, interruption of an in-flight
+close and the manager's first subsequent command drain remain UNKNOWN.
+
+To reproduce, decode the [standard pair](sqwt-creation-pointer-joins.md#standard-tribephase-carrier)
+and inspect the named trigger ranges. Read the command strings and phase
+cells from the executable in [Input and method](#input-and-method). Use LLVM
+objdump 21.0.0 to disassemble
+`0x008672C0..0x008673EC`, `0x008D5E70..0x008D6046`,
+`0x009CAB40..0x009CABFE`, `0x006A4D30..0x006A4D50`,
+`0x006A505A..0x006A5077`, `0x006A526C..0x006A5288` and
+`0x00865401..0x00865497`.
 
 ## Menu open names
 
