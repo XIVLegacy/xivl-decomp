@@ -110,6 +110,26 @@ and `100623` in Limsa Lominsa, Gridania and Ul'dah order. The separate
 [Bootup background](../resource/character-select-status-block.md#bootup-background)
 receives the city preview fades from `0x00860110`.
 
+STATIC. After-Show cell `0x0104C204` selects `0x00860080`. It calls
+the shared opener at `0x00860084` and then reads the retained manager
+selector through `0x006A9BE0`. The title path skips selector `0x19`
+at `0x00860096..0x00860099`. For the ordinary Location selector `0x16`,
+`0x006A9BF0` scans the pairs at `0x012BF148` in ascending address order.
+The first matching pair at `0x012BF190` supplies row `100308`. The later
+pair at `0x012BF1A8` also has selector `0x16`. The call at `0x008600B9`
+requests `@100308` through `0x008D6050` on the retained
+`TextBlock_MenuTitle` at phase `+0x238`.
+
+STATIC. Footer caption cell `0x0104C21C` selects the
+[shared small Button writer](#standard-tribephase-small-buttons).
+It requests Previous (`@100208`) for `Button_MenuSmall_1`, tag -1,
+and Exit (`@100274`) for `Button_MenuSmall_2`, tag -2. When the pick
+passes the phase input guard, Previous passes small index 0 at
+`0x00865D6F` and Exit passes small index 1 at `0x00865DAB` to the
+close helper `0x008D5E70` at `0x00865DB3`. These select the respective
+slow close slots. First painted text and physical input timing remain
+UNKNOWN.
+
 MEASURED. In the standard installed `system/bootup/BootupMenu.form`,
 `Label_menu` selects `ControlTemplate_Label_Menu` from `BootupMenu.tpl`.
 The first three Buttons in that template (`Button_MenuBig_1` through
