@@ -333,23 +333,27 @@ and transfers per-owner entries for matching registers at
 owner key and can keep an existing destination entry. Load context
 destruction follows the merge.
 
-#### Deferred status refresh
+#### Status refresh
 
-STATIC. The normal-return [Rapture update](sqwt-double-animation-clock.md#timer-dispatch-order-and-lifetime)
-calls the Sqwt wrapper at `0x005527C1`. Its sample dispatches at
-`0x0093D701` and `0x0093DB2E` precede shared reader completion at
-`0x0093DB73` on the normal exit. The tail transfer at `0x004DAB41`
-then enters the gated update `0x004DA680`. This step can drain the
-[shared receiver retry queue](../event/order-receiver-retry-queue.md#retry-cadence)
-through `0x004DA948 -> 0x00578970` and
-`0x00578A1A -> 0x005836D0`. The latter attempts its front through
-`0x00794250` at `0x00583770`. When slot 2 returns the success marker, the
-dispatcher calls receiver slot 3 at `0x00794279`. The queued
-[status receiver](../actor/status-wire-translation.md#receiver-use)
-selects `0x008A3630` from cell `0x010575D4`. Its admitted owner arm
-calls `0x007084B0` at `0x008A3687`, then `0x00707D60` at
-`0x007084CC`. A changed status takes the call at `0x00707F2B` to
-`0x00CC7A90` with method name `_onChangeSubStatStatus`.
+STATIC. In Rapture update `0x004B3C50`, the
+[status submission route](../actor/status-wire-translation.md#submission-and-frame-order)
+from the network call at `0x004B3CCC` can attempt a receiver immediately
+when its queue is empty. It calls `0x00794250` at `0x0076C85A`.
+After network processing returns, the call at `0x004B3DD4` enters
+`0x004DAA10`. The [Sqwt wrapper](sqwt-double-animation-clock.md#timer-dispatch-order-and-lifetime)
+called at `0x005527C1` takes its regular sample dispatches at `0x0093D701`
+and, on normal exit, `0x0093DB2E`, then runs shared reader completion at
+`0x0093DB73`. The tail transfer at `0x004DAB41` enters gated update
+`0x004DA680`. Its [receiver drain](../event/order-receiver-retry-queue.md#retry-cadence)
+can reach `0x005836D0` through `0x004DA948 -> 0x00578970` and
+`0x00578A1A -> 0x005836D0`. It calls the same dispatcher at `0x00583770`.
+
+When slot 2 returns the success marker, the dispatcher calls receiver slot 3
+at `0x00794279` on either route. The status receiver selects `0x008A3630`
+from cell `0x010575D4`. Its admitted owner arm calls `0x007084B0` at
+`0x008A3687`, then `0x00707D60` at `0x007084CC`. A changed status takes
+the call at `0x00707F2B` to `0x00CC7A90` with method name
+`_onChangeSubStatStatus`.
 
 The admitted method invocation enters `0x00CCF7D0` at `0x00CC7ABC`,
 then calls `0x00CCECB0` at `0x00CCF862` and `0x00CCFFE0` at
@@ -380,21 +384,27 @@ node's `+0x20` (`0x009109A2..0x009109BF`). Button, Label and
 TimerLabel use the recursive logical-child lookup `0x00910A10` in
 that slot. A retained cache hit can instead supply the part directly.
 
-INFERRED. The shared loader must merge the timer constructed under R's
-context into the frame context and retain that same TimerLabel in the form.
-The matched attached registers must preserve its owner-keyed holders.
-When the part lookup selects that label and the admitted Lua call writes
-before a yield without changing Sqwt context, the timer and its numeric
-holders are available in the same context.
+INFERRED. On either route, the context join requires the shared loader to
+have merged the timer constructed under R's context into the frame context
+before the write. The form must retain that TimerLabel and the matched
+registers must preserve its owner-keyed holders. When the part lookup selects
+that label and the admitted Lua call writes before a yield, the writer and
+the dispatcher share the frame's Sqwt context if TLS `+0x1C` still holds the
+merged context at both points. The immediate route runs before regular
+completion in that update and does not establish that the label was ready.
 
 The changed integer write restarts the timer within the Lua write.
 The reset through `0x009871C0` sets due 0 and period 125, and writes
 an all-ones origin at `0x0098734B..0x0098734E`. The first later admitted
 [dispatcher visit](#timer-dispatch) sets a new origin from its sample
-and calls the due-zero timer at elapsed zero. Later due callbacks
-read the same holders. Frame cadence, the first
-sample's delay and frame, live part resolution and earlier immediate
-or startup delivery remain UNKNOWN.
+and calls the due-zero timer at elapsed zero. An immediate restart that
+survives until the first regular pass of this update can take its first
+sample there if that pass admits the same timer and no earlier pass has
+sampled it. After a deferred restart both regular passes of this update
+have already run. Later due callbacks read the same holders while the
+context and label are retained. The window-load route can also enter the
+wrapper. Frame cadence, the first sample's actual delay and frame, startup
+readiness and live part resolution remain UNKNOWN.
 
 ## Displayed value
 
@@ -714,7 +724,7 @@ The actual selected instance, retained presenter and effective runtime
 font remain UNKNOWN. The standard Main Menu
 [Return template](../script/main-menu-command-route.md#return-countdown)
 declares TimerTextBlock and uses a separate draw route. The
-[thread context](#thread-context) join is conditional on the deferred
-status and ordinary shared-loader routes. Actual attached inputs on a
+[thread context](#thread-context) join is conditional on the selected status
+submission and ordinary shared-loader routes. Actual attached inputs on a
 live part, command consumers, rendered pixels and nonfinite or
 out-of-range inputs remain outside this finding.
