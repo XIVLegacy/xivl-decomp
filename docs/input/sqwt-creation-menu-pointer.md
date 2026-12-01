@@ -293,13 +293,11 @@ STATIC: when the row item's handler store runs the Click delegate,
 `0x00867670` gets that item as its first argument, as traced under
 [row delegate argument](sqwt-creation-pointer-joins.md#row-delegate-argument).
 
-INFERRED: a Click raised by a row `Button_WorldSelect` walks to its row item
-and runs `0x00867670`. This needs two untraced conditions. The resource lookup
-`0x00948EF0` must yield the measured template markup. The `SqwtStyle` write
-that the fill makes on that Button must change none of the walk inputs: its
-parent, Command, handlers, triggers and stop or handled behaviour. The
-[pointer joins](sqwt-creation-pointer-joins.md#world-row-button-walk) page
-gives the STATIC steps and the retained state that the walk also depends on.
+INFERRED. A Click raised by an enabled row `Button_WorldSelect` walks to its
+row item and runs `0x00867670` given the measured template, its admitted style
+value and unchanged route state. Resource lookup `0x00948EF0` still needs a
+join to that template. The [pointer joins](sqwt-creation-pointer-joins.md#world-row-button-walk)
+page gives the enabled fill's equal-style branch and the retained conditions.
 
 INFERRED: a pointer press and release on the Button raises that Click. This
 rests on the [desktop join](#desktop-join). It includes the untraced chain
