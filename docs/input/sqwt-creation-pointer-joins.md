@@ -30,7 +30,7 @@ and I = E+`0xB4` is its input interface. D is the object held at global
 | Link | Result |
 | --- | --- |
 | When the row item's handler store runs the row delegate, its first argument is that ListBoxItem | STATIC |
-| A Click raised by `Button_WorldSelect` walks to its row item and runs `0x00867670`, if the lookup `0x00948EF0` yields the measured template markup and the fill's `SqwtStyle` write on that Button changes none of the walk inputs | INFERRED |
+| A Click raised by the enabled `Button_WorldSelect` walks to its row item and runs `0x00867670` given the measured template, the unchanged style value and the retained state below | INFERRED |
 | The creation forms are windows under the traced desktop, and the traced pointer rules apply to elements on them | INFERRED |
 | Five shown main phase windows are in D+`0x490` with parent D | INFERRED |
 
@@ -79,14 +79,13 @@ references to that routine are `0x0091AEE0` in desktop teardown and
 INFERRED, taken as a whole. Three pieces are STATIC: the parent attach of a
 loaded template root that has no logical parent, the store of the first
 wrapped element as that root and the routed walker. Two conditions join them
-to a row `Button_WorldSelect`, and neither was traced:
+to an enabled row `Button_WorldSelect`:
 
 - The lookup `0x00948EF0` yields the
   [measured template markup](#template-root), so the template root is that
   Button.
-- The [`SqwtStyle` write](#click-walk) that the fill makes on that Button
-  changes none of the walk inputs. These are its parent, its Command, its
-  handlers, its triggers and the stop and handled behaviour.
+- The Button retains the measured template's admitted `SqwtStyle` value
+  when the [enabled row fill](#enabled-row-style-write) requests it again.
 
 The result also depends on the [retained state](#retained-state).
 
@@ -162,26 +161,48 @@ MEASURED. In both templates the Button declares `SqwtStyle`
 `bootup.style` entries `Button_WorldSelect` and `Button_WorldSelect_disable`
 hold `Parts` rows only.
 
-STATIC. On the fill path, before any Click, the fill calls the `SqwtStyle`
-setter `0x00912850` on the row Button, with `Button_WorldSelect` at
-`0x0086CFD8` or `Button_WorldSelect_disable` at `0x0086D05A`.
-
-UNKNOWN: what that call does on the Button. Its effect on the parent, Command,
-handlers, triggers and stop or handled behaviour was not read. The `Parts`
-rows are corroboration and not a read of the setter.
-
 INFERRED: with both [conditions](#world-row-button-walk), the row item is the
 second receiver and its store runs R.
+
+### Enabled row style write
+
+STATIC. The fill applies the template before the typed Button lookup
+(`0x0086CB72`, `0x0086CC43..0x0086CC80`). At `0x0086CE72..0x0086CE7C`
+it initializes key object `0x0134F1A8` from the unqualified `SqwtStyle`
+name at `0x0104BDBC`. The enabled arm constructs `Button_WorldSelect`
+from the string at `0x0104BDE4` and calls `0x00912850` with flag 0 at
+`0x0086CFD8`. The other arm requests `Button_WorldSelect_disable` at
+`0x0086D05A`.
+
+The ordinary Button primary table `0x01073CAC` returns false from its
+`+0x34` interceptor `0x00910B50`. FrameworkElement registration at
+`0x0092FB6B..0x0092FB7C` supplies the info for descriptor `0x01358958`
+at array cell `0x012E0BC8`. The initializer `0x00F220C0..0x00F220E3`
+identifies name `SqwtStyle` and index `0x16`. Setter cell `0x00930AA0`
+selects `0x00930962`, passing the Button's style holder at `+0x228`
+through `0x009325E0` and `0x009BA4E0`. With the ordinary classifier and a
+clear reference latch, the ASCII literal passes through preprocessing as
+an ordinary string. See [font preprocessing](../resource/sqwt-numeric-font-preprocessing.md)
+and [style requests](../resource/sqwt-font-property-inheritance.md#style-name-request).
+
+On the admitted write path, flag 0 can clear precedence bit 0 at
+`0x0098400D..0x00984010`. With equal retained bytes, the comparison
+`0x00445DB0` at `0x0098401B` takes the branch at `0x00984022` to
+`0x00984060`. The request skips replacement and the change notification
+at `0x0098405B`. The equal request therefore does not enqueue a style
+application or send a drawing peer update. An earlier markup change can
+already have queued work. This equality result covers an enabled Button
+with the template's style still admitted. The disabled value and any
+changed style request take separate paths.
 
 ### Retained state
 
 That the Button's handler store and trigger collections add nothing rests on
-absence: the markup declares no handler or trigger, and apart from the
-untraced `SqwtStyle` call the fill adds none. Indirect calls and native
-writers outside the fill were not swept. The result would fail if the
-`SqwtStyle` call or such a writer parented the Button elsewhere, set its
-Command, or set the stop or handled byte on the Button's receipt. It would
-also fail if an earlier handler in the item's store set either byte.
+the measured declarations and the inspected fill. Indirect calls and native
+writers outside the fill were not swept. The walk requires that any earlier
+template application preserves the Button's parent, Command, handlers and
+triggers. The Button's receipt and any earlier item handler must also leave
+the stop and handled bytes clear.
 
 ## Desktop join
 
@@ -355,8 +376,9 @@ and is not written again before the call. Where that
   decide whether a delivered Click picks.
 - The node that the resource lookup `0x00948EF0` returns and the dispatch
   that `0x0096A4C0` runs on it.
-- The effect of the `SqwtStyle` setter `0x00912850` on the row Button. This
-  item and the one above keep the
+- The current effective style at the fill write and the state after any
+  earlier deferred style application. The enabled-row equality path is
+  conditional. These conditions and template lookup keep the
   [Button walk](#world-row-button-walk) INFERRED.
 
 ## Reproduction
@@ -371,8 +393,10 @@ and is not written again before the call. Where that
    `0x0099AF80`, `0x0096E4D0`, `0x0096A610`, `0x00949330`, `0x004EC490`,
    `0x0094A270`, `0x00948EF0`, `0x0096A4C0`, `0x00946830`, `0x0094AD90`,
    `0x009500C0`, `0x0097EBA0`, `0x0091E1C0`, `0x0091D210` and `0x0097ECE0`.
-   Disassemble `0x0086CFA0..0x0086D07F`. Decode the two templates and
-   `bootup.style`.
+   Disassemble `0x0086CE67..0x0086CE81`, `0x0086CFA0..0x0086D07F`,
+   `0x00930962..0x00930983` and `0x0098400D..0x00984060`. Read
+   `0x0104BDBC`, `0x0104BDE4`, `0x012E0BC8` and the Button primary table.
+   Decode the two templates and `bootup.style`.
 4. Desktop join: decompile `0x006A52D0`, `0x0096BA70`, `0x0096A7A0`,
    `0x0090FD10`, `0x00981050`, `0x0096A580`, `0x0094AD90`, `0x006A5000`,
    `0x008D5BF0`, `0x006A4D60`, `0x0096DE30`, `0x00925AA0`, `0x0091A270`,
