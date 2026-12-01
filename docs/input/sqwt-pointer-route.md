@@ -193,6 +193,45 @@ new equal record first in that scan. These positions are for the
 records present at insertion. The record population at a particular live
 pointer event is UNKNOWN.
 
+### Stock Main Menu and ActionMenu group
+
+OBSERVED (private install). The
+[Desktop static widget requests](../script/main-menu-command-route.md#desktop-branch)
+place MainMenuWidget in slot 1. The [ActionMenu route](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/action-menu-shortcut-action-route.md#static-widget-7)
+places ActionMenuWidget in slot 7. The decoded MainMenuWidget and
+ActionMenuWidget chunks declare WidgetBaseClass as their base and define
+no local `_onInit` or `getWindowName` override. The main menu route pins
+the base, common, and MainMenuWidget carriers. The ActionMenuWidget
+carrier is `client/script/n1635q/97q1vwx5wpn1635q.le.lpb`, 25126 bytes,
+SHA-256 `bceeae7dc8ac024767ba65a7c1ecbf8682f7c4e89b5c4eb55310d4e00e58af31`.
+Its decoded chunk is 25113 bytes, SHA-256
+`826b09ef44102a51a34f53276ecafed348744688b8ce987831e82f7833fdcecc`.
+The checks used the pinned LPB reader, unluac and Lua 5.1 ChunkReader from
+`xivl-client-scripts`.
+
+The inherited WidgetBaseClass `_onInit`, `main/f0` PCs 83..86, calls
+`initCommon` before the subclass `init` at PCs 90..95. The common initializer
+stores the loaded form's Window name in `widgetWork.common.widgetName`. The
+default `getWindowName` strips the exact `Window_` prefix when it splits the
+two-part names. The admitted MainMenuWidget and ActionMenuWidget names take
+the non-Desktop branch. In `widget/widgetbaseclass_common` `main/f0` PCs
+71..77, that branch calls `setModalGroup(1)` (call at LPB offset `0x1B3B`).
+The helper at `main/f75` PCs 0..3 forwards the argument to
+`setProperty("SqwtModalGroup", value)` (call at `0x4D69`).
+MainMenuWidget `init`, `main/f0` PCs 311..313, calls `setModal(true)`
+(call at `0x08AF`). The common helper `main/f74` PCs 0..3 forwards that
+argument to `setProperty("IsModal", value)` (call at `0x4D0F`).
+
+INFERRED. With completed initialization, accepted writes on the retained
+stock roots, and ordinary Show registration, both registered groups are 1.
+The [Show refresh](../resource/sqwt-window-trigger-order.md#itemselectwidget-modal-show-and-cancel)
+copies the current group to the registered key. Under the
+[blocker scan](#modal-block), a visible stock Main Menu in group 1 can block
+a hit in the group-1 ActionMenu. This requires no eligible group-0 record
+and selection of the Main Menu in the reverse group-1 scan. The actual
+record population and effective visibility at a retail pointer event
+remain open.
+
 ### Window input gate
 
 STATIC. `SqwtIsEnableInput` is E+`0x3E0` bit 5, constructed true at
