@@ -981,16 +981,114 @@ the same row, the range spans those positions. The local MouseUp clears
 the preferred pointer and leaves the range set if inherited handlers and
 providers leave it alone.
 
-UNKNOWN. The current installed editor's resolved font backend and its
-fit and retry results for every point remain unjoined. Selection paint,
-final pixel boundaries, focus changes and other capture owners remain
-open.
+#### Default English bitmap fit
+
+INFERRED for the [stock editor attachment and font handle](https://github.com/XIVLegacy/xivl-client-structs/blob/6d8200b91e79f5486dfe979dfeb4ac7043598724/docs/autotranslate-selection-contract.md#stock-logwidget-font-and-marker-size).
+The standard form's Window supplies FontSize 14 and the editor has no
+local FontType or FontSize. With the stock inherited properties and
+unit scale retained, the handle is (type 0, size 14). In ordinary game
+mode 2 with an empty configured font face and ready font data, the
+[font module](bitmap-font-source-request.md#application-configuration-inputs)
+selects BitmapFont and source `0x000C0002`. This family selection follows
+the handle and module mode. The English language selection also supplies
+a separate delimiter string.
+
+STATIC. TextBox activation calls `0x0095C050` at `0x0095C1FA`. With
+editor `+0x20` bit 0 set, it copies the current Control font handle
+`+0x2CC` through `0x005904C0` and `0x00988130` into its FontAttribute
+at `+0x17E0` (`0x0095C0A2..0x0095C0C9`). The point mapper passes
+that same attribute at `0x0095B821`. The temporary layout copies it
+at `0x00936B8D -> 0x00590590`, including the handle at attribute
+`+0x14`. Layout dispatch `0x00987FC0` resolves the retained handle.
+On a cache miss, the
+[constructor-selected interface and module](sqwt-font-size-property-bridge.md#cf-03-constructor-selected-module-dispatch)
+receive the same two bytes. RaptureFontInterface cell `0x00FA2B64`
+selects `0x0055B3E0`. It reads the retained BitmapFont pointer at
+RaptureFontInterface `+4`, whose fit cell selects
+`0x0110C1C4 -> 0x00CBFE30 -> 0x00CC2190`.
+
+STATIC. The [language index](sqwt-form-locale-resolution.md#verdict)
+reaches application `+0x38` through getter `0x004B68A0`
+(`0x004B2E59..0x004B2E66`). Initialization passes that field to
+`0x00D34DC0` and gives the returned delimiter pointer to
+`0x00F8CBDC -> 0x00C96FA0` (`0x004B351A..0x004B3532`).
+English index 1 selects cell `0x0130E7A4 -> 0x01110670`.
+The NUL-terminated string has two bytes and no member in either ASCII
+letter range `0x41..0x5A` or `0x61..0x7A`. The module retains this
+pointer at `+0x0C`. BitmapFont copies it to its processor's `+0x58`
+at `0x00C97296..0x00C972A8`. The setter updates existing fonts at
+`0x00C96FF7..0x00C97002`. Both the ordinary run and the overflow fit
+use that delimiter (`0x00CC1E3E`, `0x00CC0AF5`).
+
+In the overflow fit, `0x00CC0396..0x00CC03C6` selects
+`0x00CC0080` with the nonempty English string. Only the empty-string
+branch reaches `0x00CC0100`. Its NUL-terminated word lists at
+`0x0110D864` and `0x0110D8C0` contain no ASCII letters, and its
+list at `0x0110D910` contains exactly the uppercase letters I, V
+and X. The nonempty English branch tests the configured delimiter
+and values above `0xFF` (`0x00CC00BB..0x00CC00EB`).
+
+STATIC. The temporary layout's height argument comes from the font's
+own `+8` result via `0x00988090 -> 0x005546F0`
+(`0x0095B7E0..0x0095B823`). The
+[width-fit state](logcontrol-line-format.md#line-fitting) independently
+uses the same font's `+8` result as its initial bitmap height cap.
+The fit advances y by that value plus P `+0x2C`. That field receives
+FontHeightSpacing through Control `+0x2F0`, FontAttribute `+0x28`
+and the state constructor (`0x00938DB4..0x00938DCB`,
+`0x0095C082..0x0095C0E3`, `0x0055B7FF..0x0055B81E`, `0x00557873`).
+The standard editor declares zero spacing. If the wrap callback
+accepts a partial run, its recursive call stops at that cap
+(`0x00CC0B88..0x00CC0BB7`, `0x00CC0A84..0x00CC0A93`).
+The containing layout also stops when the first fit's returned height
+reaches the supplied height (`0x0055BA66..0x0055BA8A`). Thus, with
+positive font height and zero spacing, the fit count used by
+`0x0095B884` belongs to the first row.
+
+INFERRED for the retained English delimiter and a short single run of
+letters `A..Z` or `a..z`, with ready glyphs and positive advances.
+The width-fit callback admits the whole run if its width is at most
+the integer cap (`0x00CC0ACB..0x00CC0ADA`). On overflow, the
+glyph loop determines how many full advances fit. The delimiter
+search finds no boundary and returns -1 (`0x00CC00E4..0x00CC00EB`).
+The fit writes that raw glyph count through the pointer to processor
+`+0xB8` (`0x00CC03CB..0x00CC03E5`). The callback exits on the
+nonpositive result before counting a character (`0x00CC0B10..0x00CC0B52`).
+The fit exports the raw count as P `+0x4C` at `0x00CC22C8..0x00CC22D7`.
+
+The layout retries with width `0x7FFFFFFF` and the returned count as
+its character cap (`0x0055B8F4..0x0055B930`). A positive cap fits that
+prefix (`0x00CC1E62..0x00CC1F84`). A zero cap becomes unlimited in
+the fit setup (`0x00CC21C6..0x00CC21D4`), so the retry can fit the
+entire row. The original adjusted X still has to reach the retry
+row's width at `0x0095B85E..0x0095B86C`. Below the first full
+advance that test leaves the caret at the row start.
+
+For finite adjusted X in the admitted text area, the resulting index
+is the count of consecutive full glyph advances within X, capped by
+the document end. Equality advances the caret. For example, with
+`abcd`, a point at the measured width of `ab` selects index 2,
+and a point just below that width selects index 1. The thresholds
+use the integer glyph widths from
+[the bitmap scalar consumer](bitmap-font-scalar-advance-consumers.md#scalar-widths-and-pen-relation).
+The mapper reads the resulting row width through `0x00CC22E0`,
+`0x0055B9F2..0x0055BA0E` and `0x005566E9`.
+
+UNKNOWN. Rows containing separators, nonletter break-policy cases,
+other configured fonts, selection painting, final pixel boundaries,
+focus changes and other capture owners remain open.
 
 To reproduce, verify the pinned PE and named carrier hashes above. Inspect
 the two template gates with Expat and read the input and owner vtable cells
 through the PE section table. With LLVM objdump 21.0.0, follow down, move
 and up through the preferred-pointer helpers, changed-index callback and
-font fit calls.
+font fit calls. For the default font join, read the little-endian cells
+`0x00FA2B64`, `0x00F8CBDC`, `0x0130E7A4` and `0x0110C1C4`.
+Compare the NUL-terminated English string and fallback word lists
+above against both ASCII letter ranges. Follow the nonempty delimiter
+branch through `0x00CC0080..0x00CC00F4`, the count write at
+`0x00CC03DF`, and the retry at `0x0055B8F4..0x0055B944`. Confirm
+the character-cap conversion and first row width check.
 
 ### Ordinary Home and End in the LogWidget editor
 
