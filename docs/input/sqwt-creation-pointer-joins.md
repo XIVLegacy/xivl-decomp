@@ -494,6 +494,69 @@ Decrypt both carriers after their eight-byte SQEX header using their
 respective basenames as the key. Read the Window declarations and named
 template children in XML order.
 
+#### Before the first Tribe input
+
+STATIC. The loaded Show at `0x006A4D7A..0x006A4D94` and the pending
+completion Show at `0x006A50A4..0x006A50B8` call container Show `(1, 0)`
+before invoking phase `+0x18`. From `0x0096DE41`, `0x00925BB0` supplies
+`(1, 0, 1)` to the retained Window's Show at `0x00925BBC`. The first byte
+reaches `0x009237D0` at `0x00925B1C..0x00925B23`, after the Visibility
+request. This supplies `1` to the [Window focus request](sqwt-press-focus-script-query.md#window-show-focus-step).
+The call at `0x00923889` targets the Window when its keyboard-focus-within
+bit is clear, it is the current selection and Focusable is set.
+
+MEASURED. The standard form's Window at line 1 declares no `LogicalFocus`,
+`Focusable` or `IsTabStop` override. `Label_menu` and `Label_menu_Small`
+both declare `IsEnabled=False` at lines 10 and 11. On the [Window focus
+candidate search](../resource/sqwt-command-parameter-consumer.md#window-focus-candidate-search),
+a remembered descendant needs effective enable at `0x0091E59F`, and a
+Button candidate is tested at `0x0092E231` through its input slot `+0x0C`
+(`0x00939E30`). The standard large and small row Buttons therefore fail
+these selection paths before the after-Show opens their containing Labels,
+if their retained ancestry and initial enable values match the form.
+INFERRED for the installed composition. A request on the Window can still
+focus an eligible target through the generic focus rules.
+
+STATIC. After Show, `0x0086305C` clears phase `+0x218`. The
+[caption and row population](sqwt-creation-menu-pointer.md#standard-tribephase-row-captions)
+precedes the call to `0x008D6170` at `0x008630DD`. That helper clears the
+same byte at `0x008D617C`, conditionally issues the two open commands
+through `0x008D6195` or `0x008D619A`, and on the nonzero count path
+requests Visibility and the small Buttons' IsVisible through its row
+loops (`0x008D619F..0x008D6294`). Those bodies have no direct row focus
+request. The [opening enable clocks](../resource/sqwt-keyframe-target-binding.md#bootupmenu-opening-enable-writes)
+make the row display count, close guard and effective enable separate.
+After the helper returns, `0x008630E8..0x00863112` handles the manager's
+`+0x1C98` value when it differs from `0x19`. That branch can issue Show
+for a separate menu (`0x006A9C20 -> 0x008833B0`, Show call at
+`0x00883483`) and requests a text update via `0x008D6050 -> 0x006A4760`.
+The other menu's admission and effect on live focus remain open.
+
+STATIC. The normal-return [Sqwt work loop](../resource/sqwt-double-animation-clock.md#timer-dispatch-order-and-lifetime)
+reaches the anchor refresh at `0x0093DB18 -> 0x0091B6B0` before its
+second timer pass. If `0x01356F30` is clear, the recipient at `0x01356FCC`
+and AnchorElement at `0x01356F34` exist and geometry lookup succeeds,
+the helper positions that AnchorElement at `+0x2BC` and `+0x2C0`
+(`0x0091B6C0..0x0091B72A`). A separate flag can forward a computed point
+at `0x0091B78C`. The helper reads the retained recipient and has no
+recipient or keyboard-focus store. An admitted [focus commit](sqwt-press-focus-script-query.md#focus-commit)
+can instead select both recipients. The [pointer enter and leave
+route](../resource/sqwt-keyframe-target-binding.md#bootupmenu-pointer-and-anchor-trigger-delivery)
+uses the physical hit chain independently.
+
+UNKNOWN. The exact initial focus recipient, first native row anchor,
+first visible pointer reaction, and timing of an admitted row input
+depend on the live attachment, prior focus and command state. The phase's
+stored tribe selection supplies no initial row focus through the paths
+above.
+
+To reproduce, disassemble `0x00925BB0`, `0x00925B1C..0x00925B23`,
+`0x0092386A..0x00923889`, `0x0091E59F` and `0x0092E20D..0x0092E235`.
+Read Window input cell `0x01069FCC`. Follow the opener past the shared
+call to `0x0086311B`, and read `0x008D6170..0x008D62A7`,
+`0x0093DB0E..0x0093DB2E` and `0x0091B6B0..0x0091B7A0`. Check the form
+and template enable and focus attributes in the decoded standard pair.
+
 ### Standard WorldSelection completion
 
 STATIC. The WorldSelection constructor passes the standard path literal
