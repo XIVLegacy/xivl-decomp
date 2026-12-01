@@ -299,8 +299,8 @@ installed `LogFormat` is 2400
 A sent say therefore selects row 2401, a sent shout 2402, a received tell 2403
 and a sent tell 2413, each when the formatted sender is not empty. An empty
 sender selects the row from 2600 instead, as LF-03 records. INFERRED, joining
-SL-03, SL-04 and SL-06 to those sections. LF-04 leaves the sheet identity on
-that chain open, and the same limit applies here.
+SL-03, SL-04 and SL-06 to those sections. LF-04 identifies the sheet as
+`xtx/_text_ui` on the constructed TextModule path.
 
 MEASURED. In every column of `xtx/_text_ui`, rows 2401, 2402, 2403 and 2413
 open with a colour token and an edge colour token and close with the two
