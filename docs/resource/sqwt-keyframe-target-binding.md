@@ -822,9 +822,47 @@ GotAnchor subscription separately calls phase preview through
 [focus transfer](sqwt-window-trigger-order.md#focus-transfer-and-refresh)
 and [menu subscriptions](../input/sqwt-creation-menu-pointer.md#menu-subscriptions).
 
+#### Overlapping row highlights
+
+MEASURED. The identified `BootupMenu.tpl` has no attributes on the
+`ControlTemplate_Label_Anime` Triggers element at line 3. The four
+BeginStoryboard declarations target the same row's `Canvas.Left` and
+named SparkleControl's `VisualOpacity` at lines 7 to 8, 15 to 16,
+23 to 24 and 31 to 32. Only the LostAnchor Begin names `LostAnim`. The
+separate `MenuClose_Slow` trigger names that action in its line 67 stop.
+
+STATIC. The template's collection constructor clears `C+0x20` at
+`0x009C27C9`. The attribute-free element supplies no write through the
+[exclusive flag setter](action-menu-timer-icon-style.md#style-collection-flag).
+At `0x009AF6FC`, the collection receives the Begin action pointer. The
+replacement path at `0x009C24FA..0x009C2510` stops the previously held
+action only when the flag is 1 and the nonnull pointers differ. Each
+admitted child Begin registers its own Storyboard `+0xA0` timer at
+`0x009AC4F3`. Registration marks the matching active entries at
+`0x00986B47..0x00986B55` and erases matching pending entries at
+`0x00986BD4..0x00986C0C`. With the constructor flag retained, this
+replacement leaves the other actions' timers armed.
+
+STATIC. The dispatcher inserts pending timers at the end of the active
+range at `0x00986CE3` and `0x00986D14..0x00986D1C`. It visits that range
+forward at `0x00986D27`, `0x00986E94` and `0x00986EA4`. An additional
+pending wave appends after the surviving active entries at
+`0x00987030..0x0098706F`. DoubleAnimation submits its formatted scalar
+at `0x009B4CA0`. The `Canvas.Left` setter `0x0095EAF0` and
+`VisualOpacity` setter `0x0093FFC6` both reach `0x0095E7B0`, then commit
+the changed value at `0x009413BA` when admitted. Equal values bypass the
+store. On one dispatch with both writes to the same property admitted,
+and no reentry or intervening writer, the later active entry determines
+its stored value.
+
+The positive-span elapsed-zero bypass at `0x009ACBE2..0x009ACC88` can
+leave the earlier value in place on a fresh callback. Completion and
+target admission also limit which tracks write each property. The
+dispatch rule covers shared property writes with stable targets and
+route, while compositing and rendered samples remain UNKNOWN.
+
 Actual hit geometry, initial hover, effective enable during opening,
-anchor visibility, distinct Enter and Leave clock overlap and rendered
-samples remain UNKNOWN.
+and anchor visibility remain UNKNOWN for ordinary creation.
 
 ## OBSERVED effective opacity at the selected skin quad
 
