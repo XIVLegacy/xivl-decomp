@@ -5,7 +5,8 @@ This page traces how a left release over a tab header changes the
 `UILuaCommands.TabChanged` reaches the script entry, how `TabPanel` places the
 headers and how the native tab commands step. It uses `StatusWidget`
 (`TabControl_Status`) and `ItemListWidget` (`TabControl_ItemList`) as the
-checked forms. No client ran, so no statement here is a live observation.
+checked forms, plus the standard EmoteList header join. The findings are
+static and measured.
 
 ## Input and method
 
@@ -141,6 +142,41 @@ UNKNOWN. How HitMargin shapes a hit in general. The missing step is the
 rectangle shaping body. The statements above also apply only once a point is
 inside a header rectangle, and [header width](#header-placement) is not
 closed.
+
+## Standard EmoteList headers
+
+MEASURED. The standard `widget/EmoteListWidget.form` declares
+`TabControl_List` at line 14 with style `TBC_basis`. Its three direct XML
+items, in declarations at lines 15, 18 and 130, are `TabItem_EmoteList`,
+`TabItem_Marking` and `TabItem_Signal`. Each declares `Focusable=False`,
+`MinWidth=64` and style `TBI_basis`. Their contents begin with the
+`ListBox_EmoteList`, `ListBox_Marking` and `ListBox_Signal` controls at
+lines 16, 19 and 131. The selected TabControl and TabItems have no explicit
+template, ItemsSource, or HitMargin. The `EmoteListWidget.tpl` and
+`WINBasisWithTitle.tpl` imports declare no `UILuaCommands.TabChanged` trigger.
+The form has no such trigger either.
+
+MEASURED. `common/default.style` declares the `TBI_basis`
+`Background_Header` Button at lines 2594 to 2596. Its `TBC_basis` lines
+5427 to 5432 supply the panel and selected-content backgrounds and the
+left and right Buttons.
+
+INFERRED. When the ordinary header route is admitted on this window, the
+same unhandled left-release through `0x0096ED00` and the XML container
+lookup take the EmoteList header's item index. A change uses the native
+selected-content swap through `0x009BBB00`. The join assumes that the
+constructed TabPanel retains the three direct XML items in declaration
+order and that the pointer hits one of the arranged headers. The form
+declares the width floor. The final measured widths and exact header
+paint offsets remain UNKNOWN. This join covers the standard form and
+leaves the SD form, the tab-strip Buttons and keyboard routing open.
+
+| Raw input under `client/sqwt` | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `widget/EmoteListWidget.form` | 20662 | `6afb94c14ebb285e179c2c4760d2e46ca2829a05037d38b01bd8aa765dae9eb4` |
+| `widget/EmoteListWidget.tpl` | 2959 | `cdbde81731e5ca444cc0ab6145e5380f4a01916142d90f47f20564ed588e1504` |
+| `common/WINBasisWithTitle.tpl` | 7175 | `636d5dd7dbdb0b9d12b08cea875ee0bde729a1e9de9c1cd58eea2d7f66d06daa` |
+| `common/default.style` | 353783 | `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0` |
 
 ## Write order and content swap
 
