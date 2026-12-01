@@ -111,13 +111,10 @@ by the [wheel route](../resource/sqwt-listbox-constructed-parts.md#ordinary-whee
 INFERRED for the current [standard Emote List vertical part](../resource/sqwt-listbox-constructed-parts.md#selected-viewport-and-basis-bar)
 when the visible Thumb receives down, the preferred interface and
 owner chain stay current, and the corresponding move and up are delivered.
-The [Track input transfer](../resource/sqwt-track-rectangle-requests.md#conditional-extent-substitution)
-remains UNKNOWN. In particular, the viewer's writes to the bar at
-`0x009739BF`, `0x009739D6` and `0x009739F0` establish no transfer
-from that bar to Track Maximum, ViewportSize or Value. Track's reflected
-setter dispatch at `0x0099C210` is a locator for tracing that transfer.
-The stock drag scale, refresh of Track Value between moves, final pixels
-and timing remain UNKNOWN.
+The [Track input transfer](../resource/sqwt-track-rectangle-requests.md#scrollbar-inheritance-into-track)
+joins changed viewer values to the current Track through inherited property
+writes. The precise dispatch interval between those writes and the next
+move, the effective scale and the final pixels remain UNKNOWN.
 
 ## Drag-and-drop routed events
 

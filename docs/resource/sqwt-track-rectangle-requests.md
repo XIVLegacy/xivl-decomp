@@ -160,16 +160,81 @@ position or length in this body. The child pointer is dereferenced without a
 null check. These absences establish no safe domain, exception guarantee or
 downstream acceptance of negative or nonfinite rectangles.
 
+### ScrollBar inheritance into Track
+
+STATIC. The constructed ScrollBar retains Track at `+0x380` and passes
+it to the [logical child attachment](sqwt-font-property-inheritance.md#inheritance-gates)
+at `0x0098A80D -> 0x009313C0`. That helper stores the parent at
+`0x0093145B`, adds the child to the bar's `+0x260` list at
+`0x00931482`, then calls the inherited pull on the Track at `0x00931489`.
+Track's parent cell `0x0107A558 -> 0x0092B5D0` reads `+0x240`.
+The bar's child cells `0x0107799C` and `0x010779A0` select
+`0x00937140` and `0x00937170`. These include the constructed
+children through `0x0092D680` and `0x0092C2F0` independently of the
+optional template member.
+
+STATIC. The matching property pairs have fixed scalar names. Both
+descriptor flags include inheritance and propagation (`0x30` in source
+and `0x3E` on Track). The source Maximum, Minimum and Value come from
+[RangeBase](sqwt-binding-converter-parameter.md#rangebase-descriptor-indices).
+Source ViewportSize is the ScrollBar's own descriptor, initialized at
+`0x00F269F0..0x00F26A13` and used by the `+0x374` setter
+`0x0098A100`.
+
+| Property | Bar descriptor / ordinal | Track descriptor / ordinal | Track float store arm |
+|---|---|---|---|
+| Maximum | `0x0135ADC4` / 1 | `0x01360EE4` / 1 | `0x0099C279..0x0099C29A` |
+| Minimum | `0x0135ADA0` / 2 | `0x01360F50` / 2 | `0x0099C2A3..0x0099C2C4` |
+| Value | `0x0135ADF4` / 4 | `0x01360F74` / 4 | `0x0099C2CD..0x0099C2EE` |
+| ViewportSize | `0x0135EC84` / 1 | `0x01360F08` / 5 | `0x0099C2F7..0x0099C318` |
+
+The receiver lookup `0x00910F60 -> 0x00910B60` uses scalar
+keys through `0x00965FF0` and replaces the incoming descriptor slot with
+the receiver's match at `0x00910BE8..0x00910BEF`. The inherited getter
+and setter pass the address of that slot at `0x009110BA..0x009110CC`
+and `0x00912900..0x00912912`. In particular the source ViewportSize
+ordinal 1 selects Track ordinal 5 on the child write. The Track
+info table `0x0107A65C` takes setter slot `+0x0C -> 0x0091B440`,
+which invokes `0x0099C210` as registered at `0x00F285CE`. The
+float arms pass inherited mode to `0x0098A8B0 -> 0x009B9320`.
+The Track constructor's float helper sets holder bit 0 and leaves bit 1
+clear from the descriptor flags (`0x009C201F..0x009C2041`).
+The writer admits mode 1 with those bits at `0x009B9354..0x009B9373`.
+The transfer uses the property text getter and parser, so bit-exact
+float copying is outside this join.
+
+STATIC. The viewer supplies the current vertical bar's Maximum,
+ViewportSize and Value at `0x009739BF`, `0x009739D6` and `0x009739F0`.
+A changed notifying float write reaches `0x00953BA0 -> 0x00590380`.
+The latter stores descriptor flags in event `+0x74` at
+`0x00590401`. For a changed effective Value, the RangeBase callback
+`0x00966CF0` also constructs a notification with Value flags at
+`0x00966DF2..0x00966E1F`. The bar's property callback through
+`0x0092DF20 -> 0x0093BD80 -> 0x00912AC0` feeds the flags and
+current scalar name to the inherited child push at
+`0x00912B6E..0x00912BD2`. The Track selector and stores above also
+apply to these pushes.
+
+INFERRED for the current attached standard Emote List bar with its
+[stock parts and style](sqwt-listbox-constructed-parts.md#selected-viewport-and-basis-bar)
+and unoverridden Track holders. Attach can pull values already present.
+After a changed drag offset, the panel
+[notifies and queues a viewer update](sqwt-listbox-constructed-parts.md#offset-application-and-scrollbar-geometry).
+Once that update runs and its writes are admitted, the Track inherits
+the refreshed values before a later move. A subsequent pointer sample
+before the drain can still see the preceding Track Value. Live first
+attachment, dispatch cadence, float text round-trip and pixels remain UNKNOWN.
+
 ### Conditional extent substitution
 
-The upstream extent/viewport/offset binding is not traced here. As conditional
-ordered finite algebra only, suppose Orientation is nonzero, `+0x2C6` bit
+As conditional ordered finite algebra, suppose Orientation is nonzero,
+`+0x2C6` bit
 `0x20` is clear, `m=0`, `M=extent-viewport`, `V=viewport`,
 `v=offset`, extent is nonzero, and the desired-height branch leaves `T=L`.
 The requested thumb height then reduces to `L*viewport/extent` and `y`
 to `L*offset/extent`. With that flag set instead, the same other assumptions
-give `y=L*(extent-viewport-offset)/extent`. These substitutions are not a
-bit-exact floating-point model or evidence of an actual upstream state binding.
+give `y=L*(extent-viewport-offset)/extent`. These substitutions describe
+ordered algebra and leave the actual arranged dimensions and rounding open.
 
 ## Width-axis Track request
 
