@@ -78,8 +78,9 @@ name the table dwords as sizes, assets, or numeric families.
 
 Interpretation: `R` is a caller-supplied raw scalar, distinct from the
 argument that selects FontData. Its user-facing unit, origin, legal range,
-fallback, and default are not established. A separate table-choice lead at
-`0x004B34FA` and `FUN_004B2B80` does not close those gaps.
+fallback, and default are not established by this handoff. The
+[application configuration inputs](bitmap-font-source-request.md#application-configuration-inputs)
+trace the constructor's table and bitmap branch choices.
 
 ## BR-02: Payload order and second-resource offset
 

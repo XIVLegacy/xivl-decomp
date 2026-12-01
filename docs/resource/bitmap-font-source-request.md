@@ -114,6 +114,40 @@ third-argument table choice and fourth-argument bitmap branch are distinct.
 Selecting the bitmap branch does not establish selection of the five-entry
 table.
 
+### Application configuration inputs
+
+STATIC. The Rapture initializer reads integer group 2, key 8 through
+`0x00443E40` at `0x004B319F`. Its test at `0x004B31A4..0x004B31AA` admits
+4, 5 and 6 to the boot arm. That arm stores 1 at `0x004B31C0` and selects
+the boot Sqwt root. The other arm stores 0 in the same slot at
+`0x004B325F` and selects the normal root. See
+[The sqwt root](sqwt-form-locale-resolution.md#the-sqwt-root) for the
+config receiver and root paths. The slot is baseline stack +0x20 when
+the two current string construction arguments are removed. After the
+five later pushes at `0x004B34DB..0x004B34E9`, the read at `0x004B34F1`
+takes that same byte in the low lane of `[ESP+0x34]`. The push at
+`0x004B3502` passes it as font module constructor argument 3.
+
+The same initializer uses string group 9, key 3 at `0x004B3422..0x004B3429`
+with the empty fallback literal at `0x00F8C99B`. It copies the returned
+string into its local wrapper at `0x004B342E..0x004B3436`. The receiver of
+`0x00445E50` at `0x004B34EC` is that wrapper. Its null or empty-string
+path returns zero, and its cached path returns the retained count from
+wrapper +0x0C. `TEST` at `0x004B34F5` followed by `SETA CL` at
+`0x004B34FA` selects a low byte of 1 only for a nonzero result. The push
+at `0x004B34FD` passes that byte as argument 4, which reaches the branch
+byte at module +4.
+
+INFERRED for the SystemConfig receiver with its constructor defaults.
+Group 2 key 8 (`gamemode`) is 2 and group 9 key 3 (`system_font_face`) is
+empty, yielding the five-entry source table and the bitmap branch together.
+A configured face or a boot gamemode can change the respective selection.
+The config records are in xivl-client-structs:manifests/user_config_store.json,
+`systemConfig`, groups 2 and 9. Current user configuration, object identity,
+and resource readiness remain runtime conditions.
+
+### Table entries and paths
+
 The original file-backed source dwords are:
 
 | Table and zero-based entry | Raw key | Relative spelling if numeric mode is nonzero |
