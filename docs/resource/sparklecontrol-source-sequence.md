@@ -575,6 +575,131 @@ Live command delivery, the runtime package and texture joins, window
 placement and clipping, retained blend mode, draw cadence, backend
 selection and pixel parity remain unresolved.
 
+## BootupMenu selection sparkle
+
+MEASURED. The standard [BootupMenu template](sqwt-keyframe-target-binding.md#bootupmenu-bound-opacity-targets)
+declares eight SparkleControls at lines 100, 109, 118, 127, 136, 145, 154
+and 163. Each uses `Source=system/bootup/select.le.spk`, `Blend=0` and
+`VisualOpacity=0`, and omits `Sequence`. Each declares left and top
+alignment, margin `-20,-10,0,0`, height 20 and no width, and sets
+`IsEnabled`, `Focusable` and `IsHitTestVisible` false. The selected
+template's four bound enter, leave, anchor and anchor-lost DoubleAnimations
+target the named control's local `VisualOpacity`.
+
+| File under `client/sqwt/system/bootup` | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `select.le.spk` | 2088 | `9ba2bb970c04985c6fe4a55582b7a4cbe79b9c5d295909e7167f97d1d9db379c` |
+| `select.win32.gtex` | 1048608 | `58d666b159961870069acccab4399e716f8fa681f4615a07d043af455e90fa6e` |
+
+The SPKL words at `+4`, `+6`, `+8`, `+0xA`, `+0xC` and `+0xE`
+are 256, 61, 360, 60, 30 and 30. The 61 section cells occupy
+`[0x14, 0x108)`. Section 0 is type 2 at `0x108` with one track,
+30 records and name table offset zero. Its record offset table occupies
+`[0x114, 0x18C)`. The first record starts at `0x18C`, and the last
+occupies `[0x2E8, 0x300)`. The root ends at `0x300`.
+
+As in the [level-up package](#level-up-package), sections after the root
+alternate a type-0 rectangle and a type-1 leaf. For record index `k`
+from 0 through 29 the sample is mask `0x00`, length 8, track 0 and
+section `2k+2`. Its leaf count is one. The leaf selects the preceding
+rectangle and uses the identity transform. Each rectangle fits a 12-byte
+section and each leaf fits a 32-byte section. The last leaf starts at
+`0x808` and ends at the file boundary `0x828`. Every source rectangle
+is 360 by 60 at `x = 360 * (k mod 2)` and
+`y = 60 * floor(k / 2)`. The last record has a 12-byte mask-`0x80`
+command before that sample.
+
+The [GTEX header](gtex-pwib-loader.md#gtex) gives format index 26 (DXT5),
+one mip, flags zero, width and height 1024, depth 1 and data base `0x20`
+at header `+0x14`. The surface table entry at `0x18` is zero. The DXT5
+block surface fits `[0x20, 0x100020)` and contains every crop. An
+in-memory alpha-block decode finds zero and 255 in each crop. The first
+crop has 10882 texels with alpha greater than zero. The
+[shared texture path](#actionmenu-completion-package) uses the
+`system/bootup/select` stem and can select the installed sibling.
+
+### Initial record and terminal jump
+
+STATIC. Source creates the reader for section 0 at
+`0x008E3034..0x008E3050`. The constructor clears its stop byte and
+record index at `0x008E2E61..0x008E2E67`. The first admitted step
+reads index 0 at `0x008E3635..0x008E363E`. Name matching needs a
+nonzero `P+8` offset (`0x008E3C40..0x008E3C45`). This package can
+start without a Sequence write.
+
+The leading command in record 29 is at `0x2EC`. It has selector 2,
+target 0 and a nonzero word (1) at command `+8`. Selector cell
+`0x008E3A24` selects `0x008E36C5`. That branch sees the nonzero
+word and its zero local counter from `0x008E3622..0x008E3629`. It
+reaches `0x008E397A..0x008E3986`, sets reader index 0 through
+`0x008E35B0` and re-evaluates record 0 in the same step. The sample
+after the branch is bypassed. In default playback the reader steps sample
+records 0 through 28 and then record 0 again. Each draw uses the retained
+state after its due steps.
+
+The [render clock](#clock-and-selected-records) uses 33 ms steps for
+this package. The fresh RenderSparkle constructor zeros its deadline
+at `0x008E0B11..0x008E0B14`. When that deadline remains zero, the
+first admitted draw with a loaded package and resolved texture seeds
+it from `timeGetTime`. One draw can process multiple due steps. The
+admitted draw is distinct from the animation trigger and its sample
+clock. The actual first admitted draw and present time remain UNKNOWN.
+
+### Effective opacity and blend
+
+STATIC. The bound sample requests the inherited VisualOpacity
+descriptor `0x0135988C` on the resolved SparkleControl. Its
+[Visual property route](sqwt-keyframe-target-binding.md#observed-mixed-numeric-target-writes)
+uses the same context callback and tool flush as the other Visual
+controls. On the admitted SparkleControl proxy path above, the update
+at `0x0054EC3B..0x0054EC5E` sends the four floats as local command 0.
+WindowContext cell `0x008CF3B8` selects `0x008CECCB`, which calls
+`0x008CC2A0` to store the first float as local alpha `+0x11C`.
+The draw at `0x008CE83D..0x008CE8ED` multiplies local RGBA by the
+parent effective RGBA when a parent is present. The effective alpha
+and extent gates at `0x008CE9F6..0x008CEA48` precede the renderer
+visit. Finite effective alpha zero bypasses the RenderSparkle call.
+
+The draw argument setup at `0x008CEA77` puts the effective color
+pointer at argument `+0x10`. Both RenderSparkle transform branches
+load that pointer (`0x008E3B2E`, `0x008E3BF2`) and pass it to
+the reader draw at `0x008E3C12`. The active leaf path multiplies
+and clamps RGBA at `0x008E19C8..0x008E1AEC`, and submits the
+quad at `0x008E1C57`. In the selected mask-0 samples the leaf
+inherits the effective context RGBA through unit track color. The
+[quad path](#texture-sampling-and-blend) packs the vertex color and
+multiplies it with the texture sample.
+
+Blend descriptor `0x0135F83C` gets id 2 at `0x00F26B80..0x00F26B99`.
+Change dispatch cell `0x00990384` selects `0x0099034D`, which
+forwards the byte at control `+0x2B4` through proxy virtual
+`+0x6C` on its admitted branch. Cell `0x00FA2950` selects
+`0x0055A320`, staging the value at tool `+0x408`. The flush
+`0x0054EDE8..0x0054EE16` submits local `0x12`. WindowContext cell
+`0x008CF400` selects `0x008CF19E` and reaches `0x008E0C10` with
+a renderer present. That method stores the low byte at renderer
+`+0x78`, which starts at zero. The draw forwards it at `0x008E3B00`.
+Both the constructor value and the admitted stock value select
+the documented [mode-0 blend](#texture-sampling-and-blend).
+
+### Projection boundary
+
+The selected package and static route support a real textured preview
+with the source crops above, effective alpha from the admitted
+control and a supplied context transform. With unit renderer scale
+and zero renderer offset, the crop covers local `[0, 360]` by
+`[0, 60]` before the context transform. The declared height 20 is a
+separate layout input. Live attachment, arrangement, scale, clip,
+asset resolution, event delivery and present cadence remain UNKNOWN.
+
+Reproduce the file read with little-endian SPKL reads and big-endian
+GTEX header reads. Use sorted section offsets and the file end to
+bound sections. Bound each counted root command by the next record
+or the root end. Verify crop bounds against GTEX dimensions before
+reading the 16-byte DXT5 blocks of their single surface. Inspect the
+constructor, branch table, draw arguments and property operations at
+the PE locators above.
+
 ## Reproduction and limits
 
 Use Ghidra CLI on the identified executable. Inspect the constructor,
