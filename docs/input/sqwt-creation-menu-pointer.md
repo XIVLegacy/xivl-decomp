@@ -298,7 +298,7 @@ retains both regular footer Buttons. `0x00867040` checks phase guard
 at `0x00867083` and passes small index 0 from `0x008670F6` to
 `0x008D5E70` at `0x008670FC`. Exit tag -2 stores type 2 at `0x00867116`
 and passes index 1 from `0x00867162` at `0x0086716A`. The shared
-[footer close loop](#standard-tribephase-footer-close) compares that
+[footer close loop](#previous-and-exit-close) compares that
 index at `0x008D5F90`. The regular Button at that slot takes the slow
 Storyboard and owns its completion.
 
@@ -380,6 +380,83 @@ type 2 queues 5 for the roster.
 The table and calls come from LLVM objdump 21.0.0 and file-backed PE
 section reads of the identified executable. Actual hit admission,
 first focus and painted samples remain UNKNOWN.
+
+## Standard creation phase destinations
+
+STATIC. The [phase command consumer](#previous-and-exit-close)
+passes command `0x1E` to manager `0x006AF200`. The switch at `0x006AF24E`
+indexes `0x006B0098` by selector minus one. Constructor calls in these arms
+identify the destinations of the admitted completion paths below. The base
+constructor stores Previous at `+0x370` and forward at `+0x374` through
+`0x0085F670..0x0085F676`.
+
+| Phase | Selector and switch arm | Constructor call and target | Previous selector | Forward selector |
+| --- | --- | --- | --- | --- |
+| AppearancePhase | `0x0F` -> `0x006AFB73` | `0x006AFBFA` -> `0x00869260` | `0x0E` TemplatePhase | `0x11` ClassTypePhase |
+| ClassTypePhase | `0x11` -> `0x006AFC40` | `0x006AFCBE` -> `0x0085FA00` | `0x0F` AppearancePhase | `0x12` ClassIdPhase |
+| ClassIdPhase | `0x12` -> `0x006AFD00` | `0x006AFD47` -> `0x0085F7D0` | `0x11` ClassTypePhase | `0x13` BirthdayPhase |
+| BirthdayPhase | `0x13` -> `0x006AFD8D` | `0x006AFDB7` -> `0x00864A70` | `0x12` ClassIdPhase | `0x14` WorldSelection or `0x15` NamePhase |
+| WorldSelection | `0x14` -> `0x006AFDFD` | `0x006AFE27` -> `0x00863500` | `0x13` BirthdayPhase | `0x15` NamePhase |
+| NamePhase | `0x15` -> `0x006AFE6D` | `0x006AFE97` -> `0x00865E00` | `0x14` WorldSelection or `0x13` BirthdayPhase | `0x16` LocationPhase |
+| LocationPhase | `0x16` -> `0x006AFF0B` | `0x006AFF35` -> `0x0085FED0` | `0x15` NamePhase | `0x17` DecisionPhase |
+
+Selector `0x17` reaches `0x006AFF7B` and constructs DecisionPhase at
+`0x006AFFA5 -> 0x0085FD30`. For ClassTypePhase and ClassIdPhase the
+`+0x20` cells `0x0104C114` and `0x0104C0AC` select the shared completion
+handler `0x00865340`. WorldSelection and LocationPhase wrap it through
+`0x008674D0` and `0x00865DF0`. In that handler,
+`BootupMenu.Finished` enqueues forward at `0x0086538C`.
+`BootupMenu.MenuClose_Small_Slow_Completed` enqueues Previous for
+close type 1 at `0x0086544D`. NamePhase instead handles its forward
+completion at `0x008667CE` with retained tag -1 and otherwise calls
+the shared handler at `0x008667DF`. Its direct branch at
+`0x00866733` also passes `(0x16, 0)` to `0x006AF200`.
+
+AppearancePhase tag -1 arms byte `+0x445` at `0x0085E8F6`. Its secondary
+interface at phase `+0x1B8` has cell `0x0104C564 -> 0x00867AA0`.
+That routine checks and clears the byte at `0x00867AAA..0x00867AC2`.
+For tag -1 it writes selector `0x11` at phase `+0x3F8` at
+`0x00867AE2` and calls the close helper with small slot 0 at `0x00867B19`.
+The completion handler `0x00867D90` takes the nonzero selector from
+that field and enqueues it at `0x00867DFF`. After Show,
+`0x00863F12` initializes that field to zero. Previous tag -2 stores
+close type 1 at `0x00867B3F` and selects small slot 1 at `0x00867BDA`.
+With the after-Show value still zero, its completion falls through to the
+shared handler at `0x00867E1C`.
+
+BirthdayPhase stores a small-row count of three at `0x00864B6B`.
+Tag -1 checks `0x00864CF0` and queues a confirmation with callback
+`0x0085F5C0` at
+`0x008688E2` when that check returns nonzero. On a nonzero callback
+result the close helper selects small slot 0 at `0x0085F616`.
+With retained tag -1 and the slow-small completion name,
+`0x00868960` enqueues `+0x374` at `0x008689AE`. Previous tag -2
+sets close type 1 and selects small slot 1 at `0x00868904..0x00868934`.
+For that tag the same completion handler delegates to `0x00865340`
+at `0x008689BF`.
+
+BirthdayPhase supplies `0x14` at `0x00864AA1` and replaces its forward
+selector with `0x15` at `0x00864B23` when `0x006A8E10` returns true.
+NamePhase uses the same predicate at `0x00865E7A` to replace its
+Previous selector with `0x13` at `0x00865E83`. The predicate tests
+BootupManager `+0x41E8` for zero.
+
+Manager construction clears `+0x41E8` at `0x006B3686`. The admitted
+lobby list request clears LobbyClient `+0x20` at `0x00DA5955`.
+Opcode `0x0015` indexes the byte table at `0x00DAAC18`, reaches
+`0x00DAAA9A` and calls `0x00DA6320` with the payload at `0x00DAAB00`.
+When `(payload[8] & 0xFE) == 0`, that reader clears the world list
+and sets LobbyClient `+0x20` to 1 at `0x00DA638D`.
+The [lobby callback owner](../net/retainer-lobby-record-consumers.md#callback-owner-boundary)
+joins the later list completion to slot `+0x1C`, which forwards
+LobbyClient `+0x20` as its first argument at `0x00DA50D0`. The boot callback
+`0x0088EAD0` copies it to manager `+0x41E8` at `0x0088EAF1`.
+
+For reproduction, use LLVM objdump 21.0.0 on the executable identified in
+[Input and method](#input-and-method) for the listed instructions and read
+the switch and virtual table cells from its file-backed PE sections.
+Physical input admission, confirmation response delivery and the value
+retained by a particular lobby session remain UNKNOWN.
 
 ## Menu open names
 
@@ -594,12 +671,13 @@ picks.
 
 ## Open items
 
-- The pick effects of BirthdayPhase, AppearancePhase and NamePhase, and the
-  BirthdayPhase preview.
+- The non-footer picks of BirthdayPhase and AppearancePhase, the NamePhase
+  validation result, and the BirthdayPhase preview.
 - Subscriptions that these phases or DecisionPhase add outside
   `0x008D6610`.
 - The MouseMove and GotFocus raisers, and what sets the anchor.
-- The mapping from the `+0x370` and `+0x374` values to phases.
+- The Previous and forward selectors outside the
+  [standard creation destinations](#standard-creation-phase-destinations).
 - What calls phase `+0x18`, whether the `0x00860510` code runs, and the
   commands that [Menu open names](#menu-open-names) resolves.
 - The [desktop join](sqwt-creation-pointer-joins.md#desktop-join).
