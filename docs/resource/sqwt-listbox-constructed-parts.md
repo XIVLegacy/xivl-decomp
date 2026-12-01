@@ -446,6 +446,97 @@ the first key remain UNKNOWN. The [vertical MoveFocus route](#layout0-vertical-k
 requires delivery to the current ListBox and a nonnegative row
 index resolved from the current anchor-event recipient.
 
+### Emote List row press and the next vertical key
+
+MEASURED. The standard form selects `EmoteListWidget.tpl` at line 6.
+`ListBox_EmoteList` at line 16 selects `ItemTemplate=EmoteListItem`,
+with `IsTabStop=False` and `IsHitTestVisible=False`. The named
+DataTemplate at template lines 2 to 4 has a direct unnamed-target
+`IsTabStop=False` Setter before its first visual child, the ordinary
+`Button_Command`. The Button declares `SqwtStyle=BTN_basis_listboxSelect`
+with no local focus, tab-stop, hit-test or template override. The
+named skin entry in `common/default.style` sets none of those flags.
+The carrier identities are pinned under
+[standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
+
+STATIC. The realized list pass stores the container and bound row data
+in the `+0x3D0` vector (`0x00964E7A..0x00964E7C`). The template
+call `0x00964EAA -> 0x00960570` passes that container as its second
+argument. Without a selector, `0x0096060A..0x0096061C` requests
+its `ContentTemplate` from the retained ItemTemplate name. The
+ListBoxItem generator cell `0x01071E20` selects `0x0096D0A0`, whose
+allocation path calls the ListBoxItem constructor at `0x0096D0E4`.
+The [named DataTemplate application](sqwt-qualified-property-lookup.md#actionmenu-macro-contenttemplate-literals)
+passes the container owner at template `+0xC8` to the loader at
+`0x0099B04A`. `0x00949356..0x0094935F` puts it at `+0x10` of
+the terminal markup object, with a null markup parent. The DataTemplate
+arm `0x0094A662..0x0094A6AD` constructs the wrapper with a parent
+link at `0x0094E930`. Its child dispatch `0x0094BE97` accepts the
+ordinary Setter and Button paths. The admitted unnamed-target
+[Setter](sqwt-is-enabled-literal-setter.md) walks the markup parents
+at `0x0094F23B..0x0094F257` and uses the terminal owner at
+`0x0094F287..0x0094F296`. On this resource path that is the
+ListBoxItem. The Button is a separate template child. Inheritance
+uses a separate descriptor gate
+[for tab-stop and focus flags](../input/sqwt-button-focus-recipient.md#setter-admission).
+
+STATIC. ListBoxItem uses the ContentControl constructor
+(`0x0099E16A`) and inherits template hook `0x0107B0C0 -> 0x00934A50`.
+When the admitted ContentTemplate changes and supplies a nonnull
+root, `0x009359E4..0x009359FF` requests that root as Content.
+The object Content notification calls `0x009349B0` at `0x00935AEF`.
+The [constructed ContentPresenter path](sqwt-timer-label.md#presenting-the-child)
+places that payload through `0x0099D108` and `0x0099D110`.
+Logical child addition at `0x0092FC2F..0x0092FC35` uses parent
+`+0x258`, the default enumerator installed at `+0x254`
+(`0x0092FA61..0x0092FA6D`). On a realized-vector search,
+`0x00960F37..0x00960F4E` compares the container pointer and calls
+`0x00929800` to find a descendant through those current enumerators.
+The descendant match returns its row index through `0x00960FB8`.
+
+INFERRED. With admission and retention of the installed DataTemplate,
+the generated row, current presenter and Button form this child chain.
+The Button's constructed Focusable and IsTabStop values pass the
+self-focus gates while retained. The ListBox's local false hit-test
+flag does not prune descendants in the checked
+[child-first point query](sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query).
+The point still needs current visibility, clipping and geometry that
+select the Button itself as the ordinary physical hit leaf.
+
+STATIC. Button input cell `0x01073C30 -> 0x0097EFF0` takes the
+[ordinary press focus arm](../input/sqwt-button-focus-recipient.md#plain-button-gates).
+The original source must be that Button and the event unhandled at
+`0x0092EB9E..0x0092EBB7`. With effective enable, Focusable and
+IsTabStop, its input `+0x38` cell `0x01073BBC` selects `0x0091E3E0`.
+An admitted same-Button selection with a valid top-level scope and
+unhandled focus preview stores the Button in the scope route pair
+and in `0x01357020` (`0x0091E748..0x0091E75C`). The anchor step
+stores the same input interface in `0x01356FCC` at `0x0091B949`.
+An already-current request can return before these stores.
+
+STATIC. The desktop calls `0x0091EE90` at `0x0091AD53` and
+`0x0091AD62` for routed PreviewKeyDown and KeyDown. The router
+reads current focus at `0x0091EEF4` and `0x0091F04F` and selects
+its scope key at `0x0091F060`. The retained matching route pair
+supplies the original source at `0x0091F0F0..0x0091F115`. In the checked
+profile, a visit to the registered form root can run binding 1013
+or 1031. The resulting MoveFocus command has a null target and
+uses the current route again. The ListBox preview at `0x009642CF`
+checks the current anchor against the realized row membership
+before the vertical scan.
+[Binding and row scan](#layout0-vertical-keyboard-focus)
+
+INFERRED. The admitted press supplies a same-row start for an
+admitted ordinary Up or Down while that Button and its route,
+anchor and membership remain current. This requires both an
+unhandled press focus preview and the later key's route, binding
+and command gates. A changed index still requires an eligible
+candidate under the published scan. The same press can separately dispatch
+[LeftClick MoveFocus](../input/sqwt-pointer-route.md#standard-leftclick-movefocus-binding)
+after the focus request. Release, callbacks and earlier key bindings
+can also intervene. The winning live leaf, retention through those
+steps and the resulting pixels remain UNKNOWN.
+
 ## Offset application and scrollbar geometry
 
 STATIC. A changed panel offset notifies the viewer through its primary
@@ -756,6 +847,14 @@ Use the setter and initializer addresses in the property table for the other
 joins. Read referenced RTTI, strings and constants from their PE sections,
 following the pointer recipe above. For the keyboard path compare row keys
 1013 and 1031 by the linked definition and check the input and primary
-table cells against the pinned PE. Compare the cited instructions and data
+table cells against the pinned PE. For the standard row press, compare the
+installed form and template lines cited above. Follow the container argument
+with `ghidra disasm 0x00964EA2 -n 8 --json` and
+`ghidra disasm 0x0096060A -n 8 --json`. Follow the Setter target with
+`ghidra disasm 0x0094F220 -n 42 --json` and check the terminal owner's
+store at `0x00949359`. For the press-to-key boundary, compare the focus
+and anchor writes at `0x0091E75C` and `0x0091B949` to the next key's
+route reads and match at `0x0091EEF4..0x0091F115` and to the list's
+membership lookup at `0x009642CF`. Compare the cited instructions and data
 with the identified executable. Keep raw output, executable bytes and Ghidra
 project state outside the tracked tree.
