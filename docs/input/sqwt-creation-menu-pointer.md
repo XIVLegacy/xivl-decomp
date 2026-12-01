@@ -290,6 +290,47 @@ objdump 21.0.0 to disassemble
 `0x006A505A..0x006A5077`, `0x006A526C..0x006A5288` and
 `0x00865401..0x00865497`.
 
+## Standard TemplatePhase footer close
+
+STATIC. The [standard TemplatePhase carrier](sqwt-creation-pointer-joins.md#standard-templatephase-carrier-and-captions)
+retains both regular footer Buttons. `0x00867040` checks phase guard
+`+0x218` before handling either tag. Previous tag -1 stores close type 1
+at `0x00867083` and passes small index 0 from `0x008670F6` to
+`0x008D5E70` at `0x008670FC`. Exit tag -2 stores type 2 at `0x00867116`
+and passes index 1 from `0x00867162` at `0x0086716A`. The shared
+[footer close loop](#standard-tribephase-footer-close) compares that
+index at `0x008D5F90`. The regular Button at that slot takes the slow
+Storyboard and owns its completion.
+
+TemplatePhase table cell `0x0104C35C` selects shared completion
+`0x00865340`. The matching completion requests Hide at `0x00865417`
+and queues `0x1E` at `0x0086544D` for type 1 or `0x00865483` for type 2.
+Cells `0x0104C384` and `0x0104C388` select `0x008D5D20` and
+`0x008D5D30`, which return 1 and 2 for the second payload dword.
+The constructor passes selectors `0x0D` and `0x0F` at
+`0x00862D5E..0x00862D63`. The base initializer stores the first selector
+in `+0x370` at `0x0085F670`. Type 1 reads it at `0x00865430`. Type 2
+uses selector 5 at `0x0086547B`.
+
+| Regular Button | Close type | Two payload dwords | Next retained phase |
+| --- | ---: | --- | --- |
+| `Button_MenuSmall_1` | 1 | `0x0D, 1` | TribePhase |
+| `Button_MenuSmall_2` | 2 | `5, 2` | CharacterSelectionPhase |
+
+The first payload dword reaches the same manager dispatch as the Tribe
+close. Cell `0x006B00C8` selects `0x006AFA24`, which reuses TribePhase
+at manager `+0x1C60` or constructs it at `0x006AFA8C` through
+`0x00862F20`. It queues Show `0x18` at `0x006AFAC4`. The roster
+selector uses the same factory as for Tribe Exit.
+
+The ordinary settled recipient is inferred from the shared attachment
+and close contracts. The first and last painted samples and interruption
+of an active close remain UNKNOWN. To reproduce, use LLVM objdump 21.0.0
+on the identified executable at `0x00867040..0x00867178`,
+`0x00862D30..0x00862D94`, `0x0085F620..0x0085F67C`,
+`0x00865340..0x0086549F`, and `0x006AFA24..0x006AFADC`.
+Resolve the phase and manager cells through the file-backed PE sections.
+
 ## Standard ClassTypePhase rows
 
 STATIC. Manager selector `0x11` reaches `0x006AFC40` through
