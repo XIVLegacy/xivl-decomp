@@ -430,6 +430,105 @@ binding activation and property admission, runtime floating-point exception
 state, later arrange and render scheduling, and the effect of WindowContext
 opacity on final compositing remain unresolved.
 
+## BootupMenu bound opacity targets
+
+The standard carriers under `client/sqwt/system/bootup/` use the
+[identified executable and SQEX method](#inputs-and-method). LLVM objdump
+21.0.0 and original PE section reads verify the target and owner dispatch.
+
+| Carrier | Bytes | SHA-256 | Decoded bytes | Decoded SHA-256 |
+| --- | ---: | --- | ---: | --- |
+| `BootupMenu.form` | 994 | `03a7ed41fd94e9f2477e7110214d04dfcbecdba20dc2e65808e11896371a4cf8` | 986 | `84a40ad3911dfbcde7a0150b88624f85021ece3f2d2a6de747c14ee58ee24c9f` |
+| `BootupMenu.tpl` | 31789 | `9b0c107a80592f34ce282b7001798c05a98ea1d98cf77015339a860f77516777` | 31781 | `602513e54719c9c005e9e845abdc356aefb0e83cc33c3a27698d70a9d9320d64` |
+
+MEASURED with Expat after SQEX decode and carrier body round-trip.
+`BootupMenu.form` imports `BootupMenu.tpl` at line 5 and applies
+`ControlTemplate_Label_Menu` to `Label_menu` at line 10. In the template,
+`Label_MenuBig_1` through `Label_MenuBig_8` at lines 98, 107, 116, 125, 134,
+143, 152 and 161 select `ControlTemplate_Label_Anime`. Each supplies its
+corresponding `SparkleControl_1` through `SparkleControl_8` as literal
+`SqwtDesignData.StringValue0`. The named SparkleControl is the first child
+of the Label content Grid, two lines after each Label. The `Template`
+attribute precedes the design-data attribute at all eight sites.
+
+`ControlTemplate_Label_Anime` declares a ContentPresenter at line 83.
+The four selected DoubleAnimations bind `Storyboard.TargetName` OneWay
+from `TemplatedParent.SqwtDesignData.StringValue0` with no converter.
+They target `VisualOpacity` and declare duration 0.4 seconds.
+
+| EventTrigger and line | DoubleAnimation line | From / To |
+| --- | ---: | --- |
+| `MouseEnter`, 4 | 8 | 0 / 1 |
+| `MouseLeave`, 12 | 16 | 1 / 0 |
+| `GotAnchor`, 20 | 24 | 0 / 1 |
+| `LostAnchor`, 28 | 32 | 1 / 0 |
+
+STATIC. The [DoubleAnimation attached target path](#observed-mixed-numeric-target-writes)
+uses the same proxy, forward transfer and cache as the page animation.
+The EventTrigger parser supplies the template and its `+0xC8` owner at
+`0x0094966F..0x0094967C`. The constructor calls TriggerBase at `0x009B1C06`
+and installs the dependency-object table `0x0107D518` at `0x009B1C30`.
+In the [attached proxy and timeline owner walk](#observed-controltemplate-owner-and-binding),
+EventTrigger `+0x24` is cell `0x0107D53C -> 0x009C24E0`. It returns the
+requesting control from full Trigger `+0x40`.
+
+The Label supplies the qualified source descriptor `0x0135FB48` through
+`0x00910F60` with the original owner retained. The
+[attached design-data registration](sqwt-qualified-property-lookup.md#actionmenu-design-data-strings)
+uses a per-owner proxy. An admitted markup write stores the literal through
+`0x0095F6B0`. The forward read uses `0x0095EE10` and getter `0x0095E690`.
+The mode-1 evaluator at `0x009993C0` requests the write to the timeline's
+attached `TargetName` after a successful read.
+
+STATIC. For a simple name, the target search `0x00910980` visits the current
+receiver and can retry its parent with the previous branch excluded. The
+EventTrigger dependency parent cell `0x0107D524 -> 0x009C24D0` returns the
+template. Template cell `0x00FCB0C8 -> 0x0099AF70` returns the requesting
+Label. The Label, ContentPresenter and Grid name-search cells `0x010738D4`,
+`0x0107A9D4` and `0x01074574` select `0x00910A10`. This search compares name
+keys and enumerates dependency children. The Label uses `0x00937140` and
+`0x00937170` to include its template alongside its ordinary children.
+
+INFERRED. With the ordinary [content and Panel attachments](../input/sqwt-press-focus-script-query.md#attach-rules-by-child-kind),
+the Label's selected ContentPresenter can hold the content Grid and the Grid
+can hold the named SparkleControl. The Label child-add cell `0x01073778`
+selects `0x00935160`, and the [template root may attach](../input/sqwt-button-local-focus-flags.md#element-attachment)
+through `0x00936DF0`. Given the retained attachments and registered names,
+the dependency walk reaches the matching SparkleControl under its own Label.
+The first lookup can fail before those children are present. Attribute
+iteration at `0x009471EA..0x0094721D` precedes the child walk at
+`0x0094722C..0x00947276`.
+
+STATIC. An admitted changed `TargetName` notifies the timeline at
+`0x009AC500`. After the attached text read succeeds, `0x009AC599` stores
+its lookup result, including null. With a missing or null cache entry,
+`0x009A6BC7` calls `0x009A6A20`. That retry checks `TargetName` at
+`0x009A6A66`, searches again at `0x009A6AB8`, and caches a hit at `0x009A6AF1`.
+An admitted replacement name can therefore replace the cached target or
+leave it null until a matching name is reachable. Child preparation skips
+setup on a null result at `0x009AC36C..0x009AC373`. The DoubleAnimation
+sample at `0x009B4AB2..0x009B4ADD` skips its property write while the lookup
+returns null. With a resolved target and a nonempty cached property key,
+an admitted sample requests `VisualOpacity` through `0x00912850` at
+`0x009B4CA0`.
+
+An equal string write can bypass notification at `0x0095E54D`. A nonnull
+cached target bypasses the name retry. A failed forward source read bypasses
+the write. These branches preserve the distinction between a changed name
+that misses and a name that never replaced the construction seed. The two
+attached providers register the empty default object `0x01266B10` at
+`0x00991F67` and `0x00992020`. Empty and missing source values are outside
+the selected eight nonempty declarations. A target rename or replacement
+without a changed `TargetName` is unresolved, as is cache lifetime after
+object retirement.
+
+The selected stock source is the markup literal. In the bounded TribePhase
+opening loop, `0x008630AE` calls the caption writer `0x006A4400` and
+`0x008630CB` requests Visibility before the base opening call at
+`0x008630DD`. That loop supplies neither target name nor design-data text.
+Other phase writers, live activation and event delivery, sample timing and
+the resulting opacity are unresolved.
+
 ## OBSERVED effective opacity at the selected skin quad
 
 The checked form names `common/default.style` at line 1 and nests
