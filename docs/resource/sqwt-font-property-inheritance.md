@@ -155,8 +155,8 @@ predicate `0x00548610`, which receives only the string, were not walked.
 
 ## Limits
 
-This page does not establish the contents of an installed style or form, the
-font values of a live control, slot `+0xEC` overrides of child classes, the use
-of style frame colours at draw time, how a TimerLabel's font holders reach its
-drawn text (its [draw join](sqwt-timer-label.md#draw-join) is UNKNOWN) or any
-glyph raster result.
+The [TimerLabel draw join](sqwt-timer-label.md#draw-join) follows the copied
+font holders to the generated ContentLabel under the admitted presenter path.
+Installed style and form contents, live font values, slot `+0xEC` overrides of
+child classes, style frame colours at draw time and glyph raster results remain
+outside this finding.

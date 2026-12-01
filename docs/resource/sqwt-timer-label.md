@@ -48,8 +48,8 @@ names byte for byte through `0x00445D60`, and `0x005496D1` matches
 `TimerLabel`. After construction, the shared tail wraps the object
 (`0x00546540 -> 0x00946830`) and applies the same markup node to it through
 `0x00947040`. The node's name and attributes therefore go to the TimerLabel
-object itself. Which installed markup supplies that element and type is
-outside this page.
+object itself. The [installed status timers](#installed-statuseffectwidget-timer)
+identify two declarations.
 
 The constructor:
 
@@ -432,12 +432,12 @@ Foreground vector.
 INFERRED. Under the Direct3D 9 contracts named on that page, component 3 is
 alpha and components 0, 1 and 2 are red, green and blue.
 
-No traced path shows that this control's vectors colour its drawn text. See the
-[draw join](#draw-join). The
+The [draw join](#draw-join) follows the two vectors through inherited
+properties to a generated ContentLabel. That path serializes the owner's
+binary32 lanes before storing them on the child. The
 [peer push finding](damage-plate-form-rules.md#foreground-to-the-drawing-peer)
-owns the gates on the push from a Control to its own peer. No framebuffer
-colour is established. These lanes are decimal binary32 sources, and no
-equality with a parsed colour string or a rounding rule is established.
+owns the separate gates on pushing colours to a Control's own peer.
+Framebuffer colour remains UNKNOWN.
 
 ## Font properties and style request
 
@@ -446,23 +446,188 @@ The constructor's `LAB_null` request does not name a font property.
 FontSize, FontType and FontEdge reach a control from its parents and what the
 style request can write on the TimerLabel.
 
+## Installed StatusEffectWidget timer
+
+MEASURED. Both StatusEffectWidget Window roots declare FontEdge True.
+Their slot Buttons select `ControlTemplate_IconButton`. In its standard
+template at lines 8 to 9 and its SD template at lines 12 to 13, outer
+`Label_Timer` selects `LAB_null`, declares FontSize 11, FontType 0 and
+FontStyle Italic, and contains `CustomControl_TimerLabel` of Type
+`TimerLabel`. The child declares Margin `0,4,0,0` and
+`FloatData.Value0..2` zero. Its font properties and Template are omitted.
+The outer Label selects `ControlTemplate_Label_ClipToBounds`, defined in
+those same dictionaries at lines 61 to 63 and 65 to 67 respectively. In
+both definitions the root ContentPresenter sets ClipToBounds False and
+uses the default ContentSource.
+
+The [form and style digests](../script/status-effect-widget-lifecycle.md#form-defaults)
+identify the four installed carriers and `common/default.style`. Decoding
+the carriers with `xivl extract-resource --as sqwt` gives the template
+digests in the [storyboard census](../script/timed-inform-widgets.md#storyboard-begintime-census).
+The `LAB_null` Label Frame in `common/default.style` (lines 1977 to 1986)
+declares its normal Skin as `NULL`, FontColor `#fff3f3f3` and
+FontEdgeColor `#ff262626`. Its Frame values describe a style source
+separate from the inherited text brush below.
+
+STATIC. FontStyle descriptor `0x01359308`, Control table index 8, has
+flags `0x3A` (`0x00F224B0..0x00F224C9`). Its getter uses `0x00915260`
+at `0x009377AB`. The setter parses Italic as mask 1 (`0x00915219`) and
+requests the style holder at Control `+0x324` through
+`0x009384AF..0x009384DB -> 0x00937950`.
+
+INFERRED. When the markup values store, both presenters match and
+[logical inheritance](sqwt-font-property-inheritance.md#inheritance-gates)
+succeeds, the outer Label supplies type 0, size 11 and Italic, and the
+Window supplies FontEdge True. Active scaling, intervening writes and
+renderer selection still qualify the effective font.
+
+A countdown to target zero stays in the steady appearance arm while
+the warning threshold retains the declared zero. The
+[StatusEffectWidget lifecycle](../script/status-effect-widget-lifecycle.md#initialization-and-clearing)
+owns status slot visibility and timer restart requests.
+
 ## Draw join
 
-UNKNOWN. No traced path shows how the control's Content, Foreground,
-FontEdgeColor, FontSize, FontType and FontEdge holders reach the text that is
-drawn. [TD-01](bitmap-font-edge-text-dispatch.md#td-01-retained-textblock-style-on-a-reached-run-path)
-and
-[TD-02](bitmap-font-edge-text-dispatch.md#td-02-command-colors-and-cached-state)
-cover TextBlock draws that use that object's Control `+0x300` and `+0x308`.
-No finding here shows that a TimerLabel builds or feeds such a TextBlock, or
-that its own peer record is the colour source of its drawn text. How the stored
-Visibility value affects drawing is not traced either.
+### Generated ContentLabel
+
+STATIC. TimerLabel table `0x00FCACF4` and Label table `0x010738B4` select
+`0x00936DB0` at primary `+0x88`. This body submits the
+[Background brush](npcsay-backdrop-draw.md#from-element-to-quad-code).
+The text source is a generated `Sqwt::Controls::Primitive::ContentLabel`
+on the following branch.
+
+The changed string Content request through `0x009350A0 -> 0x009367B0`
+retains its text at owner `+0x344` and notifies `0x00935980`. The request
+sets mask 2 at `0x009350D0..0x009350D4`. The holder transfer at
+`0x00936717..0x00936721` copies that mask to owner `+0x34C`. In the
+callback the Content index is 0. The string arm requires mask 2 to be
+set (`0x00935A1B..0x00935A28`). With a null payload at owner `+0x340`
+(`0x00935A2E..0x00935A35`), it allocates a
+`0x34C`-byte child, calls `0x009354E0` at `0x00935A56` and
+saves it at owner `+0x364` at `0x00935A69`. The constructor calls
+Control `0x00938C80` and installs ContentLabel table `0x0106B3A4` at
+`0x0093551A`. It has its own text holder at child `+0x33C`.
+
+The callback makes a nested object Content request for the child at
+`0x00935A93 -> 0x00934FF0`. On admission the object-only update retains
+the earlier text lane. A nonnull child at owner `+0x364` then receives that
+lane at `0x00935AB7..0x00935ACE`. Writer `0x00935200` uses the child's
+text holder at `0x00935230..0x00935281`. A subsequent string-only update
+with the generated payload retained can reach the same child without
+another allocation. A different existing payload remains a separate case.
+
+### Presenting the child
+
+STATIC. ContentControl construction at `0x009362BE..0x00936306` creates
+a ContentPresenter through `0x0099D650` and requests a default
+ControlTemplate with this presenter as its root. The FrameworkTemplate
+constructor stores that root at template `+0xB0` at `0x0099B28E`.
+The presenter's constructed ContentSource is `Content`.
+The [ordinary template attach](../input/sqwt-button-local-focus-flags.md#element-attachment)
+reads that root and attaches it visually at `0x00936ECF` and logically at
+`0x00936ED7` before calling the owner's template hook at `0x00936EEE`.
+
+The object-payload notification at `0x00935AD3..0x00935AEF` reaches
+`0x009349B0 -> 0x0092B340`, which looks for the matching logical
+ContentPresenter. The ordinary presenter Content callback attaches the
+payload visually at `0x0099D108 -> 0x00940B30` and logically at
+`0x0099D110 -> 0x009313C0`. TimerLabel's inherited template hook
+`+0x10C -> 0x00934A50` can separately deliver the retained payload
+through `0x00934A6A..0x00934AC3` when a template attaches.
+[Content and template attachment](../input/sqwt-press-focus-script-query.md#attach-rules-by-child-kind)
+
+INFERRED. With the default template and admitted attachment, the visual
+and logical chain is TimerLabel, ContentPresenter, generated ContentLabel.
+This requires successful construction, a matching current presenter,
+accepted setters and retention of the new payload. A replacement
+template, a different ContentSource or a locally set child value can
+change the result.
+
+### Child font and colours
+
+STATIC. The
+[attachment and change routes](sqwt-font-property-inheritance.md#inheritance-gates)
+copy FontSize, FontType, FontStyle, FontEdge, Foreground and FontEdgeColor
+through the logical tree with mode 1. Their descriptor flags admit inherited
+transfer. The presenter lacks the Control holders, so the read can
+climb to the owner and a notifying change can forward to the child.
+The generated child's own holders still decide whether the copy stores.
+Its Control callbacks assemble the font handle and style through the
+linked [FontSize](sqwt-font-size-property-bridge.md),
+[FontType](sqwt-font-type-property-bridge.md) and
+[FontEdge](sqwt-font-edge-property-bridge.md) bridges.
+
+The colour copy uses text. Control getter arms at `0x009376EC..0x00937716`
+send Foreground and FontEdgeColor through `0x009391E0 -> 0x00914E10`.
+For a nonsentinel value the formatter multiplies each binary32 lane by
+the double 255 at `0x00F598B0`, truncates to integer and writes
+`#%02x%02x%02x%02x` (`0x00914E61..0x00914EA1`). The integer helper's
+`CVTTSD2SI` arm is at `0x009D6615`. For the positive lanes here the x87
+arm at `0x009D6636..0x009D6693` corrects a rounded-up integer towards
+zero. Mode-1 setter arms `0x00938389..0x009383CA` reach
+`0x009393D0 -> 0x00914D40` and divide the parsed byte fields by 255
+before the child colour store. The parse still requires preprocessing
+to retain the ordinary hex text.
+
+INFERRED from the four file-backed vectors in [Appearance](#appearance)
+and that transfer. The generated child's admitted steady Foreground
+comes from `#fff3f3f3`, the warning Foreground from `#ffe47945` and both
+edge colours from `#ff252525`. This is the inherited input to the child
+brush, with lanes in the file's order.
+
+STATIC. ContentLabel primary `+0x88` selects `0x00935D40`. With its
+own nonempty text, it supplies the font handle at child `+0x2CC` and
+style at `+0x324` to the run construction at
+`0x00935E3E..0x00935E98`. The ordinary unsplit path copies the child's
+Foreground and FontEdgeColor at `+0x300/+0x308` to a FontColorBrush
+(`0x009360B3..0x00936103`) and calls `0x0098B470` at `0x00936136`.
+Brush slot `+4` selects `0x009A2EA0`, which passes both vectors to
+drawing context `+4` at `0x009A2ED4`. With DrawingToolContext
+`0x00FA28E4`, that slot reaches `0x00559F00 -> 0x0054D7B0` and the
+[DrawText colour and cache rules](bitmap-font-edge-text-dispatch.md#td-02-command-colors-and-cached-state).
+The selected backend, cache and override gates still apply.
+
+### Visibility of the visual subtree
+
+STATIC. An admitted notifying Visibility change takes
+`0x0093B7E0..0x0093B804`. It tests owner `+0x158` for 2 and requests
+that Boolean as VisualVisibility through `0x009404A0`. The changed
+VisualVisibility callback reads owner `+0x84` bit 5 and sends it to the
+current peer's `+0x2C` at `0x0093FE8A..0x0093FEA5`. Peer acquisition
+can also send the dirty retained bit at `0x0093F978..0x0093F997`.
+DrawingToolContext cell `0x00FA2910` selects `0x00559F90`, which
+stages that bit at record `+0x354`. The flush sends local item
+`0x26` for 0 at `0x0054E908..0x0054E93D` and for 1 at
+`0x0054F0C3..0x0054F0EA`. Admitted WindowActor dispatch through
+`0x007FA8FF -> 0x008CEC60` stores it at current WindowContext
+`+0x12B` at `0x008CF378`.
+
+The [context parent route](sqwt-render-transform.md#consoleicontray-push-icon-descendant-draw)
+places the child contexts under their visual parents. Draw
+`0x008CE7D0` checks `+0x12B` at `0x008CE80C..0x008CE813` before
+the ordinary child traversal at `0x008CEB47..0x008CEB85`. With
+the tracked context parentage and delivered visibility state, a
+Hidden TimerLabel suppresses the visit to its text descendant.
+The output rule depends on the retained scene tree and successful
+message delivery.
+
+### Reproduction
+
+Read the confirmed PE with Ghidra or LLVM objdump. Check TimerLabel,
+Label, ContentLabel and DrawingToolContext table cells and follow
+`0x00935980`, `0x009354E0`, `0x009349B0`, `0x00934A50` and
+`0x0099D0A0` for the payload and its parent. Read colour formatter
+`0x00914E10`, parser `0x00914D40` and the four binary32 vectors
+in Appearance, then follow `0x00935D40` to the brush. Follow
+`0x0093B700`, `0x0093FE00`, `0x00559F90`, `0x0054E890`,
+`0x008CEC60` and `0x008CE7D0` for visual visibility.
 
 ## Limits
 
-This page does not establish which values a given form or script supplies for
-`FloatData.Value2`, `IntData.Value1` or `IntData.Value2`, whether any receiver
-handles the three commands, which font values a given form supplies, whether
-the [thread context](#thread-context) join holds, the
-[draw join](#draw-join) or any rendered pixels.
-Nonfinite and out-of-range numeric inputs are not assigned a result.
+The actual selected instance, retained presenter and effective runtime
+font remain UNKNOWN. The standard Main Menu
+[Return template](../script/main-menu-command-route.md#return-countdown)
+declares TimerTextBlock and uses a separate draw route. The
+[thread context](#thread-context) join, attached inputs on a live part,
+command consumers, rendered pixels and nonfinite or out-of-range inputs
+remain outside this finding.

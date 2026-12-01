@@ -11,9 +11,9 @@ under the [conditions](#conditions-and-limits): on the DrawingToolContext route
 to the bitmap font shaders, lane 0 moves to shader colour component 3 and lanes
 1, 2 and 3 move to components 0, 1 and 2. On the edge branch, output component
 3 comes from the Foreground vector. INFERRED, from the Direct3D 9 contracts:
-component 3 is alpha and components 0, 1 and 2 are red, green and blue. This
-page does not show which control's vectors colour a given drawn text. The
-[TimerLabel draw join](sqwt-timer-label.md#draw-join) is UNKNOWN.
+component 3 is alpha and components 0, 1 and 2 are red, green and blue. The
+[TimerLabel draw join](sqwt-timer-label.md#draw-join) follows the inherited
+vectors through a generated ContentLabel's brush on the admitted path.
 
 ## Identity and method
 
