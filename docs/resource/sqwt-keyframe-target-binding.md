@@ -761,6 +761,48 @@ See [action flag construction and dispatch](sound-effect-triggers.md#actionmenu-
 The call at `0x009B1996` selects BeginStoryboard cell
 `0x0106D7DC -> 0x009AF6F0`, whose child begin call is at `0x009AF73F`.
 
+#### Ordinary pointer crossings
+
+STATIC. MouseMove dispatch calls the router for preview at `0x0091A952`
+and for the ordinary event at `0x0091A972`. The router publishes the new hit
+to `0x01357028` at `0x0091EA3F`. If the second call gets the same hit, the
+comparisons at `0x0091EA59` and `0x0091EC04` bypass both transition
+lists. On the enabled paths, the leave encounter clears event bytes
+`+0x19`, `+0x14` and `+0x15` at `0x0091EAFD..0x0091EB05` and the
+enter encounter clears them at `0x0091ECDD..0x0091ECE5`. Each clear
+precedes the preview list. The list reversals at `0x0091EB43`,
+`0x0091EB82`, `0x0091ECC1` and `0x0091ED38` give outer-to-inner preview
+visits and inner-to-outer ordinary visits. The same event is reused
+across the listed sources. `0x0091E3AE..0x0091E3B9` replaces its source
+fields before each bubble without clearing its handled bytes.
+
+INFERRED. For a settled large Button crossing between that Button and
+a hit outside its Label, both are below the common ancestor. With
+ordinary routing retained and preview or other handlers leaving the
+applicable flags clear, the Button-sourced enter runs the selected
+sound and offers the Label its first BeginStoryboard. The Button
+style declares no leave action. For either descriptor, a first Begin
+from the Button bubble leaves event flags `(1,0)` at
+`0x009B19CA..0x009B19CD`. The later Label-sourced visit still admits its
+Begin. The event pair `(1,0)` passes the global gate, and the fallback
+check at `0x009B197F..0x009B1996` skips dispatch only when both action
+flags are set. This gives one selected sound on enter and two visits to the
+same selected Begin on each crossing under those gates. If the common
+ancestor is the Label, the source list excludes the Label and its
+own-source visit is absent.
+
+STATIC. For repeated Begin of the same action, `0x009C2505..0x009C2507`
+skips stopping the action and setup runs again through `0x009AF73F`.
+See [repeated begin](sqwt-double-animation-clock.md#setup-current-value-and-repeated-begin).
+The timer registration path through `0x009871C0` resets its epoch at
+`0x0098734B..0x0098734E`. It calls `0x00986AD0` to mark the active entry
+for the same pointer at `0x00986B55` and remove matching pending entries
+at `0x00986BD4..0x00986C0C` before appending at `0x009873A5`. For the
+two admitted visits to a single Begin, the second visit restarts that
+clock with a fresh setup.
+
+#### Anchor delivery
+
 STATIC. The anchor path is independent of the pointer source list.
 At focus commit, `0x0091E762` calls `0x0091B890`. It routes
 `LostAnchor` from the old recipient at `0x0091B925` and `GotAnchor`
@@ -774,12 +816,9 @@ GotAnchor subscription separately calls phase preview through
 [focus transfer](sqwt-window-trigger-order.md#focus-transfer-and-refresh)
 and [menu subscriptions](../input/sqwt-creation-menu-pointer.md#menu-subscriptions).
 
-INFERRED. A move from a known hit outside the Label to an effective-enabled
-large Button, then back outside, can reach that Label's ordinary enter and
-leave actions when their template, retained route and event gates admit the
-visits. Actual hit geometry, initial hover, effective enable after the open
-sequence, intervening handlers, anchor visibility, action multiplicity and
-rendered samples remain UNKNOWN.
+Actual hit geometry, initial hover, effective enable during opening,
+anchor visibility, distinct Enter and Leave clock overlap and rendered
+samples remain UNKNOWN.
 
 ## OBSERVED effective opacity at the selected skin quad
 
