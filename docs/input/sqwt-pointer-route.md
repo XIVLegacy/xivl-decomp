@@ -134,10 +134,64 @@ container, but their query is not `0x00923090`, so this test does not run for
 them. Whether a popup escapes a modal block in practice is UNKNOWN.
 
 Blocker choice `0x00922E10` scans modal group 0, then the registered group of
-the window (`+0x438`), each from the end, for the first visible modal
-(E+`0x3C8` bit 5). With none, the window itself is selected. Records are
-ordered by SqwtModalOrder (E+`0x3D0`). SqwtModalGroup (`+0x3EC`) is
-constructed with 0.
+the window (`+0x438`), each from the end, for the first visible modal.
+Both scans test IsModal (E+`0x3C8` bit 5) and the input interface virtual
+`+0x5C` (`0x00922ED5..0x00922EF1`, `0x00922FD5..0x00922FF1`). The
+Window cell `0x01069FF0` selects `0x00939AA0`, which requires visibility
+byte 2 at E+`0x158` on the window and up its parent chain through the
+desktop at `0x013597F8`. With no eligible record, the window itself is
+selected.
+
+### Modal registration and order
+
+STATIC. The ordinary Window primary `+0x28` cell `0x0106A0E4` selects
+`0x00923DC0`. It calls base activation `0x00937CD0` at `0x00923DC8`.
+The base reaches `0x0092A060`, `0x0093CC20` and `0x00912190` with the
+same E. This sets E+`0x20` bit 0 at `0x00912199`. On return,
+`0x00923DEC..0x00923E16` tests that bit, removes the old registration
+at group E+`0x438` via `0x00923690`, adds the current E+`0x3EC` group
+via `0x009231F0` with byte 0, and copies the group to E+`0x438`.
+The activation arm's add call is gated by the bit. Effective visibility
+and IsModal are evaluated by the blocker scan.
+
+STATIC. The Window constructor call at `0x0092471D` reaches base
+constructors `0x00936190 -> 0x00938C80 -> 0x0092F640 -> 0x0093C750 ->
+0x009405C0 -> 0x00912DB0`. The parsed construction path queues the
+receiver at `0x00912E9F`. The loader completion calls the drain at
+`0x0096AC59`, which invokes the retained receiver's virtual
+`+0x28` at `0x00910DC9`. Delivery depends on the current queue and
+receiver. [Parsed control activation](../resource/sqwt-keyframe-target-binding.md#observed-page-peer-binding-initialization)
+
+STATIC. SqwtModalGroup (E+`0x3EC`, descriptor `0x01357328`) starts at
+integer 0 (`0x00924A75..0x00924A8C`). SqwtModalOrder (E+`0x3D0`,
+descriptor `0x01357298`) starts at binary32 zero
+(`0x0092499F..0x009249BB`). The order's string setter
+`0x00925972..0x00925993` calls `0x0098A8B0`, whose immediate-value arm
+converts at `0x0098A8FB` and passes the float to `0x009B9320` at
+`0x0098A927`. The typed writer `0x009244F0` also uses `0x009B9320`.
+At `0x009B9373..0x009B93A4`, a finite equal value skips the store and
+notification. The changed-property arm `0x00923B15..0x00923B56` requests
+a modal refresh with byte 0 through `0x00923790`, requests that value
+as SqwtDrawOrder through `0x00940500`, and refreshes Desktop hit
+registration if E+`0x20` bit 0 is set. The modal refresh helper also
+tests the same bit (`0x00923793`).
+
+STATIC. Modal records use the float at E+`0x3D0`. For finite keys,
+`0x009231F0` uses these insertion paths:
+
+- Byte 1 calls `0x00927890` at `0x00923321`. An equal key goes right
+  (`0x009278B0..0x009278CB`), placing the new record after existing equals.
+- Other byte values pass the leftmost record as a hint to `0x00927910`
+  (`0x0092333B..0x00923355`). In a nonempty group a key at or below the
+  minimum goes before that record (`0x0092795E..0x0092797F`). A key above
+  the minimum falls back to `0x00927890` at `0x00927AE5` and goes after
+  any existing equals there.
+
+In the reverse blocker scan, existing minimum-key equals precede the new
+record when the leftmost hint is used. The sorted insertion path puts the
+new equal record first in that scan. These positions are for the
+records present at insertion. The record population at a particular live
+pointer event is UNKNOWN.
 
 ### Window input gate
 
@@ -542,4 +596,12 @@ Command results is UNKNOWN.
    `0x0092A810`, `0x00929980`, `0x0092A5F0` and `0x00932760`.
 5. Read the Window setter arms at `0x009258EB..0x00925A50`. Property names come
    from calls to `0x009108E0`.
-6. Decode the cited markup, check sizes and hashes and read the cited lines.
+6. Read Window cells `0x0106A0E4` and `0x01069FF0`, then follow
+   `0x00923DC0`, `0x00937CD0`, `0x0092A060`, `0x0093CC20`,
+   `0x00912190`, `0x009231F0`, `0x00927910` and `0x00939AA0`.
+   Follow the base constructor call at `0x0092471D` to the queue
+   insertion and read the drain call and virtual dispatch.
+   Check the group and order constructor calls, the float paths through
+   `0x009244F0`, `0x0098A8B0` and `0x009B9320`, and the changed-property
+   arm at `0x00923B15`.
+7. Decode the cited markup, check sizes and hashes and read the cited lines.
