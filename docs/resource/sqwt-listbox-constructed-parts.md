@@ -284,6 +284,46 @@ anchor before that request. Existing visibility, earlier bindings,
 the preview and gesture gates, and the accepted focus target qualify
 the join.
 
+### Bound row candidate eligibility
+
+STATIC. The Down and Up scans call `0x00961810` for each candidate
+other than the starting index at `0x009643B4` and `0x009644AB`. They
+continue past a candidate whose result is other than 1. The helper
+consumes the zero-based candidate index and the complete ListBox.
+It uses `0x009664A0` to read the eight-byte row records.
+
+1. The record looked up with vector receiver `ListBox+0x3D0`
+   can supply a realized row object. If it is nonnull, row byte
+   `+0x134` has mask 1 and ListBox byte `+0x332` has mask 0x20,
+   `0x0096185E..0x00961874` takes the return-1 arm.
+2. Otherwise the lookup with vector receiver `ListBox+0x3B0`
+   must return a nonnull data object (`0x0096187A..0x0096188A`).
+3. Through that object's adjusted interface `+8`, slot `+0x1C`
+   reads three names in sequence. The static literals are `enabled`
+   (`0x0106F914`), `SystemEnable` (`0x0106F91C`) and
+   `MainEnable` (`0x0106F92C`). Each returned text is tested for an
+   empty first byte. The first nonempty text supplies the return of
+   Boolean comparison `0x00988F90` with literal `True`.
+   Three empty texts reach the return-1 arm at `0x009619B0`.
+
+STATIC. The candidate helper reads neither `EmoteID` nor visibility
+of an item template's text. The standard EmoteList form binds
+`ListBox_EmoteList` to `/Emote` (line 16). Its `EmoteListItem`
+template gives a separator the same `Button_Command` as an ordinary
+row. The `EmoteData`, `EmoteIcon` and `EmoteSeparator` bindings
+select child visibility (template lines 4 and 11 to 16). Input
+identities are pinned under the
+[standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
+
+INFERRED. A standard EmoteList separator with a populated row object
+and no other writer supplying the three enable properties is an
+eligible vertical-scan candidate. The join assumes that the bound
+row source's three getters produce empty values for those absent
+properties. The separator's `EmoteID` is a distinct selection guard
+in `xivl-client-scripts:docs/standard-emote-command-contract.md#separator-rows`.
+Initial native anchoring, exact key delivery and actual visible focus
+or scroll for this widget remain separate conditions.
+
 ### Realized focus after the visibility change
 
 STATIC. The
