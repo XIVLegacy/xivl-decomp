@@ -93,6 +93,62 @@ ClassPhase and LocationPhase forms. Unproved link: no path composed at run
 time or read from data names them. The composed path above does not, and
 other ways of building a path were not exhausted.
 
+## Standard LocationPhase row captions and installed icon cells
+
+STATIC. The LocationPhase constructor passes the
+`\system\bootup\BootupMenu.form` literal at `0x0104B1B8` to the loader
+at `0x0085FF62`. It stores three large and two small entries at
+`0x0085FF75..0x0085FF88`. Initialization `0x00865C00` calls the common
+form initializer `0x008D6610` before visiting the three large Buttons at
+phase `+0x260 + 4 * index`. At `0x00865C30..0x00865C53`, it uses the
+[town record](../resource/character-select-status-block.md#static-tables)
+returned by `0x006A9A90(index)`. The call at `0x00865C45` gives that
+Button and the record's dword `+0x04` to `0x006A4400`, which formats
+`@%d` and requests Button Content at `0x006A4476 -> 0x009350A0`.
+The three records at `0x012BEFBC` supply text rows `100621`, `100622`
+and `100623` in Limsa Lominsa, Gridania and Ul'dah order. The separate
+[Bootup background](../resource/character-select-status-block.md#bootup-background)
+receives the city preview fades from `0x00860110`.
+
+MEASURED. In the standard installed `system/bootup/BootupMenu.form`,
+`Label_menu` selects `ControlTemplate_Label_Menu` from `BootupMenu.tpl`.
+The first three Buttons in that template (`Button_MenuBig_1` through
+`Button_MenuBig_3`, lines 102, 111 and 120) use `menu_big_button`.
+The selected style's only part is Frame (`bootup.style` lines 125 to 136,
+pinned in [Appearance footer opening](#standard-appearancephase-footer-opening)).
+The template declares no IconControl.
+
+MEASURED. The installed `system/bootup/charactercreation/LocationPhase.form`
+has a different subtree. Its three `Button_Location_1` through
+`Button_Location_3` controls (lines 22 to 24) share
+`ControlTemplate_LocationButton` in the adjacent `LocationPhase.tpl`.
+Each has the same 64 by 64 `IconControl_LocationIcon`, with one declared
+IconData of ID 0 (template lines 10 to 12). The
+[generic numeric icon route](../resource/sqwt-icon-control-textures.md#observed-numeric-input-and-resource-resolution)
+maps 0 to `0x1C590000`. The installed `data/1C/59/00/00.DAT` is a
+10944-byte GTEX with SHA-256
+`cca17192728876b95650497ed4e98dada34e223b0aeb37781d8af14f49d7abce`.
+
+INFERRED. The traced phase uses town text on the shared menu and the
+separate background for city previews. The standalone template's one
+shared literal icon ID supplies no per-city mapping. Any separate
+load of that standalone form and the shared menu's final attachment
+remain UNKNOWN.
+
+Verify the constructor, initialization and caption helper with LLVM
+objdump 21.0.0 over `0x0085FED0..0x0085FF88`,
+`0x00865C00..0x00865C58` and `0x006A4400..0x006A4480`. Read
+`0x012BEFBC` as three file-backed records of size `0x14` and decode
+the four standard SQEX form and template carriers with the basename
+Blowfish reader in `xivl-tools:tools/research/census_sqwt.py`.
+
+| Installed carrier under `client/sqwt/system/bootup` | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `BootupMenu.form` | 994 | `03a7ed41fd94e9f2477e7110214d04dfcbecdba20dc2e65808e11896371a4cf8` |
+| `BootupMenu.tpl` | 31789 | `9b0c107a80592f34ce282b7001798c05a98ea1d98cf77015339a860f77516777` |
+| `charactercreation/LocationPhase.form` | 2328 | `8bb4e1e57c73e2fd9d7fe3ad5e2c9109d99f41e09f2c3d453e6554b91b5d8c93` |
+| `charactercreation/LocationPhase.tpl` | 1068 | `302d4005efbdba3915bcf9937a0b4125d60339c7c2a9132aaabf5e48d17e2f20` |
+
 ## Standard TribePhase row captions
 
 STATIC. In the [standard TribePhase opening](sqwt-creation-pointer-joins.md#standard-tribephase-carrier),
