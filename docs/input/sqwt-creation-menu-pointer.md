@@ -381,6 +381,60 @@ The table and calls come from LLVM objdump 21.0.0 and file-backed PE
 section reads of the identified executable. Actual hit admission,
 first focus and painted samples remain UNKNOWN.
 
+## Standard ClassIdPhase rows
+
+STATIC. The [standard ClassIdPhase constructor](#menu-phase-forms) loads
+`BootupMenu.form` at `0x0085F841`. The manager queues Show at
+`0x006AFD7F`. Phase table cell `0x0104C0B4` selects shared Show
+`0x008D5BF0`. The after-Show cell `0x0104C0A4` selects `0x0085F900`.
+That routine calls `0x006A9FF0` at `0x0085F90C`, which reads manager
+`+0x1D8`. It passes this key to `0x006A9790` at `0x0085F91C` to count
+matching `+0x08` dwords in the [class table](#standard-classtypephase-rows).
+It retains the result as the large row count at `0x0085F927`.
+
+The loop at `0x0085F940..0x0085F968` visits that many bound Buttons
+at phase `+0x260`, in ascending row tag order. It calls
+`0x006A9700(key, tag)` at `0x0085F94D` and takes the returned `+0x18`
+dword as the caption row. `0x0085F95B` sends the row and zero-based tag
+to `0x006A44B0`, which formats `@%d/i%d` from `0x00FCFC74` and passes
+the result to the Button at `0x006A4533`. The shared menu opener runs
+at `0x0085F96D`.
+
+The ordinary `0x12` factory preserves its selector through
+`0x006AFD84..0x006AFD88`. The manager stores it in `+0x1C98` at
+`0x006B0079`. If the after-Show read through `0x006A9BE0` still finds
+`0x12`, the lookup at `0x0085F997` selects record `0x012BF180` and
+the writer `0x008D6050` receives title row 100306 at `0x0085F9A2`.
+
+Each pair below is a caption row and a class ID from the matching record.
+The caption uses the row and its tag. The pick reads the ID byte at
+record `+0x04` at `0x00865644` and stores it in the creation draft at
+`+0x78` at `0x00865653` when that draft is present.
+
+| Key | Count | Caption row / class ID, ordered by tag |
+| ---: | ---: | --- |
+| 0 | 5 | 100723 / 3, 100724 / 4, 100722 / 2, 100725 / 7, 100726 / 8 |
+| 1 | 2 | 100728 / 22, 100727 / 23 |
+| 2 | 3 | 100731 / 41, 100730 / 40, 100729 / 39 |
+| 3 | 8 | 100732 / 29, 100733 / 30, 100734 / 31, 100735 / 32, 100736 / 33, 100737 / 34, 100738 / 35, 100739 / 36 |
+
+The constructor sets two footer Buttons at `0x0085F854`.
+The footer caption cell `0x0104C0BC` selects the
+[shared writer](#standard-tribephase-small-buttons). For Previous,
+`0x0086554D` passes small index 0 to `0x008D5E70` at `0x008655B7`.
+For Exit, `0x0086558C` sets 1 and `0x008655B0` passes it to the same
+helper. The [shared footer loop](#previous-and-exit-close) selects the
+slow close by that index. Phase cell `0x0104C0AC` selects the shared
+completion `0x00865340`, whose Previous uses the retained selector
+`0x11` and whose Exit uses the roster selector 5.
+
+For reproduction, use LLVM objdump 21.0.0 on the identified executable
+at `0x0085F7D0..0x0085F862`, `0x0085F900..0x0085F9AB`,
+`0x006A9700..0x006A981C`, `0x006A44B0..0x006A456F` and
+`0x008654A0..0x0086566E`. Read the phase cells, format string and 18
+records through the file-backed PE sections. The first painted title,
+actual focus and physical hit admission remain UNKNOWN.
+
 ## Standard creation phase destinations
 
 STATIC. The [phase command consumer](#previous-and-exit-close)
