@@ -401,6 +401,51 @@ AnchorVisibleChanged, the rectangle path uses the actual focused
 element. A first key's delivery, realized row, and resulting offset
 remain UNKNOWN.
 
+### Emote List initial focus
+
+MEASURED. The standard EmoteList Window at form line 1 declares no
+`LogicalFocus`, `Focusable` or `IsTabStop` override. The Emote List
+template, `WINBasisWithTitle.tpl` and `common/default.style` have no
+`LogicalFocus` declaration. Form line 16 supplies
+`ListBox_EmoteList` with `IsTabStop=False` and the bound `/Emote`
+source. The default style and carrier identities are pinned under
+[standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
+
+STATIC. The EmoteList init requests `setFocusedIndex("ListBox_EmoteList", 1)`
+after population (`root/proto0` PCs 84-89). The shared wrapper
+makes the `SqwtFocusedIndex` write. See
+xivl-client-scripts:docs/standard-emote-command-contract.md for the
+shipped method and LPB identity. When that write is admitted and the
+requested index differs from the current anchor row index,
+`0x00963309..0x0096331D` reaches `0x009627B0` with caller flag 0.
+For a bound list that admits the index, a clear list focus-within
+mask `0x20` at `+0x15D` takes `0x009624A2..0x009624CB`.
+That branch calls `0x00962350` and returns. The helper requests
+scrolling only when `0x0091B7B0` returns 1. It makes no focus
+request. The later realized-row restoration at `0x00965175` admits
+a saved nonnegative index only after the list focus-within check at
+`0x0096499D..0x009649B4`.
+
+STATIC. An admitted shared `Anime="Show"` request reaches the
+[Window show focus step](../input/sqwt-press-focus-script-query.md#window-show-focus-step).
+The native Window requests its own input interface at `0x00923889`
+when the selector returns that Window, the incoming byte is 1,
+the Window focus-within bit is clear and Focusable is set.
+The focus request can use a remembered route recipient or the
+Window's selector at `0x0091E574..0x0091E62F`. The generic
+descendant search `0x0092E020` checks visibility, focusability,
+tab stop and effective enable, and recurses at `0x0092E23A`.
+That recursion does not call the nested ListBox's mode-15
+saved-index selector `0x00961760`.
+
+INFERRED. A realized row can receive focus through an admitted
+recipient search. The initialization write alone supplies an index
+and does not establish a current focused row. The first realized
+eligible descendant, remembered recipient and final focus before
+the first key remain UNKNOWN. The [vertical MoveFocus route](#layout0-vertical-keyboard-focus)
+requires delivery to the current ListBox and a nonnegative row
+index resolved from the current anchor-event recipient.
+
 ## Offset application and scrollbar geometry
 
 STATIC. A changed panel offset notifies the viewer through its primary
