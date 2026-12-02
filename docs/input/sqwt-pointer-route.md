@@ -106,13 +106,18 @@ at `0x00940701..0x0094071B -> 0x0095DA00`. Descriptor
 `SqwtModalOrder` float at `+0x3D0` through
 `0x0092499F..0x009249BB`.
 
+The draw-order holder initialization at `0x0095DA0D..0x0095DA20`
+clears E+`0x74` mask `0x04`. Window activation tests that mask at
+`0x00923DCD`. Its hit insertion at `0x00923DE7` requires the mask set.
+
 STATIC. The direct float writer `0x00940500` supplies the Visual
 holder, descriptor and callback `0x0093FE00` to `0x00941350`.
 The plain numeric text arm `0x009400BA -> 0x0095E7B0` also reaches
 that store at `0x0095E822`. The holder and source admission checks
 are at `0x00941371..0x009413A3`. For an admitted finite write,
 equality skips the store and notification at `0x009413B4`. A changed write
-stores at `0x009413BA` and the notification byte must be 1 to reach
+sets E+`0x74` mask `0x04` at `0x009413B6` and stores at `0x009413BA`.
+The notification byte must be 1 to reach
 the callback through `0x009413BC..0x009413CF`.
 
 The index-`0x0B` callback calls `0x0093FD70` at `0x0093FF35`.
@@ -220,6 +225,12 @@ as SqwtDrawOrder through `0x00940500`, and refreshes Desktop hit
 registration if E+`0x20` bit 0 is set. The modal refresh helper also
 tests the same bit (`0x00923793`).
 
+The group descriptor has index `0x12` at `0x00F20D3F`. Its change
+dispatch uses byte `0x00923D02` and jump cell `0x00923CE8` to call
+`0x00923790(0)` at `0x00923B0B`. With activation admitted, the helper
+removes the old group record, inserts under the current group, and
+copies that group to E+`0x438` (`0x00923799..0x009237BE`).
+
 STATIC. Modal records use the float at E+`0x3D0`. For finite keys,
 `0x009231F0` uses these insertion paths:
 
@@ -307,14 +318,28 @@ shows only children whose visible flag is true (PCs 48..57), then requests
 Show for the inventory itself (PCs 59..60).
 
 Each inherits common `initCommon` before subclass initialization
-(`widgetbaseclass` f0 PCs 83..95). Its non-Desktop arm requests modal group 1
-and draw priority 0.1 (`widgetbaseclass_common` f0 PCs 71..80).
-`setDrawPriority` f147 PCs 0..3 writes `SqwtDrawOrder`. The Window's
-inherited Visual float starts at zero (`0x00940701..0x0094071B`).
-An admitted change from the script targets that float at E+`0x70`.
+(`widgetbaseclass` f0 PCs 83..95). The common initializer calls
+`loadFormData` at f0 PC 39, then records the Window name at PCs 40..45.
+`widgetbaseclass` f3 PCs 0..4 set the filename and call the
+[yielding `_loadForm`](../resource/log-widget-window-placement.md#the-shipped-form-and-script).
+The non-Desktop arm then requests modal group 1 and draw priority 0.1
+(`widgetbaseclass_common` f0 PCs 71..80). The `setDrawPriority` helper
+f147 PCs 0..3 passes `SqwtDrawOrder` through `setProperty`. That helper
+at f66 PCs 0..7 passes nil scope and the retained Window name to
+[`_setProperty`](../resource/sqwt-name-lookup-cache.md#route-to-the-lookup).
 The separate modal float at E+`0x3D0` starts at zero
 (`0x0092499F..0x009249BB`). The selected declarations and initialization
 request no modal order change.
+
+OBSERVED. `_onInit` calls `_setParentWidget` at `widgetbaseclass` f0
+PCs 106..108 after the common and subclass initializers, when its
+non-nil widget parent passes the alive check. STATIC. The native
+`0x006E6AE8 -> 0x0075BA70 -> 0x005393B0` resolves the child and parent
+form roots. On the admitted branch, `0x00539437 -> 0x009241F0` requests
+`Owner` (descriptor `0x0135719C`, name `0x01069D28`) at E+`0x3A8`.
+The resolved owner can also become the child FormElement's parent
+at `0x00539462 -> 0x00539110`, store `0x00539127`. These are separate
+holders from VisualParent at E+`0x78` and its parent pointer at E+`0xA4`.
 
 ItemSubWidget f0 PCs 34..41 request Cancel focus, Hide and `setModal(true)`.
 The parent's `openSubWidget` f60 PCs 0..4 reuse that child, PCs 20..21
@@ -335,13 +360,24 @@ intersection, clipping and event predicates.
 
 STATIC. The admitted no-argument common Show (f40 PCs 35..40) takes the
 normal non-log `ShowInactive` route at `0x00926403`. For either root,
-`0x00925AFD -> 0x0091A270` uses the same native desktop. A new VisualParent
-write goes through `0x00940B30`, `0x0093FF1F` and `0x0093FAF0`. Window slot
+`0x00925AFD -> 0x0091A270` uses the same native desktop. The helper skips
+the add when the stored VisualParent already equals Desktop at
+`0x0091A27E..0x0091A281`. A new VisualParent write goes through
+`0x00940B30`, `0x0093FF1F` and `0x0093FAF0`. Window slot
 `+0x40` at `0x0106A0FC` selects `0x00923100`. With the desktop as the
 new parent it registers the Window's input interface and current draw float at
 `0x0092315C..0x00923164`. A missing logical parent attaches independently at
 `0x0091A29F`. The Lua parent association leaves both native Window roots
 eligible for these direct desktop joins.
+
+INFERRED. On the ordinary successful load with the fresh draw-order
+holder, activation can register the modal record before the Lua
+priority write. Its hit insertion is skipped while the draw-order mask
+stays clear. With the root still detached, the admitted 0.1 write has
+no visual index to change. A subsequent new Desktop attachment copies
+the retained priority before the visibility request. This requires the
+same loaded root, admitted native writes, and no intervening attachment
+or order change. Those conditions in a live session remain UNKNOWN.
 
 After requesting visible at `0x00925B17`, Show calls `0x009237D0`.
 With focus outside and activation bit 0 set, it refreshes the modal
