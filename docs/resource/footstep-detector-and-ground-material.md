@@ -329,3 +329,75 @@ record, and tally the words by mask.
 - The actor handlers of messages `0x5B`, `0x5D` and `0x5E` and the use of ground `+0x74`.
 - The second probe `0x007D5D50` and the masks of both probes.
 - The gate `0x0065B1A0` and the path for kinds 0 and `0x12`.
+
+## Selected dust ActionClip child requests
+
+MEASURED. In the authenticated resident bank above, the selected ActionClips
+at file `0x8784` and `0x8B74` have actor ordinal 0, signed action ID 1 at
+record `+0x10`, and a zero flag byte at `+0x14`. Their indexed RIDTBL names differ
+from the parent scheduler names:
+
+| Parent SCB | Name row 1 | Type row 1 | Matching ACB entry in RES `0x24760` |
+| --- | --- | --- | --- |
+| `1vfx_101` | `0vfx_101` at `0x8820` | `acb`, raw `0x00616362`, at `0x8844` | `sch\system\1vfx_101\bin\0vfx_101` at `0xC84A0` |
+| `2vfx_101` | `2vfx_101` at `0x8C10` | `acb`, raw `0x00616362`, at `0x8C34` | `sch\system\2vfx_101\bin\2vfx_101` at `0xC8D30` |
+
+Both ACBs are 1,016-byte version-2 resources. Their SHA-256 values are
+`3fd293e49aef97b958ddfe4f0c20db64d71a507bfc69de1d86400817702bd9da`
+and `0cef865f07b416c5369512616dfac13196aeb2062f385056d46fe87f59b8b893`
+in table order. Their legacy eight-byte chunk directories each contain
+an `Effect` entry, distinct from the parent SCB's RIDTBL:
+
+| ACB | `Effect` label | Value | Type cell | Matching VINS blob |
+| --- | --- | --- | --- | --- |
+| `0vfx_101` | `0xC87C0` | `3tNbTovleafinst` at `0xC87D0` | `vins`, raw `0x76696E73`, at `0xC87E0` | `0xC8010`, 1168 bytes |
+| `2vfx_101` | `0xC9050` | `3fEgckvleafinst` at `0xC9060` | `vins`, raw `0x76696E73`, at `0xC9070` | `0xC88A0`, 1168 bytes |
+
+The VINS hashes are
+`7fe3bafa313569e7e5e5f8cc16620b82edd44b4758616b6df0f20277cc65f884`
+and `3074566f5a61dc52792ac4f1337c85b6a270173ff13c5cfa89cff1fa8710bf9d`.
+Their root names match those identifiers, both root versions are 8, and the
+[Qix relocation checks](vfx-qix-resource-container.md#relocation-directory) report no
+out-of-range pointer cells for these two blobs. These are bounded installed
+declarations, not observations of a current provider hit.
+
+STATIC. The clear-bit-3 ActionClip path obtains the current operation's
+slot-9 and slot-12 receivers and requires both nonnull at
+`0x00A181AE..0x00A181CA`. It resolves the record's actor ordinal at
+`0x00A1823E`, obtains the current ResourceReference at `0x00A18249`, and
+uses its slots 4 and 3 for the indexed type and normalized name. The latter
+retains both selected names above unchanged. Dispatch `0x00A18298` passes
+the clip, actor, ResourceReference, name and type to the slot-12 receiver's
+virtual `+0x08`. A null result aborts this begin path.
+
+The [listener and creator ownership](../actor/job-change-effect.md#paladin-listener-and-creator-ownership)
+contract applies conditionally to this same native path. With the fallback
+RaptureCutResourceListener at `0x00832F30`, the ordinary branch searches the
+actor's virtual-`+0x5C` resource receiver first at `0x00833029`, then the
+retained ResourceReference provider at `0x00833043`. A separate admitted
+`vfx` branch changes the search order at `0x00832FA3..0x00833014`.
+A class-key operation payload can supply a different listener. The matching
+resident ACB name does not establish which receiver or resource wins.
+
+On admitted child construction, `0x00A1C8A0` reads that child's own `Effect`
+entry. At `0x00A1C915` it requests the typed VINS through the inherited
+ResourceReference with a null explicit receiver. Slot 1 `0x00A27490`
+therefore uses the retained provider at R`+0x0C`. Empty or absent `Effect`,
+a null provider result, or allocation failure prevents this CutLeaf setup.
+On success, `0x00A1C95A` installs CutLeaf at child S`+0xC0`,
+`0x00A1C962` retains S at CutLeaf`+0x14`, and `0x00A1C96C` calls
+`0x00B99D50` to retain the returned VINS.
+
+This establishes the selected typed child requests and conditional CutLeaf
+construction. The current actor/provider winner, ACB readiness, actual child
+construction and VINS hit remain unobserved. No selected VINS row, leaf,
+VEFF, active emitter, clock advance or visible submission follows from this
+finding alone. The parent queue and root-resource qualifications remain in
+force.
+
+Reproduce by authenticating the bank, walking the named RES with
+`tools/vfx_qix_resource.py`, and reading the two SCB RIDTBLs. For each ACB,
+use its u16 header `+0x0E` directory, eight-byte chunk size and directory
+count to locate `Effect`, whose value follows its 16-byte label. Verify the
+native joins with LLVM i386 disassembly of `0x00A18170`, `0x00A27600`,
+`0x00832F30`, `0x00A27490` and `0x00A1C8A0` in the identified executable.
