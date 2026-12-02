@@ -18,6 +18,38 @@ Getter table 0x0093A350 ordinal 6 selects 0x0093A29A -> 0x0093E100, which reads 
 
 This contract is conditional on the built-in empty-TargetName route, selected registration and lookup, ordinary preprocessing and comparator branch, and admitted packed transition. It establishes no asset use, actual instance state, named-target resolution, style/trigger/template application, inheritance, disabled appearance, physical input acceptance or rendering effect.
 
+## ItemEditWidget agreement setter
+
+MEASURED. The standard `client/sqwt/widget/ItemEditWidget.form` is
+5604 bytes with SHA-256
+`7c99d56569a299c58ea9492b48a8b52e55d3e54ad37dccbc44e568c2d45c8770`.
+Lines 60 and 66 place `CheckBox_TrashAgree` under `Grid_TrashAgree`
+and select `Style_CheckBox`. Line 75 declares `Button_OK.IsEnabled`
+as False. In the selected `ItemEditWidget.tpl` (584 bytes, SHA-256
+`dca03d8a2b620e287a8a272131daf3ea12fce5d96cf202f67667cc5e05c8c5eb`),
+lines 4 to 9 bind the two IsChecked trigger values to matching
+IsEnabled Setter values with TargetName `Button_OK`.
+[The Lua initialization and item predicates](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/item-sub-menu-and-discard-flow.md#discard-confirmation-gating)
+are separate from the native property write.
+
+STATIC. The
+[retained Style Trigger action](sqwt-icon-control-textures.md#consoleicontray-styled-togglebutton-setter)
+calls name lookup `0x00910980` at `0x009B2345` with parent fallback
+enabled, then returns on a miss. On a hit, `0x009B238B` pushes zero
+as the incoming property-write flag before the generic setter call
+at `0x009B2395`. The Setter key and literal follow the same
+IsEnabled descriptor route as the built-in literal Setter above
+when that descriptor wins lookup. Ghidra instructions from
+`0x009B2335..0x009B2395` match the section-mapped PE bytes.
+
+INFERRED. If the event source is the retained agreement CheckBox
+and its parent walk finds the form's Button, the trigger can
+request a flag-0 True or False write over the earlier flag-0
+markup value while the target's packed gate admits it.
+The built-in false literal alone does not set packed bit `0x04`.
+Actual attachment, trigger delivery, subsequent writes, the Button's
+effective state and any physical input remain UNKNOWN.
+
 ## Conditional Window notification path
 
 Direct PE table reads and LLVM 21.0.0 disassembly of the identified
