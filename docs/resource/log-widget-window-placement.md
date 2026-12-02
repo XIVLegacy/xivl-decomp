@@ -234,7 +234,10 @@ descriptors from `0x01069CE0` and `0x01069CF0` (`STATIC`).
 The arrange routine `0x00925490` works in this order (`STATIC`):
 
 1. It calls virtual `+0xC4` of the Window and keeps the float result as the
-   scale (`0x009254B9..0x009254C3`). What the slot returns is `UNKNOWN`.
+   scale (`0x009254B9..0x009254C3`). Plain Window cell `0x0106A180`
+   selects `0x00922280`, which returns the binary32 product of Window
+   `+0x3E4` and mutable global `0x012E0360`. Their current values remain
+   `UNKNOWN`.
 2. It copies the four floats at `+0x04` to `+0x10` of the argument rectangle
    and adds the scale times `Left` to the first and the scale times `Top` to
    the second (`0x009254C7..0x0092552D`). The other two are unchanged.
@@ -269,6 +272,89 @@ following placements (`INFERRED`, no run):
   place the window at the startup place less the scale times v.
 - A value written after the first arrange moves the window from its
   element-aligned place by the scale times that value.
+
+## Conditional primary move of the standard log window
+
+MEASURED. The standard form selects `WIN_null` and imports
+`widget/LogWidget.tpl`. Its `ControlTemplate_Window` begins with a
+ContentPresenter and applies `SqwtTopOffset=5` and `SqwtLeftOffset=5`.
+It declares no title bar or drag binding. `Grid_CannelTitle` and
+`TextBlock_ChannelTitle` in the form are inside `Button_ChatInput`.
+The form's `Title` attribute does not establish a pointer move target.
+`WIN_null` supplies `NULL` Frame skins. The standard carriers are:
+
+| SQEX input under `client/sqwt` | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `widget/LogWidget.tpl` | 21543 | `1db2198b63cc37f8bbd6131e8029153a5a57bb529803bb865549f9e8a078c112` |
+| `common/default.style` | 353783 | `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0` |
+
+STATIC. The [desktop work-37 consumer](../script/desktop-user-config-reads.md#reads-at-desktop-init)
+requests `IsDragResize` as the inverse of exact `getConfigFlag(37)`.
+The property descriptor is `0x01356E58`, named at `0x00F20870`.
+The selected DesktopWindow text setter `0x0091A4A0` and direct setter
+`0x0091A470` target packed byte D+`0x448` through `0x009321D0` and
+`0x0099C780`. The retained value is bit `0x20`. This is an admitted
+property-write path, not a default or actual user setting.
+
+Let E be a current plain Window, I=E+`0xB4`, and D the current Desktop
+at `0x01356E10`. The ordinary [pointer route](../input/sqwt-pointer-route.md#window-input-gate)
+selects Window down `0x00922950`, move `0x00925BD0` and up
+`0x00922A50`. Down requires unhandled input and original source E at
+`0x00922961..0x00922976`. It stores the local pointer sample at
+E+`0x420/+0x424`, computes a resize mask through `0x00922530`, and
+stores that mask at E+`0x440`. With mask zero, DragMode E+`0x39C`
+zero and the Desktop drag flag admitted, `0x00922A1D -> 0x009228B0`
+sets the preferred pointer to I and sets E+`0x444` bit `0x08`.
+The other down arm can set preference without setting that move bit.
+The native constructor initializes DragMode to zero. Current retained
+mode and property flags remain conditions.
+
+STATIC. Move requires unhandled input with original source E and I
+equal to the preferred pointer. The latter input cell `0x01069FAC`
+selects `0x0091C4E0`, comparing with `0x01357024`. The move branch
+requires E+`0x444` bit `0x08` at `0x00925C81`. Without that bit,
+a nonzero resize mask selects separate Width/Height requests. This
+section does not interpret those resize branches.
+
+Pointer helper `0x00919BB0` samples device slot `+0x28` and subtracts
+each current VisualOffset pair `+0x24/+0x28` while following visual
+parents at `+0xA4`. Let p be the saved down sample and q this current
+Window-relative sample. For finite values, positive current scale sigma,
+and current geometry satisfying both axes' interior comparisons,
+`0x00925E5C..0x00925E80` requests current `Left+(q.x-p.x)/sigma`.
+`0x00925EDD..0x00925F05` requests current `Top+(q.y-p.y)/sigma`.
+The in-bounds tests use E's current VisualOffset and ActualWidth/Height,
+and D's current ActualWidth/Height. On each axis the proposed origin is
+current VisualOffset plus `q-p`. It must be at least zero and its sum
+with the Window's actual extent must not exceed the Desktop's actual
+extent. The outside branches use alignment
+and margin-dependent corrections, which remain outside this join.
+The samples and current geometry are read again on each move. This
+does not establish equivalence to one accumulated screen delta.
+
+The requests call `0x00923F70` and `0x00923FE0` with source flag 0
+and notification 1, targeting Left E+`0x37C` and Top E+`0x384`.
+The float writer `0x009B9320` can refuse a cell with flag bit 1 set.
+An admitted finite equal value skips storage and notification. An admitted
+changed value stores binary32 and notifies `0x009238A0`. The subsequent
+[Window arrange](#window-arrange) uses the same scale getter and applies
+Left/Top and the separate Sqwt offsets. The first-arrange startup
+conversion retains its own condition.
+
+An unhandled up with original source E calls `0x009228F0` at
+`0x00922A77`. The helper clears preferred pointer, clears the move bit
+and zeroes the resize mask. This is a gesture-state cleanup request,
+not evidence of saving position. A handled or differently sourced up
+does not take this local branch.
+
+INFERRED. An admitted root-background press and retained preferred
+pointer can therefore request an interior move of the standard log
+Window through its ordinary Left/Top arrange path. This composition
+requires the retained Desktop attachment and completed startup conversion.
+A press on a child is not enough. The exact physical hit, current geometry and scale,
+callback and arrange cadence, edge correction, lost-preference cleanup,
+final pixels and persistence remain UNKNOWN. No fixed scale of 1,
+physical title hit or saved-position write is inferred.
 
 ## Collapsed size branch
 
@@ -327,8 +413,7 @@ values, so it does not support the numbers.
 - The inputs of the comparison that can reapply the cached default after a
   saved position.
 - How later parent resizes or scale changes move the windows.
-- What Window virtual `+0xC4` returns, and the roles of the cell flag bits
-  that the arrange tests.
+- The roles of the cell flag bits that the arrange tests.
 - Whether the desktop arranges a Hidden window on every frame.
 
 ## Reproduction
@@ -343,3 +428,95 @@ and read its root element. Decode the scripts with
 `xivl-client-scripts:tools/retail_script.py` and check them against
 `manifests/scripts.json` before reading the cited lines. No decompiled body,
 script body or ignored export is a tracked evidence dependency.
+
+## Conditional root hit before a move
+
+MEASURED. The installed standard `widget/LogWidget.tpl` is 21543 bytes,
+SHA-256 `1db2198b63cc37f8bbd6131e8029153a5a57bb529803bb865549f9e8a078c112`.
+The SQEX decoder described above gives a 21535-byte document, SHA-256
+`508b182fba0991a501b3aa581044d1fdfe8620b2a114d541606bbe9a34d3effc`.
+Its selected `ControlTemplate_Window` has a ContentPresenter and no title
+control. Activated requests root IsHitTestVisible True at lines 17-19.
+Deactivated and Shown request False at lines 27-33 and 41-44. A shown
+Window therefore does not by itself establish an eligible root hit.
+These are declarations, conditional on selected template delivery and retained
+property values.
+
+MEASURED. `LogWidget.form` lines 21-30 place two explicitly non-hit-testable
+Borders behind nested Grids and `TabControl_Log`. The inner Grid has Margin
+5. `Button_ChatInput` at line 44 is an Operate Button. Its caption TextBlocks
+and icon at lines 51-53 explicitly disable their own hit tests. They do not
+make the Button a drag title or prevent a hit on its box. TextBox input,
+tab headers, log descendants, scroll controls and the chat menu have separate
+possible hit regions. Their current arranged boxes are not established here.
+
+STATIC. LLVM objdump over the identified PE sections and Ghidra CLI confirm
+the following ordinary point-query rule. With no preferred pointer at
+`0x01357024` and no explicit target, `0x0091E9AF..0x0091EA01` requests the
+receiver's input `+0x58` query with zero filter and override arguments.
+For a visited Window, `0x00923090` returns its ordinary query result only
+when selector `0x00923020` returns that same Window. The other arm can
+suppress lower windows. Desktop window ordering and the selected blocker
+remain conditions. See the [pointer query](../input/sqwt-mouse-preview-producer.md#target-selection-and-route-result).
+
+STATIC. The ordinary arm calls `0x00939B10` at `0x009230F2`. It translates
+the point through the VisualOffset parent chain and reaches
+`0x0097E1A0 -> 0x0097DE40`. The recursion tries visual children in reverse
+storage order before the current element, returning the first child result
+at `0x0097E0CD..0x0097E0D1`. Only after child exhaustion does it call
+primary `+0x38` at `0x0097E16C..0x0097E181`. Window, Grid, Panel,
+ContentPresenter and Border use `0x0092B640` for that callback. Cells
+`0x0106A0F4`, `0x0107458C`, `0x01078BAC`, `0x0107A9EC` and `0x0107E054`
+select it. An ancestor's local false hit flag does not prune descendants.
+Panel and ContentPresenter request false locally at `0x00995CF5` and
+`0x0099D7CB`. The [constructed Grid and Border defaults](sqwt-listbox-constructed-parts.md#emote-list-row-press-and-the-next-vertical-key)
+are separate local false requests.
+
+STATIC. The callback requires the Visibility-2 chain at
+`0x00939AA0..0x00939ADA`, local hit mask `E+0x15A & 0x20` on the ordinary
+zero-override path, and point containment in the current arranged rectangle
+(`E+0x1B4` width, `E+0x1AC` height). The optional positive-size rectangle
+at `E+0x68` intersects that box at `0x0092B772`. Helper `0x0067AE10`
+computes rectangle intersection. `0x00931D20` compares four rectangle floats
+for equality to the supplied rectangle, rather than independently testing an
+abstract empty flag. Containment `0x00926D40..0x00926D9B` includes left/top
+and excludes right/bottom for finite coordinates. Admitted recursion clips
+apply separately. The complete common callback has no paint-alpha or
+IsEnabled test. A transparent skin alone does not make its box pass through.
+
+INFERRED. With the selected graph and its local values retained, a root-hit
+region is the root's admitted clipped arranged box minus the union of all
+admitted descendant hit regions. If this set contains a point, the ordinary
+query returns the root interface. This is a geometry rule, not proof that
+that set is nonempty in a live layout. A point on `Button_ChatInput` or any
+other winning descendant fails the move handler's root-source comparison.
+No fixed screen point or physical gesture is established.
+
+STATIC. Hit selection and unhandled admission are separate. Target input
+`+0x0C -> 0x00939E30` checks effective enable. A false result pre-handles
+bytes `A+0x19/+0x14/+0x15` at `0x0091EBBB..0x0091EBE2` without selecting a
+lower hit. `0x0091E1FC..0x0091E20C` supplies original source from target
+`I+0x64`. The Window PreviewMouseDown gate at `0x00922170` pre-handles
+when its `SqwtIsEnableInput` bit is false. Preview routing, callbacks and a
+changed preferred pointer can still affect the paired bubbling down.
+
+STATIC. On the admitted named left-down dispatch, input `+0xC4` selects
+`0x00922950` through cell `0x0106A058`. That handler first calls the optional
+base receiver at `0x0092295C -> 0x0091C940`, then requires the handled byte
+behind `A+0x10` to be zero and original source `A+0x0C` to equal complete
+Window E (`0x00922961..0x00922976`). A positive hit alone does not prove
+those post-callback conditions. The move arm additionally needs a zero
+resize mask. For an all-zero BorderThickness, `0x00922632..0x00922676`
+uses uniform edge thickness `8.0 * Window primary +0xC8()`. That getter is
+`0x009222A0`, multiplying `E+0x3E4` by mutable global `0x012E035C`.
+The constant is the double at `0x00F57E48`. It is not an unscaled 5-unit
+margin. The diagonal edge tests and current min/max constraints also affect
+the final mask. Use the final `0x00922530` result to distinguish move from
+resize, with the [move conditions](#conditional-primary-move-of-the-standard-log-window) still required.
+
+UNKNOWN. No static point is proven to survive current TabControl, log,
+TextBox and chat-menu construction, retained activation state, clipping,
+competing windows, preferred pointer selection and all preview/base
+observers. The closest missing input is the selected graph's current
+arranged child and clip rectangles. This finding does not establish a retail
+input, a move, a resize or position persistence.
