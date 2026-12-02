@@ -226,3 +226,78 @@ V/offset-4 target at `0x00850C1D/1F/22` and P's backing storage remain
 unestablished. No `[A+0x40]` assignment, exact resource/interface type,
 encounter state delivery or serialized CIBB record identity follows from
 these caller paths.
+
+## Selected copied-input Cibb profile
+
+STATIC. The copied-input path has a concrete parser selector. At
+`0x00A63797`, `0x00A63760` writes byte 1 to parser context +0x14.
+It supplies that context to the scene-graph call at `0x00A637E0`.
+The [constructed input and views](../resource/gtex-pwib-loader.md#concrete-systemheapblock-views)
+qualify the whole-input backing, PWIB first view and member interfaces.
+Actual current scene-graph and heap-space tables retain their stated guards.
+
+For a nonnull context in the RES branch, `0x00A642F0` stores the
+stack allocator address at context +0x10 at `0x00A645BB`. Its +4/+8/+0x0C
+words are zeroed at `0x00A645A7/AB/AF`. The first parse call is
+`0x00A645D4`. Its context +0x10 object's +8=0 selects the common factory's
+counting +0x08 callback under the already published callback conditions.
+`0x00A3E680` receives and releases the counting result at `0x00A645DE`.
+The later parse supplies the second result.
+After the allocation call at `0x00A64609`, `0x00A64613/17` stores its
+actual result as allocator +8/+0x0C. `0x00A64628` parses the same reader
+again. A nonzero retained allocation result excludes the counting arm
+on this second pass. The callback/allocation and preserved current-context
+conditions remain necessary.
+
+`0x00A3BF10` obtains the current entry view through reader +0x10 and
+uses wrapper `0x00A44730` at `0x00A3C151` when that view is nonzero.
+The [view wrapper](../resource/bgchip-instance-resource-setup.md#view-directory-arguments-and-default-creator)
+queries its size and pointer, looks up the factory by the supplied type,
+and forwards the context.
+With its actual local DefaultResourceNodeFactory retained as the selected
+factory, the two published true predicates and input selector byte 1 leave
+outgoing selector byte 1. Once the counting arm is excluded, common factory
+`0x00A443A0` invokes +0x04 at `0x00A445BE`. This copied-input profile reaches the raw constructor
+through the current default cell `0x0109A694=0x00A465E0`.
+
+INFERRED from the authenticated installed c001 skeleton
+[typed row](../resource/footstep-detector-and-ground-material.md#selected-cib-transform-lanes-and-constructed-matrices)
+and the static reader rules. Let B be the retained whole-input backing
+pointer. Its first RES starts at B+0x10, count is 6 and payload base is
+B+0xB0. RESOURCE_TYPE and RESOURCE_ID reduce the visible count to 4.
+Physical row 1 is consequently visible. Its member view covers
+`[B+0x13C8,B+0x141C)`, with length 0x54. Type reader `0x00E0CD00`
+selects `0x63696262` from the type word at B+0xD480 for that row.
+The entry's name and type are independent of its record's version byte.
+This arithmetic requires the selected first view, reader and metadata to
+remain those of the authenticated input.
+
+Under the retained default raw callback, selected child C is constructed
+by `0x00A46380`. Its type write at `0x00A463E6` receives the loaded
+`0x63696262`, and its +0x40 receives the newly requested heap-block
+interface at `0x00A46400`. The subsequent fresh +0x40 virtual +4 call
+at `0x00A46436` produces destination P for the `0x009D4600` copy at
+`0x00A4643F`. Under the [published raw copy](../resource/system-heap-block-interface.md#conditional-raw-resource-copy)
+receiver, span and preservation conditions, that call copies the selected
+0x54-byte member to P. This raw path copies the member to new backing.
+The child retains the new heap-block interface at +0x40.
+
+If the actor's current type search returns that same C and the Cibb
+installer retains it at M+4, `0x00850C10`'s virtual +4 and
+`0x00852220`'s virtual +4 reach that copied record under the same current
+interface/getter conditions. The selected record has byte 0=1 and length
+0x54. The installer's admitted branch sets byte 3 bit 0x80. With that
+write and backing retained, the later size reader admits its signed
++0x18/+0x1A values, 300/300, and obtains XYZ with binary32 bits
+`0x3E99999A` in all three lanes and W=1 through the published division
+by 1000.
+
+The remaining activation conditions are the actual factory selected for
+`0x63696262`, current copied-input/second-pass context, successful backing,
+and the actor lookup's same-C result and lifetime. The active lookup root
+and winner remain runtime conditions.
+
+Reproduction uses the pinned PE, Ghidra CLI and LLVM i386 disassembly of
+`0x00A63760..0x00A63806`, `0x00A6457B..0x00A64698`, the published
+view/default constructors and `0x00850C10/0x00852220`. Verify the c001
+PWIB directory and member identity through the linked carrier contract.
