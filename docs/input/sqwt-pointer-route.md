@@ -1015,6 +1015,85 @@ x86-32 disassembly and section-mapped reads of the pinned executable,
 plus basename-keyed Blowfish decode and re-encryption of the named carriers.
 No original client was executed.
 
+### Standard NamePhase focused caret
+
+MEASURED. In the authenticated NamePhase template above, both exact fields
+`TextBox_CharaMake_1` and `TextBox_CharaMake_2` declare CaretIndex 0,
+FontSize 13, FontEdge True, Height 24 and Padding `10,3,0,0`.
+Their selected bootup `TextBox_CharaMake` style has only the Background
+part referencing `Window:Window_InputName`. The current font interface
+supplies the caret height.
+
+STATIC. The plain TextBox primary table installed by `0x0095C300`
+is `0x0106EDB4`. Its +0x64 cell `0x0106EE18` selects `0x00959CE0`,
+which first calls TextBoxBase `0x0097A480` at `0x00959CE8`.
+The [changed keyboard-focus notification](../resource/sqwt-window-trigger-order.md#attachment-and-conditional-focus-notifications)
+reaches this virtual through `0x0093B700` case 5, table cell
+`0x0093BD4C -> 0x0093B927` and virtual call at `0x0093B92F`.
+The handler reads
+complete TextBox T's IsKeyboardFocusWithin at +0x15D mask 0x20.
+At `0x0097A51D..0x0097A547`, it selects Visibility 2 only when
+that bit is set and T+0x15A1 is nonzero. Otherwise it selects 1.
+The call at `0x0097A54D -> 0x0093C2A0` applies that request to
+T+0x12E0, the owned Caret. In the ordinary Visibility mapping these
+are Visible and Hidden, respectively.
+
+STATIC. The existing [TextBox ownership chain](#standard-namephase-field-press)
+constructs TextBoxScrollInfo S=T+0x1010. Its Caret is S+0x2D0,
+which is the same T+0x12E0 receiver. The area constructor calls
+Caret construction at `0x0097BC25..0x0097BC37` and attaches that
+Caret visually and logically at `0x0097BCDF` and `0x0097BCE7`.
+It initializes S+0x591, the same byte as T+0x15A1, to 1 at
+`0x0097BC78`. Caret construction sets its separate draw byte
++0x2A4 to 1 at `0x0097B977` and requests Visibility 1 at
+`0x0097BA82..0x0097BA85`. Thus construction alone leaves it Hidden.
+Actual focus admission and delivered changed notifications are still required.
+
+STATIC. TextBoxScrollInfo draw cell `0x01075564 -> 0x0097A250`
+forwards to its owner primary +0x16C, TextBox cell
+`0x0106EF20 -> 0x0095A440`. Before the row loop, the draw reads
+S's retained caret rectangle through `0x0095A490 -> 0x00979F50`.
+With its finite height equal to zero, `0x0095A497..0x0095A563`
+builds a rectangle at local (0,0). It obtains height from the current
+FontAttribute through `0x00988090`, and width from the truncated
+T+0x1960 when S+0x591 is nonzero, otherwise zero. TextBox construction
+seeds T+0x1960 to 4.0. The area constructor zeros the retained rectangle
+at `0x0097BC3C..0x0097BC60`. The branch tests the retained rectangle height.
+
+The draw passes that rectangle to `0x0097B660` at `0x0095A563`.
+The same setter is reached by the [CaretIndex geometry refresh](../resource/sqwt-tab-scroll-text-parts.md#plain-logwidget-caret-rectangle).
+It requests the owned Caret's Margin, Width and Height, adjusts the
+height for current layout scale and queues redraw only for a changed
+rectangle. For a realized first plain row, the existing builder uses
+measured text-prefix width minus the horizontal view offset for local X.
+The [Caret draw and clock](../resource/sqwt-tab-scroll-text-parts.md#plain-logwidget-caret-draw-sequence)
+are owned by this same native Caret class. Its draw cell
+`0x0107529C -> 0x0097ABF0` emits solid white and transparent rectangle
+holds with a 500-millisecond threshold from each first eligible visitation.
+A newly installed stream starts white. Equal rectangles at scale 1
+skip the rectangle-driven replacement, while an admitted changed
+rectangle can install a fresh stream and restart its white hold.
+A new hold epoch requires an admitted stream replacement.
+
+INFERRED for either exact NamePhase field after its current attached
+plain TextBox has actually received focus, with the constructed caret byte
+retained, current measured geometry/font, and admitted redraw/stream passes.
+The same owned caret can show a four-layout-unit editing rectangle at its
+current insertion position, including the zero-height initialization
+branch before a realized row. Losing keyboard focus requests Hidden.
+Its position is local to the native text area, after the field's padding
+and layout. Inherited
+clipping, scale, colour, draw scheduling, actual field hit and final screen
+pixels remain conditions. First-field focus on load, Tab transfer, pointer
+insertion-position selection and IME behavior have separate routes.
+
+The method is focused Ghidra 12.1.4 cross-references and LLVM 21.0.0
+x86-32 disassembly of the pinned executable, independently corroborated
+with Python struct reads of the named table cells, branch operands,
+constructor fields and relative call targets. The named carrier attributes
+were checked after basename-keyed Blowfish decode and re-encryption.
+The native evidence is static.
+
 ## Character creation forms
 
 MEASURED. Under `system/bootup/charactercreation`, excluding `.sd.`, `.de.`,
