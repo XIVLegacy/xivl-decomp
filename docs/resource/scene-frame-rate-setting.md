@@ -71,13 +71,10 @@ STATIC. The callback reads the current rate from `T+0x424` at
   fallback 0, is outside 4 through 6. The range test is unsigned subtraction
   by 4 followed by comparison with 2 (`0x004E8D7A..0x004E8D91`).
 
-Otherwise it uses 30 at `0x004E8EA7`. The retained config pointer is a
-separate input from the GameConfig value carried by command 6. The meaning
-of every service state behind `0x00ABD1C0` is not established here. That
-helper serializes access through critical section `0x01365B60`, returns zero
-when `0x01365B58` is null, and otherwise preserves the low byte of the
-registered object's virtual `+0x24` result. These predicates must not be renamed as a fullscreen
-or utility-selector test without their own join.
+Otherwise it uses 30 at `0x004E8EA7`. The retained config pointer is the
+SystemConfig constructor input described below, separate from the GameConfig
+value carried by command 6. The service query reaches the registered media
+player described below.
 
 For positive selected rate r, the unsigned division at `0x004E8DF2` computes
 `floor(1000000 / r)`. The operands at `0x004E8DE5..0x004E8DF2`
@@ -108,6 +105,75 @@ Its complete ordering against this callback, utility selector 0x44,
 fullscreen selection, display synchronization and device blocking remains
 outside this proof. No observed frame rate is inferred from the period.
 
+## Retained SystemConfig input
+
+STATIC. Main constructor `0x00401750` constructs Rapture at `Main+0x30`
+and SystemConfig at `Main+0x3A0`, calling `0x004B8640` at `0x0040179D`.
+The SystemConfig constructor writes table `0x00F90A50`, identified by RTTI
+`.?AVSystemConfig@Misc@Application@@`. Rapture constructor `0x004B3B50`
+writes table `0x00F8CC1C` to its interface at component `+0x04`
+(`0x004B3B9C`). That table's first slot is `0x004B2DF0`.
+
+Main initialization keeps `Main+0x3A0` in ESI from `0x00402C01` and
+pushes it as the second argument to the `Main+0x34` interface's slot-0
+call at `0x00403546..0x0040354B`. Rapture initialization `0x004B2DF0`
+loads that argument into ESI at `0x004B2E2B` and passes it as the first
+argument to SceneModule constructor `0x004E81A0` at `0x004B356B`.
+SceneModule forwards it to SceneThread constructor `0x004EAC80` at
+`0x004E81F8`. SceneThread inserts its own receiver before that argument
+when calling SceneThreadImpl constructor `0x004EA870` at `0x004EAD17`.
+SceneThreadImpl loads this second incoming argument at `0x004EA947` and
+stores it to `T+0x41C` at `0x004EA956`.
+
+The [System store](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/user-config-store-contract.md#system-store)
+registers native group 2/key 8 as `gamemode`, type 1, min 0, max 8 and
+default 2. The registration is `0x004B937B -> 0x00443CF0`, with the
+name literal at `0x00F8FF08`. Its record is array `+0x34E0`, its retained
+int is array `+0x3540`, and its default is array `+0x3544`. The constructor
+default passes the callback's outside-4-through-6 predicate. The callback
+samples the retained value.
+
+The shared int setter `0x00443DD0` writes record `+0x60` at
+`0x00443DEF`. Int reset `0x00443DA0` copies the default there for type 1
+at `0x00443DC0..0x00443DC3`. The shared config parser `0x004448E0`
+can write a parsed fourth token there at `0x00444B4A`. A current writer or override value for this System record remains open.
+The [Lua config targets](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/user-config-store-contract.md#record-model)
+resolve GameConfig.
+
+SceneThreadImpl also initializes `T+0x424` from this System store's
+group 9/key 10 at `0x004EA96E..0x004EA973`. That `scene_frame_rate`
+record and the later GameConfig `draw_frame_rate` packet remain distinct.
+
+## Registered media query
+
+STATIC. Helper `0x00ABD1C0` serializes access through critical section
+`0x01365B60`, returns zero when global `0x01365B58` is null, and
+otherwise loads the player from wrapper `+0x00` and dispatches that player's
+virtual `+0x24` (`0x00ABD216..0x00ABD21E`). Wrapper constructor
+`0x00ABD750` publishes itself at `0x00ABD7DA`. Its assertion and
+qualified method literals at `0x010A8E1C` and `0x010A8E58` identify
+`MediaPlayer::s_instance` and
+`SQEX::CDev::Engine::Media::Player::MediaPlayer::MediaPlayer`.
+
+Constructor `0x00CC6E90`, identified by table `0x0110DF04` and RTTI
+`.?AVCDevMedia@CDev@Sqex@@`, supplies the factory table `0x0110DEF8`
+and calls registration `0x00ABD920` at `0x00CC6F0D`. The factory RTTI is
+`.?AVDefaultPlayerFactory@Win@Player@Media@Engine@CDev@SQEX@@`.
+Wrapper construction calls factory virtual `+0x04` at `0x00ABD7EF`.
+The default factory's slot at `0x0110DEFC` selects `0x00E12330`, which
+calls player constructor `0x00E129D0` at `0x00E1236D`.
+
+That constructor installs table `0x0113C39C`, identified by RTTI
+`.?AVPlayer@Win@0Media@Engine@CDev@SQEX@@`, and clears player byte
+`+0x06` at `0x00E129E0`. Its virtual `+0x24` cell `0x0113C3C0`
+selects `0x00E128C0`, which returns that byte. Later writers include `0x00E127D7`. The retained byte supplies the current
+query result.
+
+The default config and player values satisfy both selected-rate predicates.
+A current config value outside 4 through 6 and a false current media query
+permit the positive rate stored in `T+0x424`. The selected 30 and 60 interval
+calculations depend on those retained values. Achieved cadence remains open.
+
 ## Reproduction
 
 Authenticate the executable, then inspect `0x004E9700`, table
@@ -116,6 +182,8 @@ Authenticate the executable, then inspect `0x004E9700`, table
 through the PE import descriptors. Read the rate stores and division operands
 from their instructions, keeping the packet type, inline-size branch,
 receiver identity, retained config predicate and current rate distinct.
+Follow the Main-to-SceneThreadImpl constructor arguments and the System
+record registration. Check the media factory, player table, byte initialization and getter.
 A synthetic rate sequence 60,30,30,60 can test changed publication separately
 from the two positive-rate period calculations. It cannot establish original
 runtime task delivery, OS scheduling or historical display cadence.
