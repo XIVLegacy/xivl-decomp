@@ -426,6 +426,68 @@ These instructions do not establish that tuple for ordinary Play.
 Ghidra output was corroborated with section-mapped PE reads and bounded
 LLVM disassembly of the pinned image. No retail execution was performed.
 
+### Fresh BGParts drawable alpha and tag handoff
+
+V. For the selected category-2 BGParts base, table `0x0106137C` slot 1
+selects `0x00B8D680`, which returns 2. The key-zero wrapper's fresh branch
+maps category 2 to actor type `0x14` at `0x00628D00..0x00628D0D`. The actor
+factory subtracts `0x0B` at `0x007A02E2`. Creator index 9, stored at
+`0x007A063C`, selects `0x0079FC60`. It calls `0x006234F0`, which installs
+BgObjActor table `0x00FBA6DC` at `0x0062353D`. Its slot 15 selects
+`0x00A602B0`. The base call at `0x00623335` reaches RaptureActor
+constructor `0x007CEF80` and its
+[retained model factory](bgchip-instance-resource-setup.md#display-factory-and-background-actor).
+Its RaptureModelObject slots 2 and 1 select `0x00A630E0` and `0x00A61DF0`.
+This path requires the registered factory, admitted fresh setup and
+successful resource and model construction.
+
+V. Both ordinary model builders call `0x00C3BFC0` for a new drawable D
+(`0x00C4F9BF/0x00C5079F`). The constructor calls base `0x00C2EA70`
+at `0x00C3BFF1` and installs DrawableObject table `0x010D6414`.
+The base clears the vector at D+0xB0 and float at D+0xC0 at
+`0x00C2EADC/0x00C2EAE3`. At `0x00C2EC4B/0x00C2EC52` it overwrites
+both with `1.0` lanes from `0x00FB7A60`. D+0xBC is the last vector lane.
+
+V. The [model builders' ownership path](../actor/body-mesh-pass-admission.md#ownership-before-registration)
+attaches the component and Mesh to the MeshDrawTag and publishes D's tag
+vector before model +0xD8. On admitted collection, `0x00C57E4B` writes
+the current D to scheduler +8. At `0x00C57EBD`, D's slot 11
+(`0x010D6440 -> 0x00C39A20`) walks D+0x39C/+0x3A0. Both calls to
+`0x00C598B0` copy this D to tag +0x10 at `0x00C598C3` before testing
+tag mask `0x01`. A successful bind of the selected nonnull material
+through `0x00C41479..0x00C4148D` clears tag +0x1A mask `0x02`.
+The helper `0x00C3CDD0` takes PRAM bit 0 via the return-one
+`0x0041BAC0` branch. That bit is clear in word `0x081A`.
+
+V. RaptureModelObject table `0x010653A4` has two admitted writer routes
+when model +0xD8 is nonnull. Entry +0xD4 calls `0x008DE690 -> 0x00C2E050`
+and stores the input at D+0xBC at `0x00C2E056`. Entry +0xE0 calls
+`0x008DE700 -> 0x00C3A4E0`. Its first pass calls `0x00C33090` at
+`0x00C3A54E` for each present component. It sends the input float to
+tag +0xAC through slot 7 when the mask contains the bit indexed by tag
++0x133's low five bits. The selected bound PRAM byte +3 supplies zero
+there. The second pass initializes an aggregate to `1.0` at
+`0x00C3A564..0x00C3A574`. For each present component it calls
+`0x00C33160` at `0x00C3A593` for selectors 0 through 31 and keeps a
+result when it compares below the current aggregate. It stores that
+aggregate at D+0xC0 at `0x00C3A5D7`. Other observed stores include the
+`dr` parameter branch at `0x00C2F57C` and the paired copy at
+`0x00C2F37F/0x00C2F3B8`. Their use on this occurrence is untraced.
+
+I. If the same new D reaches the selected collection without a write that
+changes the two unit lanes, `0x00C57DD0` admits the positive D+0xBC and
+writes scheduler +0x808C zero without reading context +0xBA8.
+For an admitted mode-2 tag retaining the clear mask `0x02`, that value
+selects the direct insertion branch. Retained instance and tag ownership,
+enable, intervening writes, preceding dispatch, packed-state guards and
+material-cache state remain current conditions. Constructor and bind
+results alone leave these conditions open.
+
+Reproduce with the authenticated PE and two carriers above. Check the
+category selector and creator store, both constructor edges and unit
+stores, then the model and drawable table cells, tag bind, collector
+store and writer sites using PE section reads and LLVM disassembly.
+
 ### Selected background normal and special pixel wrappers
 
 V. The selected installed SHD above contains three embedded pixel FILE
