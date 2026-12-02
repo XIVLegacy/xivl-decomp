@@ -401,3 +401,69 @@ use its u16 header `+0x0E` directory, eight-byte chunk size and directory
 count to locate `Effect`, whose value follows its 16-byte label. Verify the
 native joins with LLVM i386 disassembly of `0x00A18170`, `0x00A27600`,
 `0x00832F30`, `0x00A27490` and `0x00A1C8A0` in the identified executable.
+
+### Selected VINS, leaf and effect carrier
+
+MEASURED. The two selected ACBs each contain one legacy `EffectClip`,
+at file `0xC8588` and `0xC8E18` respectively. Each record starts at child
+tick 0 and stores effect key `0x00340000` at `+0x14`. The selected key is
+scoped by that child's retained VINS, rather than a global effect number.
+
+The authenticated bank's selected VINS and leaf roots use payload-relative
+pointers. The table below translates them to absolute file offsets. For each
+root, `+0x38/+0x3C` supplies the row pointer and count. VINS single rows have
+stride `0x50`, while leaf rows have stride `0x54`. Each selected VINS has
+one single and zero groups at root `+0x40/+0x44`.
+
+| Root and row | Key at row `+0x24` | Typed identifier at row `+0x2C/+0x3C` | Next key |
+| --- | --- | --- | --- |
+| VINS `3tNbTovleafinst`, root `0xC8228`, row `0xC82C8` | `0x00340000` | `3E2OQc0vfx_101`, `leaf` (`0x6C656166`) | `0x00300000` at row `+0x4C` |
+| VINS `3fEgckvleafinst`, root `0xC8AB8`, row `0xC8B58` | `0x00340000` | `3E2OQc0vfx_101`, `leaf` (`0x6C656166`) | `0x00300000` at row `+0x4C` |
+| LEAF `3E2OQc0vfx_101`, root `0xC7DA4`, row `0xC7E3C` | `0x00300000` | `0HibDgfoot_aq0`, `veff` (`0x76656666`) | Not a VINS single |
+
+Both VINS declarations therefore converge on the same serialized leaf row.
+The two VINS objects and their parent ACBs remain distinct identities.
+These exact typed leaf and effect names each have one matching blob in the
+bounded RES `0x24760`:
+
+| Entry | Start | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `sch\system\1vfx_101\bin\3E2OQc0vfx_101` | `0xC7B50` | 1214 | `a6e81838f1d824f3ccc98b664ecfbfda1cb49d2731a4f000aaad2015e92e595d` |
+| `veff\system\foot_aq0\bin\0HibDgfoot_aq0` | `0xC6010` | 6972 | `ae0e64116c540add09a9f51249498e28b4406770645c1c03d104122e3e3a229d` |
+
+The leaf root version is 8. The VEFF root at `0xC6A50` is version
+`0x1D`. Both blobs pass the Qix relocation range checks. The
+[effect body parser](../../tools/vfx_effect_body.py) reads this VEFF's
+directories as one model, two textures, seven controls, seven links,
+three units, three instances and twelve declarations. These counts describe
+serialized arrays, not active emitter or draw counts.
+
+STATIC. The VINS single path at `0x00BC0BDE..0x00BC0BF4` tests the key
+under mask `0x000F0000` against `0x00040000`, then queries the single with
+creation argument zero. The selected `0x00340000` takes that class.
+VINS builder `0x00BBFB10` reads the row's leaf identifier at `+0x2C`
+through `0x00BBFBCA -> 0x00BBEE50`. It uses row `+0x4C` for the leaf
+key and passes creation argument zero at `0x00BBFBF0 -> 0x00BC9DA0`.
+The leaf bulk walk `0x00BC9ED0` reads root `+0x38/+0x3C`, advances rows
+by `0x54`, and resolves each row's VEFF identifier through
+`0x00BC9EF6 -> 0x00BC8C30`. A null result or a null returned backend's
+`+0x84` prevents the selected leaf construction on that pass.
+
+The typed leaf and VEFF helpers use mode 1 of `0x00BBD220`. The
+[dependency, cache and construction gates](limsa-rain-presentation.md#selected-vins-group-and-effect-child)
+remain required, including current named cache fill, resource readiness,
+backend flags and nonnull construction products. The
+[VEFF version and compliance gates](vfx-effect-runtime.md#veff-version-gate-and-fallback)
+remain separate from the observed version word.
+
+This supplies a reproducible serialized ACB-to-VINS-to-leaf-to-VEFF carrier
+for each selected child. It does not prove that the current actor or provider
+returns these blobs, that the single or leaf cache is built, or that the
+selected EffectClip begins. Emitter admission, current matrices, elapsed
+time, visibility and rendered output remain open.
+
+Reproduce from the authenticated bank with `tools/vfx_qix_resource.py` and
+`tools/vfx_effect_body.py`. Retain parent resource identity, typed names and
+full keys while translating the row pointers. Check the cited native calls
+in the identified executable with LLVM i386 disassembly. No dependency
+texture file or retail process is needed for these bounded observations.
