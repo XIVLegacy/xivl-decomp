@@ -66,6 +66,12 @@ Both ordinary inner exits return dword zero and consume six stack arguments
 (`0x00D31D64..0x00D31D97`). This inner return is distinct from the
 wrapper's delegate return.
 
+The ten-case range covers numeric `0x201` through `0x20A`. The
+callback writes the same entry marker for each invocation. The
+[selected update sampling](sqwt-rapture-mouse-device.md#selected-update-sampling-and-event-order)
+uses GetCursorPos and ScreenToClient to update the shared coordinate
+pair G+`0x00`/`0x04` during Rapture update. STATIC.
+
 ## Numeric case mapping
 
 The table contains ten dword targets. Arm operations at
