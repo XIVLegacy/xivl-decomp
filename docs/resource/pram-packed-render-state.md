@@ -304,6 +304,75 @@ entry, clear, dispatch and cache-compare ranges above. The exact prior
 draw, current context guards and later state restoration for a selected
 material remain unobserved.
 
+### Selected background guard and cache limits
+
+V. Current tag +0xAC supplies context +0xC00 on ordinary slot 1.
+It is separate from the +0xBF0 multiplier used to form ALPHAREF.
+The instructions at `0x00C3D3FE..0x00C3D429` select only `+0xBF0`
+from the context. The current `+0xC00` remains an input to blend
+enable and the [PixelLight alpha product](floor-material-alpha.md#upload-order).
+
+V. MeshDrawTag initializer helper `0x00C417D0` seeds +0xAC to 1.0.
+Getter cell `0x010D7A1C -> 0x00C45280` returns the address of
+its whole +0xA0 vector. Setter cell `0x010D7A20 -> 0x00C45290`
+replaces sixteen bytes at +0xA0..+0xAF, including alpha
+(`0x00C45294..0x00C452AD`). The returned address is another
+possible write alias. Current callers and this BGParts tag's retained
+alpha remain conditions.
+
+V. With the selected material still bound, `0x00C3CE10` returns
+PRAM word bit 0x0002. Binding at `0x00C41490..0x00C414A5`
+uses that result to set tag +0x1A mask 0x04. The alternate tag
+slot 2, `0x010D7A0C -> 0x00C43FD0`, requires masks 0x04 and
+0x08 both clear at `0x00C44024..0x00C44029`, before its +0xB9E
+write at `0x00C44037`. Thus a retained alpha-test flag excludes
+this selected 0x081A tag from raising +0xB9E through that entry.
+Other admitted tags can enter it, and its ordinary completion clears
+`+0xB9E` at `0x00C444B5`. The incoming context byte remains a condition.
+
+V. Setter `0x00C47A30` writes its byte argument to context +0x776.
+The inspected caller pairs request 1 and later 0 at
+`0x00C26434/0x00C2656D`, `0x00BE8CE5/0x00BE8D7E`,
+`0x00C9320C/0x00C932EE` and `0x00C933E6/0x00C934E4`.
+Each selected tail writes zero on normal return. Draw order, reentry
+and other writers remain separate conditions.
+
+V. The `0x00C26420` scope provides a concrete reason why an entry
+cache clear leaves a later cache state possible. It sets `+0x776` before
+calling `0x00C48AB0` and collecting mask-1 drawables. The dispatch at
+`0x00C26539..0x00C2653D` uses Drawable slot 7. Selected table cell
+`0x010D6430 -> 0x00C39370` visits enabled tags and calls their
+slot 1 at `0x00C393F8..0x00C393FC`, reaching ordinary
+`0x00C439C0`. A material application can therefore reach
+`0x00C3D340` with +0x776 set. Its common cache store still occurs
+when the packed-state arm is bypassed. Clearing +0x776 at scope exit
+leaves the material pointer and ALPHAREF as separate state.
+The selected installed mesh's participation remains unobserved.
+
+V. The stage chooser `0x00C41990` uses context +0xBA8 when nonnull.
+Otherwise a nonzero +0x776 selects `0x00C64B00` at
+`0x00C419F6..0x00C41A1A`. That helper returns an element of the
+array held at `0x01374E84`, indexed by the +0x777 predicate.
+On returning to normal selection, unequal selected shader identifiers
+at wrapper +0x1C clear the material cache at `0x00C41A31/0x00C41A46`.
+The identity and readiness join between the selected installed normal
+program and those current special wrappers remains outside this trace.
+
+I. A cache hit can retain the correct ALPHAREF for repeated applications
+of this static material if a prior admitted setup used its unchanged
+reference and unit +0xBF0, and no intervening relevant state request
+replaced that result. Under those conditions the hit preserves 179.
+Blend state has its own `+0xC00` input. A first hit whose preceding
+application bypassed setup still needs a valid reference from earlier.
+
+U. The remaining first-use discriminator is a current admitted ordinary
+setup or a proven valid cached-reference epoch. Constructor-zero guards,
+a path match and a mode-2 record do not provide that epoch alone.
+Selected tag alpha and actual special-to-normal shader identities
+remain separate current inputs. Runtime execution is unobserved.
+All new instruction, table and call observations were corroborated by
+LLVM 21.0.0 disassembly and Python PE section reads of the pinned image.
+
 ## Blend factors and operation
 
 The blend selection at `0x00C3D489-0x00C3D4F5` runs for every material
