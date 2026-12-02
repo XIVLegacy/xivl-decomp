@@ -318,6 +318,59 @@ The common attribute reader at `0x009483B5..0x00948455` names
 the separate HandledEventsToo byte +0x16A. Current event recipient,
 actual matcher admission and cue playback remain open.
 
+### Primary release into the Sound preview binding
+
+STATIC. The generic MouseUp dispatcher calls input `+0xC0` at
+`0x0091D563`, then, for primary mask 1, dispatches
+MouseLeftButtonUp on the same node at `0x0091D58E`. The outer
+strategy-0 route visits its target before ancestors. Thumb and float
+Slider generic MouseUp cells select `0x0091F520`. Thumb's specialized
+left-up cell selects `0x009CA4C0`, which requires the dragging bit and
+raises DragCompleted at `0x009CA5BA`. A later ancestor Slider's local
+mouse-binding walk at `0x0091F585 -> 0x009212A0` therefore follows the
+Thumb completion call, provided the route and current owners survive.
+The stop byte can end routed delivery. Each later binding has its own
+handled-event gate.
+
+The [completed callback](#float-slider-thumb-drag-and-release) requests
+rounded Value and can raise ValueChanged only on an effective change.
+The selected style's `UILuaCommands.SliderValueChanged` action has its
+default kind-0 record and uses the event source Slider as target.
+The preview binding has its own release matcher and command gates. It
+can admit an unchanged Value or a release without active dragging.
+
+The three [declared release bindings](#sound-preview-release-declarations)
+retain HandledEventsToo. The binding loop admits that flag at
+`0x0092132F..0x0092133D`. Release matcher `0x0094D8E0` requires
+modifier equality, release flag 1, MouseUp id `0x18`, and primary state
+byte `A+0x24` equal zero. After a successful match the gesture wrapper
+`0x0094DB20` replaces the binding argument with kind-3 pointer data at
+`0x0094DB85..0x0094DBE2`. This supplies the effective mouse parameter.
+
+The cue bindings also omit CommandTarget. The loop's command call at
+`0x009213C3` passes null target and null source event. For a resolved
+RoutedCommand, `0x0091F590 -> 0x0091EE90` uses a nonnull current
+keyboard-focus recipient and an admitted focus pair. Cue delivery
+requires that route to visit a Slider with the matching current style,
+with CanExecute admission and unhandled PreviewExecuted. Focus remains
+a separate condition of the captured Thumb release.
+
+CommandTrigger `0x009B11F0` checks Executed id `0x2A`, exact command
+identity and any retained parameter condition. The three stock cue
+triggers declare no source or parameter condition. The action walk
+can bypass the collection when event bytes `+0x14/+0x15` are both 1.
+On the admitted walk the three SoundPlayerActions request file numbers
+20, 57 and 69, respectively. Each [SoundPlayerAction](sound-effect-triggers.md#soundplayeraction)
+needs a current interface, and retention follows the
+[pending-request priority check](sound-effect-triggers.md#pending-request).
+Actual cue playback, current focus, attachment lifetime and completion
+of the Lua value consumer remain conditional. This join covers primary
+pointer release only.
+
+The release instructions and vtables were checked using LLVM disassembly
+and file-backed reads of the identified 1.23b executable. The installed
+carriers and their decoded markup supply the binding and style entries.
+
 ### Horizontal style parts and construction
 
 The `SLD_basis` parts at style lines 5649-5652 refer to
