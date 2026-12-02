@@ -380,6 +380,68 @@ Reproduce with `ghidra disasm 0x00a73be0 -n 420`, the vtable cells from
 `ghidra memory read 0x01061d28 164`, `ghidra disasm` of each getter, and
 `ghidra x-ref to 0x010a78e0`.
 
+## System Shadow configuration
+
+The installed [System control](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/config-system-widget-contract.md#initialization-and-update)
+requests control-work group 1/index 60 for `ToggleButton_Shadow`.
+Conditional on the control-work getter returning 60, the
+[Desktop work map](../script/desktop-user-config-reads.md#work-index-map)
+selects Lua GameConfig group 5/key 1, native group 4/key 0,
+`chara_shadow`. The [store contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/user-config-store-contract.md#group-4-lua-group-5)
+owns its registration and constructor defaults. Control-work group 1 is
+separate from either configuration group coordinate.
+
+The [installed toggle callback](https://github.com/XIVLegacy/xivl-client-scripts/blob/7b4ded0a35d73273993192f44eda5e75a39a892c/docs/config-system-widget-contract.md#system-vulgarity-toggle-gesture-and-current-setting)
+uses the inherited dispatcher to read the checked property and pass it
+to the shared System handler.
+`setConfigFlag` converts exact Boolean true to 1 and other returned
+values to 0. `setConfigWork` resolves the current work index and
+suppresses a write when the stored value is equal. With work index 60
+and a changed value, the integer `_setUserConfig` target `0x0075C980`
+writes the selected GameConfig record and notifies through `0x004B6780`.
+
+STATIC. The [game-store listener](../input/escape-key-routing.md#reselect)
+reaches `0x004DB800`. After the matching-store test, its rendering branch
+admits native group 4 or the all-group value -1 and requires the nonnull
+object retained at receiver +0x28 (`0x004DB9CE..0x004DB9DA`).
+It reads group 4/key 0 with fallback zero at `0x004DB9E4` and sends that
+dword through `0x004DB9EC -> 0x00560EE0`. There is no key-0-only test
+or equal-value suppression in this branch.
+
+STATIC. `0x00560EE0` calls the ordinary element publisher
+`0x004D7980` with source 16 and four data bytes at `0x00560EF1`.
+The [element record path](attribute-resource-and-scene-binding.md#container-command-39-and-non-cut-activation)
+adds 21, giving internal command 37 (`0x25`) and actor record 16.
+The selected [GameManagerActor](plane-fade-scene-record.md#sender-and-receiver)
+handler is `0x00613B10`. Its table at `0x00614048` selects
+`0x00613EED` for record 16. That arm stores the raw dword to
+`0x012C5E38` at `0x00613EF4`, sets its nonzero test in AL and
+calls `0x00629870` at `0x00613F04`. The callee stores the low byte.
+
+STATIC. CharaActor slot 142, `0x006679C0`, calls `0x007D1980` on
+actor +0x2AE0 at `0x006681A6..0x006681AC`. The helper's actor pointer
+is at its +8. Its [existing caster predicate](#caster-selection) admits
+updates only with state bit 0 set and derives the candidate from bit 3.
+Zero `0x012C5E38` forces that candidate false on an admitted helper
+update. On a retained valid model and drawable,
+`0x007CDC60 -> 0x00C2E2A0` then clears drawable +0xA0 bit 0x10.
+The ordinary main-light mask-0x11 filter excludes such a drawable.
+Nonzero enables only the candidate admitted by the other recorded gates.
+The adjacent `0x007CDCD0` call still derives bit 0x20 from helper bit 4
+independently of `0x012C5E38` (`0x007D19ED..0x007D19FC`).
+
+The same record also writes byte +0x336 of the object reached through
+actor-container +0x78, then invokes `0x00627FD0` through
+`0x00629870`. It walks two retained layout vectors and calls
+`0x00646910` for each admitted receiver, which has two entry walks.
+Each invokes the current entry's virtual +0x30 at
+`0x00646972/0x006469E2`. Those selected receiver types and effects remain
+unbound here. The proven actor arm controls caster admission, not the
+separate bit-0x20 input or a generic suppression of every shadow.
+A complete option-wide effect on layout, cascade, weather or receiving
+state remains open. The pinned PE reads and bounded LLVM disassembly
+corroborated these Ghidra leads without executing the retail client.
+
 ## Caster selection
 
 STATIC. The caster pass of `0x00C270C0` requests its draw list with
