@@ -42,13 +42,98 @@ IsEnabled descriptor route as the built-in literal Setter above
 when that descriptor wins lookup. Ghidra instructions from
 `0x009B2335..0x009B2395` match the section-mapped PE bytes.
 
-INFERRED. If the event source is the retained agreement CheckBox
-and its parent walk finds the form's Button, the trigger can
-request a flag-0 True or False write over the earlier flag-0
-markup value while the target's packed gate admits it.
-The built-in false literal alone does not set packed bit `0x04`.
-Actual attachment, trigger delivery, subsequent writes, the Button's
-effective state and any physical input remain UNKNOWN.
+### Agreement Setter target lookup
+
+STATIC. Setter action `0x009B22C0` casts event `+0x08` to
+DependencyObject at `0x009B2314`. Its nonempty TargetName arm builds a
+name path at `0x009B2335 -> 0x0052D420`. The path parser `0x004EC300`
+separates components on byte `0x3A` and retains their count at path
+`+0x28`. `Button_OK` is one component. The caller passes the event
+receiver, that path, parent fallback 1 and an initially null excluded
+child to `0x00910980` at `0x009B2345`.
+
+Lookup uses the receiver's primary `+0x20` at `0x009109AF`. On a miss
+with fallback 1, call `0x009109D5` uses primary `+0x0C` to get its parent.
+A null parent or global `0x01356B90` stops the search. Otherwise the
+lookup retries the whole path at the parent and excludes the previous
+receiver's subtree at `0x009109F0`.
+
+RTTI identifies primary tables `0x0107EE5C`, `0x01074554` and
+`0x01073CAC` as `.?AVCheckBox@Controls@Sqwt@@`,
+`.?AVGrid@Controls@Sqwt@@` and `.?AVButton@Controls@Sqwt@@`.
+Their `+0x0C` cells select `0x0092B5D0`, which reads receiver `+0x240`.
+Their `+0x20` cells select `0x00910A10`. It first compares the requested
+interned name with receiver `+0x1C`, then uses primary `+0x14/+0x10` to
+visit children in ascending index, skipping the excluded child. It
+recurses through each child's `+0x20` and returns the first match.
+
+MEASURED. `Grid_EditArea` contains sibling `Grid_TrashAgree` and
+`Grid_BottomButtonArea`. The first contains `CheckBox_TrashAgree`.
+The second contains the only `Button_OK` in the standard form. This
+topology was read from the decoded `ItemEditWidget.form` whose carrier
+identity is above. Its decoded 5596 bytes have SHA-256
+`fa1caa953560beae77641785deb6410075030df59d2fcd00e76d31b03e050781`.
+
+INFERRED. With those controls, names and parent links retained, a
+lookup from the CheckBox can miss its own subtree and `Grid_TrashAgree`,
+then find `Button_OK` from `Grid_EditArea` below the form root. Native
+materialization, traversal admission, an earlier same-name match in a
+modified tree and the actual target of a live action remain conditions.
+
+### Agreement checked notifications
+
+STATIC. The selected Style route builds and assigns the Style inline at
+`0x0093081E`, `0x00930833` and `0x00930842`. Generic reader `0x00947040`
+visits its represented attribute vector before its child vector and end
+hook. The form declares the CheckBox before `Button_OK`. The markup
+order does not establish native attribute-vector order or a materialized
+sibling when this inline Style assignment runs.
+
+The IsChecked registration `0x00F23C70` uses descriptor `0x0135A79C`.
+The ordinal 0 parser `0x0095D4F0` reaches `0x009321D0` at `0x0095D519`
+with notify 1 and the incoming write flag. Its ordinary text branch
+converts through `0x00988F90` and calls `0x0099C780`. Setter
+`0x0095D440` reaches the same helper at `0x0095D465`. These paths use
+descriptor `0x0135A79C` and callback `0x0095D2F0`. On the admitted
+branch, equality with checked bit `0x20` at `0x0099C7DD` skips the
+store and notification. A changed value stores at `0x0099C7F1` and
+calls `0x0099C680` at `0x0099C806` when notify is 1.
+
+Callback `0x0095D2F0` calls primary `+0x18` before the checked image
+changes. The CheckBox's cell selects `0x00934B60 -> 0x0092DF20 ->
+0x0093BD80`. Its admitted tail supplies the owner in event
+`+0x08/+0x0C`, requests current text at `0x0093BEBD` and dispatches
+through input `+0x34` at `0x0093BED2`. The
+[property Trigger gates](sqwt-window-trigger-order.md#property-trigger-and-shared-event-flags)
+include a descriptor comparison at `0x009B063F`. The changed Style
+notification carries Style descriptor `0x01358A30`, which fails that
+IsChecked comparison.
+
+INFERRED. If the constructor's False checked seed remains, the script's
+admitted True request for an item with neither materia nor the exclusive
+flag can supply the first matching notification after the Style and
+Button are materialized. On the retained False path the Button already
+declares False. First automatic Style predicate evaluation and actual
+notification delivery remain UNKNOWN.
+
+### Agreement Setter and local value order
+
+STATIC. The named action and the Button's literal both request flag 0
+through the same property engine. If descriptor lookup and the packed
+gate admit both, a later named write can replace the literal's flag-0
+contribution. The False literal does not set packed bit `0x04`, which
+would refuse another flag-0 write. The earlier packed transition also
+depends on bit `0x40`. The metadata-selected path at `0x00912BC8` can
+write that contribution with flag 1. A True local request therefore
+leaves the other contribution and the effective-state comparison as
+conditions. Reentry, later writes and actual enabled state remain
+UNKNOWN.
+
+These lookups and notifications were checked with Ghidra cross-references,
+LLVM 21.0.0 x86-32 disassembly, PE section mapping and RTTI table reads.
+Reproduce the asset reads with `xivl-cli extract-resource --as sqwt`
+and `verify-extraction --source`, then compare the decoded ancestry and
+the Setter's exact TargetName with the listed lookup callers.
 
 ### CheckBox template and agreement frame
 
