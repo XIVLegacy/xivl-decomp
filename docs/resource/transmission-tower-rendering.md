@@ -335,6 +335,49 @@ target. On member release, a matching listener call through
 on update. Actual fallback selection, model setup, drawable branch
 and visible delivery remain open.
 
+### Fresh operation-provider lookup
+
+The selected transform records use different serialized class ordinals.
+In the authenticated Tower layout above, open's record at `0x4E60`
+selects ordinal 0 and close's record at `0x5470` selects ordinal 1.
+Their `@CCPT` entries at `0x4D00` and `0x52F4` resolve to the same
+`LayTransformClip` key at `0x51EB` and `0x57A5`, respectively.
+These are file offsets, not runtime pointer identities.
+
+The [concrete provider construction](showhide-clip-dispatch.md#concrete-provider-and-fallback-listener)
+supplies container L through CDevSchedulerManager slot 4 and
+LaySchedulerManager slot 8. Constructor `0x0063FB10` calls
+`0x0063F9D0` with receiver L+8 at `0x0063FB52..0x0063FB59`.
+On successful valid construction, that helper stores the end node at L+0x0C,
+sets its +0x15 byte to one, links its three tree pointers to itself and
+stores zero at L+0x10 (`0x0063F9FD..0x0063FA1B`). This initializes an
+empty class tree. The constructor's later `0x0063F0D0` call installs
+the default holder at L+4 without inserting a class-tree entry.
+
+The [checked provider source](showhide-clip-dispatch.md#operation-provider-source)
+copies the manager's current +0x10 through factory +0x18 to scheduler
++0x84. Initializer helper `0x00A20110` loads the latter at
+`0x00A20113` and tail-dispatches to `0x00A21680`. The selected class
+search is `0x00A21625 -> 0x00A1FC00` on L+8.
+An end-node result or null node payload returns zero through
+`0x00A2166C..0x00A21676`. Only that zero-result branch chooses the
+default holder through `0x00A21691..0x00A2169C`.
+
+With that same fresh valid L retained and its empty tree unchanged,
+either selected transform key therefore takes the zero-result fallback.
+Scheduler +0x84 itself is L, not zero. The fallback listener and its
+member-translation route retain the separate conditions above.
+
+The earliest unqualified current value in this source join is the
+manager's +0x10. During factory creation, the slot 7 call at
+`0x00A72E19` selects getter `0x00A29AA0`. The static Tower asset does
+not establish that current
+value or preservation of L, its tree and default holder through begin.
+Later provider replacement, class insertion, member release and current
+activation remain open. Ghidra output was checked against section-mapped
+PE reads and bounded LLVM disassembly. This establishes a fresh-provider
+condition, not an observed normal Tower start or visible pose.
+
 ### Start template and terminal sample
 
 Each selected SCB has one `@CCNT` BlockInstance. The records at file
