@@ -713,3 +713,89 @@ identified executable. Follow the legacy parser and child argument 6,
 separately from the manager's registry and the current byte at begin.
 Reproduction used static reads. Current registry lookup, emitter admission
 and visible effects remain unobserved.
+
+
+### Selected effect unit schedule and model-draw family
+
+MEASURED. The two selected VINS paths above converge on one shared
+LEAF row and one VEFF, `0HibDgfoot_aq0` at file `0xC6010`. The
+authenticated 6,972-byte carrier has
+payload base `0xC6040`, root `0xC6A50`, lifetime 360000 ticks and
+culling byte 1. Its three instance records select units 0, 1 and 2.
+
+| Unit | File offset | Owned global control ordinals | End tick | Byte `+0x35` | Instance and flags `+0x0F` |
+| --- | --- | --- | ---: | --- | --- |
+| 0 | `0xC6EAC` | None | `0x7FFFFFFF` | `0x01` | `0xC74E8`, `0x00` |
+| 1 | `0xC6EE4` | 0 | 345000 | `0x03` | `0xC7530`, `0x01` |
+| 2 | `0xC6F1C` | 1 through 6 | 345000 | `0x03` | `0xC7578`, `0x01` |
+
+Unit 0's child list at `0xC6F52` is `[1,2]`. Its two eight-byte
+schedule records at `0xC6F64/0xC6F6C` each have start tick zero,
+child-list indices 0 and 1 respectively, and zero pad. Units 1 and 2 have
+no children or schedule records. Instance byte `+0x29` is zero for all
+three. These fields supply the serialized inputs to the
+[scheduled child and drawable gates](limsa-rain-presentation.md#draw-list-and-renderer-admission).
+
+The control array starts at `0xC6BA4`, stride `0x24`. Its exact
+serialized declaration selection is:
+
+| Control ordinal | File offset | Declaration ordinal | Module |
+| --- | --- | ---: | --- |
+| 0 | `0xC6BA4` | 0 | `SceneTexture` |
+| 1 | `0xC6BC8` | 1 | `ColorRGBARoot:CoordRoot` |
+| 2 | `0xC6BEC` | 2 | `Position3D:CoordRoot` |
+| 3 | `0xC6C10` | 3 | `Angle3D:CoordLocal` |
+| 4 | `0xC6C34` | 4 | `Scale3D:CoordRoot` |
+| 5 | `0xC6C58` | 5 | `MatrixLinkEx:MatrixLinkEx` |
+| 6 | `0xC6C7C` | 10 | `DrawResource` |
+
+The seven entries above are the complete serialized control array.
+The [declaration compliance lookup](vfx-control-module-registry.md#declarations-and-the-compliance-check)
+resolves these names and signatures in the current context. DrawResource's
+selected declaration at `0xC76B0` has signature `030200000800`.
+It matches Rapture source-table row 37, descriptor `0x01311670`.
+SceneTexture's declaration at `0xC75C0` has signature `030000000100`
+and matches source-table row 104, descriptor `0x01315328`.
+Successful native build rewrites control `+0x1C` from the declaration
+ordinal to the module index resolved in the current context.
+
+DrawResource's parameter block at `0xC7A20` has kind 1 and points
+to record `0xC7A28`. Record `+8` names `3FqjYYdst_ring0`, tag
+`vmdl` (`0x766D646C`), with flags dword zero. The reference's unused
+bit is therefore clear. Its link row at `0xC6E68` has exactly two
+static codes, `0x00020000` and `0x00020004`. Under the
+[unit-local link contract](vfx-effect-data-body.md#link-codes), these select
+unit 2's local nodes 0 and 4, the ColorRGBARoot and MatrixLinkEx
+controls. The [DrawResource callback](vfx-drawresource-and-shaders.md#the-drawresource-module)
+reads them as color and matrix and requires positive color alpha before
+continuing its resource and draw gates. Kind 1 takes the ordinary model arm.
+
+The bounded RES contains one VMDL root matching that complete identifier.
+Its blob starts at `0xC3B80`, spans 9352 bytes and has SHA-256
+`397c0cd5b7bf46713367c649cc6d86999c6cd60a0443753a92d76e1c5101cfc0`.
+Root `0xC3C20` selects model type 1, one shader set and one texture
+reference, `34389ouv_dis0`. This identifies the model's serialized inputs.
+
+SceneTexture uses a distinct direct parameter byte, 3 at `0xC79F0`.
+STATIC. Its descriptor's construct and draw slots select
+`0x00D7E680/0x00D7E790`. Construct copies that byte to work `+0x14`.
+The construct's counter arm requires byte value 1.
+The draw callback's byte-equals-3 branch calls `0x00D82FC0` at
+`0x00D7E79F`. A nonnull result permits `0x00E39D60`. A nonnull
+return there permits the callback loaded from returned object `+0xC80`
+at `0x00D7E7B8..0x00D7E7BE`. The later call to `0x00C0F5C0`
+has receiver `0x013083C8` and argument 1. The actual selected
+objects, callback identity and presentation result remain untraced.
+
+This establishes a scheduled model-draw family and its exact installed
+inputs. Current root and child admission, descriptor retention, color and
+matrix evaluation, the SceneTexture byte-3 continuation, model/texture
+readiness and final rendering remain required. Visible Foot Smoke remains
+unobserved.
+
+Reproduce using the authenticated bank with `tools/vfx_qix_resource.py`,
+`tools/vfx_effect_body.py` and `tools/vfx_emitter_body.py`. Resolve all
+unit indices through the instance and link arrays. Compare declaration
+signatures and descriptor cells with the identified PE, then inspect
+`0x00BCE770`, `0x00D66690`, `0x00D667F0` and
+`0x00D7E680..0x00D7E7CE` with LLVM i386 disassembly.
