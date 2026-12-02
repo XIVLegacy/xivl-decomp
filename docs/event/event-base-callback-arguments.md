@@ -443,6 +443,106 @@ receivers in `0x00895A30` other than those named were not resolved. The
 [slot 3 hypothesis](kick-order-event-receiver.md#slot-3-dispatch-hypothesis)
 that `0x006EE680` enters a director hook is not supported by these calls.
 
+## Type-0 Kick field roles and outgoing records
+
+STATIC. These findings use the executable identity above, Ghidra 12.1.4
+for focused discovery and LLVM x86-32 disassembly checked against the PE.
+They apply while `byte[0x0134C3FF]` remains its loader zero and the named
+receiver and condition tables remain installed. The receive and retry
+conditions remain those in [the order queue](order-receiver-retry-queue.md).
+A type-0 Kick is not a direct Lua function request.
+
+The decoder `0x0076C0D0` takes the acting key from application `+0`, the
+second key from `+4`, the type from `+8`, a dword from `+0x0C`,
+the name from `+0x10` and 64 parameter bytes from `+0x30`
+(`0x0076C134..0x0076C18E`). For type 0, constructor
+`0x0089F1D4..0x0089F1E4` stores the acting key in both receiver `+8` and
+`+0xC`. It retains the incoming second key at receiver `+0x6C`, the first
+dword of the parameter container (`0x0089F20E..0x0089F22D`,
+`0x0089EC61..0x0089EC63`). That dword is a key, not a vtable pointer.
+The constructor allocates a zero-filled 128-byte parameter buffer and copies
+only the supplied 64 bytes into it (`0x0089EC80..0x0089ECC3`). The
+constructor's Notice staging test is skipped for type 0. The incoming
+dword at `+0x0C` is stored at receiver `+0x10` at
+`0x0089F1F0..0x0089F1FA`. It is not passed to either checked direct
+outgoing builder. The separate receive branch with target `+0x12C` equal
+to the sentinel and `+0x128` non-sentinel calls `0x0089E200` at
+`0x0089E4C5`. That helper sets container `+0x14`, clears the current byte
+span and writes first byte 1. A successful current-tail copy is therefore
+not an unconditional echo of the incoming tail.
+
+At apply, `0x006EE6C7..0x006EE6FF` copies the retained second key, resolves
+it through `0x00CC7A50`, requires `0x00CC72A0` to return nonzero and then
+requires `0x008A0050` to return zero. `0x00CC72A0` reads byte `+0x7D` of
+the associated script instance through `0x00CD7A30`. This is distinct from
+the actor `+0x5C` receive gate. `0x008A0050` returns zero immediately when
+container `+0x14` is nonzero. Otherwise it validates the current typed
+buffer through `0x00790AA0`, returning the negation of that result
+(`0x008A007A..0x008A0172`). Actual referenced objects and validation remain
+conditions.
+
+On those admitted apply gates, `0x006EE77E..0x006EE79C` looks up the first
+equal name in the acting object's vector at `+0xFC` through `0x0071CA50`
+and dispatches it through the manager at acting object `+0xF8`. Registration,
+first-match order, lifetime and the selected table remain required. The
+[command construction contract](../input/chara-selection-producers.md#native-command-construction-and-policy-dispatch)
+owns the conditional CommandBlock and CommandNonBlock producers. A missing
+name is not an established normal no-send case, since `0x00895D20` reads
+the returned condition's vtable without a null test.
+
+If the retained second key does not resolve, its instance byte predicate
+fails, or the parameter validator refuses, the direct type-0 arm calls
+`0x0075E3A0` with a zero last argument at `0x006EE748` or `0x006EE7E3`.
+That builder constructs a fresh false Boolean, followed by the end tag and
+zero padding to 128 bytes (`0x0075E403..0x0075E436`,
+`0x0078F790`, `0x007900B0`). It does not echo the incoming parameter tail.
+The type mapper `0x0078DF70` maps input 0 to the file-backed byte at
+`0x012C3F85`, decimal 75 (`0x4B`). Refusal application `+0` comes from
+the current acting object through `0x00CC73B0 -> 0x00CD7A30 ->
+0x00CC7030`, which copies its associated instance key at `+0x70`. Refusal
+application `+4` comes from the normalized incoming acting key at receiver
+`+0xC`, loaded at `0x006EE73A` or `0x006EE7D5`. It does not preserve the
+incoming second key. Equality of these outgoing key values requires the
+current associated instance key to equal that incoming acting key. Aliasing
+and current object/reference identity remain conditions.
+
+The successful condition route reaches `0x00893B50 -> 0x0075E1C0 ->
+0x0089E0D0 -> 0x00776760`, subject to the manager admission described
+above. CommandBlock and CommandNonBlock slot 5 both use `0x00899120`,
+which returns the type-0 cell. On that type-0 branch, `0x0089E16A` takes
+the outgoing second key from the retained parameter container's first
+dword. This preserves the incoming second key, unlike the direct refusal.
+Its CRC uses the current buffer's end minus begin
+(`0x0089E104..0x0089E122`). Its fixed parameter copy remains 128 bytes.
+The caller supplies the selected condition name at `N+4` at
+`0x00893BB8..0x00893BBB`. The slot-5 call at `0x00893BC1` supplies the
+type pointer. The input parameter container remains live until
+that synchronous builder returns. A queued receiver clone copies its
+container through `0x0089ECF0 -> 0x007830F0`, which allocates storage for
+and copies the current byte span. A staged server Block record separately
+retains a copied container through `0x00893290`.
+
+Both direct routes snapshot the current native context. The successful
+path calls `0x00CC7510` and `0x0075D460` at
+`0x00893B7D..0x00893B8C`. Snapshot helper `0x0075D46B..0x0075D471`
+copies context `+0x14` into snapshot `+8`. The successful builder loads
+that snapshot value at `0x0089E17F` for outgoing application `+8`. The
+direct refusal takes the same kind of current snapshot at
+`0x006EE70A..0x006EE719` or `0x006EE7A5..0x006EE7B4`, and
+`0x0075E499..0x0075E4A3` supplies snapshot `+8` to the builder. This
+current context value is distinct from the inbound `+0x0C` dword retained
+at receiver `+0x10`. Their equality is not established.
+
+Both routes use the generic c2s `0x012D` record builder at `0x00776760`,
+with its internal size `0xC8`. The application fields and transport guards
+are those in [the EventStart layout](notice-widget-lifetime.md#matching-condition-and-first-eventstart).
+The refusal CRC covers all 128 freshly constructed parameter bytes. A
+Block manager can instead take its distinct staged builder `0x0075E510`
+at `0x00895CF3`. Neither a constructed request nor manager success proves
+transport emission, a server acknowledgment, event completion, a later
+function request, or TradeWidget opening. No trade-specific Kick sequence,
+current condition registration, or live result is established here.
+
 ## Open conditions
 
 - Origin and meaning of the Block priority byte, G+`0x1E`, the cancel reason
@@ -451,7 +551,8 @@ that `0x006EE680` enters a director hook is not supported by these calls.
 - Lua behavior for a null object operator and for a null key lookup.
 - The timeline of group `0xF` registration and the retail owner keys that
   select the object-of-owner branch.
-- Content of the outgoing records built at `0x0075E3A0` and `0x0075E510`.
+- Remaining non-type-0 and staged outgoing branches through `0x0075E3A0`
+  and `0x0075E510`.
 - The key sources of `0x006ED140` and `0x006ED200`.
 
 ## Reproduction
