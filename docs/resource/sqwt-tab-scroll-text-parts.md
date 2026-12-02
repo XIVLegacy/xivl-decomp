@@ -981,6 +981,80 @@ the same row, the range spans those positions. The local MouseUp clears
 the preferred pointer and leaves the range set if inherited handlers and
 providers leave it alone.
 
+#### Plain selection rectangle
+
+STATIC. TextBox change dispatch `0x00958ED0` updates the cached
+selection row indices at `+0x196C/+0x1970`. A changed nonnegative
+SelectionStart maps through document slot `+0x20` and writes both
+indices (`0x00958F4F..0x00958F6F`). A changed SelectionLength with a
+nonnegative start maps SelectionStart plus the signed length and
+writes the second index (`0x00958F7F..0x00958FAF`). Both routes call
+the TextArea's redraw request slot `+0x5C`, cell
+`0x01075538 -> 0x0093B130`. The length callback requests SelectionStart
+-1 if the changed length reaches zero (`0x00958FBA..0x00958FCF`).
+
+The ordinary TextArea draw checks for nonnegative cached start row,
+nonzero SelectionLength, and negative composition start
+(`0x0095A78F..0x0095A7B2`, getter `0x0097A330` reads `+0x1730`).
+It visits the selected row only within the inclusive ordered
+cached row indices (`0x0095A7B8..0x0095A7D8`). It then calls the
+editor's slot `+0x178` at `0x0095A84B`. The RaptureTextBox cell
+`0x00FC170C` selects `0x00956E20`. The same selector is in the base
+TextBox table at `0x0106EF2C`.
+
+STATIC. The rectangle routine orders the two character positions
+SelectionStart and SelectionStart plus signed SelectionLength
+(`0x00956E48..0x00956E5E`). For one selected row it obtains the
+document positions of both endpoints via slot `+0x3C`
+(`0x00956F1C..0x00956F4D`). This is the same
+[measured prefix position](#plain-logwidget-caret-rectangle) that the
+caret uses, from WrapTextDocument cell `0x01077CA8 -> 0x0098C530`.
+Let the two X values be L and R and the TextArea row origin be (X, Y).
+The rectangle is (X + L, Y, R - L, line height)
+(`0x00956F4F..0x00956FA9`). With default alignment the first row in
+the draw loop has X equal to minus the horizontal view offset and Y zero
+(`0x0095A605..0x0095A69F`). Selection height comes from editor
+`+0x1964`. Its admitted font refresh
+(`0x0095C0F9 -> 0x0095BE50`) stores the sample font height plus the
+sample's integer spacing at `0x0095BEE2..0x0095BF06`.
+[Line height calculation](logcontrol-key-wait.md#page-row-count).
+
+STATIC. The routine constructs a SolidColorBrush (table
+`0x0106EC34`) with lanes (1, F, 0, F), where F is float32
+`0x3F333333` at `0x00FB9310` (`0x00956E76..0x00956E94`).
+It calls `0x0098B490` at `0x009570C1` with that brush and the
+rectangle. Brush slot `+0x08` selects `0x009A2E50`. The command
+producer `0x0054D640..0x0054D6AB` forwards the lanes in order
+1, 2, 3, 0 to DrawRectangle, giving its (red, green, blue, alpha)
+input (F, 0, F, 1) before current draw-state multiplication and
+vertex quantization. The executor uses the same
+[untextured rectangle path](#plain-logwidget-caret-rectangle) as the
+caret, through `0x00696C00 -> 0x00CA5760`.
+
+The rectangle is appended before the normal row glyphs
+(`0x0095A84B` before `0x0095A907`). Those glyphs still use the
+ordinary FontColorBrush. This rectangle shares the TextArea peer
+stream and its effective clip. WindowContext submits a scissor for
+an admitted bounded clip (`0x008CE832..0x008CE838 ->
+0x008CBF15..0x008CBF2C`). When the attached Caret has its ordinary
+child context and both streams draw, the row stream executes
+before the Caret's child stream (`0x008CEB32`, `0x008CEB85`).
+The zero length branch emits no selection rectangle.
+
+INFERRED for a realized first plain ASCII row with the stock
+alignment, matching retained font and no composition. The range
+paints a solid magenta rectangle behind the row text, across the
+measured advances between the two selected boundaries. The caret
+retains its own draw phase. The live clip, final screen pixels,
+and behavior with other row or text shapes remain UNKNOWN.
+
+To reproduce, authenticate the pinned executable above. With
+LLVM objdump 21.0.0, follow the property callbacks, row draw gate,
+single-row rectangle arm and brush dispatch, and read the dispatch
+cells and float literal through the file-backed PE sections. Ghidra
+CLI 0.2.2 provides cross references for the row and font refresh
+functions. The disclosed intervals and dispatch targets are VAs.
+
 #### Default English bitmap fit
 
 INFERRED for the [stock editor attachment and font handle](https://github.com/XIVLegacy/xivl-client-structs/blob/6d8200b91e79f5486dfe979dfeb4ac7043598724/docs/autotranslate-selection-contract.md#stock-logwidget-font-and-marker-size).
