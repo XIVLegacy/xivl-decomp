@@ -196,6 +196,46 @@ Actual configuration retention, selected ferry binding, callback
 cadence, endpoint delivery, wall-clock duration and visible playback
 remain open.
 
+### TimeLine queue item identity
+
+The TimeLine initializer at `0x00A784CA` supplies its selected factory to
+`0x00A02F20` and stores the returned wrapper W at manipulator H+8 at
+`0x00A784D5`. On the successful allocation and factory branch, the helper
+extracts the constructed LayScheduler S, supplies S to wrapper constructor
+`0x00A05000` at `0x00A03098`, and stores W at S+0xB8 at
+`0x00A030BB`. W retains S at W+8 under the
+[synchronous callback contract](timeline-weather-record-view.md#synchronous-scheduler-callback).
+
+The same helper constructs a CutSceneItemObject K at
+`0x00A030D9..0x00A030E8`. It writes zero to K+0x0C/+0x10, S to
+K+4 and W to K+8. It supplies K to ring-node allocator `0x008EA4E0`
+at `0x00A03107`, increments the queue count at `0x00A03112`, then
+links the returned N before the sentinel at `0x00A03117/0x00A0311D`.
+These are the same item offsets and ring shape consumed by the
+[retained-item updater](action-queue-scheduler-handoff.md#retained-item-and-scheduler-update).
+The common update block loads ECX through N+8 -> K+4 at
+`0x00A0287D/0x00A02880`, then calls `0x00A1F3C0` at
+`0x00A02883`. With those links retained, it supplies the same S that
+this factory produced, not another scheduler selected by the alias.
+
+This join requires nonnull current H+8=W and W+8=S, successful item
+and node allocation, the same queue J, retained ring membership and the
+updater's enable, processed-count and per-item readiness branches.
+The queue can detach K and later clear S/W through the linked cleanup
+contract. The instructions do not establish a live Tower or ferry
+occurrence, selected callback cadence, or current processed count and rates.
+The conditional clip delta above remains necessary. In particular, creation
+and retention do not turn an authored clip duration into elapsed wall time.
+
+Reproduce the join with Ghidra and LLVM i386 disassembly against the pinned
+PE. Compare the initializer call/store at `0x00A784CA/0x00A784D5`,
+wrapper construction and retention at `0x00A03095..0x00A030C6`,
+item stores at `0x00A030D9..0x00A030EB`, ring insertion at
+`0x00A030ED..0x00A0311F`, and updater receiver loads/call at
+`0x00A0287D..0x00A02888`. Preserve normal returns, allocation results
+and object retention across intervening calls. This is static ownership
+and dispatch evidence, without an original runtime observation.
+
 ## Docked-ship boundary
 
 Bindings `196/456` and `496/456` expose `spin`, `spot`, `_ex_show`,
