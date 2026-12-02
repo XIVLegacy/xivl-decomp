@@ -179,9 +179,42 @@ alpha-reference conversion with unit multiplier and requests disabled
 alpha blending. The two factors also multiply to `1.0` if the
 PixelLight callback reads them.
 
-U. The collection loop selected for a particular installed cutout,
-intervening writes to drawable and tag alpha and context, and the
-application-wide cache lifetime are unjoined.
+U. The collection loop selected for a particular installed cutout and
+intervening writes to its drawable and tag alpha remain unjoined.
+
+### Material cache across dispatch
+
+V. On entry to `0x00C28B80`, `0x00C28BAE..0x00C28BB3` calls
+`0x00C48AB0` on the inline context at renderer `+0x30`. On normal
+return from the preceding calls, `0x00C48C1E -> 0x00C3FF00` clears
+global material pointer `0x01374CA8` at `0x00C3FF02`. It also clears
+the three following dwords. The [draw manager](floor-shadow-context.md#inline-context-and-draw-manager)
+later uses the same inline context at `0x00C29556 -> 0x00C59280`.
+Its `0x00C591D0` helper resets the drawable vector at `+0xBE4..+0xBF3`
+to four unit lanes and resets `+0x1A4` to zero before its collection
+call at `0x00C59263`. This helper has no direct material-cache clear
+before dispatch.
+
+V. The material path compares its receiver pointer with the global at
+`0x00C3D384`. A hit branches to `0x00C3D58A`, past the alpha-reference
+and blend-state calculation, and can still run the pixel callbacks.
+The common normal return stores the receiver at `0x00C3D5BF`, including
+returns that bypass the packed-state block under the context guards.
+The tag copies its vector before the cache decision. A change of its
+signed `+0x04` word clears the cache at `0x00C43AA1`; the ordinary stage
+chooser can also clear it at `0x00C41A31` or `0x00C41A46` when a chosen
+shader identifier differs from its retained identifier.
+
+I. A later draw with the same material, unchanged tag word and unchanged
+shader identifiers can reuse packed state even when its context factors
+differ. The entry clear applies to that render invocation. Later material
+calls can populate or invalidate the cache before a particular tag, so
+the entry clear alone cannot establish a miss for a selected mesh.
+
+The section-mapped PE bytes and bounded LLVM disassembly confirm the
+entry, clear, dispatch and cache-compare ranges above. The exact prior
+draw, current context guards and later state restoration for a selected
+material remain unobserved.
 
 ## Blend factors and operation
 
