@@ -50,6 +50,56 @@ The built-in false literal alone does not set packed bit `0x04`.
 Actual attachment, trigger delivery, subsequent writes, the Button's
 effective state and any physical input remain UNKNOWN.
 
+### CheckBox template and agreement frame
+
+STATIC. CheckBox constructor `0x009B6A40` calls ToggleButton
+`0x0095D620` at `0x009B6A6D` and installs primary table
+`0x0107EE5C` at `0x009B6A82`. It constructs the BulletDecorator
+at CheckBox `+0x3B8` through `0x009C9C60` and passes it as
+the template root at `0x009B6AB0 -> 0x0099B2B0`. The
+BulletDecorator constructor installs its embedded BulletControl
+primary table `0x01083F94` at `0x009C9CC1`, and constructs a
+Grid and ContentPresenter at calls `0x009C9CE6/0x009C9CF8`.
+The CheckBox requests its embedded ControlTemplate at `0x009B6B94`.
+
+STATIC. The key writer at `0x009B6B29` requests
+`CheckBox:UncheckedButton:Frame,CheckedButton:Frame` on
+the embedded BulletControl at CheckBox `+0x668`. The separate
+writer at `0x009B6B7B` requests
+`CheckBox:UncheckedBackground:Frame,CheckedBackground:Frame` on
+the CheckBox itself. CheckBox primary cells `0x0107EF80/0x0107EF84`
+select the jumps `0x009B6A20/0x009B6A30`, forwarding to the same
+[image-index handlers](../input/game-controller-startup.md#checked-state-callback-changes-the-image-part-index)
+that write index 1 when checked and 0 when unchecked.
+Ghidra instructions in these constructors and jumps match the
+section-mapped executable.
+
+MEASURED. In the selected `common/default.style` (353783 bytes,
+SHA-256 `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`),
+lines 2612 to 2615 define `CHB_basis` with only
+`CheckedButton` and `UncheckedButton`, redirecting to
+`CHB_basis_checked` and `CHB_basis_unChecked` Button styles.
+The selected Frame rows name four Stretch 1-by-1 cells in
+`common/default.skin` lines 439 to 450 (141967 bytes, SHA-256
+`6788f2986d9cc8aeab83fcdbcf7a9115d3576ecfabf40529cc861f41f0df5640`).
+Each cell is 20 by 20 with HitMargin 2 on all sides.
+
+STATIC. BulletControl slot `+0xEC` selects the
+[skin size installer](sqwt-animation-skin-clock.md#border-minimum-and-drawing)
+`0x00931720`; slots `+0x9C` and `+0xDC` select
+`0x008E92C0` and `0x0092A250`. The latter seeds its desired
+size from the installed skin minimum before taking larger child
+dimensions. On a retained Frame skin and unit scale the
+[minimum calculation](sqwt-number-input-button-frames.md#layout-minimum)
+supplies 16 by 16 for this bullet. The scale method from slot
+`+0xC8` is `0x0092B600`.
+
+INFERRED. The agreeing style keys can select those stock bullet
+frames in the respective retained checked states. The minimum
+depends on successful style installation and effective scale. The
+arranged size, condition writers, clipping, physical hit location
+and outcome of any agreement input remain UNKNOWN.
+
 ## Conditional Window notification path
 
 Direct PE table reads and LLVM 21.0.0 disassembly of the identified
