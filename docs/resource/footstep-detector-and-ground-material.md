@@ -799,3 +799,131 @@ unit indices through the instance and link arrays. Compare declaration
 signatures and descriptor cells with the identified PE, then inspect
 `0x00BCE770`, `0x00D66690`, `0x00D667F0` and
 `0x00D7E680..0x00D7E7CE` with LLVM i386 disassembly.
+
+### SceneTexture byte-3 renderer callback and output
+
+STATIC. Original i386 instructions distinguish two results used by
+`0x00D7E790`. The result of `0x00D82FC0` is only tested for zero.
+It is not the receiver or an argument of the later callback.
+`0x00E39D60` separately follows work `W` through
+`C=u32(W)`, `U=u32(C+8)`, `S=u32(U)`, `D=u32(S+0x10)`,
+`M=u32(D+0x0C)` and `world=u32(M+0x13C)`, then tail-dispatches
+world virtual `+0x18`. For the retained
+[RaptureWorld renderer graph](floor-shadow-context.md#policy-receiver-and-value-producers),
+this returns renderer R. Current identities and preservation of this graph
+remain conditions.
+
+The call at `0x00D7E7BE` loads R `+0xC80` into ECX and calls that
+address without explicit arguments. It does not pass R as a `this`
+receiver. It has no local zero test of the callback field after testing R.
+The later `0x00C0F5C0` call therefore does not establish that a null
+callback is a valid substitute. Two concrete writer paths are:
+
+| Entry and retained condition | Renderer write | Resource publication |
+| --- | --- | --- |
+| `0x00A56B40`, receiver byte `+0` is nonzero | `0x00A56C4A` installs `0x00A570C0` | `0x00A56C77/0x00A56C9D` write `u32(B+0x50)/u32(B+0x54)` to the `+0x14` fields of records 0/64 (`P+0x14/+0x614`). |
+| `0x00A5C430`, supplied current composite receiver | `0x00A5C497` installs `0x00A5C720` | `0x00A5C4C4/0x00A5C52D` write `u32(B+0x4C)` to the `+0x14` fields of records 12/16 (`P+0x134/+0x194`). |
+
+Here B is the current global `u32(0x01365550)`. Each publication obtains
+P afresh through `0x00A48A90` and `root+0x6C`, `context+0xC8`,
+`resource manager+0x140`. The renderer writes separately call the current
+`u32(0x01365528)` virtual `+0x18`, followed by its return's virtual
+`+0x18`. Equality of those separately obtained renderers and contexts with
+the effect's graph is not established by the existence of these writers.
+In the first table row, the admitted condition is a nonzero byte at the
+entry receiver, not an unconditional frame default.
+
+`0x00A56E30` constructs B's nodes at `+0x88/+0xB0` with targets
+`0x00A56B40/0x00A56860`. Their name cells
+`0x01093474/0x0109349C` identify `DRAW_MSAA_BEGIN/END`.
+`0x00A562F0` links those nodes into the framework event lists.
+Its initialization obtains B `+0x40` through `0x00A5CB70` and copies
+it to B `+0x50` at `0x00A56411`. That lookup requires a currently free
+pool row matching the supplied size fields and type code, marks it used,
+and can return zero. These are runtime resource objects, not another
+installed texture name. Cleanup `0x00A56560` unlinks the nodes and clears
+B `+0x50/+0x54` before its later cleanup calls.
+
+Callback `0x00A570C0` reloads B from the global and passes
+source `u32(B+0x30)` and destination `u32(u32(B+0x50)+0x3C)`
+to `0x0041D600` at `0x00A570EF`. It restores the saved current target
+cells `0x01328D98/0x01328DA8` afterward. The native diagnostic names
+`0x0041D600` as `RenderInterface::GRC::ResolveMultiSampleAntiAlias`.
+Its nonzero source/destination and format-dependent forwarding remain
+necessary. The diagnostic for drawing inside a scene is not a proved safe
+fallback. When the same writer's enabled receiver reaches
+`0x00A56860`, it clears renderer `+0xC80` at `0x00A56890`.
+
+The alternate constructor `0x00A5C580` names its begin/end nodes
+`DRAW_COMPOSITE_MANAGER_BEGIN/END`, using cells
+`0x010934DC/0x0109350C`, and links them into the event lists.
+`0x00A5C720` tail-calls `0x00A5C3B0` on the current global
+`u32(0x01365568)`. That method resolves source
+`u32(u32(receiver)+0x3C)` into the first surface in the current
+vector described at `u32(B+0x4C)+0x40` through `0x0041D600` at `0x00A5C3F7`.
+The vector must be nonempty. `0x00A5BFA0` clears renderer `+0xC80`
+at `0x00A5BFB6`. These named phase nodes establish conditional producers
+and clears, not a measured frame schedule or selected phase for this effect.
+
+The indexed record has a separate current source. `0x00D82FC0` returns
+`P + 0x60*index`, a group stride of four 0x18-byte records, where index
+is the low byte returned by
+`0x00E3A890`. That helper reads `u8(u32(I+0x18)+2)` from
+`I=u32(u32(u32(W)+8)+8)`. UnitInstance finalization at
+`0x00BD192C..0x00BD194A` supplies I `+0x18` from
+`0x00BD4F40` on the current context `+0xC4`, using the serialized
+instance's signed byte `+8`. Let T be that context's draw-layer manager, base `u32(T)` and N the
+raw dword `u32(T+4)`. The full selector at `0x00BD4F40..0x00BD4F66`
+returns `base + 0x20*s` for signed selector s >= 0, or
+`base + 0x20*(N-s-1)` for s < 0. In particular, -1 selects row N,
+not ordinary row N-1.
+
+`0x00BAC780` forwards context `+0xC4` to `0x00BD5080`.
+At `0x00BD50BF..0x00BD50DB`, provider virtual `+0x18` supplies N,
+which is stored at T `+4`, and the allocation size is `(N+1)*0x20`.
+The loop at `0x00BD5144..0x00BD51C4` constructs ordinary rows.
+The separate tail at `0x00BD51C6..0x00BD5288` constructs row N.
+It uses provider virtual `+0x10` with the current global `0x01303F78`
+to select a descriptor, obtains its inputs through provider virtual
+`+0x14/+0x1C`, calls `0x00BE8730` with ordinal -1, and writes
+row `+6` equal to 1. Allocation failure and negative descriptor lookup
+have diagnostic branches. This description requires valid allocation,
+provider returns and normal completion, rather than treating diagnostics
+as safe empty-row fallbacks.
+
+`0x00BE8744..0x00BE8763` reads the selected descriptor's dword `+0x14`
+and sets row `+2` to its first set bit ordinal 0 through 7, or 8 if none
+of those bits is set. The selected SceneTexture unit's instance at
+`0xC7530` has byte `+8` equal to `0xFF` and therefore selects extra row N
+under this constructed manager. Its effective texture index depends on
+that row's current descriptor mask. Neither its actual mask nor its byte
+`+2` is established by the VEFF's own byte `+2`. No array bound or record
+readiness test is added by `0x00D82FC0` itself.
+
+The resource publication has a concrete read side. Resource manager
+construction at `0x00BBB909..0x00BBB95B` allocates 0x60 records of
+0x18 bytes with constructor `0x00C142A0`, which installs the
+VfxTexture table `0x010D2BF8` and zeros record `+0x14`.
+For a selected texture record T, the
+[current sampler consumer](vfx-model-material-values.md#current-value-records-handles-and-constant-counts)
+`0x00C1D460` reads T `+0x14` at `0x00C1D49B`.
+Sampler byte `+8` nonzero or byte `+9` equal to -1 selects the direct
+T at sampler `+0`. Otherwise, signed byte `+9` selects from the current
+node's texture vector only when that index is below node byte `+0x48`
+and the vector at node `+0x2C` is nonnull. The native comparison has no
+nonnegative lower check. The selected T is separately tested for zero
+before reading `+0x14`, with a zero resource when these guards fail.
+On the normal branch,
+`0x00C1D5E3..0x00C1D60B` forwards the selected resource to
+`0x00C0EFA0` or `0x00C0F330` according to the sampler stage byte.
+Its separate special-resource branch can bypass that forwarding.
+Thus an indexed record is not itself the underlying surface. A current
+record, its published resource and the selected sampler branch all matter.
+
+Reproduce with LLVM i386 disassembly of the cited intervals, original PE
+pointer/string cells, and the authenticated selected VEFF above.
+The native joins support conditional frame-resource preparation and
+consumption. They do not identify the current context record, successful
+pool allocation, retained callback/global pair, phase delivery, selected
+sampler, resolved pixels or visible Foot Smoke. Those remain separate
+runtime admission conditions.
