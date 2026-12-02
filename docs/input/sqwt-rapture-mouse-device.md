@@ -417,6 +417,58 @@ value. The numeric page separates its conditional platform-constant
 correspondence from binary observations. Actual physical delivery, successful
 callback installation and complete registration/lifecycle remain UNKNOWN.
 
+## Selected update sampling and event order
+
+STATIC. Entry loop `0x00403930..0x00403939` repeatedly calls Main method
+`0x004014B0`. That method increments byte `Main+0x0B` and compares it
+unsigned with 8 (`0x004014F5..0x004014FC`). Below 8 it removes one
+message with PeekMessageW, first for Main's HWND and then for all windows.
+A found message takes TranslateMessage and DispatchMessageW at
+`0x00401564`/`0x0040156E`, then returns. When neither peek finds a
+message, it calls the `Main+0x34` interface virtual `+0x04` at
+`0x004015A2`. A counter at least 8 takes the same slot at
+`0x004015C5` without peeking and clears the counter on successful return.
+These update sites are mutually exclusive within this body. The PE import
+cells are `0x00F3E420` for PeekMessageW, `0x00F3E41C` for
+TranslateMessage and `0x00F3E3E8` for DispatchMessageW.
+
+On the selected construction path, `Main+0x34` is the Rapture interface
+whose slot-1 cell `0x00F8CC20` selects `0x004B3C50`. That update has
+one mouse update/copy/clear sequence and one MainModule input call at
+`0x004B3DCC`. Its earlier two-iteration copy loop processes the provider at S+`0x40`.
+The selected mouse provider occupies S+`0x44`.
+
+The selected Sqex coordinate method calls GetCursorPos and ScreenToClient
+once on its admitted branch, then overwrites the one shared pair G+`0x00`/
+`0x04`. Rapture copies the shared record, clears its transition fields
+and forwards the copy. MainModule
+feeds P at `0x004D659D`, then calls service `0x00552DF0` at
+`0x004D65C9`. That service invokes P virtual `+0x04` once at
+`0x00553103`. Creator `0x00547E10` has one gated raw-report dispatch
+at `0x00547E9C` on its ordinary path.
+
+For the [DesktopWindow producer](sqwt-mouse-preview-producer.md#delivered-input-and-argument-production),
+`0x0091A6B0` samples one point through `0x00919BB0`. A changed pair
+against D+`0x45C`/`0x460` can set its local move flag at
+`0x0091A737`. R+`0x38` can also request move work. Additional retained
+point and target gates remain. Its one conditional move block routes
+PreviewMouseMove descriptor `0x013595FC` at `0x0091A952` and, after
+a nonzero first target, MouseMove descriptor `0x013594CC` at
+`0x0091A972`. Initializers `0x00F22E20`/`0x00F22E50` supply
+those names, ids `0x11`/`0x12` and routing bytes 2/0. The down, repeat
+and up loops follow the single move block. The up
+preview call at `0x0091ABCE` follows this move block on normal completion
+and uses the same producer-local point pair address. Intervening callbacks
+can mutate state, and target routing does not guarantee a particular Thumb.
+
+INFERRED. With the named instances retained, admitted gates and ordinary
+non-reentrant returns, one selected Rapture update produces at most one
+coordinate sample and one preview/move pair before its up transitions.
+The Rapture update gates the sample. Messages before it share the retained
+coordinate pair, and each later admitted update takes its own sample.
+Physical cadence, callback installation and synchronization with D3D
+presentation remain open.
+
 ## Conditional join and unresolved boundary
 
 On the constructed MainModule/RaptureElementContainer/RaptureMouseDevice
