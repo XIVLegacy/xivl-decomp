@@ -781,6 +781,73 @@ write Visibility directly. None supplies a DataContext or a `polmax`
 row. The activation and write order in a live discard dialog remains
 unmeasured.
 
+### Discard agreement Grid visibility
+
+MEASURED. The same authenticated standard ItemEdit form declares
+`Grid_TrashAgree` under `Grid_EditArea`, with Grid.Row 2, Margin
+`0,2,0,0`, IsHitTestVisible False and initial Visibility Visible.
+The initial Visibility declaration is local. The
+[stock caller](https://github.com/XIVLegacy/xivl-client-scripts/blob/48c64cece8289daab8a7aced15b35dfd674c26b0/docs/item-sub-menu-and-discard-flow.md#item-edit-confirmation)
+records the supplied item gates and agreement predicates. In the pinned
+ItemEdit LPB, `root/proto1` code starts at decoded offset `0x693`.
+PCs 287-292 call `setVisibility` for this Grid with the result of the
+materia-attached or exclusive expression. The call reaches the shared Lua
+helper.
+
+The installed `WidgetBaseClass_common` LPB is
+`n1635q/n1635q89r57y9rr_7vxxvw.le.lpb`, 32996 bytes, SHA-256
+`c549f746370366f9827570ee22201516e07a05d91829ca643a2e2ec0c73bcf3c`.
+Its decoded chunk is 32983 bytes, SHA-256
+`7c45426b1a9f168557d84e420c5767c6fdea4abf90b976b276546af4e6a5de5f`.
+Its `setVisibility`, `root/proto79`, code start `0x4F25`, PCs 0-4,
+forwards to `setItemVisibility` with nil item context and unchanged name
+and value. `setItemVisibility`, `root/proto80`, code start `0x4F7C`,
+PCs 0-4, compares the value with Boolean true and selects the string
+Visible only on exact equality, otherwise Collapsed. PCs 5-10 pass the
+chosen string to `_setProperty` with property name Visibility.
+The property value reaches native string slot 3 (`0x00542710`). The
+[typed processor and form setter](sqwt-anime-property.md#route-to-the-setter)
+retain their part and request guards. Both strings continue to ordinary
+property lookup.
+
+STATIC. The markup Grid arm calls constructor `0x009750D0` at
+`0x0094B7BC`. That constructor calls Panel `0x00995B70` at
+`0x009750FC`, whose base is FrameworkElement `0x0092F640`, then
+UIElement `0x0093C750`. The Grid primary table `0x01074554`,
+installed at `0x00975101`, has `0x00910B50` at cell `0x01074588`
+for its `+0x34` property interceptor. That function returns false, allowing
+the ordinary property path to continue.
+
+The UIElement base registers holder `+0x158` and appends property info
+`0x01359728`. When current unqualified lookup selects this info and
+Visibility descriptor `0x013596BC`, the same ordinary
+[Visibility write](#conditional-visibility-write) applies to the resolved
+Grid. With incoming mode 0, `0x00912850` calls the false interceptor,
+then info virtual `+0x0C` through adapter `0x0091B440` and parser
+`0x0093D090`. Ordinal 1 enters `0x0093D0D1..0x0093D0F2`, targeting
+Grid+0x158 through `0x009740C0`. On its ordinary nonsentinel path,
+converter `0x00914580` maps Collapsed to 0 and Visible to 2 before
+store `0x009BCB50`. An independently reached typed Boolean processor
+at slot 2 (`0x00542680`) supplies False or True, which the same converter
+maps to 0 or 2.
+
+The [typed storage and layout contract](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/native-input-ui-boundaries.md#typed-storage-and-setter-candidate)
+keeps pending resolution, property precedence, changed-value notification
+and derived visibility gates. With current stored Visibility 0, ordinary
+layout `0x009302F0` selects zero layout values and a zero rectangle,
+and `0x0093A870` uses a zero rectangle in its layout update. The parent
+Grid reflow and final rectangles remain dependent on current layout.
+Restoring 2 requests normal Visible participation under the current
+ancestor and layout conditions.
+
+The method was Ghidra 12.1.4 focused analysis, LLVM 21.0.0 x86-32
+disassembly and section-mapped checks of the pinned executable. The LPB
+checks use `ChunkReader` and `instruction` from
+xivl-client-scripts:tools/build_quest_contracts.py with its published LPB
+decoder. Markup uses basename-keyed Blowfish decode and re-encryption.
+This is static evidence. Current widget and part lifetime, metadata
+selection, later writers and live layout remain conditions.
+
 ## Census
 
 The install markup holds 1155 SQEX files below `client/sqwt`. Of 1121 bindings
