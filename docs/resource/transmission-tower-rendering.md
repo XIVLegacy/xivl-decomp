@@ -378,6 +378,47 @@ activation remain open. Ghidra output was checked against section-mapped
 PE reads and bounded LLVM disassembly. This establishes a fresh-provider
 condition, not an observed normal Tower start or visible pose.
 
+### Retained manager initialization interval
+
+CDevSchedulerManager slot 1 selects `0x00A4C1E0` through table cell
+`0x00FBEAF4`. On normal return from its base call, it calls slot 3 at
+`0x00A4C1EF`. A nonzero AL admits slot 5 at `0x00A4C20C`. Its nonzero
+AL then admits slot 4 at `0x00A4C219`, and that result determines success.
+With table `0x00FBEAF0` retained, these are `0x00635760`, `0x00636E50`
+and the layout-cut setup `0x006375A0`, in that order. A successfully
+constructed nonnull provider can be installed through slot 8 in that
+last stage. On the allocation-failure path at `0x006376DB..0x006376F1`
+a null value can reach the slot-8 call at `0x00637705`. The continued
+initialization can still return AL=1 at `0x00637893`. Its following
+registrations use the separate clip registry described above.
+
+LaySchedulerManager construction clears M+0x10 at `0x00A72F92`.
+Slot 8 setter `0x00A73220` accepts a replacement, including null.
+When the old pointer differs and is nonnull, it calls the old object's
+deleting slot 0 at `0x00A73239`, then stores the incoming pointer at
+`0x00A7323B`. Manager destruction also calls the nonnull provider's
+deleting slot 0 at `0x00A72C3C`. Destruction is an ownership boundary,
+not proof of a later usable null provider field.
+
+The inspected initialization passes the constructed manager to
+`0x00A77AF1 -> 0x00A72AC0` with successful storage allocation. On the
+allocation-failure branch, `0x00A77AE9` supplies zero. The teardown
+requests zero through `0x00A77CC4`. For a nonnull prior manager,
+the publication helper calls deleting slot 0 with argument 1 at
+`0x00A72AD0`. On normal return it stores the incoming value to global
+`0x01365688` at `0x00A72AD6`. Without a prior manager its store is
+at `0x00A72AE0`. The TimeLine connector reads the global through the
+[normal construction route](limsa-fireworks-scheduler-bindings.md#construction-context-boundary).
+
+INFERRED. Within one retained manager initialization interval, a fresh
+nonnull provider installed during layout-cut setup reaches later TimeLine
+construction if the same complete manager and its M+0x10 value survive
+until the factory read, and the copied provider survives through begin
+without a class-tree change. This is a concrete preservation condition,
+not a selection of the current manager from serialized Tower bytes.
+The selected Tower start's membership in that interval and absence of later
+indirect slot-8 replacement or class insertion remain unobserved.
+
 ### Start template and terminal sample
 
 Each selected SCB has one `@CCNT` BlockInstance. The records at file
