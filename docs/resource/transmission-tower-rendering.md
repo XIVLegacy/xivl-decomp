@@ -581,3 +581,46 @@ WeatherManager behavior is documented separately in
 [Weather transition runtime](../net/weather-transition-runtime.md). A custom
 payload or a forced weather result must not be promoted into the original
 retail assignment.
+
+## Conditional TimeLine queue realization bypass
+
+Let H be the selected TimeLine manipulator, W its retained wrapper and
+S the complete LayScheduler held at W+8.
+
+V. The selected [LayScheduler factory](ferry-door-schedulers.md#timeline-queue-item-identity)
+calls constructor `0x00A84EE0`. It pushes literal zero as the seventh
+base-constructor argument at `0x00A84F00` before calling
+`0x00A1EBE0` at `0x00A84F32`. The base saves its incoming stack in EBX
+at `0x00A1EBE0..0x00A1EBE1`. It reads that argument's low byte from
+`EBX+0x20`, masks bit 0, shifts it left five and replaces scheduler
+S+0x91 at `0x00A1EC96..0x00A1ECA5`. This selected constructor path
+therefore writes the whole byte as zero at that store.
+
+V. The [retained-item updater](action-queue-scheduler-handoff.md#retained-item-and-scheduler-update)
+loads the current S through ring node N+8 -> K+4 at
+`0x00A026C0..0x00A026C3`. It tests S+0x91 mask `0x20` at
+`0x00A026C6`. A clear bit jumps directly to the common update at
+`0x00A026D0 -> 0x00A0280B`, bypassing the K+0x10 state branches
+and their conditional cut/VFX realization helpers. This is a branch
+condition, not a semantic readiness or completed-resource result.
+The common block reads W through N+8 -> K+8 at
+`0x00A02818..0x00A02823`, then reloads the same retained S before
+`0x00A02883 -> 0x00A1F3C0`.
+
+I. With the same selected H+8=W, W+8=S, K/N and queue retained,
+and with that constructor's clear mask still retained at the queue test,
+the per-item realization branches do not delay this occurrence even
+though K+0x10 starts at zero. This narrows one queue gate. Factory,
+registry and clip callbacks, later writes to S+0x91, queue enable and
+nonzero processed count, current rates, scheduler resource/state,
+clip population and operation-context admission remain conditions.
+The [conditional clip delta](ferry-door-schedulers.md#conditional-ordinary-clip-delta)
+still owns the elapsed input and first-update behavior. Neither this
+bypass nor an authored transform span supplies a clock count, visible
+shutter sample or wall-clock duration.
+
+Reproduce with the pinned PE, section-mapped reads and LLVM i386
+disassembly of the constructor argument pushes, base byte store,
+queue test and common receiver reloads above. The authenticated Tower
+SCBs and their transform/member binding remain those tabulated above.
+No original process was run.
