@@ -627,3 +627,89 @@ i386 disassembly of `0x00B981E0..0x00B98314`, `0x00B97EF0`,
 `0x00BC0330` and `0x00BBF220` in the identified executable.
 Check the selected root counts and keys against the authenticated bank
 above. No original retail process was executed for these static joins.
+
+
+### Legacy EffectClip class and Rapture begin qualifier
+
+MEASURED. The two authenticated ACBs use the legacy eight-byte chunk
+format. Their `@CPT` chunks each contain one four-byte class entry. The
+selected record's class ordinal is zero, distinct from the string token in
+that class entry:
+
+| ACB | Record | Class entry | String token | String table base | Resolved key |
+| --- | --- | --- | ---: | --- | --- |
+| `0vfx_101` | `0xC8588` | `0xC8528` | 1 | `0xC8858` | `EffectClip` at `0xC8868` |
+| `2vfx_101` | `0xC8E18` | `0xC8DB8` | 1 | `0xC90E8` | `EffectClip` at `0xC90F8` |
+
+Both class entries have byte 1 at entry `+2`. The selected signed
+16-bit displacement is 16 for token 1 in each String table. The resolved
+class key feeds the registry lookup.
+
+STATIC. The legacy parser `0x00A23B30` constructs ChunkIterator8,
+sets up the directory with unit 8, calls `0x00A27080` at
+`0x00A23CEC` to retain its String reference, and calls `0x00A233D0`
+at `0x00A23D03`. The latter recognizes `@CPT` at
+`0x00A2348A`, obtains the chunk data and signed count, then calls the
+[published class-key constructor](scb-clip-factory-composition.md#parsed-clip-key-table)
+`0x00A27210` at `0x00A234AC`. That constructor resolves the string
+token through parsed `+0x5C`, writes the eight-byte runtime key entry at
+parsed `+0x58`, and copies serialized entry `+2` to runtime entry `+4`.
+
+The ActionClip child factory calls the legacy parser at `0x00A1A4D8`
+and pushes its return as scheduler argument 6 at `0x00A1A4DD`.
+The AccScheduler constructor forwards it to the base Scheduler, which
+retains that argument at `S+0x50`. On admitted initialization,
+`0x00A1A1E0` calls `0x00A1C7B0`, reaching the shared
+[class-key lookup and construction](scb-clip-factory-composition.md#class-key-and-registry-selection).
+That lookup uses `u8(record+2)` to choose the parsed key and uses the
+scheduler's current registry at `S+0x7C`.
+
+The named factories are distinct:
+
+| Factory | Arena bytes | Constructor | Final primary table | Begin |
+| --- | ---: | --- | --- | --- |
+| `0x00A4E6E0` | `0x78` | `0x00A165E0` | `0x010969C4` | `0x00A16F50` |
+| `0x0063C0F0` | `0x84` | `0x0082E980` | `0x01032B4C` | `0x0082EB70` |
+
+The base registrar's `0x00A4C79F..0x00A4C7AF` pairs the exact key
+at `0x0109B61C` with `0x00A4E6E0`. On its continuing slot-3 path,
+CDevSchedulerManager `0x00635760` obtains the registry through
+`0x00A02360 -> 0x00A01540`, supplies the equal key at `0x00FBD204`
+to erase helper `0x0063F920` at `0x00636C60`, then supplies
+`(0x00FBD210,0x0063C0F0)` to insertion helper `0x0063F710` at
+`0x00636C8E`. Each operation uses the freshly returned registry plus 8.
+The [erase/insertion contract](attribute-resource-and-scene-binding.md#character-factory-and-world-provider)
+requires completed erasure and successful insertion. An existing equal key
+otherwise keeps its earlier factory.
+
+The [ordinary actor queue handoff](action-queue-scheduler-handoff.md#context-and-embedded-dispatch)
+qualifies `0x0080E070 -> 0x0080CC00` and the same singleton registry
+role. The [ActionClip child delivery](scb-clip-factory-composition.md#actionclip-child-scheduler-delivery)
+copies the parent's retained registry to its child factory. These relations
+support RaptureEffectClip construction for the selected legacy record when
+the queue, parent, child and accepted slot-3 replacement retain the same
+registry and matching node through lookup. The live registry winner and
+identity with the separately registered slot-5 global registry remain
+unobserved.
+
+MEASURED and STATIC. The file-backed byte at `0x012CE478` is 1.
+Writer `0x0082EB50` copies its argument's low byte there at
+`0x0082EB54`. Getter `0x0082EB60` reads it. Rapture begin tests the
+current byte at `0x0082EB70`, retaining the previously described actor
+and component gates on its nonzero branch. A whole-image LLVM linear
+instruction scan found these three absolute references to the byte, no
+direct CALL/JMP to the two accessors, and no little-endian accessor VA
+or RVA literal in the file. The scan covers those static references.
+Computed calls, aliases, external writes and the byte at begin remain
+unobserved.
+
+Cell `0x012CE7D4` separately points initially to `EffectClip` at
+`0x010339DC`. Its reads at `0x0082FDED/0x0082FF4D` belong to
+Rapture action clip walks.
+
+Reproduce by checking the selected ACB directory unit and class/String
+cells, then the cited original i386 instructions and table cells in the
+identified executable. Follow the legacy parser and child argument 6,
+separately from the manager's registry and the current byte at begin.
+Reproduction used static reads. Current registry lookup, emitter admission
+and visible effects remain unobserved.
