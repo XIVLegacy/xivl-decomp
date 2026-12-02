@@ -467,3 +467,78 @@ Reproduce from the authenticated bank with `tools/vfx_qix_resource.py` and
 full keys while translating the row pointers. Check the cited native calls
 in the identified executable with LLVM i386 disassembly. No dependency
 texture file or retail process is needed for these bounded observations.
+
+
+### Selected EffectClip creation and Play gate
+
+STATIC. The base EffectClip table `0x010969C4` and the RaptureEffectClip
+primary table `0x01032B4C` both select `0x00A168D0` at virtual `+0x84`.
+Their begin entries differ. Base begin `0x00A16F50` requires the current
+operation's listener and the owning scheduler's CutLeaf at `+0xC0`.
+It resolves the record's actor ordinal into clip `+0x48`, calls that
+`+0x84` callback at `0x00A16FB6`, and only afterward calls listener
+`+0x04` at `0x00A16FC9`. That later listener notification is not the
+creation call.
+
+In `0x00A168D0`, when clip `+0x40` is nonnull, the callback first invokes
+clip virtual `+0x88`. At `0x00A1692B..0x00A16944`, the callback dispatches
+listener slot 0 with the clip, its resolved actor, the owning child scheduler
+and the full record `+0x14` key. The selected records above supply
+`0x00340000`. The returned interface is retained at clip `+0x40` at
+`0x00A16949`. A null result skips the following two calls. A nonnull result
+first receives listener `+0x08` with the clip `+0x38` address, then listener
+`+0x14` at `0x00A16972`.
+
+With the CutEffectListener table `0x00FBE71C`, slot 0 is `0x00A06500`.
+It requires the supplied owner's `+0xC0` and passes the key to
+`0x00B99E40`. The retained VINS arm continues through `0x00B97D30` and
+`0x00BC0BA0`. For the selected key, `0x00BC0BF4` calls `0x00BBFE30`
+with creation argument zero. That reader requires backend `+0x64` bit 7
+clear, bit 1 set and `+0x66` bit 0 set. It looks up the full key in the
+current single cache at backend `+0xC4`. An absent entry with creation
+argument zero returns null and status 3, without calling the builder.
+A present entry must also contain a nonnull built object at node `+4`.
+The serialized matching row alone is insufficient.
+
+The nonnull built single reaches `0x00BDF6A0` at `0x00BC0C35`, still
+subject to its readiness and factory gates. The returned single object is
+adapted to IEffect by `0x00B95B60` on the `0x00B97D30` return path.
+Kind 0 uses object `+0x204` and table `0x010B8394`. Kind 1 uses
+object `+0x21C` and table `0x010B883C`. The selected legacy key takes
+the single path, not the VINS group path.
+
+CutEffectListener `+0x08` is `0x00A06560`, which calls the returned
+IEffect virtual `+0x84` with the supplied clip field address. Listener
+`+0x14` is `0x00A065C0`, which invokes IEffect virtual `+0x0C`.
+The two single tables select `0x00B9C6D0` and `0x00B9D7D0` for that
+call. They adjust the interface pointer by `-0x204` and `-0x21C`
+respectively, then jump through `0x00B9BA90` or `0x00B9CBC0` to
+`0x00BB42D0`.
+
+This joins the selected clip's conditional creation callback to the existing
+[Play and category-1 clock gates](vfx-effect-runtime.md#group-child-admission-to-context-updates).
+Play requires object `+0x1C` bit 0 set, false slot 13 and object
+`+0x18` bits 26 and 3 clear. Its accepted path sets bit 3 in both flag
+words. It does not by itself establish category membership, a supplied delta,
+a unit admission, an emitter or a draw submission. The later context walk
+owns the elapsed seed and advancement. The selected record's start tick 0
+is not proof that a current effect has begun or advanced.
+
+The concrete begin remains a separate qualification. If the current clip
+uses the RaptureEffectClip table, `0x0082EB70` reaches base begin only
+on its admitted branch. It requires global byte `0x012CE478` nonzero,
+nonnull results from `0x00A20030` and then `0x0060B360`, a true resolved
+actor virtual `+0x1C`, a successful RaptureActor cast, a nonnull actor
+`+0x9C` component and a nonnull component virtual-`+0x04` result retained
+at clip `+0x7C`. The global-zero arm aborts without the creation callback.
+The current concrete clip, provider winner, built-cache entry, actor context,
+Play flags and later frame delivery remain unobserved. This is not a
+visible Foot Smoke or active-emitter observation.
+
+Reproduce with little-endian PE table reads at the four tables above and
+LLVM i386 disassembly of `0x00A16F50`, `0x00A168D0`,
+`0x00A06500..0x00A065CB`, `0x00BBFE30`, `0x00BC0BA0`,
+`0x00B97D30`, `0x00B95B60`, both interface-adjustment thunks and
+`0x00BB42D0`. Check the distinct Rapture begin at `0x0082EB70`.
+Retain the executable identity and the selected bank identities above.
+No original retail process was executed for these static observations.
