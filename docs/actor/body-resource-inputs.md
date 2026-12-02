@@ -182,6 +182,40 @@ Both ModelObject table `0x0109CE2C` and RaptureModelObject table
 finding, even with one top-level pointer. Loader success and the exact model
 descendants remain conditions. The replay stops before this loader executes.
 
+### Stage-3 continuation into actor setup
+
+STATIC. The state-3 branch of CharaVisual slot 16 first calls
+`0x006BB080` at `0x006BE445`, the body-model prefix described above.
+After the call and intervening operations, `0x006BE4B4` reloads
+the current actor from V+8. The cast at `0x006BE4C6` selects CharaActor, and a nonnull result reaches
+`0x006BE4D6 -> 0x00664890` with that result as receiver.
+The [shadow-helper setup](../resource/projection-shadow-map.md#chara-helper-initialization-and-activation)
+owns its bit-0 activation and subsequent bit-3 request. The successful
+cast branch passes V+0x60 to the cast actor's `0x0065C080` call at
+`0x006BE4E1`. It then writes V+0x40 bit 1 at `0x006BE4E6` and returns
+at `0x006BE4EC`. The failed-cast branch skips both calls and joins the
+ready write. Ready bit 1 alone does not prove CharaActor setup.
+
+INFERRED. With V+8 retaining the same S used by the body prefix, actual
+CharaActor table `0x00FC0D34`, a successful cast and normal return through
+the setup, this is a same-actor continuation from the Model slot-1 call
+to shadow-helper setup. Successful model loading is a separate condition.
+A later admitted helper update can write drawable +0xA0 flags for the
+ordinary caster filter under its own guards. It requires retained owner,
+helper and drawable state without an intervening reset or replacement.
+The body-prefix replay stops before the downstream loader and these later
+events. Their execution and scheduling remain conditions.
+
+STATIC. The appearance-input method `0x00665E40` calls the reset
+`0x00664460` at `0x00665E68` before the later appearance-copy/visual-slot-25
+sequence above. That reset clears helper bits 0 through 4 through
+`0x00664754 -> 0x007D1690`. The teardown path at `0x00666500` also
+reaches the reset at `0x0066653D`. These boundaries invalidate a prior
+setup-state inference. Model bytes, visibility and the PC or Mon path
+prefixes do not identify the current native class or completion interval.
+The selected sites do not prove whole-frame scheduling, nonreentrant draw
+ordering or an actual actor's first submitted body.
+
 ## Enable and pre-submission admission
 
 On the successful initializer path, `0x00A62207` sets M+0x29C bits 1/2.
