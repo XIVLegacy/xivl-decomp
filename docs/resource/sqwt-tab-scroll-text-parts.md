@@ -1725,6 +1725,79 @@ Ghidra CLI 0.2.2 and LLVM objdump 21.0.0 to follow the key map,
 gesture creation, command identity, Executed branch, and erase
 cells against the PE.
 
+### Edits of a plain selected range
+
+This case starts with an admitted ordinary TextInput or Delete command
+in the current focused, writable LogWidget editor. It uses one short
+unmarked ASCII row, an in-range SelectionStart S, nonzero signed
+SelectionLength L, no composition, and empty CompletionDocument
+temporary text and fixed records. The property writes admit the
+document's returned positions.
+
+STATIC. The shared removal helper `0x009585D0` passes S and S+L
+to the document's virtual `+0x18` at `0x00958605`. WrapTextDocument
+cell `0x01077C84 -> 0x0098C1A0` forwards to CompletionDocument cell
+`0x00FC175C -> 0x0066A880`. The latter orders the endpoints
+(`0x0066A8AB..0x0066A8C1`), calls the inner LineTextDocument erase
+(`0x01077C24 -> 0x0098CC40`) for the half-open interval at
+`0x0066AA20`, and returns the lower endpoint at `0x0066AAEB` with
+no fixed records. The helper saves this as the edit position
+(`0x00958607..0x0095860B`) and clears SelectionStart to -1 and
+SelectionLength to 0 (`0x0095865A..0x009586AA`).
+
+STATIC. For one printable ASCII byte the RaptureTextBox TextInput
+override takes `0x0066B6EB..0x0066B72D`. With the character latch
+and completion depth gates admitted, it runs the removal helper
+and asks the CaretIndex setter `0x009583A0` to publish the lower
+endpoint. This occurs before the rest of the override and its
+base TextInput call at `0x0066B7ED`. With empty temporary text,
+the branch at `0x0066B73B..0x0066B73E` skips the override's
+temporary-text capacity tests. The base still requires its usual
+read-only, handled, character and capacity gates. Its admitted
+insert uses the resulting caret and calls the document at
+`0x009587B0`. The [plain insertion route](#ordinary-short-ascii-edits-in-the-logwidget-editor)
+returns the lower endpoint plus one.
+
+STATIC. For character Backspace, a first byte below `0x20`
+and the empty CompletionDocument temporary string take
+`0x0066B6FA..0x0066B70A` past that early erase. In the base
+edit switch, the byte `0x08` selects `0x0095870F`. The
+nonnegative start and nonzero length bypass the one-character
+selection seed at `0x0095871F`. The empty-text call at
+`0x00958752` reenters the shared erase path and skips insertion
+at `0x00958789`.
+
+STATIC. The admitted Delete Executed arm checks IsReadOnly
+at `0x0095AB48`. A nonzero length takes `0x0095AB5C` past
+the current caret/end check and the one-character selection
+seed. The empty-text call at `0x0095ABBF` performs the same
+erase without insertion. This arm reaches the handled store
+at `0x0095B3B4`.
+
+The shared edit method publishes changed CaretIndex at
+`0x00958DCF..0x00958DD7` and skips equal writes. With composition
+start -1, `0x00958E40 -> 0x00958A80` synchronizes the document
+to Text. The ordinary changed-value store is at `0x00958BC1`.
+That routine dispatches the Text property notification at
+`0x00958BF4` and the routed TextChanged descriptor `0x0135DBEC`
+at `0x00958C02`. Character Backspace enters the edit method
+twice through its nested empty-text call. The outer method
+reads the resulting current caret back at `0x00958754..0x0095875A`.
+The exact set of downstream recipients remains UNKNOWN.
+
+INFERRED for these admitted edits. Selecting the middle two
+characters of `abcd` in either direction, then typing `x`,
+gives `axd` with caret 2. Backspace or Delete instead gives
+`ad` with caret 1. The selection clears in each case. Later
+admission failures, other text shapes and composition are
+outside this result.
+
+To reproduce, authenticate the pinned PE above. With LLVM
+objdump 21.0.0, follow the TextInput override, the Backspace
+switch and Delete arm, the erase and insert dispatch cells, and
+the caret and Text publication. Read the byte-0x08 switch
+entry and document vtables from the file-backed PE sections.
+
 ## Registered property names
 
 The executable registers these names in static initializers laid out per class
