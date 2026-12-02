@@ -243,3 +243,71 @@ two inline calls and complete bodies `0x00845340`, `0x009D61D6`,
 `0x007B20C0`, including their argument offsets and `RET` cleanup.
 Retained field and table assumptions remain
 separate from proving a selected lookup or playback.
+
+## Resident command completion and shared fallback
+
+STATIC. The [resident ID publisher](../actor/hit-damage-schedulers.md#resident-id-list)
+uses CommonResourceElement table `0x00FA4910`, slot 6 `0x0055FB40`.
+Its constructor `0x0055F940` initializes element `+0x94` to zero at
+`0x0055FA10`, selecting the published list on a later admitted update.
+This establishes the initial list selection, not delivery or completion.
+
+Conditional on record 0 reaching CommonResourceActor, handler `0x006116F0`
+requests the supplied numeric resource through its world's ResourceModule.
+With global `0x01376038` zero, it supplies event E=actor`+0x138` at
+`0x006117C8..0x006117FC`. With the global nonzero, the resident ID
+`0x15D90000` satisfies the zero result of mask `0xEA26FFFF` and takes
+`0x0061171D..0x0061173F`, which uses that same event and stores the returned
+handle at actor`+0x150`. Neither branch proves a successful open or decode.
+
+Constructor `0x00611500` creates E through `0x006113A0` with owner actor
+and mode 0 at `0x0061154D..0x0061155C`. E retains the owner at `+8`.
+Its primary table `0x00FB7E14` uses the
+[common completion contract](region-auxiliary-resource.md#completion-and-decoder-boundary),
+with slot `+0x10` selecting `0x00611490`. That getter calls
+`0x00631110`, which reads E`+8`, owner`+0x114` and that world's graph
+through `0x0060B370`, then returns graph`+0x0C` at `0x00611495`.
+This overrides the generic graph-parent choice made earlier in completion.
+
+On the baseline RaptureResourceSceneGraph construction profile,
+`0x007CBE90` constructs a ResourceRoot named `Res.Common` from literal
+`0x00FE9500` and stores it at graph`+0x0C` at `0x007CBF45`.
+On an admitted ordinary synchronous completion, `0x00631DEB` supplies
+that parent to the graph decoder. The
+[existing decode and attachment path](#conditional-decode-and-accepted-root)
+constructs a file root through `0x007CC660`, attaches it at
+`0x007CC6FA`, and removes the candidate if `0x007CBD22` reports parser
+failure. The event's `0x006114A0` then forwards a nonnull result to the
+CommonResourceActor's own attachment interface. That extra attachment does
+not insert the root into a different CharaActor's explicit local vector.
+
+Attachment `0x00A3B950` writes the supplied parent to file root`+0x14` at
+`0x00A3B982`. If parent`+0x18` is empty it installs the first child at
+`0x00A3B98C`. Otherwise it follows the existing `+0x1C` sibling chain
+and appends at its tail at `0x00A3B9A0`. This is decode-time graph order,
+not numeric request order or proof of callback completion order.
+
+For a [world-owned character](attribute-resource-and-scene-binding.md#character-factory-and-world-provider)
+retaining actor`+0x114`=W, W`+8`=G and provider B`+8`=G, with the
+CommonResourceActor retaining the same W, the decoded resident root is a
+candidate beneath the exact
+`Res.Common` root used by fallback `0x007CB890`. The actor's explicit
+local roots still precede this fallback at `0x00857B2F..0x00857B3D`.
+The fallback skips `Res.Common` itself and returns the first matching
+reachable node under the existing traversal and matcher contract.
+
+The [family-0x7E request](../actor/cast-selector-schedulers.md#foot-visual-name-lookup-and-wrapper-handoff)
+therefore can reach the selected resident scheduler through this shared
+fallback, conditional on successful delivery and parsing, retained graph
+identity and membership, no earlier local match and no earlier matching
+fallback node. This does not prove those conditions for the ordinary self
+actor. Current local-root contents, decoded-root order, resource lifetimes,
+record delivery and the selected callback branch remain open. The installed
+resident entry alone does not select the current lookup winner.
+
+Reproduce with Ghidra CLI and LLVM i386 disassembly of `0x0055F940`,
+`0x0055FB40`, `0x00611500`, `0x006116F0`, `0x00611490`,
+`0x00631110`, `0x007CBE90`, `0x00631C70`, `0x007CBCC0`,
+`0x007CC660`, `0x00A3B950`, `0x00857B20` and `0x007CB890`.
+Check the cited table cells and `Res.Common` literal in the pinned PE.
+No retail process supplies these observations.
