@@ -1018,8 +1018,32 @@ current vertical offset, clamps it to the finite viewport's scrollable
 range through `0x009B7D00`, and stores a changed offset at
 panel interface `+0x1C` at `0x009B7D77`.
 INFERRED for the joined current standard list, bar and arrow.
-The focused-row reveal after a press, repeated holds, track paging and
-thumb gestures remain UNKNOWN for this slice.
+The focused-row reveal after a press remains a separate path.
+
+### Primary hold reports
+
+STATIC. The selected Rapture update calls the current mouse provider at
+`0x004B3D40`, copies its report and reaches the MainModule feed at
+`0x004B3DCC`. The [gated device update and RepeatCounter](../input/sqex-mouse-numeric-callback.md#repeatcounter-output)
+advance the primary bit's byte once per admitted sample. From zero after a
+released sample, an uninterrupted held bit crosses threshold 8 on sample
+9. That call emits bit 1 and puts the byte back at 7, so subsequent holds
+emit on samples 11, 13 and so on. A released sample clears the byte.
+The samples have no established wall-clock interval.
+
+STATIC. The [current provider](../input/sqwt-rapture-mouse-device.md#concrete-stored-state-virtual-methods)
+returns the repeat mask through slot `+0x1C` at `0x0091A795`.
+The producer tests each present bit at `0x0091AAD6`, requests
+PreviewMouseRepeat at `0x0091AB1F` and, on a non-null returned target,
+routes MouseRepeat to that target at `0x0091AB3D`. On a retained
+RepeatButton, `0x00998890` checks the handled byte and exact mask 1.
+The admitted call at `0x009988B2` routes Click descriptor `0x0135E624`
+through `0x009987C0`, independently of the release's IsPressed snapshot.
+The same current vertical arrow Click route then requests the line
+step above. INFERRED for a current stock arrow selected under these
+conditions. Active window sampling, preview admission, routed recipient
+and subsequent release delivery remain conditions. The instruction
+listings were checked against the section-mapped PE bytes.
 
 ## Panel axis and local stacking requests
 
