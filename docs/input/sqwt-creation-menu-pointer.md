@@ -1115,3 +1115,67 @@ phase close completion or any NamePhase footer rule. Reproduce the cited
 constructor and initializer intervals in the pinned executable and the named
 standard form/template plus the already identified `bootup.style` and
 `bootup.skin`. No retail process was executed.
+
+## Standard NamePhase footer size carrier
+
+STATIC. NamePhase constructor `0x00865E00` supplies the standard
+`\system\bootup\charactercreation\NamePhase.form` literal at
+`0x0104B1D8` to its load request at `0x00865EDB` and stores three small
+slots at `0x00865EB1`. The [form opener](../resource/sqwt-form-locale-resolution.md#the-opener)
+retains its separate locale and fallback conditions. Load-completion cell
+`0x0104C6CC` selects `0x0086BE80`, which calls the common binder at
+`0x0086BEAE`. The phase's footer-caption slot `+0x30`, cell `0x0104C6EC`,
+selects `0x00860470`, whose `RET 4` makes no caption request on that hook.
+This does not exclude other later Content writes.
+
+MEASURED. The authenticated standard carriers are under
+`client/sqwt/system/bootup/charactercreation/`. Each decodes after its
+8-byte SQEX header with its full basename as the Blowfish key, and
+re-encryption reproduces the encrypted body.
+
+| Carrier | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `NamePhase.form` | 1195 | `bac33ebf5c0506e56693337575f11dcc296b7493186b937bf4bdc3b5d57b1a6b` |
+| `NamePhase.tpl` | 16255 | `74885fb996a8d41daa8b714c8ee02d7ab80c3f2f311313e3185d4c387d3c80a3` |
+
+Form line 5 merges `NamePhase.tpl`. Its `Label_menu_Small` at line 14
+selects `ControlTemplate_MenuSmall`, with bottom content/alignment,
+bottom Margin 20 and local `IsHitTestVisible=False`. The selected template
+at lines 85 to 98 contains a right-aligned Grid with `Margin=0`,
+StackPanel `_2` and these separate Canvas owners. Each Canvas has Margin 0
+and omits local Width and Height.
+
+| Button | Own Canvas | Template line | Declared Content |
+| --- | --- | ---: | --- |
+| `Button_MenuSmall_1` | `_3` | 89 | `@100209` |
+| `Button_MenuSmall_2` | `_4` | 92 | `@100208` |
+| `Button_MenuSmall_3` | `_5` | 95 | `@100274` |
+
+Each Button selects `menu_small_button` and
+`ControlTemplate_MenuSmallButton_Anime`, has right/top alignment,
+and declares `Canvas.Left=500`, `Canvas.Top=0`. Its StringData.Value0
+is `0.06`, `0.12` or `0.18` by slot. The declared movement at template
+line 37 requests `Canvas.Left` from 500 to 100. These are authored track
+values, not an observed current or settled value.
+
+Independent inspection of this pair and its selected `bootup.style` and
+`bootup.skin` joins all three Buttons to the
+[Appearance Frame identities](#standard-appearancephase-footer-opening).
+Their four non-null normal, hover, active and disabled Frame skins each
+supply a 423-by-38 Stretch cell without HitMargin. The
+[Canvas measure and arrange dependency](#standard-worldselection-footer-size-carrier)
+therefore applies under the same retained-class, non-Collapsed, non-null
+Frame, effective-size and
+[scale qualifications](../resource/sqwt-layout-scale.md#conclusion-and-its-unproved-links).
+The Canvas measure override uses child DesiredSize independently of
+`Canvas.Left`, and its arrange extent sentinel is handled by the child's
+arrange helper. This join uses NamePhase's own selected declarations.
+
+This establishes a selected footer carrier and layout dependency. It does
+not establish absolute placement at any viewport, current ancestor rectangles,
+resolved localized captions, actual screen endpoints, animation completion,
+transform or clip, physical Click delivery or close timing. Name text entry
+and registration are outside this finding. Reproduce the cited constructor,
+completion-call and caption-hook intervals in the pinned executable and the
+named standard form/template plus the already identified bootup style/skin.
+No retail process was executed.
