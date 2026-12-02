@@ -807,9 +807,11 @@ These other objects load a form of their own:
 DecisionPhase constructor `0x0085FD30` itself loads
 `\system\bootup\BootupDialog_Btn1Btn2.form`.
 
-UNKNOWN: how any window in this section is shown and attached. These tables
-come from the traced constructors and from `E8` and `E9` callers of
-`0x006A52D0`. Other ways of loading a form were not exhausted.
+The [standard DecisionPhase confirmation and summary](sqwt-creation-menu-pointer.md#standard-decisionphase-confirmation-and-summary)
+join their constructor and completion paths to the conditional Show helpers.
+UNKNOWN: how the remaining windows in this section are shown and attached.
+These tables come from the traced constructors and from `E8` and `E9` callers
+of `0x006A52D0`. Other ways of loading a form were not exhausted.
 
 ## Initial list index call
 

@@ -34,7 +34,8 @@ connects its ordinary asynchronous loader to Show and row fill. The
 joins a conditional physical hit and both preview events to the row
 Click. Actual hit and pick admission remain INFERRED. The
 [shared main phase path](sqwt-creation-pointer-joins.md#main-phase-windows)
-describes the broader window calls. The show and attach chains for the
+describes the broader window calls. The [standard DecisionPhase confirmation and summary](#standard-decisionphase-confirmation-and-summary)
+share the conditional Show helpers. The show and attach chains for the remaining
 [other creation windows](sqwt-creation-pointer-joins.md#windows-outside-the-main-phase-result)
 remain open, as do the chains from their elements up to their Windows.
 
@@ -1179,3 +1180,118 @@ and registration are outside this finding. Reproduce the cited constructor,
 completion-call and caption-hook intervals in the pinned executable and the
 named standard form/template plus the already identified bootup style/skin.
 No retail process was executed.
+
+## Standard DecisionPhase confirmation and summary
+
+STATIC. The [phase destination](#standard-creation-phase-destinations)
+selector `0x17` reaches `0x006AFF7B`. This arm reuses manager `+0x1C88`
+or constructs DecisionPhase through `0x006AFFA5 -> 0x0085FD30`, stores it
+at `0x006AFFB6`, and queues command `0x18` with that phase at
+`0x006AFFE1`. Both flag bytes are zero at `0x006AFFD9..0x006AFFDD`.
+The constructor loads the literal at `0x0104B170`,
+`\system\bootup\BootupDialog_Btn1Btn2.form`, at `0x0085FDAE`.
+Its primary table `0x0104C184` selects `0x008D5BF0` for slot 10,
+`0x0086BC70` for completion slot 4 and `0x0085FE70` for after-Show slot 6.
+The [main phase Show route](sqwt-creation-pointer-joins.md#main-phase-windows)
+therefore applies to this additional phase with the same retained-container,
+nonnull Window and current Desktop conditions.
+
+Completion `0x0086BC70` calls the shared binder at `0x0086BCB9`.
+The loop at `0x0086BCC6..0x0086BDAC` resolves `Button_1` and `Button_2`
+to phase `+0x374` and `+0x378`. For each nonnull result it requests a
+Click subscription through virtual `+0x28` with descriptor `0x0135E624`
+and a wrapper for `0x00865980` if allocated, then writes tag 0 or 1 at Button `+0x29C` and requests
+IsEnabled and IsHitTestVisible true. It binds `TextBlock_Text` at
+phase `+0x37C` and submits row 100218 through
+`0x0086BDFF..0x0086BE07 -> 0x006A4760`. These are reference requests,
+not decoded localized prose or first-paint observations.
+
+MEASURED. The selected installed confirmation is
+`client/sqwt/system/bootup/BootupDialog_Btn1Btn2.form`. The other three
+carriers below are under its `charactercreation/` directory. Each decrypts
+from offset 8 with its full basename as the Blowfish key, and re-encryption
+reproduces the encrypted body.
+
+| Carrier | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `BootupDialog_Btn1Btn2.form` | 1839 | `95bb663b385d1c8898946b92ae331a5513446f4ea57d52ca706be07e0084d816` |
+| `Decision_Confirm.form` | 1839 | `997372089502b5993ff1aca729b8252ca313bb22041cadb7a0bc689d778d4e1e` |
+| `Decision.form` | 9146 | `116f489e48df4a0da5bc639d0717d7f3fd9b40d085185a937ce6be9c592c8cb0` |
+| `Decision.tpl` | 1159 | `90aa015dedde27019163fe1d6db69f9d847a3d7cceec4a71f7dc70a22042cf8d` |
+
+The two confirmation carriers have identical 1831-byte decrypted payloads,
+SHA-256 `777e3ca4fb143a1a0def1bf222bc0d0d34b0330c81f1f59a813ebfc08e8c617b`.
+Line 1 declares `Window_BootupDialog_Btn1Btn2`, IsModal true, NoDrag,
+style `WIN_basis`, MinWidth 384 and MaxWidth 576. `TextBlock_Text` at
+line 18 omits local Text and declares IsHitTestVisible false. Buttons
+`Button_1` and `Button_2` at lines 21 and 22 declare Content `@100206`
+and `@100207`. The pinned executable contains no ASCII or UTF-16LE literal
+`Decision_Confirm.form`. That bounded scan does not exclude a computed path.
+The positive native path above names `BootupDialog_Btn1Btn2.form`.
+
+STATIC. The same main completion allocates DecisionPhaseSubForm at
+`0x0086BE0C..0x0086BE45`, retaining it at phase `+0x370` on success.
+Its constructor `0x0085FC00` retains the manager at subform `+0x1B8`,
+installs table `0x0104C150`, and loads
+`\system\bootup\charactercreation\Decision.form` at `0x0085FC6C`.
+Completion cell `0x0104C160` selects `0x00869AD0`, which binds the
+following names from that form. The destination offsets belong to the
+subform object.
+
+| Bound element | Destination |
+| --- | --- |
+| `Label_Menu_Exp` | `+0x1BC` |
+| `TextBlock_Name` | `+0x1C4` |
+| `TextBlock_Name_2` | `+0x1C0` |
+| `TextBlock_RACE` | `+0x1C8` |
+| `TextBlock_TRIBE` | `+0x1CC` |
+| `TextBlock_CLASS` | `+0x1D0` |
+| `TextBlock_BIRTHDAY` | `+0x1D4` |
+| `TextBlock_RELIGIOUS` | `+0x1D8` |
+| `TextBlock_City` | `+0x1DC` |
+| `TextBlock_World` | `+0x1E0` |
+| `Grid_World` | `+0x1E4` |
+
+After binding, `0x00869DA8..0x00869DB0` itself requests Show through
+`0x006A4D60(1, 1, 0)`. The main after-Show routine also requests Show
+on its nonnull `+0x370` at `0x0085FE78..0x0085FE88`, after the shared
+`0x008D6170` clears the main phase's answer guard `+0x218` at
+`0x008D617C`. Neither request establishes a unique first Show or a first
+paint order between the two Windows.
+
+Subform after-Show cell `0x0104C168` selects `0x008689D0`. It gets the
+current draft holder from the retained manager at
+`0x00868A0C..0x00868A17`. With the corresponding bound elements nonnull,
+it submits the two name Text values at `0x00868AAA` and `0x00868B15`,
+then requests the race, tribe and class references at `0x00868B43`,
+`0x00868B5D` and `0x00868B73`. The routine also contains the birthday,
+guardian, city and conditional world presentation branches. Their resolved
+values are outside this finding. It finally submits `MenuExpOpen` to the
+retained `Label_Menu_Exp` at `0x00868D62..0x00868D6E`. These calls establish
+native content ownership without fixing current draft values, localized
+output, animation progress or painted summary contents.
+
+STATIC. On delivered Click, `0x00865986..0x00865993` rejects a nonzero
+main phase `+0x218` and otherwise sets it to 1 before hiding the main phase
+through `0x006A4DB0` at `0x0086599A`. The hide helper requires a retained
+container and nonnull Window, invokes `0x0096DE70`, then calls phase
+virtual `+0x1C`. Decision cell `0x0104C1A0 -> 0x0085FEB0` requests Hide
+on the nonnull summary at `0x0085FEB8..0x0085FEC3`. Summary after-Hide
+cell `0x0104C16C -> 0x00865950` submits `MenuExpClose` to its bound Label
+at `0x0086595E..0x0086596A`.
+
+The Click handler retains the Button tag at phase `+0x2D8` at
+`0x008659A3..0x008659A9`. Its nonzero arm queues command `0x1E` with
+first payload dword `0x16` at `0x008659F2..0x00865A0D`, the already
+identified LocationPhase selector. Its zero arm reaches the separately
+recorded [registration request boundary](#draft-world-and-registration-requests)
+at `0x00865A91`. This finding assigns those two answer paths. It does not
+establish an Escape route, physical Click admission, hidden-window disposal,
+registration success, a network response or server behavior.
+
+Reproduce the cited intervals with LLVM objdump 21.0.0 and read the named
+strings and virtual table cells from the pinned file-backed PE sections.
+Decode only the four listed SQEX carriers by basename and compare their
+metadata and hashes. No retail process was executed. Actual current Desktop
+membership, lasting visibility, effective layout/style, first painted frame,
+current draft and localized contents remain UNKNOWN.
