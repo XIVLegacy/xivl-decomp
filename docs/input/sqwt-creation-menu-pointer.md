@@ -1008,3 +1008,53 @@ picks.
    `0x00868750..0x008687CA` and `0x0086D1B0..0x0086D1BF`. Scan for `E8` and
    `E9` targets of `0x008D5DE0` and `0x008D6170`, and read `+0x18` of the five
    tables from the table catalog.
+
+## Standard WorldSelection footer size carrier
+
+MEASURED. The authenticated standard `WorldSelection.form` and
+`WorldSelection.tpl` are identified on the
+[selected-template page](sqwt-creation-pointer-joins.md#template-root).
+Form line 11 selects `ControlTemplate_Button_Menu_Small` for
+`Label_menu_Small`, with bottom alignment and bottom Margin 20.
+The template at lines 175 to 184 contains a right-aligned Grid with top
+Margin 20, a StackPanel, and separate Canvases `_4` and `_5` holding
+`Button_MenuSmall_2` and `Button_MenuSmall_3`. Both Canvases omit local
+Width and Height. Both Buttons select `menu_small_button`, have right
+alignment and start at `Canvas.Left=500`. The selected opening animation
+at line 127 requests `Canvas.Left` from 500 to 100.
+
+The [Appearance footer Frame identity](#standard-appearancephase-footer-opening)
+therefore applies to these selected WorldSelection Buttons too. Their
+normal, hover, active and disabled Frame skins each have a 423-by-38
+Stretch cell and no HitMargin. This is a skin size input, independent of
+the current caption's measured text width.
+
+STATIC. Canvas primary table `0x0107FFCC` has measure override
+`0x0092A250` at `+0xDC`. It measures each logical child at `0x0092A2A2`
+and takes the maximum child DesiredSize width and height at
+`0x0092A2A7..0x0092A2D8`. It reads no Canvas position property.
+The [Canvas measure contract](../resource/damage-plate-form-rules.md#canvas-measurement)
+and [Button Frame lower bound](../resource/sqwt-number-input-button-frames.md#layout-minimum)
+thus supply at least 423 by 38 to each selected non-Collapsed footer
+Canvas measure override at scale one, with a selected non-null Frame skin.
+Carrying that size through MeasureCore additionally requires no explicit
+size replacement or smaller effective maximum on the Canvas. `Canvas.Left` is not added to that desired width. The
+[creation scale qualifications](../resource/sqwt-layout-scale.md#conclusion-and-its-unproved-links)
+remain necessary.
+
+STATIC. Canvas arrange `0x009B94D0` uses the resolved attached position
+for the child's rectangle origin. At `0x009B9825..0x009B9845` it supplies
+`10000000.0` for both rectangle extents and calls child Arrange
+`0x0093A870`. The Button's retained arrange core `0x009302F0` reaches
+`0x0092FD20`. That helper recognizes the extent sentinel at
+`0x0092FDA9..0x0092FDD5` and substitutes the child's current DesiredSize
+for each matching extent before the remaining size and alignment rules.
+The Canvas position, desired-size carrier and final aligned rectangle are
+therefore separate inputs.
+
+This identifies a selected WorldSelection sizing and arrange dependency.
+It does not establish the Window or parent arrange rectangle, an absolute
+footer center, the current animation sample, inherited transform or clip,
+or any retail output at a particular resolution. Reproduce the cited native
+intervals and table cells in the pinned executable and decode only the named
+standard form, template, `bootup.style` and `bootup.skin` with basename keys.
