@@ -133,6 +133,40 @@ helper `[0x00CC9320,0x00CC932B)` were checked directly. Calls retain
 syntactic fallthrough; exceptions and nonreturning calls are not modeled.
 No edited SAN or client execution was used.
 
+### Static creation and the wire key
+
+STATIC. The numeric `_getStaticActor` arm takes the key from
+`0x0078CD06 -> 0x00CC70E0` and tries an existing control at
+`0x0078CD2B`. On its creation arm, `0x0078CD75 -> 0x00CC78C0`
+forwards the key address to `0x00CDDE20` at `0x00CC78C9`.
+`0x00CDDE5B` retains that address in EBP. The successful clone path calls
+`0x00CE2D50` at `0x00CDE150` and takes the new instance S from the
+returned output holder at `0x00CDE155..0x00CDE157`. It supplies S,
+the engine and the same EBP key address to `0x00CE1CC0` at
+`0x00CDE19D..0x00CDE1A1`. The callee reads the dword from that address
+and stores it at S+0x70 at `0x00CE1CCE`.
+
+STATIC. The clone calls the
+[instance constructor](attribute-resource-and-scene-binding.md#script-instance-handle-and-thread-reuse)
+at `0x00CE2DE5`, which stores the Lua control Q in S+0 and S in Q+4.
+On normal completion `0x00CDE297` returns S, and `0x00CC78D5` returns
+Q. When the same live Q reaches the ordinary
+[wire-reference reader](../event/counted-lua-item-references.md#wire-shape)
+`0x00CC73B0`, the nonsentinel lookup at `0x00CD7A47` recovers S from Q+4
+and `0x00CC7031` reads S+0x70. Thus the ordinary reader returns the
+registered key if the binding and its field still hold.
+
+MEASURED. The pinned SAN contains 24223 ItemMovePackageCommand, 24225
+ItemTransferCommand and 24226 ItemWasteCommand. With the selected group
+base `0xA0F00000`, these low IDs give keys `0xA0F05E9F`,
+`0xA0F05EA1` and `0xA0F05EA2`, respectively. This joins the numeric
+creation path to the wire owner when the
+[item command dispatch](https://github.com/XIVLegacy/xivl-client-scripts/blob/48c64cece8289daab8a7aced15b35dfd674c26b0/docs/loot-item-ui-contract.md#conditional-request-representation)
+supplies that control to the reader. Descriptor selection, admission,
+existing-instance changes and server effects remain separate conditions.
+Ghidra instruction listings for this path were checked against the
+section-mapped PE bytes. The three class rows were checked in the installed SAN.
+
 ## Native preload boundary
 
 In the pinned `ffxivgame.exe`, the command-sheet loop at
