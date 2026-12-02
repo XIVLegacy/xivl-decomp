@@ -206,18 +206,60 @@ It writes the style through the `SqwtStyle` descriptor `0x0134F0C8`.
 
 STATIC. The row fill `0x0086CE88..0x0086D072` tests byte `+3` of each world
 record, the high byte of the list position word, against the masks 1 at
-`0x012D171A`, 2 at `0x012D171B` and 4 at `0x012D171E`. With none set it calls
-`0x00863680` with the record dword `+4` (the population word), writes 1.0
-through `0x009402C0` and the Button style `Button_WorldSelect` (`0x0104BDE4`).
-With any set it writes 0.5 (`0x00F62F60`), writes 1 through `0x0093C2A0` and
-sets the style `Button_WorldSelect_disable` (`0x0104BDC8`). The elements that
-`0x009402C0` and `0x0093C2A0` reach were not read.
+`0x012D171A`, 2 at `0x012D171B` and 4 at `0x012D171E`. The receiver
+lookups bind `TextBlock_WorldName` to stack local `+0x24` through
+`0x0086CBCA -> 0x006A4270`, `Border_WorldCrowded` to `+0x28` through
+`0x0086CC25 -> 0x0056BC30`, and `Button_WorldSelect` to `+0x2C`
+through `0x0086CC80 -> 0x0053E360`. The lookup helpers cast to
+TextBlock, Border and Button respectively. These offsets use ESP with
+no outgoing arguments. Subsequent pushes must be included when following
+the setter receivers.
+
+| Element | No mask bit set | Any mask bit set |
+| --- | --- | --- |
+| `TextBlock_WorldName` | VisualOpacity 1.0 at `0x0086CF9E` | VisualOpacity 0.5 at `0x0086D008` |
+| `Border_WorldCrowded` | Visibility 2 at `0x0086CF4D`, then population style through `0x0086CF8B -> 0x00863680` | Visibility 1 at `0x0086D01F`, with no population-helper call |
+| `Button_WorldSelect` | `SqwtStyle=Button_WorldSelect` at `0x0086CFD8` | `SqwtStyle=Button_WorldSelect_disable` at `0x0086D05A` |
+
+The population helper receives world-record dword `+4`. The half-opacity
+constant is `0x00F62F60`. The normal and disabled Button style literals are
+`0x0104BDE4` and `0x0104BDC8`, respectively.
+
+STATIC. Both opacity calls use `0x009402C0`, descriptor `0x0135988C`.
+Initializer `0x00F232B0..0x00F232BF` names it VisualOpacity from
+`0x0106C4DC`. Both visibility calls use `0x0093C2A0`, descriptor
+`0x013596BC`. The [Visibility conversion](sqwt-tab-scroll-text-parts.md#scrollviewer-and-scrollcontentpresenter)
+identifies 1 as Hidden and 2 as Visible. Native `0x00914580` maps
+Hidden to 1 and `0x009145F0` converts 1 back to Hidden, while 2 uses
+Visible. The disabled-row opacity request targets the name TextBlock.
+These arms make no corresponding Button VisualOpacity request.
+They are setter requests, subject to the property's admission and
+notification rules.
+
+MEASURED. In the authenticated standard
+[WorldSelection template](../input/sqwt-creation-pointer-joins.md#template-root),
+`ControlTemplate_ListBoxItem_WorldSelect` declares the Button's normal
+`Button_WorldSelect` style, the name TextBlock's `NULL` style and the
+Border's `Border_WorldSelectCrowded1` style. The name and crowding
+Border omit local VisualOpacity and Visibility attributes. On an admitted
+fresh template application, a disabled row therefore has the initial
+crowding style but hides that Border without choosing a population style.
+Current template and property retention remain conditions.
+
+STATIC. The loaded fill path requests removal at index zero while the
+list count is positive (`0x0086CA91..0x0086CAD6`), then constructs a fresh
+ListBoxItem for each record through `0x0086CB1C -> 0x0099E140` and applies
+its template at `0x0086CB72`. This is a rebuild path. It does not establish
+an in-place disabled-to-enabled update of the old row. Its enabled arm
+explicitly requests Visible, the current population style, name opacity
+1.0 and the normal Button style on the newly constructed row.
+LLVM i386 disassembly and section-mapped reads of the pinned PE establish
+the receiver and branch joins. No original process was run.
 
 ## Open
 
 - The poster of BootupManager command 34 and what selects camera key 9.
 - The creation slot offsets `B+0x194 + 4 * mode`.
-- The elements reached by `0x009402C0` and `0x0093C2A0` in the world row fill.
 
 ## Reproduction
 
