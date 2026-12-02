@@ -1501,3 +1501,82 @@ virtual `+0x130` and write supplied vectors at `0x0065D35A` and
 `0x0065D3CA`. Their current callers and alias writers remain open.
 Direct constructor writes were checked around these fields. The initial
 vectors for a nonnull G and the scheduler's realized sample remain open.
+
+## Selected Single construction actor provider
+
+STATIC. The later `0x00A06520` notification is not the selected element setter.
+For the CharaActor table, actor+0x14 is populated by virtual +0x118,
+`0x00A5FCF0`. It first tests current virtual +0x138, allocates 0x3C bytes only
+when that is null, calls `0x00A6BC40` with the actor and stores the returned
+object+4 at `0x00A5FD57`. Allocation or construction failure stores zero.
+The constructor retains the actor at primary +0xC and installs secondary
+IVfxContainer table `0x0109DD50` at object+4. Its virtual 0,
+`0x00A6BCC0`, gives IEffect virtual +0x84 the container primary address,
+invokes IEffect +0x0C and retains the IEffect in a critical-section-protected
+vector. It does not itself assign a Single element. Invocation of actor
+virtual +0x118 and continued container lifetime remain separate conditions.
+
+STATIC. The selected single instead has an element producer during
+construction. `0x00B99E40` passes its creator as the final creation operand
+through the VINS arm `0x00B97D30 -> 0x00BC0BA0 -> 0x00BDF6A0`.
+The existing factory carries it through either accepted single kind into
+`0x00BB6D20`. At `0x00BB7011..0x00BB7097`, that constructor obtains the
+selected DataLeafins element count from virtual +0x24, allocates its table,
+gets each element-info pointer from virtual +0x28 and calls the nonnull
+creator's virtual +4 with that pointer and zero. It passes the returned
+actor to `0x00BB5CC0(index, actor, 0)` at `0x00BB70E6`, before root-unit
+construction and leaf control initialization. A null provider leaves the
+slots null. A null returned actor is stored as null and does not prove a
+usable element.
+
+The CutLeaf constructed by `0x00A1C8A0` stores its scheduler at +0x14 and
+selects table `0x01097864`. Its virtual +4 is `0x00A28960`. For an input
+word without bit 30, the low 12 bits select the scheduler actor ordinal
+through `0x00A1B730`. The high-bit alternative has additional scheduler and
+actor predicates and is not the selected case below. For a resolved actor,
+it queries `0x00A21680` with the byte-string `Leaf` at `0x01098714`,
+then requires a nonnull result and its virtual +0x0C listener. The published
+[operation lookup](uldah-halloween-material.md#initializer-operation-result)
+can return a named entry or its configured fallback, so this query does not
+prove a particular current operation or listener type. It calls that listener
++0x28 at `0x00A28A53`. If the current listener selects CutEffectListener table
+`0x00FBE71C`, that slot is `0x00A06780`. That helper tests the resolved
+SCB actor's virtual +0x5C, reloads it when nonnull and calls the second
+returned actor's virtual +0x120. The separate null-return ProxyActor branch reads +0xE0
+and is not equivalent to the CharaActor path.
+
+MEASURED. In the authenticated VINS at file 0xC8010 and 0xC88A0, each
+selected row maps exactly one element, source index 0. Their eight-byte
+source entries are at 0xC82B8 and 0xC8B48. Both entries have length 4 and
+point to a zero u32, at 0xC848E and 0xC8D1E respectively. Thus this provider
+request selects scheduler actor ordinal 0 without the bit-30 alternative.
+The shared LEAF has a zero-length element entry. This is distinct from its
+selected locator string and from a nonempty VINS element-info value.
+
+STATIC. CharaActor table cell `0x00FC0E54` selects `0x007CD4D0` for
+virtual +0x120. It delegates to `0x0080BDE0` on actor+0xA4. For a nonempty
+current container, that helper examines the last primary P and its +0x54
+bit 1. If clear, it clears bit 2, sets bit 1 and returns that last P. If
+already set, it returns the first primary instead. The fresh constructor
+`0x0080A2B0` clears bit 1 with the mask at `0x0080A2EB` and the insertion
+from `0x0080CDDB -> 0x00813050` appends the newly constructed primary.
+These are current-container selection rules, not unconditional newest-owner
+semantics. If the same actor and container remain current, the last primary
+is the clip's retained P, its bit 1 is clear and the named listener remains
+selected, this path supplies that P as Single element 0. A competing append,
+previous selection, substituted listener or changed actor can break that join.
+
+The resource fallback from `0x00BB3A70` is not this owner-selection path.
+The base Data::Leaf +8 initially carries the context supplied by
+`0x00BC2C40 -> 0x00BD7B40/0x00BD7AD0`. DataLeafins inherits that pointer.
+Context construction `0x00BAD5D0` stores its manager at +0xBC. Manager
+initialization `0x00BABC10` initially puts a BaseActor from `0x00BB8D30`
+at manager+0x1C. This identifies the initial fallback object, not the current
+winner or a substitution of the retained RaptureVfxActor. Current fields and
+later writes still qualify fallback use.
+
+Reproduce against the identified PE with the cited call intervals, the exact
+table cells and the selected authenticated bank. Distinguish the
+constructor's provider call from the later IVfxContainer notification. No
+original process, current winner, current pose, emitter or visible Foot Smoke
+was observed.
