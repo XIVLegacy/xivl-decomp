@@ -526,17 +526,42 @@ read the two getter cells through the pinned executable's PE sections.
 MEASURED. The standard EmoteList Window at form line 1 declares no
 `LogicalFocus`, `Focusable` or `IsTabStop` override. The Emote List
 template, `WINBasisWithTitle.tpl` and `common/default.style` have no
-`LogicalFocus` declaration. Form line 16 supplies
-`ListBox_EmoteList` with `IsTabStop=False` and the bound `/Emote`
-source. The default style and carrier identities are pinned under
+`LogicalFocus` declaration. Form line 7 declares maker `EmoteList` with
+resource key `XmlData` and XPath `/Emote`. Form line 16 binds
+`ListBox_EmoteList` to that source and sets `IsTabStop=False`.
+The default style and carrier identities are pinned under
 [standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
 
-STATIC. The EmoteList init requests `setFocusedIndex("ListBox_EmoteList", 1)`
-after population (`root/proto0` PCs 84-89). The shared wrapper
-makes the `SqwtFocusedIndex` write. See
-xivl-client-scripts:docs/standard-emote-command-contract.md for the
-shipped method and LPB identity. When that write is admitted and the
-requested index differs from the current anchor row index,
+STATIC. ConsoleIconTrayWidget `openEmoteList` (`root/proto5` PCs 0-6)
+returns true when `getChildWidgetByWindowName("EmoteListWidget")` returns
+a nonnil child. The shared getter (`root/proto46` PCs 0-16) compares names
+in the tray's child vector without testing visibility. This branch makes
+no show or focus request. A nil result reaches the new child request at
+PC 12. See the [opening contract and LPB identities](https://github.com/XIVLegacy/xivl-client-scripts/blob/79f29b6b61116f18de648092f56d094ce2f946f2/docs/standard-emote-command-contract.md#emote-list-opening-and-initial-index)
+and the [shared getter](https://github.com/XIVLegacy/xivl-client-scripts/blob/578a0daaeaf06e700647bba1a63556ac51cb8370/docs/item-use-widget-contract.md#cancel-and-reopening).
+
+STATIC. On new child initialization, EmoteList `updateEmoteList`
+(`root/proto5`) requests a clear at PC 1, a separator write at maker
+index 1 at PC 6, and removal of maker index 0 at PC 307.
+`updateListbox` at PC 309 requests the `EmoteList` maker update through
+`root/proto13` PC 2 and the common `root/proto174` PC 2. After that call
+returns, init requests `setFocusedIndex("ListBox_EmoteList", 1)` at
+`root/proto0` PC 89. The common `root/proto114` PC 4 forwards the value
+to `SqwtFocusedIndex`. The maker index is a list data operand. The focus
+index is a control property, and the current recipient comes from the
+native input path below.
+
+STATIC. After an admitted emote operation, the EmoteList script requests
+`desktopWidget.closeWidgetDirect` at `root/proto1` PC 49. The
+[nominal shared close](https://github.com/XIVLegacy/xivl-client-scripts/blob/0ac1e0c99feba18c43be3bc0ba0a492a0bd3c405/docs/content-director-ui-contracts.md#nominal-widgetbaseclassclose-requests)
+requests `_delete` at `root/proto38` PC 6. Repeat activation while the
+named child is present takes the existing-child return. Once the child
+lookup yields nil and new initialization runs, the new widget rebuilds
+the list and requests index 1 again. Exact deletion and child removal
+timing and focus memory during close remain UNKNOWN.
+
+STATIC. When the index write is admitted and the requested index differs
+from the current anchor row index,
 `0x00963309..0x0096331D` reaches `0x009627B0` with caller flag 0.
 For a bound list that admits the index, a clear list focus-within
 mask `0x20` at `+0x15D` takes `0x009624A2..0x009624CB`.
@@ -599,10 +624,17 @@ STATIC. The ItemsControl constructor initializes viewport height
 at `0x00963049` and enqueue the container pass through
 `0x0096311D` or `0x0096312C -> 0x00962370`. The work loop at
 `0x0093D853` drains that queue through `0x009654D0`, which calls
-`0x00964940` at `0x009655B6`. The pass requires a nonzero
-viewport height to reach generation. Its later saved-index
-restoration can only use the index copied when the list's own
-focus-within bit was set (`0x0096499D..0x009649B4`,
+`0x00964940` at `0x009655B6`.
+
+STATIC. The nonnull ItemsSource setter arm calls `0x009651F0` at
+`0x009653A6`. When effective visibility bit 0 at `+0x135` is clear,
+`0x009651FC..0x00965204` clears `+0x47C` bit 0 and enters the queue path
+at `0x00962370`. With that visibility bit set, `0x00965209` calls
+`0x00964580` and `0x00965211` jumps directly to `0x00964940`.
+Both routes into the container pass require nonzero viewport height
+and a generator to reach generation (`0x00964986..0x009649C0`).
+Its later saved-index restoration can only use the index copied when the
+list's own focus-within bit was set (`0x0096499D..0x009649B4`,
 `0x0096512C..0x00965175`).
 
 INFERRED. If the selected content Border takes focus with empty
@@ -616,6 +648,12 @@ wins the first focus request, remain UNKNOWN. Reproduce these
 branches with LLVM objdump 21.0.0 and PE section reads on the
 pinned executable. The installed declaration identities are
 listed under [standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
+Read the tray, common and EmoteList LPBs through EOF with
+`xivl-client-scripts:tools/retail_script.py:decode_lpb` and
+`xivl-client-scripts:tools/build_quest_contracts.py:ChunkReader`.
+Check the tray nil branch, the maker remove/update calls and the
+unchanged index operand against the PCs above. Check the direct and
+queued ItemsSource edges against the visibility and viewport tests.
 
 ### Emote List row press and the next vertical key
 
