@@ -926,6 +926,37 @@ MEASURED: `NamePhase.tpl` (raw carrier 16255 bytes, SHA-256
 Enter on its name TextBoxes to MoveFocus 10. LogWidget and ItemSearchWidget bind
 Return to script PressEnter commands.
 
+### Standard NamePhase Tab focus
+
+MEASURED. The standard `NamePhase.form` is 1195 bytes with SHA-256
+`bac33ebf5c0506e56693337575f11dcc296b7493186b937bf4bdc3b5d57b1a6b`.
+Its line 5 merges the pinned `NamePhase.tpl`. In the selected template,
+`TextBox_CharaMake_1` and `TextBox_CharaMake_2` have local KeyBindings
+at lines 172 and 191, respectively. Both bind Tab to
+`ApplicationCommands.MoveFocus` with parameter 14 and `SqwtShowAnchor=True`.
+Each names the other field as its CommandTarget through an ElementName
+binding. The Enter bindings use parameter 10 and omit CommandTarget.
+
+STATIC. In the ordinary MoveFocus implementation at `0x0092E650`, parameter
+14 takes index 13. Byte `0x0092E845` is zero, selecting the anchor check
+at `0x0092E672` from the first jump table. If the check fails, the arm
+requests the anchor show at `0x0092E684` and returns no focus candidate.
+With the anchor already admitted, byte `0x0092E879` is 6, selecting
+`0x0092E732` from the second table. That arm checks the supplied receiver's
+input slots `+0x5C`, `+0x0C` and `+0x04`, and its primary slot `+0xE4`.
+When those tests admit self, `0x0092E781` returns its input interface.
+After an admitted visibility test, a failed later test goes to the
+descendant search at `0x0092E792`. The focus request at `0x0091CD7F`
+uses the non-null candidate. Table cells and branch instructions were
+checked in the section-mapped PE.
+
+INFERRED. On an admitted local Tab binding with a resolved peer and a
+visible anchor, the current name field can direct that focus request to
+its peer. The [binding's anchor option](../resource/sqwt-window-trigger-order.md#focus-transfer-and-refresh)
+can request showing the anchor when the command returns 1. Initial focus,
+binding attachment timing, route admission and the visible result remain
+conditions.
+
 ## Character creation forms
 
 MEASURED. Under `system/bootup/charactercreation`, excluding `.sd.`, `.de.`,
