@@ -566,6 +566,57 @@ the first key remain UNKNOWN. The [vertical MoveFocus route](#layout0-vertical-k
 requires delivery to the current ListBox and a nonnegative row
 index resolved from the current anchor-event recipient.
 
+#### Selected tab content focus scope
+
+MEASURED. Standard form line 14 sets `IsTabStop=False` on
+`TabControl_List`. Lines 15, 18 and 130 set `Focusable=False` on
+the three XML TabItems. `Button_Close` in `WINBasisWithTitle.tpl`
+line 11 also sets `Focusable=False`. Where admitted and retained,
+these values exclude those elements from direct descendant selection.
+
+STATIC. The TabItem constructor builds a separate ContentPresenter
+subclass `TabItemBorder` at `+0x10DC` (`0x009BB1C3..0x009BB1CC`).
+The Focusable true request at `0x009BB267` and focus-scope add at
+`0x009BB26E -> 0x009A6080` both target that embedded object.
+`0x009BAA00` returns the object to the selection handler, which can
+attach it under the selected-content panel and set Visibility 2
+(`0x009BBC2B..0x009BBC89`). Its complete slot `+0xE4` at
+`0x01080D08 -> 0x00929F00` returns 1. If reached and otherwise
+eligible, the Border can pass the direct candidate checks at
+`0x0092E207..0x0092E235` before recursion into its contents.
+
+STATIC. The Border's input slot 58 at `0x01080BE4` selects
+`0x00930D20`. With GotKeyboardFocus targeting the Border itself,
+the handler checks its focus-scope membership and reads its
+remembered recipient (`0x00930E10..0x00930E2D`). If that slot
+is empty, it searches from the Border in mode 9 at `0x00930E37`
+and requests focus on a returned descendant at `0x00930E4E`.
+The search follows current child enumerators through `0x0092D860`
+and does not generate row containers.
+
+STATIC. The ItemsControl constructor initializes viewport height
+`+0x474` to zero at `0x00963B79`. ScrollChanged can write it
+at `0x00963049` and enqueue the container pass through
+`0x0096311D` or `0x0096312C -> 0x00962370`. The work loop at
+`0x0093D853` drains that queue through `0x009654D0`, which calls
+`0x00964940` at `0x009655B6`. The pass requires a nonzero
+viewport height to reach generation. Its later saved-index
+restoration can only use the index copied when the list's own
+focus-within bit was set (`0x0096499D..0x009649B4`,
+`0x0096512C..0x00965175`).
+
+INFERRED. If the selected content Border takes focus with empty
+recipient memory before an eligible row attaches, its mode-9
+forwarding cannot choose that row.
+Focus on the Border alone is outside the ListBox subtree and
+does not admit the ListBox's saved-index restoration. Whether
+the populated list has realized and attached a row before the
+first Show search or a nested focus callback, and which element
+wins the first focus request, remain UNKNOWN. Reproduce these
+branches with LLVM objdump 21.0.0 and PE section reads on the
+pinned executable. The installed declaration identities are
+listed under [standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
+
 ### Emote List row press and the next vertical key
 
 MEASURED. The standard form selects `EmoteListWidget.tpl` at line 6.
