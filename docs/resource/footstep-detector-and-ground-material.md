@@ -1282,3 +1282,134 @@ not establish that the selected current shader still has that value at
 `0x00C10FD1`, exclude alias writers, or establish the current fast branch.
 The material and sampler contracts therefore do not yet admit a fixed b0,
 an active graph age or an uninstrumented visible Foot Smoke draw.
+
+### Selected sound-foot locator and conditional placement
+
+MEASURED and STATIC. These observations use the executable and selected
+SCB/ACB/VINS/LEAF/VEFF identities above. Ghidra decompilation was checked
+against focused LLVM i386 disassembly and original PE data. File offsets
+below are offsets in the authenticated resident bank. This qualifies the
+selected names and conditional matrix readers, not an observed effect pose.
+
+The ordinary request carries foot pair i>>1 independently of its side/name.
+`0x00846050..0x0084607A` stores its low three bits in queue Q `+0x0C`
+bits 5..7. After the qualified name lookup and wrapper return,
+`0x00844780` calls `0x00843F40`. With a nonnull wrapper `+0xC8` result,
+its virtual `+0x6C` supplies a cell whose nonzero pointee K receives those
+bits in byte `K+9` low three bits at `0x00843F86..0x00843F97`.
+RaptureEffectClip's surviving begin branch copies those bits to the returned
+VFX actor's `+0x54` bits 9..11 at `0x0082ECC2..0x0082ECD8`.
+The [conditional legacy factory](#legacy-effectclip-class-and-rapture-begin-qualifier)
+and wrapper/context/actor readiness predicates remain necessary.
+
+Both VINS single rows select `LeafMatrixCib` as declaration 0. Its eight-byte
+control entries are at `0xC8318` and `0xC8BA8`, pointing to parameters at
+`0xC8330` and `0xC8BC0`. The shared LEAF's matching entry at `0xC7E90`
+points to `0xC7EB0`.
+
+| Carrier | Element/locator bytes P `+0x2C/+0x2D` | Translation/rotation bytes P `+0x2E/+0x2F` | Signed P `+0x1C` |
+| --- | --- | --- | ---: |
+| First VINS | `0/0` | `0x10/0x10` | 30000 |
+| Second VINS | `0/0` | `0x10/0x10` | 30000 |
+| Shared LEAF | `0/0` | `0x10/0x10` | -5000 |
+
+The first VINS root's locator table is at `0xC82C0`, with one eight-byte
+row. Its payload-relative pointer names `EID_SE_FOOT_R` at `0xC8492`.
+The second's table at `0xC8B50` similarly names `EID_SE_FOOT_L` at
+`0xC8D22`. Both single rows select locator row 0 through the u16 at
+`base + u32(row+0x18)`. The shared LEAF's locator row is empty.
+The prefixes match sound-foot names, but that does not make the detector's
+posed-element matrix the effect's matrix.
+
+The [leaf constructor](vfx-leaf-matrix-scale.md#element-and-locator-bytes)
+uses P `+0x2C/+0x2D` through `0x00E3A3E0/0x00E3A420` and stores the
+resolved locator ID at N `+0x110`. BaseLeaf's successful object-ID header
+construction at `0x00BDEE60 -> 0x00BDED10` maps the selected signed 16-bit
+row index to its original locator table. The string reader
+`0x00BDE370` returns the mapped slot's pointer when index is below its
+retained count, otherwise null. `0x00BB3AB0` forwards through the current
+data object's virtual `+0x38`. These are retained table/row conditions,
+not a fallback guessed from the locator name.
+
+#### Rapture actor adapter and sound-foot matrix
+
+STATIC. For a retained RaptureVfxActor primary interface, table
+`0x00FF54FC` slot `+0x50` selects `0x0080A390`. It forwards the string
+to the secondary interface at object `+0x1C`, whose table `0x00FF543C`
+slot `+0x4C` selects `0x0080A540`. This distinguishes the two interfaces.
+The secondary receiver's `+0x34` is the bound actor at object `+0x50`.
+`0x0080A540` passes the name, its current four-bit selector and current
+three-bit pair to that actor's virtual `+0x168`. With the CharaActor table,
+this reaches `0x0065D4C0 -> 0x00854F10` on actor `+0x143C`.
+That resolver adds a pair suffix only to exact `EID_L_FOOT` or
+`EID_R_FOOT` when pair is nonzero. It does not rewrite either selected
+`EID_SE_FOOT` name. Normal guarded helper/model name resolution and the
+resulting retained element ID remain required.
+
+The corresponding primary matrix slot `+0x5C` selects `0x00B98C20`,
+forwarding to secondary slot `+0x54`, `0x0080B270`. On its surviving
+actor-relative branch that calls actor virtual `+0x174`, the CharaActor
+target is `0x0065D4D0 -> 0x00855790`. Its established ID-table match
+at indices 39/40 reaches `0x00855610`, as distinct from indices 1..8
+and `0x008552D0`. Let A be the CharaActor cast result of the first actor lookup in
+`0x0080B270`, from secondary `+0x3C`, equivalently primary `+0x58`.
+The second lookup uses secondary `+0x40`, equivalently primary `+0x5C`.
+`0x0080B2B9..0x0080B2D9` takes the actor-relative dispatch when either
+lookup is nonnull. `0x008557A8` casts the first and `0x008557C2` casts the
+second. The SE arm at `0x0085585B..0x00855864` passes those cast results
+in their original order. A null first result can therefore reach that arm
+when the second lookup succeeds, then take `0x00855610`'s identity return.
+A is not unconditionally the actor retained at the VFX object's `+0x50`.
+The current lookups, casts and alternate branches remain predicates. A
+matching name does not establish those runtime inputs.
+
+`0x00855610` does not read a posed foot matrix. With nonnull A it obtains
+P through `0x0065D370` and a vector through `0x0065D3E0`. Each asks A's
+virtual `+0x130` for G. A nonnull G supplies its vectors at `+0x140` and
+`+0x150`, respectively. A null G supplies `(0,1,0,0)` for either getter.
+Under the CharaActor table, the virtual target `0x007CD4E0` returns
+A `+0x18`, the same ground-object coordinate used by the ordinary foot path.
+
+For finite nondegenerate inputs, let n be G `+0x150` with W forced to
+zero, and z=`(0,0,1,0)`. The instructions at
+`0x008556A7..0x00855777` form r=normalize(n cross z), then write rows
+r, n, r cross n and P to the output. The normalization helper
+`0x007D8DC0` uses RSQRTPS with one refinement step for XYZ and preserves
+W. The routine does not add a degenerate-axis fallback. It does not
+replace P's Y with actor height or use the ordinary foot arm's posed axes.
+For the ideal finite example n=`(0,1,0,0)`, r points along positive X
+and row 2 points along positive Z, distinguishing the cross-product order.
+With A null, `0x00855636..0x0085568C` returns the four identity rows.
+The actual ground vectors and their preceding writers are separate inputs.
+
+#### Basis refresh and child matrix boundary
+
+The [LeafMatrixCib basis](vfx-leaf-matrix-scale.md#basis-0x00d5c0a0)
+constructor calls the basis helper, and calc `0x00D5C9D0` calls the basis helper
+again through `0x00D5C9EF`. It does not imply one matrix query per rendered
+frame. With nonnegative N `+0x114`, the signed comparison at
+`0x00D5C0BF..0x00D5C0F1` skips rebuilding once the current owner `+0xC4`
+value is strictly greater. Equality still rebuilds. `0x00BB3BD0` is the
+reader behind `0x00E3A210`. The skipped path still performs the final
+N `+0x90` product at `0x00D5C98D`. Under a retained selected VINS parameter
+this gives threshold 30000. The raw shared LEAF threshold is negative and
+has no such skip. Which parameter survives current Leafins composition and
+the current owner age must be established before applying either policy.
+
+In the selected VEFF, unit 2's `MatrixLinkEx:MatrixLinkEx` control at
+`0xC6C58` points to parameter `0xC7A00`, whose first two bytes are `0,4`.
+Calc wrapper `0x00BA7220` forwards work and parameter to `0x00BA7030`.
+The helper reads those two bytes, current links at work `+0x60..+0x6C`
+and the current `0x00E39F40` matrix before `0x00BA9D30`. The latter
+selects its mode-0 dispatcher with getter-backed G as the final provider
+operand, after its conditional coordinate-dependent scale/angle/vector
+preparation. The [matrix contracts](vfx-matrix-camera-modes.md#callers-and-operands)
+own that preparation and the getter-backed storage limits. The already
+qualified DrawResource links its matrix to this control. No identity
+provider, fixed current axes or shortcut from a skeleton foot is implied.
+
+The next surviving placement inputs are the current element-0 producer and
+retained primary interface, actual ground vectors and their publication
+before begin, effective Leafins parameter composition, root-matrix delivery
+and current graph/coordinate values. These are independent of the selected
+material producer and scene-texture contracts. No original process ran.
