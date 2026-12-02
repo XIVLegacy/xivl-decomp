@@ -474,6 +474,53 @@ Reproduce with LLVM objdump 21.0.0 on the pinned executable. Follow
 `0x0067AE10..0x0067AF2C` and `0x009B7D00..0x009B7D90`.
 Read the viewer and panel interface cells through the PE sections.
 
+#### Index and rectangle correspondence
+
+STATIC. For an admitted nonnegative row, `0x00961E40` caps the index
+at the last retained item and checks the bound source `+0x354` and
+ItemsPanel `+0x35C` (`0x00961EC8..0x00961EE9`). It calls
+`0x00961550` for index and index plus one, producing cached start S
+and end E. That helper caps the count to the cached pair span and
+rounds the sum to a single-precision value after each addition
+(`0x00961571..0x0096158C`, `0x00961606..0x00961613`).
+
+The ItemsControl's viewer `+0x3F4` and its panel interface `+0x3B8`
+must exist. The retained panel `+0x3F0` must have exact axis byte 1
+at `+0x304` (`0x00961F08..0x00961F30`). For the constructed
+parts above, interface cells `0x0107F61C` and `0x0107F620`
+select `0x009B7900` and `0x009B7910`, which read the retained
+panel offset O and viewport height V at interface `+0x1C/+0x20`.
+The ordinary flag-0 realized focus branch requires the list's
+`+0x15D` mask `0x20` set, a live in-range bound container with
+that container flag clear, and a recipient returned by `0x0092E5F0`
+(`0x00962445..0x009624C1`, `0x00962511..0x00962523`). Its index
+helper requires a nonnull global anchor at `0x01356F34` with raw
+`+0x158` byte 2 (`0x0091B7B0..0x0091B7C6`).
+
+| Finite index case | Request to panel slot `+0x6C` |
+| --- | --- |
+| S <= O | S at `0x00961F88`, including an equal start |
+| S > O and E > O + V | E - V at `0x00961FDA` |
+| S > O and E <= O + V | No vertical call at `0x00961FB5`, including an equal end |
+
+INFERRED. In the standard attached and untransformed case, assume the
+same live panel and owner, the same already clamped O in the panel and
+viewer, the same positive viewport V, and the same interval
+`S = O + y`, `E = S + H` for an arranged Button of height
+`0 < H < V`. In exact arithmetic both paths yield the same offset
+under the shared clamp. For a fully visible interval the rectangle
+submits O, while the index path submits O at an equal start and omits
+the call at a strictly later start.
+
+STATIC. The rectangle writes its delta to single precision at
+`0x00971036` or `0x00971048` before adding viewer `+0x384`.
+The index bottom branch stores the absolute E - V at `0x00961FCE`.
+The arithmetic correspondence gives no guarantee of bitwise equality.
+The final offset when the paths sample different offsets or geometry
+remains UNKNOWN. Reproduce the index rule with LLVM objdump 21.0.0
+over `0x00961550..0x00961631` and `0x00961EC8..0x00961FEE` and
+read the two getter cells through the pinned executable's PE sections.
+
 ### Emote List initial focus
 
 MEASURED. The standard EmoteList Window at form line 1 declares no
