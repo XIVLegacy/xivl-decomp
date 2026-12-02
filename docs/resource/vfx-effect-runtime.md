@@ -168,6 +168,69 @@ The earlier scene delta producer, worker-mode delivery, retained
 live children and flags, and actual phase delivery remain open.
 The selected unit also has a [separate conditional draw dispatch](limsa-rain-presentation.md#selected-drawresource-dispatch) through the renderer.
 
+## Direct world fire placement
+
+OBSERVED. The Limsa interior layout `data/29/D9/00/02.DAT` is 728976
+bytes, SHA-256 `c6d86bfea2692e612464e7e08f6604df4f26fc1ea99da16727e824c920a693d8`.
+The DivideMap folder `Bk_isgrp_007120` at file `0x8C490` has byte
+`+0x62` zero. Its member slot 194 at `0x7D090` selects wrapper `0x8F030`,
+whose first reference selects the direct Instance at `0x6D700`. The
+Instance byte `+0x14` is `0x05`. Its definition at `0x89324` is
+`vfx_fire001` and its setup record at `0x7982C` supplies `0x004600CB`
+at `+4`. Bit 1 of Instance byte `+0x14` is zero, so the automatic Instance
+branch at `0x0064F4E8..0x0064F4EC` skips it. Bit 0 of folder byte `+0x62`
+is zero, which admits the separate [deferred block route](layout-block-activation.md).
+
+STATIC. With the ordinary Rapture manager retained, its primary cell
+`0x00FBFEEC` selects `0x00640870` for block state 1 and interface cell
+`0x00FBFE58` selects `0x00A8BD40` for the state-5 parent translation.
+State 5 calls the direct instance at `0x0064D6A9`. When the fresh
+instance and base guards reach `0x007FF776`, RaptureVfx cell `0x010622FC`
+selects `0x008D4FA0`. Serialized Instance bit 2 supplies the slot-50
+setup gate through `0x007FE9C5..0x007FE9EF`, `0x00800430` and `0x00800420`.
+Serialized bit 0 supplies a different retained bit, which instance
+slot 37 reads at `0x00AA4860` on the fresh property path. The
+manipulator uses that result at `0x00A8753F` to admit effect creation
+at `0x00A87546`. With a nonnull creator, the zero-byte arm can return
+success at `0x00A8760B` while bypassing creation and the start call.
+The selected `0x05` supplies both inputs. Binding, property admission and
+group creation retain the [separate native guards](limsa-rain-presentation.md#state-5-vfx-activation-and-qix-group-request).
+
+MEASURED. The definition's references at file `0x8933C/0x89340/0x89344`
+select group entries `0x6800/0x67E0/0x67C0`. Their names match the
+16-byte Qix identifiers, including padding. The offsets below are
+absolute DAT file offsets.
+
+| DAT | Size | SHA-256 | Selected link |
+| --- | ---: | --- | --- |
+| `data/89/8C/00/0B.DAT` | 209284 | `622f304478880886f006ad26104a56c29ddd1222306aae6067d3adea29b52e9d` | VINS group 179 at `0x30870` has key `0x004600CB` and one child `0x004400DD`. Single 196 at `0xA068` selects LEAF key `0x00400007`. |
+| `data/89/8B/00/08.DAT` | 19660 | `b1cc423d9864e45335e48160a498e62e38f61971a61f83f74c1ff3227ef24ffd` | LEAF row 7 at `0x1210` selects the VEFF name `2kYbMHi0fire001`. |
+| `data/89/8D/00/31.DAT` | 26608 | `79324debf74d0613834913fc88e65bf7453c9abb812e6de8f46254c4a522ce87` | VEFF root `0x1600` is version `0x1D`. Root schedule row 2 at `0x3700` has tick zero and child-list index 2. |
+| `data/89/8A/00/40.DAT` | 19980 | `92027eca87a3aafc4c526049b6461a85424d05b1b432923cc2626ddf1399528d` | VMDL root `0xA0` matches the DrawResource reference `1NNwpFgrlglo01i` and has zero texture references. |
+
+The schedule selects instance 3 at `0x4EB0`, then unit 5 at `0x34D0`.
+Unit byte `+0x35` is `0x03` and instance byte `+0x29` is zero.
+The unit's DrawResource control 0 at `0x188C` links its own ColorRGBARoot
+and MatrixRoot. Its kind-1 parameter block at `0x5C60` selects the VMDL
+above through the definition's dependency group.
+
+STATIC. The successful VEFF build calls `0x00BD3D20` at `0x00BD4747`,
+which stores 1 in Data::Effect `+0x38` at `0x00BD3D4C`. With that value
+retained, group child setup selects `0x00B9D5E0` at `0x00B9E4D1`.
+
+INFERRED. With the selected root running and its unit time at least zero,
+`0x00BCE808..0x00BCE843` can request the scheduled child. Its bytes pass
+the authored portions of the drawable and tag gates. The AddObject call
+at `0x00BCE3BA` separately requires the current single-effect bit 9 and a
+valid draw manager. A dispatched tag can reach DrawResource through
+descriptor cell `0x013116EC -> 0x00D667F0`. Current cache readiness, unit
+allocation, draw state and actual submission remain UNKNOWN.
+
+Reproduce with the layout census reader in `xivl-tools`, the local
+[Qix container reader](../../tools/vfx_qix_resource.py) and
+[effect body reader](../../tools/vfx_effect_body.py), and PE file-backed
+instruction and table reads for the cited VAs.
+
 ## Per frame update
 
 STATIC, from the routines named here.
