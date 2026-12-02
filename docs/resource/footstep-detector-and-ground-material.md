@@ -1580,3 +1580,80 @@ table cells and the selected authenticated bank. Distinguish the
 constructor's provider call from the later IVfxContainer notification. No
 original process, current winner, current pose, emitter or visible Foot Smoke
 was observed.
+
+## Selected effective Cib age and modes
+
+MEASURED. The authenticated VEFF root at file 0xC6A50 has an embedded
+leaf declaration root at 0xC6AE4 and selected row at 0xC7728. Its control
+ID -1 selects `MatrixLeaf`, signature `030000000000`, kind 256. The shared
+LEAF and both selected VINS instead select `LeafMatrixCib`, the same
+signature and kind 271, for ID -1. Their three declaration names, signatures,
+revisions and ordered control IDs match between shared LEAF and VINS. The
+VEFF control parameter is at 0xC77A0, shared Cib at 0xC7EB0 and the two VINS
+Cib parameters at 0xC8330/0xC8BC0. These identities do not make the
+VEFF MatrixLeaf parameter block a Cib parameter block.
+
+STATIC. In the successful selected construction chain, `0x00BC2C40`
+constructs the VEFF's base Data::Leaf with `0x00BD7B40`. The shared LEAF
+builder `0x00BC9BB0 -> 0x00BD7BC0` supplies that base as parent. The VINS
+builder `0x00BBFB10 -> 0x00BDF810` supplies the shared Data::Leaf as its
+parent. The inherited +0xC chain therefore has these three levels when
+those exact nonnull builder results remain selected.
+
+The merge context initializer `0x00BCB4B0` sets its byte +0x1C by comparing
+the parent descriptor pointer with the child descriptor pointer. Cib's
+`0x00D5BCB0` refuses when that byte is zero. `0x00BDDE30` retains the
+current child's parameter pointer when this callback returns false. For
+successful direct registered-name resolution of the selected declarations,
+the VEFF MatrixLeaf and shared Cib descriptors differ, so this first Cib
+callback refuses and retains the raw shared Cib parameter. The next shared
+Cib to VINS Cib comparison uses the same descriptor and admits the callback.
+The ordered merge walk is the one established above, not a comparison of
+just the serialized kind word.
+
+For the admitted same-descriptor merge, Cib's age and translation/rotation
+bytes come from the VINS child at `0x00D5BD27..0x00D5BD38`. Element and
+locator bytes pass through `0x00BCB4F0/0x00BCB510` to DataLeafins virtual
++0x50/+0x54, `0x00BDE9A0/0x00BDE9D0`, then `0x00BDE620`.
+The selected VINS element and locator entries have nonzero lengths 4 and 14.
+Map construction `0x00BDED10` marks both occupied with flag 1. For such a
+current child entry, `0x00BDE620` returns the child's supplied index before
+its parent remapping branch. Both selected child indices are zero.
+
+INFERRED from those authenticated inputs and static merge branches. With the
+same direct module lookup, successful maps and admitted same-descriptor
+callback, the effective Cib age is signed 30000 and the bytes at
++0x2C/+0x2D/+0x2E/+0x2F are 0/0/16/16. The shared raw age -5000 is
+replaced. This does not declare the entire merged parameter block equal to
+raw VINS. Other transform lanes pass through `0x00BCB890` and component
+products and are outside this bounded field result.
+
+STATIC. These parameters have a running-control consumer. After root-unit
+creation, `0x00BB6D20` calls current DataLeafins virtual +0x58 and hands its
+merged records to `0x00BCD7F0`. That walk matches each leaf control's signed
+ID, then calls `0x00BDC760` with the matching parameter pointer. The latter
+invokes the control descriptor's +0x98 callback with that pointer. Under the
+selected Cib descriptor that callback is `0x00D5CA00`, which stores these
+fields at N+0x114, N+0x118/N+0x11A and N+0x11C/N+0x11D. The descriptor
+must be current in the constructed unit. The fresh unit-data build
+`0x00BD3010` gathers names and signed IDs through `0x00BE7580` at `0x00BD302E`,
+then calls `0x00BD2F00` at `0x00BD3046`. On a cache miss, its `0x00BD1C20 ->
+0x00BD13B0` route resolves names and builds the replacement control/link records. The
+same-descriptor VINS fast path inherits the parent's compiled unit through
+`0x00BDF7F0` when its own +0x24 is null. Current cache hits, replacement
+registrations and failed constructors remain separate admission conditions.
+
+The owner selector also has a bounded single-entry case. Empty construction
+`0x0080C720` initializes the container vector empty. If the same current
+container has exactly one retained primary P after the admitted append,
+`0x0080BDE0` returns P in both its first and last branches, regardless of
+prior bit 1. This is a conditional identity result, not a claim that an
+ordinary current actor always has one primary or that no competing mutation
+occurs before its query.
+
+Reproduce from the identified PE, selected bank identities and file offsets,
+checking the descriptor comparison at `0x00BCB4B0`, Cib refusal/copy at
+`0x00D5BCB0`, child-map early return at `0x00BDE620`, the parent builder
+arguments and the final +0x98 dispatch. Preserve the current descriptor,
+map, owner and lifetime conditions. No original process, visible pose or
+active emitter was observed.
