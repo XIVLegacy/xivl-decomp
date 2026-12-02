@@ -116,6 +116,91 @@ joins changed viewer values to the current Track through inherited property
 writes. The precise dispatch interval between those writes and the next
 move, the effective scale and the final pixels remain UNKNOWN.
 
+## Primary press on the standard Emote List Track
+
+MEASURED. The authenticated [standard form, its templates and selected
+style](sqwt-tab-header-selection.md#standard-emotelist-headers) use the
+[constructed ListBox viewport and basis bar](../resource/sqwt-listbox-constructed-parts.md#selected-viewport-and-basis-bar).
+The first ListBox is `LIB_basis` at form line 16. The style selects
+`SCB_basis` for its vertical bar at line 5730. The bar names its end
+buttons, vertical thumb and vertical background at lines 5624, 5625,
+5629 and 5631. The checked form, templates and selected style parts
+declare no Track or page MouseBinding. The [constructor direction
+rule](../resource/sqwt-track-rectangle-requests.md#direction-on-the-standard-emote-list-track)
+joins this bar to a non-reversed vertical Track.
+
+STATIC. The constructed bar retains its Track at `+0x380` and
+attaches it as visual and logical child at `0x0098A7F9` and
+`0x0098A80D`. Track similarly attaches its Thumb at `0x0099C657`
+and `0x0099C65F`. Track input cell `0x0107A47C` and primary cell
+`0x0107A584` select the [ordinary child-first point query and
+self test](../resource/sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
+`0x00939B10` and `0x0092B640`. The Thumb has the same self test
+at `0x010848C4`. Their arranged boxes and effective clips govern
+eligibility. When the Thumb and other children supply no hit and
+the Track's own test admits, the Track is the hit candidate. The
+[raw pointer route](sqwt-mouse-preview-producer.md#target-selection-and-route-result)
+must return this candidate and retain its original source through
+the subsequent down route.
+
+STATIC. The part subscription `0x0098A81B -> 0x0098A360` installs
+`0x00989820` on the Track at `0x0098A3A3..0x0098A419` for
+`MouseLeftButtonDown` (descriptor `0x013594F0`, id `0x0E`,
+initializer `0x00F22D00`). The generic down arm writes that
+descriptor for changed-button mask 1 at `0x0091D521..0x0091D54A`.
+Track input cell `0x0107A4E8 -> 0x0091C940` dispatches the named
+down through its handler store. The callback requires a clear
+handled byte and original source equal to the bar's current
+Track (`0x00989861..0x00989879`).
+
+The callback gets Track-local coordinates through `0x00919BB0` at
+`0x00989888`, subtracting the visual translation chain. Track
+virtual `+0x108`, cell `0x0107A654 -> 0x0099BCA0`, takes
+`0 <= y < ActualHeight` in its finite vertical arm. It passes
+`y - ThumbTop` to the [clamped inverse value request](../resource/sqwt-track-rectangle-requests.md#vertical-thumb-value-request)
+and subtracts the retained Track Value from the returned value
+(`0x0099BD1F..0x0099BD7F`). The delta sign chooses the command
+(`0x009898E2..0x00989947`). The command target is the same
+ScrollBar's input interface, and the parameter is the empty
+string constructed at `0x009898AE`. The call at `0x00989947`
+runs PreviewExecuted and any admitted Executed through
+`0x00927FA0`, then the callback marks the pointer event handled at `0x00989950`.
+Track release uses the generic store (`0x0107A4EC -> 0x0091C970`).
+The part subscription supplies no page handler for release.
+
+| Vertical delta | Command | Scroll event type | Viewer cell and panel cell |
+| --- | --- | --- | --- |
+| Negative | `ScrollBar.PageUpCommand`, `0x0135F4F0`, initializer `0x00F264C0` | 2 at `0x00989B4A` | `0x010720B0 -> 0x00970440`, `0x0107F658 -> 0x009B7B00` |
+| Zero or positive | `ScrollBar.PageDownCommand`, `0x0135EE10`, initializer `0x00F26340` | 3 at `0x00989BAD` | `0x010720A4 -> 0x009703E0`, `0x0107F64C -> 0x009B7AA0` |
+
+STATIC. Bar Executed cell `0x01077968 -> 0x009899C0` raises the
+selected Scroll event (`0x00989B66` or `0x00989BC9`). The
+current vertical bar's viewer callback `0x009701C0` sends
+type 2 through `0x00970300 -> 0x0097027F` and type 3 through
+`0x00970304 -> 0x00970291`. It marks Scroll handled, skipping
+the bar's LargeChange fallback. The ListBox viewer forwards to
+the attached panel at viewer `+0x3B8`. The selected panel
+methods subtract or add the current viewport height at interface
+`+0x20` to its offset at `+0x1C`. Both use
+[the same clamped offset setter](../resource/sqwt-listbox-constructed-parts.md#vertical-reveal-offset)
+`0x0107F660 -> 0x009B7D00`.
+
+INFERRED with a normally admitted attached Track, positive travel,
+current finite values and the stock direction retained. A press
+above the Thumb that gives a negative delta pages up by one
+viewport. A press below that gives a positive delta pages down
+by one viewport. The sign is taken after the inverse request,
+so equality after its clamp or rounding selects PageDown. The
+visible interval, competing hits, event timing and final pixels
+remain UNKNOWN for a live retail click.
+
+To reproduce, authenticate the executable above and decode the
+four pinned standard carriers with the linked install method.
+Use Expat to inspect the named parts. Disassemble the exact button
+descriptor, subscription, callback, target dispatch, viewer and
+panel paths with LLVM objdump 21.0.0, and read the dispatch cells
+through the file-backed PE sections.
+
 ## Drag-and-drop routed events
 
 | Literal | Address |
@@ -144,7 +229,7 @@ The move, release and argument object that raise these events are in the
 
 ## Open
 
-- The producers and actions of Scroll event bytes 1 through 4 and 7.
+- The producers and actions of Scroll event bytes 1, 4 and 7.
 - The consumers of `DragCompleted` and `UICommands.Dropped`.
 - Whether `DragEnter` and `DragLeave` have any subscriber in the shipped
   forms. No code raises `DragOver`.
