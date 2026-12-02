@@ -61,6 +61,46 @@ A true helper return is not a recovered server settlement or lot result.
 Trash first opens `ItemEditWidget`; its conditional waste call is already
 covered by the canonical loot-item contract.
 
+## Move and Waste command selection
+
+STATIC. The installed command sheet column 29 is `-1` for Move `24223`
+and Waste `24226`. With their selected System command classes this yields
+`commandRequest` in the shipped `getCommandName` route. The local command
+wrapper resolves the static command object before checking admission and
+passing it and the typed parameters to the current player. See
+`xivl-client-scripts:docs/loot-item-ui-contract.md`, Command classes and
+eligibility, for the installed sheet and callback contracts.
+
+The MyPlayer target reads the descriptor vector at `P+0xFC` at
+`0x0070A0CE` and calls `0x0071CA50` at `0x0070A0D4` with the first Lua
+argument's name. The lookup compares descriptor `+0x04` through
+`0x00445D20` at `0x0071CA88`, advances by one pointer at `0x0071CA9B`
+and returns the first equal name at `0x0071CAAA`. The
+[retained capture batch](../input/chara-selection-producers.md#captured-self-registration-order)
+places that name sixth, conditional on successful handoff into the empty
+descriptor vector. The later native routes at `0x006E8B92` and
+`0x006E8CF0` look up the name again and require a current player and
+descriptor.
+
+When the stock Move or Waste actor reaches `_onCommandRequest`, its
+inherited `command` and `fire` return false, permitting the Lua
+`_doServerOnCommand` path. In the stock `_onCommandEvent` body neither ID
+selects the special 24105 or 12014 calls, permitting ordinary
+`_callServerOnCommand`. Both native fallbacks can reach `0x006E2FB0`,
+where `0x006E30CA` calls descriptor slot 5. Both known table cells select
+`0x00899120`, returning `0x0134C3FF` for the type byte. The same live
+static command object's binding reference follows the
+[static registry contract](../resource/static-actor-registry.md#static-creation-and-the-wire-key).
+The shared builder can produce the same `0x012D` representation under
+either admitted table, with its actual lookup, policy, arguments and
+type byte as conditions. Actual historical Move or Waste invocation,
+descriptor selection, send, and server settlement remain unobserved.
+
+The selected lookup and builder sites were checked in Ghidra 12.1.4 and
+LLVM 21.0.0 x86-32 listings against raw-backed PE bytes. The Lua callback
+locators are `chara/playerbaseclass.lua:1799-2024` in the pinned scripts
+manifest.
+
 Decoded prototype locators use zero-based PCs in unluac's disassembly:
 `ItemListWidget` `main/f29` assigns row kind `4` at PC `78` and calls the
 two renderers at PCs `107/118`; `main/f51` calls Move at PC `21`.

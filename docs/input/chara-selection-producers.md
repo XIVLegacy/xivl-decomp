@@ -484,8 +484,13 @@ Helper 0x0076A3F0 reuses or conditionally constructs owner O at
 implementation+0x48. Producer 0x00767B40 constructs a record containing
 the name and B/T at +0x54/+0x55, then forwards it to O+0x14.
 The available-capacity arm of 0x007836D0 constructs at the vector end
-and advances that end by 0x58. Other growth-path ordering is not established
-by this bounded trace.
+and advances that end by 0x58. With growth, 0x00783762 passes the old end
+as the insertion position through 0x00782640 to 0x0077EF10, with count 1
+at 0x007826AE. Calls 0x0077F043, 0x0077F056 and 0x0077F066 copy the prefix
+in order, insert the new record and request the empty suffix. The copy
+uses stride 0x58 and preserves the name and byte pair at
+0x0053C1BE..0x0053C1D4. Successful copies publish the new vector at
+0x0077F0D8..0x0077F0E3. Both admitted paths append in arrival order.
 
 The 0x00762CA0 walk consumes records of this layout, and 0x006F3420
 supplies its second argument as owner and receiver P to that walk.
@@ -527,12 +532,64 @@ The inspected PE/listings do not supply that selected instance history.
 No positive selected I+0x70 bit0 assignment, input registration or order
 before admitted I.slot14 was established.
 
+### Ordered command descriptor installation
+
+STATIC. MyPlayer construction zeros the begin, end and capacity pointers
+of the vector at `P+0xFC` at `0x006F9189..0x006F919D`. The pending walk
+passes each record through `0x00762CFB -> 0x006F1C20` and advances by
+`0x58` at `0x00762D0A`. The factory appends through `0x006F1CD2 ->
+0x00725ED0`. On an empty vector the helper requests capacity 16 at
+`0x00725F0D..0x00725F11`. With space, the store at `0x00723C92` writes the
+descriptor pointer at the old end and advances it by four. With growth,
+`0x00723CBC -> 0x007228E0 -> 0x00721D10` passes the old end. The grow
+arm at `0x00721E0A/0x00721E1A/0x00721E27` copies the prefix, inserts
+one pointer and copies the empty suffix. Copy helper `0x00DA8EA0`
+preserves pointer order. Both admitted paths preserve the pending walk's
+order. The separate compiled factory caller at `0x0089D51C` remains
+unbound to a wire instantiation route.
+
+### Captured self registration order
+
+MEASURED. Each of the twelve retained batches contains eight `0x0132`
+definitions between a same-actor `0x00CA` and the next `0x00CC` on the
+same server-to-client main lane. Their wrapped source and destination are
+the same actor. The `0x00CA` precedes the eight records in the same outer
+frame. The closing record decodes as `Player`, `/Chara/Player/Player_work`,
+with flags `(false,false,false,true,false)` and a clear tail. `commandRequest`
+is sixth with priority input 0 and selector 1 in all twelve batches.
+
+The locators use zero-based frame and sub-event indexes and decoded body
+offsets from main connection 0.
+
+| Capture | `0x00CA` | `0x0132 commandRequest` | next `0x00CC` |
+| --- | --- | --- | --- |
+| `login.pcapng` | `9/0+0` | `9/6+400` | `17/19+2232` |
+| `move_out_of_room.pcapng` | `32/1+64` | `32/7+464` | `40/17+1856` |
+| `moving_around_gridania.pcapng` | `203/1+48` | `203/7+448` | `211/17+1856` |
+
+The exact 96 rows match `xivl-captures:studies/command-registration/derived/occurrences.csv`,
+SHA-256 `c68acf6c7216205cfd58f87649bbd2a1f516b3c6c74f587583bc255965d93182`.
+Authenticate each retained capture via `xivl-captures:sources/pcap-1.23b/manifest.yaml`.
+Use the canonical `reconstruct_lanes`, `parse_outer_frames`, and
+`parse_sub_events` to reproduce the ordering, wrapped actors and application
+identities. Inspect the closing application with `parse_application` in
+`tools/verify_actor_instantiation.py`.
+
+INFERRED. If the eight records reach the same retained NullActorImpl and
+are handed off in order to a newly constructed MyPlayer without competing
+entries, the first `commandRequest` lookup returns ordinal 5. With
+`byte[0x0134C3FE]` still zero the supplied selector 1 constructs
+CommandNonBlock. PE loading supplies initial zero in virtual `.data`.
+Runtime selector state, admission, actual player identity and the vector
+at any later lookup remain conditions.
+
 These observations use the retained retail 1.23b ffxivgame.exe,
 15996808 bytes, SHA-256
 9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9,
 image base 0x00400000, retained Ghidra listings, raw PE data and fresh
-Capstone 5.0.7 row/byte checks. Listed instruction gaps were retained;
-no continuous body extent was inferred from listing headers.
+Capstone 5.0.7 row/byte checks. The append paths were checked in Ghidra
+12.1.4 and LLVM 21.0.0 x86-32 listings against raw-backed section bytes.
+Each reported path uses its listed instruction ranges.
 
 ## Conditional holder and current-player publication joins
 
