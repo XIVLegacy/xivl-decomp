@@ -427,6 +427,91 @@ A Thumb original source fails the comparison. Drag deltas use the
 separate callback `0x00996C90`. Pointer containment, retained focus
 and actual delivery remain unobserved.
 
+### Float Slider thumb drag and release
+
+STATIC. The selected markup factory table cell `0x0106DF58` selects
+`0x00952280`, which calls float Slider constructor `0x009983A0`
+at `0x009522EB`. That constructor binds callback
+`0x00996C90` into the DragDelta handler at Slider S+0x3B0
+(`0x0099849B..0x009984B7`) and callback `0x00996FE0` into the
+completed handler at S+0x3E0 (`0x009984C0..0x009984E1`).
+Template attachment `0x00997390` first removes those handlers from
+its old Track's Thumb (`0x009973D1..0x00997411`). After resolving
+PART_Track into S+0x378, it subscribes the delta handler to that
+Track's current Thumb, T+0x2C8, for descriptor `0x01363730` at
+`0x0099747A..0x0099749B`. It subscribes the completed handler
+for `0x0136373C` at `0x0099749D..0x009974C4`. These are
+[DragDelta and DragCompleted](../input/sqwt-scroll-and-drag-events.md#thumb-drag-event-names).
+The subscription is on the Thumb, with the Slider retained as callback owner.
+
+STATIC. The shared [Thumb pointer route](../input/sqwt-scroll-and-drag-events.md#thumb-pointer-into-the-vertical-listbox-offset)
+sets dragging and preferred pointer on an admitted down. A move while
+dragging dispatches current-minus-previous sampled coordinates, then stores
+the new sample. The float callback checks S+0x378 nonnull at
+`0x00996C93..0x00996C9A`. It sends event floats +0x1C and +0x20
+to current Track virtual +0x104 at `0x00996CC2`. Track primary
+cell `0x0107A650` selects `0x0099BBB0`. The result is stored as
+binary32 and passed to float RangeBase Value setter `0x00966C00`
+at `0x00996CCA`. The preceding literal 0 and 1 remain arguments
+for that setter. Track returns with only the two delta arguments removed.
+The current Track result supplies the request directly.
+
+For finite comparable inputs with Minimum `m <= M` Maximum and the
+current Thumb present, `0x0099BBB0` uses the following inputs. STATIC.
+
+| Track Orientation | Stored travel D | Selected delta | Instruction range |
+| --- | --- | --- | --- |
+| zero | Track ActualWidth minus Thumb ActualWidth | deltaX | `0x0099BBB0..0x0099BBFB` |
+| nonzero | Track ActualHeight minus Thumb ActualHeight | deltaY | `0x0099BBFD..0x0099BC30` |
+
+A nonpositive D returns Track Minimum. Otherwise the x87 sequence
+at `0x0099BC34..0x0099BC3F` computes `(selected delta / D) * (M-m)`
+and stores the adjustment as binary32. Mask 0x20 at T+0x2C6 negates
+that stored adjustment when set. It adds the adjustment to current
+Track Value T+0x2B4, stores the proposal as binary32, floors at m,
+then caps at M (`0x0099BC43..0x0099BC9B`). The vertical ScrollBar uses these same inverse-request instructions.
+
+STATIC. The Thumb's admitted up clears dragging and preferred pointer,
+then raises DragCompleted. The float
+completed callback `0x00996FE0..0x00997028` reads SmallChange at
+S+0x354 and requested Value at S+0x35C. It adds half SmallChange,
+divides by SmallChange, calls `0x009D6600` at `0x00997000`,
+converts the returned integer back to float, multiplies by SmallChange,
+and calls `0x00966C00` at `0x00997021`. Constant
+`0x00F59898` is the double 0.5. The conversion helper has
+CVTTSD2SI at `0x009D6615` and an x87 integer-conversion path
+with residual correction at `0x009D6636..0x009D66AA`.
+For the ordinary nonnegative Sound range and positive SmallChange,
+finite in-range quotients truncate toward zero. Thus release quantizes
+to the nearest step, with an exact positive half-step choosing the
+higher step. Exceptional arithmetic and nonstandard floating-control modes remain open.
+
+Both move and release use [the same float Value notification](#float-adjustment-and-valuechanged).
+An effective change can run the selected ValueChanged style and its Lua
+readback. The notification path checks for a changed effective value.
+The integer Slider constructor `0x009985A0` binds
+`0x00996CE0` at `0x0099869B..0x009986B7`. That adjacent move
+callback calls `0x009D6600` before integer setter `0x00967090`
+(`0x00996D12..0x00996D1C`). That conversion belongs to the integer path.
+
+INFERRED for the installed Sound selection above when the current visible
+Thumb receives down, its capture and current Slider/Track attachment stay
+valid, and subsequent move and up are delivered in the same coordinate
+space. Fractional moves can reach the existing SliderValueChanged path
+before release, whose inherited Lua dispatcher floors its current read.
+Release separately quantizes to SmallChange and can publish a final
+change. The inverse samples the current Track Value on each move. Inherited
+property refresh timing, actual dimensions, scale, event cadence, clipping,
+first hit, final pixels and audio application remain runtime inputs. Track
+clicking, release cues and persistence have their own routes.
+
+To reproduce, authenticate the executable and the Sound carriers above.
+Use LLVM objdump on the constructor, attachment, two callbacks, Track
+inverse and conversion ranges. Use Python struct reads to map the file-backed PE sections
+to check the callback immediates, event descriptors, Track dispatch cell,
+relative call targets, float stores and 0.5 constant. Distinguish static
+finite arithmetic checks from a live drag on the installed form.
+
 ### Float adjustment and ValueChanged
 
 STATIC. Float Slider input table `0x010790C4`, installed at
@@ -568,7 +653,7 @@ For positive travel `D` from that stored difference, the ordered
 finite arithmetic is as follows. `M`, `m` and `v` are the current
 Track Maximum, Minimum and Value, with `m <= M`.
 
-1. Compute `deltaY * ((M-m)/D)` through the x87 instructions at
+1. Compute `(deltaY / D) * (M-m)` through the x87 instructions at
    `0x0099BC24..0x0099BC3F`. The input is the second float.
 2. If IsDirectionReversed is set, negate that adjustment at
    `0x0099BC45..0x0099BC4B`.
