@@ -426,11 +426,31 @@ f43 PCs 11..24). The selected light template's Hiding trigger at lines
 37..47 stops Opening and Closing, begins a 200 ms Hiding storyboard and
 declares `ApplicationCommands.InvisibleWindow` on completion. Under the
 [admitted Hiding latch](../resource/sqwt-anime-property.md#cancel-byte),
-the immediate Hidden request is skipped. An admitted completion to the
-same root requests Hidden at `0x00926788`. The modal scan tests effective
-visibility even while a registration exists. Clearing the Lua submenu flag
-does not establish that the child has left the scan or the parent acquired
-focus. The Window hit identity, arrangement, latch delivery and renderer
+the immediate Hidden request is skipped. Clearing the Lua submenu flag
+precedes any later storyboard completion.
+
+STATIC. An admitted `ApplicationCommands.InvisibleWindow` completion
+marks the event handled at `0x00926763`, clears the optional latch at
+`0x00926771` and requests Hidden at `0x00926788`. On a changed notifying
+write, the Visibility arm requests false IsVisible and VisualVisibility
+at `0x0093B7F8` and `0x0093B804`. For the false preview event sourced at
+the Window itself, `0x009261F1` and `0x00926238` bypass the recursive Show
+and blocker raise. The base callback can request focus fallback at
+`0x00929EF8` only if the event source is the Window, the new value is false
+and the Window input interface is the current keyboard focus. Window
+interface cell `0x01069FA4` selects `0x0091C4A0`, which tests equality
+with `0x01357020`. Slot `0x0106A154 -> 0x00930E60` repeats the focus
+test before entering `0x0092E880`. That path can request focus on another
+Window. [Focus fallback](sqwt-press-focus-script-query.md#focus-commit)
+
+INFERRED. The checked completion and false visibility arms change
+visibility without detaching the Window or directly refreshing its
+Desktop hit entry. The modal scan tests effective visibility even while
+a registration exists. On reuse of the same child, the ordinary Show
+skips a new visual attachment at `0x0091A27E..0x0091A281` if its stored
+VisualParent is still Desktop. Any later refresh follows the separate
+Show and focus rules above. Nested listeners, descendant focus handling,
+and the attachment, focus recipient, latch delivery and renderer
 submission in a retail session remain UNKNOWN. No original client ran.
 
 The Lua PCs are zero-based direct child prototype indices, checked with
@@ -438,6 +458,9 @@ the LPB reader, unluac and Lua 5.1 ChunkReader from `xivl-client-scripts`.
 For the new native join, disassemble `0x0091A270`, `0x00940B30`,
 `0x0093FF1F`, `0x0093FB7D`, `0x0092315C`, `0x009237D0`,
 `0x0093FD70`, `0x00921FF0` and `0x0092675C` with Ghidra CLI.
+For the false visibility join, read `0x0093BD3C`, `0x01069FA4` and
+`0x0106A154` and disassemble `0x0093B7E0`, `0x0093B9F2`, `0x009261E0`,
+`0x00929EC0`, `0x0091C4A0` and `0x00930E60`.
 
 ### Window input gate
 
