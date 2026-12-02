@@ -316,6 +316,76 @@ the traced item consumers do not themselves resume the generic event sequence.
 No retail trace or controlled live replay establishes the scheduler timing
 between the event queue and item-command queue for this operation.
 
+### Callback invocation and ordinary input order
+
+STATIC. The clear-defer End path calls the notification before setting
+manager byte `+0x60` at `0x007037C8`. The ordinary dirty-package call at
+`0x00703675` reaches `0x00702E30`, whose `0x00703045` calls
+`0x00CC7A90` directly. The bridge resolves the receiver through
+`0x00CD7A30` at `0x00CC7AB4` and calls `0x00CCF7D0` at
+`0x00CC7ABC`. This invocation requires a clear engine error-handler
+byte (`0x00CCF7F9..0x00CCF807`), nonzero entry byte `+0x7F`
+(`0x00CCF811`) and successful callable preparation through
+`0x00CCCD80` at `0x00CCF851`.
+
+The admitted call at `0x00CCF862` enters `0x00CCECB0`, which calls
+`0x00CCFFE0` at `0x00CCED4D`. The saved-call range at context
+`+0xDC/+0xE0` selects the call mode. `0x00CD009C` enters the
+protected-call wrapper `0x00CF4010`, or `0x00CD00AB` enters the
+resume wrapper `0x00CF4230`. Their VM calls are at `0x00CF409D`
+and `0x00CF42B3`. On an admitted fresh invocation, the method runs
+inline until return, yield or error. The resume arm can switch to a
+retained fiber on that calling thread. A pre-existing suspended state
+can instead resume its continuation. Both wrappers have a special
+bypass for C entry `0x00D07F90`. See the
+[VM invocation boundary](../script/lua-call-function-bridge.md#invocation-boundary)
+and [call modes and errors](../script/delegate-command-producer.md#lua-error-inside-the-called-function).
+
+`0x00CCED59` tests the Lua yield status after the VM call. A yield
+returns through the suspended branch without ordinary completion
+processing at `0x00CCEDF8`. An error can also return through native
+cleanup. Thus the return from `0x00703045`, and the later publication
+byte, establish completion of that native invocation. Successful Lua
+return and completion of requested UI effects have separate gates. An
+admitted non-yielding successful method returns before the End command
+continues.
+
+STATIC. In a later update stage, `ItemManager` helper `0x006F1A40`
+calls queue drain `0x0089BBA0` at `0x006F1A81` when its retained command list `+0x20`
+is nonnull and nonempty. The drain invokes the front command's
+`+0x24` at `0x0089BC04` before removing it at
+`0x0089BC19..0x0089BC38`. End cell `0x010571AC` selects
+`0x0089B5F0`, whose call at `0x0089B619` enters `0x00703700`.
+CharaBase and PlayerBase slot-4 cells `0x00FD5CBC` and `0x00FD5E14`
+select `0x006F3000`. MyPlayer cell `0x00FD786C` selects
+`0x0070A350`. Both entries require nonnull control `+0xD8` and call
+that manager helper at `0x006F3014` or `0x0070A391`.
+
+The [gated engine object walk](../resource/sqwt-command-parameter-consumer.md#upstream-control-slot-4)
+calls `0x00CE2410` at `0x00CDA452`. It requires record `+0x7E=0`
+and `+0x80!=0`, then selects the retained control's slot `+0x10`
+through `0x00CCC9D0`. On this ordinary Rapture path, the network
+phase at `0x004B3CCC` precedes input processing at `0x004B3DCC`.
+The later `0x004B3DD4 -> 0x004DAA10` runs the regular Sqwt update
+at `0x004DAB33`, then transfers to `0x004DA680` at `0x004DAB41`.
+Its admitted `0x004DA948 -> 0x00578970 -> 0x00CC98A0` reaches the
+object walk at `0x00CC98A6`, then the coroutine scheduler at
+`0x00CC98B5`. Therefore a command drained through that walk runs
+after that update's input stage, even when the network phase receives
+its End packet before input.
+
+The [stock chosen-slot close path](https://github.com/XIVLegacy/xivl-client-scripts/blob/ec9c42d36aee47b05e2b9cdb8b3f05d1267e9889/docs/item-sub-menu-and-discard-flow.md#chosen-slot-update-closes-the-edit)
+records the actor/package/slot checks and conditional ItemEdit close after
+the delivered batch. Its callback completion and physical OK ordering
+retain the invocation and input-stage limits above.
+
+These VAs were checked with LLVM objdump 21.0.0 and direct PE table reads
+against the executable identified above, using the existing Ghidra project
+to navigate functions and references. The object-walk, owner, queue and
+callback guards remain required. Actual ItemEdit confirmation ordering,
+callback success, reentry and the presentation of requested UI changes
+remain unobserved.
+
 ## Mid-session roster publication
 
 The live roster has a refresh route without a relog check. A clean second
