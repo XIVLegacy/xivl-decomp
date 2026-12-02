@@ -927,3 +927,122 @@ consumption. They do not identify the current context record, successful
 pool allocation, retained callback/global pair, phase delivery, selected
 sampler, resolved pixels or visible Foot Smoke. Those remain separate
 runtime admission conditions.
+
+### Model phase and the selected screenMap input
+
+STATIC. The original phase cells give this bounded order:
+
+| Cell | Group | Named phase |
+| --- | ---: | --- |
+| `0x01093470` | 28 | `DRAW_MSAA_BEGIN` |
+| `0x01093480` | 32 | `DRAW_MODEL` |
+| `0x01093498` | 38 | `DRAW_MSAA_END` |
+| `0x010934D8` | 62 | `DRAW_COMPOSITE_MANAGER_BEGIN` |
+| `0x010934E0` | 64 | `DRAW_COMPOSITE` |
+| `0x01093508` | 74 | `DRAW_COMPOSITE_MANAGER_END` |
+
+The [SceneThread dispatcher](action-queue-scheduler-handoff.md#framework-callback-entry)
+qualifies the zero-AL branch into `0x00A49B10`. Within its additional
+T `+0x3C == 0` branch, `0x00A49C23` calls `0x00A55C30` on
+current B=`u32(0x01365550)`. That counts entries 0/1 whose two bytes at
+B `+0x18+8*i/+0x19+8*i` are both nonzero. At
+`0x00A49C50..0x00A49C71`, a positive count repeats the inclusive
+20..59 dispatch. The following call at `0x00A49C8C` dispatches 60..74.
+The current byte pair and count are not fixed by this static call path.
+The previously qualified ascending group walker, node retention and
+normal dispatcher returns apply to these ranges too.
+
+FrameworkDrawManager constructor `0x00A53550` supplies the group-32
+node at F `+0x68`, with receiver F, adapter `0x004EB9A0`, target
+`0x00B24200` and zero adjustment. `0x00A523A0` enrolls it in the same
+event lists and stores its supplied world at F `+8`, with that world's
+virtual `+0x18` result at F `+0x0C`. The adapter obtains ECX from the
+bound receiver plus adjustment, then tail-dispatches the target.
+`0x00B24200` selects F virtual `+4`, table `0x0109BA7C` cell
+`0x0109BA80 = 0x00A52720`. This closes the actual node-to-model-call
+argument join, independently of the MSAA node's different adapter.
+
+`0x00A52720` requires F byte `+0x28` nonzero. With a null world
+virtual `+0x1C` return it calls `0x00C28B80` at `0x00A52883` on
+F `+0x0C`. With a nonnull provider it instead requires its virtual `+8`
+call with mask 1 to return true. The call at `0x00A52A3F` additionally
+requires byte `u32(0x013654FC)+0x48` zero. These branches do not
+establish the actual current provider or flags.
+
+INFERRED, conditional. A retained group-32 invocation on the same renderer
+as the retained group-28 writer lies after the MSAA callback publication
+and before the group-38 clear, provided the begin receiver is enabled and
+intervening callbacks do not replace the graph or field. Its byte-3
+SceneTexture call therefore selects `0x00A570C0` under those conditions.
+The effect's `0x00E39D60` graph must return that same renderer.
+F `+8` and context M `+0x13C` must retain the matching world, and its
+current renderer getter must match F `+0x0C`. Independent getter calls
+do not prove those equalities. Group 62's composite writer is outside
+that 20..59 iteration.
+This is not an assertion that all selected units draw in group 32.
+Composite entry `0x00A52C50` has a separate conditional
+`0x00C28B80` call at `0x00A52E04`, and menu entry `0x00A52A90`
+has another at `0x00A52B2D`. Actual layer admission remains necessary.
+
+The extra draw-layer row also has a bounded standard-data source.
+`0x00B9A89C..0x00B9A8A8` obtains the same retained world virtual
+`+0x1C` provider before calling `0x00BAC780`. For the RaptureWorld
+table, this slot selects `0x0060DE70`, returning world `+0x1C`.
+The [standard configuration construction](pram-packed-render-state.md#selected-static-background-cutout-and-collection-mode)
+passes `0x00FE6008` to DrawLayerManager initialization. That record's
+layer pointer array `0x012C4C20` has nine entries. Entry 7 is
+`0x00FE5FD0`, named `EFF`, with dword `+0x14` equal to 1.
+The initial global `0x01303F78` points to `EFF` at `0x010BCF60`.
+
+DrawLayerManager table `0x00FB6E38` slots `+0x10/+0x14/+0x18`
+select `0x00A5E0C0/0x00A5E0D0/0x00A5E0F0`.
+The first delegates name lookup to its retained renderer through
+`0x00C269F0`. The latter two read the selected descriptor pointer and
+count from its retained configuration. If that current name lookup
+resolves entry 7 and this configuration, name and descriptor remain
+selected, the extra row's bit-index writer produces zero. Then the
+selected instance's -1 yields the P record whose `+0x14` is published
+from B `+0x50`. Initial table bytes do not prove later lookup, ownership,
+mask preservation or successful resource allocation.
+
+MEASURED. The selected VEFF material element at `0xC7B20` has six
+parameter pointers at `0xC7A50`. Its parameter `0xC7A68` has type
+`0x0B` and byte `+0x2B` equal to 1. STATIC. Jump-table cell
+`0x00D867F0` selects `0x00D8621B` for that type. The call at
+`0x00D8621D` obtains `P+0x60*index` through `0x00D83080`'s
+selector-1 branch. `0x00D874E0`, called at `0x00D86228`, writes that
+texture record into the material's named screenMap sampler entries,
+when their indices are not `0xFF`.
+
+The name association is explicit. At `0x00C11F4C..0x00C11F8C`,
+shader setup looks up `screenMap` through `0x00C0F8A0`, retains its
+pixel entry index at shader `+0x48`, and sets that sampler record's
+byte `+8` to 1. The corresponding vertex lookup uses
+`0x00C0F830` and shader `+0x4B`. These helpers compare terminated
+names and distinguish pixel stage bytes below `0x80` from vertex
+stage bytes at least `0x80`. Under the retained selected entries,
+`0x00D874E0` therefore supplies a direct T to the previously qualified
+sampler consumer, rather than a source from the node texture vector.
+
+The authenticated selected VMDL's 1072-byte pixel record starts at bank
+`0xC5BD8`, with token stream at `0xC5BF8`. Its CTAB declares
+`screenMap` at s0 and `distortionMap` at s1, each count 1. Static token
+decoding finds 2D sampling from both s0 and s1. This proves the named
+scene input is wired to pixel sampler 0 when reflection/build and current
+material retention succeed. The sampler consumer's separate special-resource
+branch remains a condition. It does not establish the current pixels.
+
+A color copy alone is insufficient for the selected effect. The pixel
+CTAB also declares `viewProjMatrix` at c171..c173,
+`distortionRotMatrix` at c174..c176, `distortionParam` at c177,
+`distortionNormalPower` at c178, `distortionModelCenter` at c179 and
+`distortionPivot` at c180. Their current values are not established by
+CTAB defaults. The other selected override types are `0x0D`, `0x0E`, `0x0F`,
+`0x0A` and `0x08`. Their native value production is outside this section.
+The unit also retains separate distortion-texture, color, matrix,
+scheduling and attachment prerequisites. This qualifies the screen input
+and one frame path, not those other runtime values or visible playback.
+Reproduce the native intervals and original phase/configuration cells
+with LLVM i386 disassembly and PE reads. Use the authenticated bank,
+`tools/vfx_effect_body.py` and `tools/d3d9_shader_decode.py` for the
+selected parameter, CTAB and token checks. No target process ran.
