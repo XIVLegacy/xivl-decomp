@@ -95,6 +95,50 @@ order to that of the element its primary `+0xB0` returns plus the double 0.1
 at `0x00FBAD50`, then registers. That the element is the owner window is
 INFERRED.
 
+### Plain Window draw-order writes
+
+STATIC. The ordinary Window constructor at `0x009246F0` reaches
+the Visual constructor through its base call at `0x0092471D`.
+The Visual initialization passes binary32 zero to holder `+0x70`
+at `0x00940701..0x0094071B -> 0x0095DA00`. Descriptor
+`0x01359988` names `SqwtDrawOrder` and has index `0x0B`
+(`0x00F23390..0x00F2339F`). The Window initializes the separate
+`SqwtModalOrder` float at `+0x3D0` through
+`0x0092499F..0x009249BB`.
+
+STATIC. The direct float writer `0x00940500` supplies the Visual
+holder, descriptor and callback `0x0093FE00` to `0x00941350`.
+The plain numeric text arm `0x009400BA -> 0x0095E7B0` also reaches
+that store at `0x0095E822`. The holder and source admission checks
+are at `0x00941371..0x009413A3`. For an admitted finite write,
+equality skips the store and notification at `0x009413B4`. A changed write
+stores at `0x009413BA` and the notification byte must be 1 to reach
+the callback through `0x009413BC..0x009413CF`.
+
+The index-`0x0B` callback calls `0x0093FD70` at `0x0093FF35`.
+It requires a current visual parent at `+0xA4` and removes and
+reinserts the child there. If the old and new sibling indices
+agree, `0x0093FDAC` skips the Window slot call. Otherwise
+`0x0093FDE8..0x0093FDF3` supplies stored VisualParent `+0x78`
+to Window slot `+0x4C`, cell `0x0106A108 -> 0x00921FF0`.
+When that parent matches the current Desktop, `0x00922002..0x00922010`
+passes the Window input interface and its new float to `0x0091AF80`.
+That helper removes its prior hit entry if present and inserts the
+new entry with a copy of the float. A changed write that preserves
+the sibling index can therefore leave the visual float and the
+previous Desktop hit key at different values.
+
+OBSERVED. The [standard inventory root](#standard-inventory-and-item-submenu)
+omits a local draw order and inherits the non-Desktop common
+initialization request for draw priority 0.1. The script request,
+current direct Desktop attachment, admitted store, and eventual
+hit registration are separate conditions. The realized sibling
+indices and effective hit keys at a retail event remain UNKNOWN.
+
+Reproduce with LLVM objdump 21.0.0 on the pinned executable and
+read the descriptor name, dispatch cells and Window slot through
+the file-backed PE sections.
+
 ### Raise
 
 STATIC. `0x0093FD70` removes and adds a visual again in its parent and, when
