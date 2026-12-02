@@ -758,6 +758,29 @@ via the supplied widget and request direct visibility writes (PCs
 ordering against those direct writes or rendered result for the
 quantity-window icon has been established.
 
+### Discard confirmation badge
+
+MEASURED. The [ItemEdit carriers and English LPB](https://github.com/XIVLegacy/xivl-client-scripts/blob/48c64cece8289daab8a7aced15b35dfd674c26b0/docs/item-sub-menu-and-discard-flow.md#reproduction)
+identify the standard form used for discard confirmation. Line 56 declares a direct
+`IconControl_PolishMAX` below the root window's form content, outside a row
+template. It has numeric `IconDatas=800`, width and height 20,
+`IsHitTestVisible=False` and `Grid.Column=1`. Its `Visibility` binds to
+`XPath=@polmax`, `Mode=OneWay` without a source, path or converter. The
+form and its two merged dictionaries, `common/WINBasis.tpl` and
+`widget/ItemEditWidget.tpl`, declare no DataContext or XML provider. The
+small-density `widget/ItemEditWidget.sd.form` has no PolishMAX node.
+
+STATIC. This declaration uses the same IconControl holder, completion
+drain and conditional Visibility write described above. A still-null
+holder supplies empty text on the admitted read and requests Visibility
+2 on the admitted write. In the English ItemEdit LPB's `setInitialData`
+(`root/proto1`), the two branches at decompiled lines 350 through 362
+call `setVisibility` with a literal true or false for this icon. The
+branch at lines 433 through 436 also requests false. These callsites
+write Visibility directly. None supplies a DataContext or a `polmax`
+row. The activation and write order in a live discard dialog remains
+unmeasured.
+
 ## Census
 
 The install markup holds 1155 SQEX files below `client/sqwt`. Of 1121 bindings
