@@ -630,6 +630,29 @@ named skin entry in `common/default.style` sets none of those flags.
 The carrier identities are pinned under
 [standard EmoteList headers](../input/sqwt-tab-header-selection.md#standard-emotelist-headers).
 
+MEASURED. In `EmoteListWidget.tpl` (2959 bytes, SHA-256
+`cdbde81731e5ca444cc0ab6145e5380f4a01916142d90f47f20564ed588e1504`),
+`Button_Command` contains an unnamed Grid at line 5. Its icon and
+two command TextBlocks explicitly set `IsHitTestVisible=False` at
+lines 11-13. Separator title `TextBlock_EmoteTitle` sets the same flag
+at line 16. The Grid and the separator Borders at lines 14-15 omit an
+override. The Borders select `BOD_basis_backgroundField3` and
+`BOD_basis_bulletIcon_typeB`. Their `common/default.style` entries
+at lines 3921-3932 and 3693-3704 supply Frame skins only.
+
+STATIC. Grid constructor `0x009750D0` calls Panel at `0x009750FC`.
+Panel and TextBlock request local `IsHitTestVisible=False` at
+`0x00995CF5` and `0x00955964`. Both Borders use the same
+[Decorator default](../input/sqwt-creation-pointer-joins.md#hit-queries-in-a-gap-between-menu-controls)
+through `0x009B590A -> 0x009C9B30`, with the false request at
+`0x009C9C3E`. The Button's base sets the local value true at
+`0x0093C8B3..0x0093C8BF` on the
+[checked constructor chain](sqwt-command-parameter-consumer.md#ishittestvisible-value-and-writers).
+Grid, TextBlock, IconControl, Border and Button primary `+0x38` cells
+`0x0107458C`, `0x0106E87C`, `0x01071004`, `0x0107E054` and
+`0x01073CE4` all select `0x0092B640`. Ghidra and the section-mapped PE
+give the cells. LLVM objdump confirms the constructor requests.
+
 STATIC. The realized list pass stores the container and bound row data
 in the `+0x3D0` vector (`0x00964E7A..0x00964E7C`). The template
 call `0x00964EAA -> 0x00960570` passes that container as its second
@@ -671,8 +694,13 @@ The Button's constructed Focusable and IsTabStop values pass the
 self-focus gates while retained. The ListBox's local false hit-test
 flag does not prune descendants in the checked
 [child-first point query](sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query).
-The point still needs current visibility, clipping and geometry that
-select the Button itself as the ordinary physical hit leaf.
+With the listed local values retained and the ordinary zero-filter query,
+the Grid, icon, TextBlocks and Borders supply no self hit. The Button can
+be the original source over the separator title if no other descendant wins
+and the point lies within its visible, clipped arranged box. The
+[self test uses the arranged box](sqwt-number-input-button-frames.md#painted-dimensions-and-point-containment)
+at `0x0092B70A..0x0092B79A`. The effective geometry and realized hit leaf
+at a given position remain UNKNOWN.
 
 STATIC. Button input cell `0x01073C30 -> 0x0097EFF0` takes the
 [ordinary press focus arm](../input/sqwt-button-focus-recipient.md#plain-button-gates).
