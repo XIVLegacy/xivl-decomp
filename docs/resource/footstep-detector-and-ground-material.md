@@ -1413,3 +1413,91 @@ retained primary interface, actual ground vectors and their publication
 before begin, effective Leafins parameter composition, root-matrix delivery
 and current graph/coordinate values. These are independent of the selected
 material producer and scene-texture contracts. No original process ran.
+
+## Conditional foot owner construction and parameter composition
+
+STATIC. The retained primary P acquired by the Rapture EffectClip start has a
+concrete construction path for the CharaActor table, without proving the current
+Single effect's element 0. RaptureActor construction stores `actor+0x9C` as
+`&actor+0xA0` at `0x007CEFF2` and initializes that listener with table
+`0x00FB7AF4`. Its virtual +4 selects `0x007CCA80`, which dispatches the
+supplied nonnull actor's virtual +0xF8. The CharaActor table cell
+`0x00FC0E2C` selects `0x007CD2C0`. That helper supplies the same actor to
+`0x0080CD40` with the container at `actor+0xA4`. On successful allocation and
+construction, `0x0080CDBA` binds P+0x50 to that actor. This qualifies the
+previously traced `0x0082EB70` owner acquisition only while those current
+listener and actor tables remain selected. It does not prove that an arbitrary
+actor or replacement listener takes the same branch.
+
+STATIC. The Single current element setter is `0x00BB6C70`. It requires Single
++0x1C bit 0, grows the slot array if needed, then calls `0x00BB5CC0` with
+index, element pointer and rebuild flag 1. That helper removes the old element's
+listener before storing the new pointer in Single+0xEC[index], attaches the new
+listener when nonnull and rebuilds. The two secondary IEffect virtual +0x80
+adapters `0x00B9BCC0` and `0x00B9CDF0` adjust by -0x204 and -0x21C and
+reverse the two incoming operands before that call. Their interface is distinct
+from the primary Single interface.
+
+`0x0080A8E0` supplies a separate, concrete producer. After casting a created
+IEffect back to the primary effect interface, it calls primary virtual +0x80
+with index 0 and the GraphResource's embedded actor at +0x1C. That GraphResource
+path is not yet joined to the selected Foot Smoke EffectClip. The EffectClip
+start calls its listener virtual +4 at `0x00A16FC9`, after creation. The default
+listener `0x00A06520` gets the resolved SCB actor's virtual +0x5C, requires a
+nonnull returned actor and a nonnull actor virtual +0x138 result, reloads that
+result and calls its virtual 0 with the IEffect. For the CharaActor table,
+virtual +0x138 selects `0x00C4BAE0`, which reads actor+0x14. The current value,
+concrete listener target and its link to Single element 0 remain unproved.
+The alternative fallback used by `0x00BB3A70` also remains a current input.
+
+STATIC. Raw VINS and LEAF parameters alone do not settle the effective runtime
+LeafMatrixCib. BaseLeaf setup `0x00BDEEE0` calls virtual +0x58 when the parent
+at +0xC is nonnull. The selected Data::Leafins table +0x58 selects
+`0x00BDEE50`, which calls `0x00BDEA00`. The latter follows +0xC parents and
+runs `0x00BDDE30` from oldest parent to current child. For a matching control
+ID with a nonnull merge callback, the call passes the preceding parameter block
+as operand 3 and the current child's block as operand 5. The LeafMatrixCib
+callback at `0x00D5BCB0`, descriptor cell `0x0130FCE0`, copies signed +0x1C
+and bytes +0x2E/+0x2F from operand 5 into the output at
+`0x00D5BD27..0x00D5BD38`. Thus that admitted callback preserves the child
+age and translation/rotation bytes, rather than choosing the parent's age.
+The matching-descriptor fast return in `0x00BDF5C0` does not by itself prove
+that earlier composition was skipped. The current parent chain, callback
+success and eventual parameter block consumed by the selected Single remain
+necessary before assigning either raw age to its running control.
+
+Reproduce against the identified PE with i386 disassembly at
+`0x007CEFEC..0x007CF00E`, `0x007CCA80..0x007CCA9A`, `0x007CD2C0`,
+`0x0080CD40..0x0080CE00`, `0x0080A958..0x0080A98D`,
+`0x00A16F99..0x00A16FCB`, `0x00A06520..0x00A0655F`,
+`0x00BB5CC0`, `0x00BB6C70`, `0x00BDEEE0`, `0x00BDEA00`,
+`0x00BDDE30` and `0x00D5BCB0`. Check the exact table cells above and the
+ordered merge-call operands. These are static interface and composition rules.
+No current element winner, current ground matrix, visible placement or original
+execution is established.
+
+#### Ground probe publication
+
+The [controller constructor](chara-engine-samplers-and-light-inputs.md#common-actor-input-at-construction)
+installs table `0x00FEE17C` and publishes its result at actor `+0x18`.
+Its slot `+0x8C` supplies the conditional `0x007D8AF0` route, which calls
+`0x007D8840` at `0x007D8C71` on the same controller.
+
+The first query `0x007D5DF0`, called at `0x007D8924`, supplies the result
+record at stack `+0x64`. Its successful path reads the hit through
+`0x007D4130` using the surface record at G `+0x94`. When that material at
+G `+0x9C` is 1 or 102, `0x007D8954..0x007D896D` copies the first
+result's vectors at `+0/+0x10` into G `+0x140/+0x150`. The second query
+`0x007D5D50` reuses the result record at `0x007D8974` after both copies.
+Its successful material read at `0x007D8986` can replace the surface
+record. A final material value alone leaves the provenance of the
+ground vectors open.
+
+The queries share `0x007D4CD0` and pass u16 values 1 and 2, respectively,
+through `0x007D4DDF` to the descriptor used by `0x00A95240`. Its successful
+copy of the first two result vectors is at `0x00A953A4/0x00A953AC`.
+The separate actor adapters `0x0065D340` and `0x0065D3B0` obtain G through
+virtual `+0x130` and write supplied vectors at `0x0065D35A` and
+`0x0065D3CA`. Their current callers and alias writers remain open.
+Direct constructor writes were checked around these fields. The initial
+vectors for a nonnull G and the scheduler's realized sample remain open.
