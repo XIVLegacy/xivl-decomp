@@ -1657,3 +1657,75 @@ checking the descriptor comparison at `0x00BCB4B0`, Cib refusal/copy at
 arguments and the final +0x98 dispatch. Preserve the current descriptor,
 map, owner and lifetime conditions. No original process, visible pose or
 active emitter was observed.
+
+## Selected Cib transform lanes and constructed matrices
+
+MEASURED. The authenticated shared LEAF and two VINS Cib parameters
+identified above have XYZ=(0,0,0) at +0 and +0x10 and XYZ=(1,1,1) at
++0x20. All three have XYZ=(1,1,1) at +0x30. The shared parameter has
+XYZ=(1,1,1) at +0x40 and byte +0x3C=2. Both VINS parameters have
+XYZ=(0x3F333333,0x3F333333,0x3F333333), as binary32 bits, at +0x40
+and byte +0x3C=4. The three +0x40 lanes are approximately 0.7.
+
+STATIC. With the admitted same-descriptor callback above, the call at
+`0x00D5BCF6` supplies parent, child and output triples to `0x00BCB890`.
+That helper multiplies the +0x20 vectors at `0x00BCBB2B` and adds the
++0 vectors at `0x00BCBBDC`. It converts the two +0x10 triples through
+`0x0062DDC0`, calls matrix product `0x0042EDB0` at `0x00BCBA35`, then
+passes the resulting matrix to `0x00823740` at `0x00BCBAAC` and stores
+that helper's returned vector as output +0x10. The helpers produce the merged rotation triple. Their angle units and
+full composition remain open.
+
+The Cib callback separately multiplies parent and child +0x40 vectors at
+`0x00D5BD9D` and +0x30 vectors at `0x00D5BE4D`. It copies child
+byte +0x3C at `0x00D5BE9B..0x00D5BE9F`, after those products, and
+copies child dword +0x0C at `0x00D5BEA2..0x00D5BEA5`. For the selected
+shared/VINS merge, the resulting XYZ coefficients are therefore unit at
++0x30 and binary32 `0x3F333333` at +0x40, with flags byte 4.
+
+STATIC. `0x00D5CA00` consumes the effective parameter. Its
+[character-size factors](vfx-leaf-matrix-scale.md#size-factor) form each
+coefficient lane f as `f * (s - 1) + 1`, with the documented intermediate
+precision. The selected flags leave the optional bit-0 clamp and bit-1
+size publication branches untaken. Bit 2 becomes node N+0x11E bit 0.
+The resulting scale depends on the current size vector s.
+
+The construction calls `0x0042FCF0` at `0x00D5D0B8` and copies all
+64 returned bytes into N+0x90 at `0x00D5D0C1..0x00D5D11C`. The
+[complete initializer](vfx-model-material-values.md#value-area-construction-reset-and-predefined-conditions)
+produces the four identity rows. At `0x00D5D124..0x00D5D2E5`, the
+routine multiplies parameter +0x20 by the +0x40-derived factor and
+parameter +0 by the +0x30-derived factor. It passes the former vector
+to the diagonal builder `0x00430350` at `0x00D5D345` and copies its
+64-byte output to N+0x50. It passes parameter +0x10 to `0x0062DDC0`
+at `0x00D5D3B8`, then transforms the four N+0x50 rows through that
+returned matrix using `0x0042EC50` at `0x00D5D3D3/3ED/404/417`.
+Finally `0x00D5D485..0x00D5D4B5` replaces row 3 with the separately
+scaled translation XYZ and W=1. The subsequent `0x00D5D4DD` call
+enters the already qualified Cib basis. These stores establish the
+constructed matrix inputs, with current effective parameters, s and
+successful helper completion as conditions. MatrixLinkEx output and
+model draw admission remain open.
+
+MEASURED. Installed `client/chara/pc/c001/skl/0001` has 54672 bytes and
+SHA-256 `d90a756fc1cba6f03bb8dc102b367feb905b5e57a00d209ff4fccddaa17cd031`.
+Its PWIB first RES starts at file 0x10, with payload base 0xB0 and six
+directory rows. Row 1 names `cib\cibb\pc\info_c001`. Its typed entry
+from RESOURCE_TYPE is `0x63696262` at file 0xD480. Its data starts at
+file 0x13C8 with length 0x54 and SHA-256
+`5119e83d55d97384fba85eccbf74461b2801168683f27ee744a0481211ba2401`.
+Serialized byte 0 is 1, byte 3 is 0 and signed 16-bit lanes
++0x18/+0x1A are 300/300. The flag helper conditionally sets bit 7
+of byte 3 in the current record.
+
+The [Cibb pointer and flag contract](../actor/cibb-pointer-and-record-flag.md)
+records the native `0x63696262` lookup and nominal resource route.
+Joining that installed record to the actual Cibb-held node's +0x40
+interface and virtual +4 result remains conditional on the actual factory,
+node identity, backing and lifetime. The current size, ground vectors,
+root/control matrices and owned effect occurrence remain render inputs.
+
+Reproduce with the identified PE using contiguous i386 disassembly of
+`0x00BCB890..0x00BCBC2E`, `0x00D5BCB0..0x00D5BEB1` and
+`0x00D5CA00..0x00D5D4E8`. Check the selected parameter offsets and
+installed skeleton's PWIB directory, RESOURCE_TYPE word and bounded row.

@@ -71,8 +71,9 @@ reference of 0.3, so a record value of 300 leaves the parameters unchanged.
 An effect bound to no character with a size reader takes `s = (1, 1, 1)`
 and also keeps its parameters. A character whose record has bit 7 of byte
 `+3` clear gives the zero vector and so `f * -1.0 + 1.0`.
-The record and its owner `+0x2B10` were not identified, so the size a
-player or a monster gives is not established.
+The [Cibb installer](../actor/cibb-pointer-and-record-flag.md) qualifies
+the owner and flag handling. The current record backing and size remain
+conditional.
 
 ## Element and locator bytes
 
@@ -142,16 +143,16 @@ INFERRED. When the locator names the bound element, D is that element's
 matrix, so mode `0x10` places the node in the element's axes and mode
 `0x11` in the bound actor's model axes at the element's position, the
 virtual `+0x18` answer being the actor's model matrix through
-`0x0080A440`. Which element `0x00E3A3E0` answers for index 0, the role of
-`N+0x90` and the other mode values were not traced.
+`0x0080A440`. The [Cib transform construction](footstep-detector-and-ground-material.md#selected-cib-transform-lanes-and-constructed-matrices)
+records the scaled writes to `N+0x50` and initial identity at `N+0x90`.
 
 ## Open
 
-- The owner object at CharaActor `+0x2B10` and the record its `+0x40`
-  object returns.
-- The node fields the scaled triples reach, the reader `0x00E3A7F0` of the
-  `+0x1C8` float, and the parent compose of the calc slot `0x00D5C9D0`.
-- The basis modes other than `0x10` and `0x11` and the source of `N+0x90`.
+- The backing record returned by the current `+0x40` interface.
+- The reader `0x00E3A7F0` of the `+0x1C8` float and the parent compose of
+  calc slot `0x00D5C9D0`.
+- The basis modes other than `0x10` and `0x11`, the element returned for
+  index 0 and later writes to `N+0x90`.
 
 ## Reproduction
 
