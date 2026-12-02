@@ -1295,3 +1295,80 @@ Decode only the four listed SQEX carriers by basename and compare their
 metadata and hashes. No retail process was executed. Actual current Desktop
 membership, lasting visibility, effective layout/style, first painted frame,
 current draft and localized contents remain UNKNOWN.
+
+### Decision affirmative request admission
+
+STATIC. On the [standard DecisionPhase answer path](#standard-decisionphase-confirmation-and-summary),
+Button_1 carries tag 0. After the phase guard admits its Click, the zero-tag
+arm reaches `0x00865A25`. It gets the current draft holder through
+`0x00865A61 -> 0x006AA1E0`, calls `0x00861210` only when holder `+0x0C`
+is nonnull, then queues command `0x0C` at `0x00865A91`. The eight-byte
+command payload is `{0, phase}` at `0x00865A85..0x00865A8D`.
+The null draft test skips that earlier helper. It does not skip command
+submission. This finding does not assign that helper a validation role.
+
+Let M be the complete BootupManager, H=M+`0x3D3C` its draft holder,
+D=[H+`0x0C`] the current draft and L=[M+`0x50`] the native lobby owner.
+The manager constructor installs the command-consumer table `0x00FD25E0`
+at M+`0x34` at `0x006B3266`. Its slot 2 is `0x006B0220`, so ESI in that
+consumer is M+`0x34`. Table cell `0x006B2618` selects `0x006B0EF5` for
+command `0x0C`. This arm tests current substate M+`0x1BAC` against zero at
+`0x006B0EF5..0x006B0F06`. With zero it calls `0x004DFBA0` on L at
+`0x006B0F26` with these four ordered arguments:
+
+| Argument | Source in this arm |
+| --- | --- |
+| first scalar, consumed as a byte | low byte of `0x008627F0(H)`, which reads u16 D+`0x130`, or returns a zero word for D=0 |
+| second scalar | `0x00862830(H)`, which reads u32 D+`0x134`, or returns zero for D=0 |
+| draft handle | H+`0x04`, formed at `0x006B0F0F` |
+| callback owner | [M+`0x1BDC`], read at `0x006B0F08` |
+
+The getters are at `0x008627F0..0x00862802` and
+`0x00862830..0x00862840`. Draft initialization clears both fields at
+`0x00860AF6..0x00860AFD`. One independently checked writer path,
+`0x0088B800..0x0088B869`, supplies the selected `0x2E0`-stride roster
+record's byte `+8` and dword `+4` through setters `0x00862810` and
+`0x00862850`. These facts do not identify either field as a reservation
+success predicate. The command-zero arm adds no draft-presence, nonzero-field
+or reservation-success test before the request wrapper.
+
+`0x004DFBA0` first requires C=[L+`0x240`] nonnull at
+`0x004DFBEA..0x004DFBF2`, then a true result from `0x00DA4660` at
+`0x004DFBF8..0x004DFBFF`. That predicate requires [C+8] nonnull and its
+`+0x8C` state equal to 3, 4 or 5 (`0x00DA4660..0x00DA4687`). Otherwise
+the wrapper returns false without constructing the request. On the admitted
+path it constructs the parameter, assigns action 2 (MAKE) at `0x004DFC34`,
+the supplied byte at `0x004DFC3C` and dword at `0x004DFC27`, and clears
+the world word at `0x004DFC48`. It passes the supplied draft handle through
+`0x005AC3C0` at `0x004DFC5C`, installs the parameter through
+`0x004DFC6C -> 0x00DA4AE0`, and submits the supplied callback owner through
+`0x004DFC78 -> 0x00DA60C0`. The scalar-default paths alone do not establish
+that an absent draft yields a usable request parameter.
+
+The shared [operation admission](../net/retainer-lobby-record-consumers.md#snapshot-clone-and-command-construction)
+remains conditional. `0x00DA60C0` rechecks current state at
+`0x00DA6111..0x00DA6133`. Its direct arm calls `0x00DA5FD0` at
+`0x00DA6304`, which repeats the state test and requires a false
+`0x00DA5300` result at `0x00DA601C..0x00DA6023` before creating the
+operation and installing `0x01127FD4` at `0x00DA605D`. A successful
+wrapper call is therefore not proof of dispatch or transmission.
+
+Immediately after `0x004DFBA0` returns, the manager increments substate
+at `0x006B0F2B` without testing AL. A nonzero substate reaches no further
+request call in this arm. At substate `0x14D`,
+`0x006B0F42..0x006B0F4B` clears the current command and state lanes, and
+`0x006B0F51..0x006B0F5F` invokes the first payload dword as a callback
+only when it is nonzero. The actual Button_1 payload above has zero there.
+This does not prove which response produces `0x14D`, that an operation
+completes, or that this payload callback drives a visible continuation.
+
+INFERRED under admitted answer delivery, current command selection,
+substate zero, valid retained owners and successful native calls: the stock
+Button_1 answer reaches the existing native MAKE request wrapper. Its local
+command `0x0C` arm adds no name-reservation check. The
+[existing mode-zero request construction](#draft-world-and-registration-requests)
+remains the separate wire boundary. Actual current draft/slot/owner values,
+provider state, queue timing, transmission, acknowledgements and server
+creation outcome remain UNKNOWN. Reproduce the listed intervals with LLVM
+objdump 21.0.0 and read the two dispatch cells from the pinned file-backed
+PE sections. No retail process was executed.
