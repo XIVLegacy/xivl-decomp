@@ -160,16 +160,28 @@ between the signed tag word at `+0x04` and context `+0x1A4` clears
 the cached material pointer at `0x00C43AA1` before the material
 application at `0x00C43EC3`. [Material upload order](floor-material-alpha.md#upload-order).
 
-I. For a newly encountered drawable in either of the first two loops,
-a tag whose alpha remains `1.0` supplies two unit factors if the writes
-reach material application unchanged. With both guard bytes zero and a
-cache miss, word `0x081A` then takes the alpha-reference conversion with
-unit multiplier and requests disabled alpha blending. The two factors
-also multiply to `1.0` if the PixelLight callback reads them.
+V. The single-entry
+[model drawable constructor](floor-model-render-path.md) at
+`0x00C3BFC0` calls its base constructor `0x00C2EA70` at `0x00C3BFF1`.
+The base clears the vector at `+0xB0` at `0x00C2EADC`, then
+overwrites all four lanes at `0x00C2EC4B` with the float `1.0` from
+`0x00FB7A60` (`0x00C2EC26..0x00C2EC4B`). Getter `0x00C2DCC0`
+returns the address at `+0xB0`. The last lane at `+0xBC` supplies the
+third collection loop's `+0xBF0` write. Ghidra instructions in these
+ranges match the section-mapped executable bytes.
+
+I. For a newly encountered drawable, any of the three loops can
+supply a unit `+0xBF0` when its input stays at the constructed value.
+A tag retaining its initialized alpha supplies the other unit factor
+if the writes reach material application unchanged. With both guard
+bytes zero and a cache miss, word `0x081A` then takes the
+alpha-reference conversion with unit multiplier and requests disabled
+alpha blending. The two factors also multiply to `1.0` if the
+PixelLight callback reads them.
 
 U. The collection loop selected for a particular installed cutout,
-intervening writes to its tag alpha and context, and the application-wide
-cache lifetime are unjoined.
+intervening writes to drawable and tag alpha and context, and the
+application-wide cache lifetime are unjoined.
 
 ## Blend factors and operation
 
