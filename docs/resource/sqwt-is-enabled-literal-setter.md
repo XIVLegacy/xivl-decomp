@@ -100,6 +100,40 @@ depends on successful style installation and effective scale. The
 arranged size, condition writers, clipping, physical hit location
 and outcome of any agreement input remain UNKNOWN.
 
+### Primary agreement click
+
+STATIC. The CheckBox constructor installs input table `0x0107ED34` at
+complete receiver+0xB4 at `0x009B6A88`. Its `+0x58` cell selects the
+[child-first point query](sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
+`0x00939B10`. The CheckBox primary `+0x38` cell selects the ordinary
+self test `0x0092B640`. The point walk can return a child before
+evaluating the parent's local hit flag.
+
+STATIC. CheckBox input cells `0x0107EDE0`, `0x0107EDE4` and
+`0x0107EE30` select the
+[ButtonBase press, release and leave handlers](../input/sqwt-pointer-route.md#button-and-togglebutton)
+`0x0097EFF0`, `0x0097F080` and `0x0097F130`. A qualifying primary
+preview press arms IsPressed, a delivered leave clears it, and an
+admitted preview release with ClickMode 2 uses the arm to raise Click.
+CheckBox input cell `0x0107ED68` takes the Click through
+`0x0097ECE0`. The primary call at `0x0097ED20` precedes the command
+check and selects `0x0095D2B0` through cell `0x0107EF78`. The latter
+calls primary `+0x12C` at `0x0095D2BB`, selecting `0x0095D470`.
+On its admitted changed-value branch this stores the complement of
+the checked bit at `0x0095D4D6` and requests notification through
+`0x0099C680` with descriptor `0x0135A79C`. The local mask 2 test
+at `0x0095D4A6` can skip the store.
+
+MEASURED. The installed standard `Grid_TrashAgree` declares its own
+IsHitTestVisible False at form line 60 and holds the agreement CheckBox
+at line 66. The CheckBox declaration supplies no Command. INFERRED.
+If the settled stock agreement area takes the primary gesture and
+admits the retained button route, the Click can change its IsChecked
+value before any command check. The exact first hit at the edge of
+the arranged bullet, event delivery and subsequent named Setter
+outcome remain unmeasured. The table cells and instruction listings
+were checked against the section-mapped PE.
+
 ## Conditional Window notification path
 
 Direct PE table reads and LLVM 21.0.0 disassembly of the identified
