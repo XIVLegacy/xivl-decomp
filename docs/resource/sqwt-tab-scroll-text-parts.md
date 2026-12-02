@@ -1174,6 +1174,55 @@ advance-relevant flags give equal per-letter increments. The draw also
 has its own initial X and glyph bearing. Scheduler order, final screen
 coordinates and later rows with an optional attribute remain UNKNOWN.
 
+#### First plain row in the TextArea stream
+
+MEASURED. The [stock carriers](#logwidget-declared-hit-filters) place
+the editor and history controls in separate branches under the Window.
+Its template presenter declares ClipToBounds False. The TextArea is a
+native-created part of each control. Each constructed TextBoxScrollInfo
+holds its own TextBox-derived owner (`0x0097BBDF..0x0097BC06`).
+
+STATIC. On the ordinary redraw drain, `0x0093AFFC..0x0093B012` obtains
+the queued TextArea's drawing context and passes it to that object's
+draw. TextBoxScrollInfo cell `0x01075530` selects `0x0093EF90`.
+The [ordinary peer factory](sqwt-text-colour-lanes.md#window-context)
+allocates a DrawingToolContext at `0x00552389..0x005523AA`.
+`0x0093F8B8..0x0093F8BC` caches the returned peer on the TextArea.
+Appends resolve the record owned by that peer at `0x00559DE0`. The
+update flush takes that same peer and record at `0x00552836..0x00552841`.
+`0x0054E8F9` sends operation `0x22` to select the peer's WindowContext
+before its `0x19` and `0x1A` command chunks. The data goes to the
+[peer-keyed context](sqwt-text-colour-lanes.md#window-context).
+
+The draw walks child contexts with separate calls to `0x008CE7D0` at
+`0x008CEB85`. The inherited clip at parent `+0x58` reaches the child
+update at `0x008CDD90..0x008CDDAE`. Each admitted stream uses the
+executing context's own buffer and cursor at `0x008CE564..0x008CE567`
+and builds the temporary draw state described above. An inherited clip
+does not combine the parent and child command streams on this path.
+
+STATIC. With SelectionLength zero, the row loop branches past its
+optional draw at `0x0095A79C..0x0095A7A3`. The preceding editor work
+measures or updates the caret, whose own redraw request is described
+[below](#replacement-after-a-caret-rectangle-change). The ordinary row
+append at `0x00959F72` precedes the trailing call at `0x0095A94D`.
+The producer's command buffer begins empty at `0x0054D37E..0x0054D384`.
+Starting a replacement after the end-of-draw mark also clears that
+buffer before append at `0x0054CCC3..0x0054CCD6`. On the receiving
+side, the first chunk after a completed stream clears the prior
+buffer at `0x008CEBE6..0x008CEC12`. Operation `0x1A` resets cursor
+zero at `0x008CEEF0`.
+
+INFERRED. With an admitted ordinary one-row TextArea redraw, zero
+SelectionLength and absent composition, row zero supplies the first
+DrawText if the producer also starts with an empty buffer or clears it
+after its end-of-draw mark, and submits the complete batch to a new or
+previously completed context. It initializes its own flags for that
+stream execution.
+The history controls and the containing Window have separate contexts.
+Their draw order does not determine this cache. Actual clip, failed or
+partial submission, and alternative producers remain UNKNOWN.
+
 ### Ordinary Home and End in the LogWidget editor
 
 MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
