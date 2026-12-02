@@ -1502,6 +1502,82 @@ virtual `+0x130` and write supplied vectors at `0x0065D35A` and
 Direct constructor writes were checked around these fields. The initial
 vectors for a nonnull G and the scheduler's realized sample remain open.
 
+#### Primary query inputs and scheduling boundary
+
+STATIC. The primary wrapper `0x007D5DF0` passes query word 1 and
+filter index 0x1E to `0x007D4CD0` at `0x007D5E72`. Its two local
+vectors have XYZ=(0,1,0) and (0,-30,0). The constants are binary32 1
+at `0x00F54F70` and -30 at `0x00FEE2A8`. The shared helper keeps
+controller G in EBX and actor C in EDI. It requires nonnull C and
+the world virtual +0x40 result at `0x007D4D10/18`. At
+`0x007D4D20..0x007D4D31`
+it calls G virtual +0x74, loads that result's +0x2C and passes it to
+`0x00AFA220`. Under the installed controller table, +0x74 selects
+`0x008D5570`, reading G+4. Let p be the Float4 that this current
+proxy-coordinate reader returns. Its backing and current values remain
+inputs, separate from a posed foot or a network position.
+
+`0x007D4D41..0x007D4D92` constructs descriptor D with two Float4s:
+D+0 is p.xyz+(0,1,0), D+0x10 is p.xyz+(0,-30,0), and both W lanes
+are forced to 1 after the binary32 additions. `0x00A95292..0x00A952DA`
+subtracts the first from the second, computes its four-lane squared length
+and square root, then normalizes that delta through `0x0062DFC0`.
+Its distance is computed from the rounded endpoints. Ideal p=(0,0,0,1)
+gives distance 31. The helper sets the direction W lane to zero at
+`0x00A952EE` before calling the backend.
+
+The filter input remains a table read. Actor virtual +0x13C, followed by
+virtual +0x18 and +0x14, supplies Q at `0x007D4D97..0x007D4DA9`.
+The helper requires nonnull Q and u32(Q). It passes u32(Q) and byte
+0x1E to `0x00AF90C0` at `0x007D4DC4`. That reader obtains collection
+R=u32(receiver+4), then returns u32(R+0x250+4*index) through its output.
+The primary path copies this word unchanged to D+0x20. The
+[retained RaptureWorld matrix](attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix)
+has row 30=`0x00010002`. Applying that value here additionally requires
+this current query collection to retain that constructed matrix.
+
+D+0x24 receives the virtual +0x164 result of the current layout returned
+by the global LayoutWorld's virtual +0x38 with argument 0. D+0x28 is
+the supplied u16 query word 1, and D+0x2A/+0x2B are zero.
+`0x00A95275..0x00A95280` uses D+0x24 in a layout lookup, requiring a
+nonnull result. At `0x00A95301..0x00A95363`, the query forwards origin,
+normalized delta, computed distance, D+0x20 and D+0x28 to the current
+physics manager's +8 callback. Current layout and physics-manager
+identity, accepted geometry and hit ordering remain conditions.
+
+The helper checks the hit owner after a backend hit. Let S be the hit
+object's virtual +0x9C result. At `0x00A953F6..0x00A9541C`, S must be
+nonnull, and the virtual +4 of the object from S virtual +0x4C must
+return 0xB. The object from S virtual +0xBC passes to `0x00A95F10`,
+which returns that object when its own virtual +4 returns 0xB. Both
+callee directions require valid objects for those calls. Once `0x00A95F10`
+returns a nonnull pointer and the remaining virtual calls complete,
+`0x00A95464` sets the success byte.
+The existing publication requires that success and first material 1 or 102.
+The second query begins after G+0x140/+0x150 have received the first hit.
+Misses and other first materials bypass those two vector writes in this
+method. The first material supplies this condition.
+
+STATIC. Base controller construction `0x00A68CB0` registers its callback
+when actor virtual +0x38 first returns a value other than 3 and a
+second call returns a value other than 2. The initial priority
+is 166, from `0x010935B0`, and the name is
+`UPDATE_CHARACTER_CONTROLLER`, pointer cell `0x010935B4`.
+Callback `0x00A68500` invokes current controller virtual +0x8C at
+`0x00A6854C`, selecting `0x007D8AF0` under table `0x00FEE17C`.
+Its admitted countdown branch calls the probe at `0x007D8C71`.
+The ordinary foot detector instead runs from SceneThreadImpl callback
+`0x004E9700` through `0x0060C170 -> 0x007C9000 -> 0x007D25D0 ->
+0x007CDE40`, actor virtual +0x238 and `0x006679C0 -> 0x007D0FF0`.
+The relative thread and scheduler order, sample freshness, alternate
+writers and controller replacement remain open.
+
+Reproduce from the identified PE with Ghidra CLI and LLVM i386 disassembly
+of `0x007D5DF0`, `0x007D4CD0`, `0x00A95240`, `0x00AF90C0`,
+`0x007D8840` and `0x00A68500`. Check the endpoint construction,
+row-index argument, two category checks and publication-before-reprobe
+ordering.
+
 ## Selected Single construction actor provider
 
 STATIC. The later `0x00A06520` notification is not the selected element setter.
