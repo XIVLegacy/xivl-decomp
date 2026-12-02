@@ -736,6 +736,36 @@ after the focus request. Release, callbacks and earlier key bindings
 can also intervene. The winning live leaf, retention through those
 steps and the resulting pixels remain UNKNOWN.
 
+### Layout0 Decide on a focused Emotes row
+
+MEASURED. In the same standard form, the first-tab ListBox selects
+`ControlTemplate_ListBox_EventExchange` (form line 16).
+`Button_Command` has no Command on template line 4. The selected
+ListBox template lines 29 to 31 instead listen for `SelectionChanged`.
+The action uses `UILuaCommands.OperateItem` with `SelectedIndex` as
+its integer operand. [EmoteListWidget init and operand](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/standard-emote-command-contract.md#separator-rows).
+
+STATIC. Layout0 sheet row 11 binds unmodified Enter to
+`ApplicationCommands.Operate`, as recorded in
+[Decide and chat input](../script/main-menu-command-route.md#decide-and-chat-input).
+The current focus route supplies the original source. Button Executed
+at `0x0097EDB0` raises Click and marks Operate handled. The
+[Selector Operate arm](../input/sqwt-pointer-route.md#operate-on-a-source-row)
+can still find the source row at `0x0096ED9B` and execute SelectIndex at
+`0x0096EE02`. Its property setter call at `0x0096EC4E` raises
+SelectionChanged on a changed index through `0x0096F440`.
+The source row lookup and setter were checked in Ghidra assembly
+against the executable identified under Identity and method.
+
+INFERRED. When Enter's Operate binding reaches the current first-tab
+row Button and the Executed walk reaches its Selector, a changed
+SelectedIndex sends one OperateItem with that row's index. The local
+Button contributes no second command. An equal SelectedIndex raises no
+SelectionChanged. The source, effective enable, scroll viewport and
+ancestor route must remain current. Earlier binding handlers, active
+LogControl waits, custom profiles, the initial focus before an admitted
+press and frame-level command settlement remain UNKNOWN.
+
 ## Offset application and scrollbar geometry
 
 STATIC. A changed panel offset notifies the viewer through its primary
