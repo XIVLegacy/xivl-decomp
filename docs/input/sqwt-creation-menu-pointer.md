@@ -1058,3 +1058,60 @@ footer center, the current animation sample, inherited transform or clip,
 or any retail output at a particular resolution. Reproduce the cited native
 intervals and table cells in the pinned executable and decode only the named
 standard form, template, `bootup.style` and `bootup.skin` with basename keys.
+
+## Standard BirthdayPhase footer size carrier
+
+STATIC. BirthdayPhase constructor `0x00864A70` supplies the standard
+`\system\bootup\charactercreation\BirthdayPhase.form` literal at
+`0x0104AEF8` to its load request at `0x00864B4D`. It stores three small
+slots at `0x00864B6B`. Its initializer `0x008697D0` calls the shared binder
+at `0x008697FC`, then requests the footer Content rows below through
+`0x006A4400`. These are caption requests, not localized text or click results.
+The [form opener](../resource/sqwt-form-locale-resolution.md#the-opener)
+retains its separate locale and fallback conditions.
+
+MEASURED. The selected standard carriers are under
+`client/sqwt/system/bootup/charactercreation/`. Each decodes after its
+8-byte SQEX header with its full basename as the Blowfish key, and
+re-encryption reproduces the encrypted body.
+
+| Carrier | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `BirthdayPhase.form` | 920 | `6a10d09d876365c3f9cc4299da88118ae4e5066179a25d988cfb1cc34092c472` |
+| `BirthdayPhase.tpl` | 18396 | `739482b0885f5e8d07fbbd04b49e3964b2579cd1fd1c6e3f10b163025eb1d2b7` |
+
+Form line 5 merges `BirthdayPhase.tpl`. Line 11 selects
+`ControlTemplate_MenuSmall` for `Label_menu_Small`, with bottom alignment
+and bottom Margin 20. The selected template at lines 85 to 98 contains a
+right-aligned Grid with top Margin 20, StackPanel `_2`, and these separate
+Canvas owners. Each Canvas has Margin 0 and omits local Width and Height.
+
+| Button | Own Canvas | Template line | Declared Content | Native Content request |
+| --- | --- | ---: | --- | --- |
+| `Button_MenuSmall_1` | `_3` | 89 | `@100209` | `0x0086980F`, row 100209 |
+| `Button_MenuSmall_2` | `_4` | 92 | `@100208` | `0x00869822`, row 100208 |
+| `Button_MenuSmall_3` | `_5` | 95 | `@100274` | `0x00869835`, row 100274 |
+
+All three Buttons select `menu_small_button` and
+`ControlTemplate_MenuSmallButton_Anime`, have right/top alignment,
+and declare `Canvas.Left=500`, `Canvas.Top=0`. Their StringData.Value0
+values are `0.06`, `0.12` and `0.18` by slot. The declared movement
+at template line 37 requests `Canvas.Left` from 500 to 100.
+
+The [Appearance Frame identities](#standard-appearancephase-footer-opening)
+and [Canvas measure and arrange dependency](#standard-worldselection-footer-size-carrier)
+therefore apply to these selected BirthdayPhase Button/Canvas pairs under
+the same retained-class, non-Collapsed, non-null Frame, effective-size and
+[scale qualifications](../resource/sqwt-layout-scale.md#conclusion-and-its-unproved-links).
+The four non-null normal, hover, active and disabled Frame skins each supply
+a 423-by-38 Stretch cell with no HitMargin. The Canvas measure override
+uses the child's DesiredSize independently of `Canvas.Left`, and its arrange
+request uses the extent sentinel consumed by the child arrange helper.
+
+This is a selected BirthdayPhase carrier and layout-input join. It does not
+establish absolute placement, current animation samples, effective ancestor
+rectangles, transform or clip, localized captions, physical Click delivery,
+phase close completion or any NamePhase footer rule. Reproduce the cited
+constructor and initializer intervals in the pinned executable and the named
+standard form/template plus the already identified `bootup.style` and
+`bootup.skin`. No retail process was executed.
