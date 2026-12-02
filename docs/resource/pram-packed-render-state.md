@@ -290,11 +290,12 @@ The common normal return stores the receiver at `0x00C3D5BF`, including
 returns that bypass the packed-state block under the context guards.
 The tag copies its vector before the cache decision. A change of its
 signed `+0x04` word clears the cache at `0x00C43AA1`; the ordinary stage
-chooser can also clear it at `0x00C41A31` or `0x00C41A46` when a chosen
-shader identifier differs from its retained identifier.
+chooser compares selected pixel and vertex candidate `+0x1C` pointers
+with their corresponding retained globals. A difference clears the cache
+at `0x00C41A31` or `0x00C41A46`.
 
 I. A later draw with the same material, unchanged tag word and unchanged
-shader identifiers can reuse packed state even when its context factors
+compiled-wrapper pointers can reuse packed state even when its context factors
 differ. The entry clear applies to that render invocation. Later material
 calls can populate or invalidate the cache before a particular tag, so
 the entry clear alone cannot establish a miss for a selected mesh.
@@ -353,10 +354,11 @@ V. The stage chooser `0x00C41990` uses context +0xBA8 when nonnull.
 Otherwise a nonzero +0x776 selects `0x00C64B00` at
 `0x00C419F6..0x00C41A1A`. That helper returns an element of the
 array held at `0x01374E84`, indexed by the +0x777 predicate.
-On returning to normal selection, unequal selected shader identifiers
-at wrapper +0x1C clear the material cache at `0x00C41A31/0x00C41A46`.
-The identity and readiness join between the selected installed normal
-program and those current special wrappers remains outside this trace.
+At normal selection, a selected pixel or vertex candidate `+0x1C`
+pointer that differs from its retained global clears the material cache
+at `0x00C41A31/0x00C41A46`. The conditional pixel-wrapper comparison
+is detailed below.
+Current wrapper readiness remains a condition.
 
 I. A cache hit can retain the correct ALPHAREF for repeated applications
 of this static material if a prior admitted setup used its unchanged
@@ -368,10 +370,81 @@ application bypassed setup still needs a valid reference from earlier.
 U. The remaining first-use discriminator is a current admitted ordinary
 setup or a proven valid cached-reference epoch. Constructor-zero guards,
 a path match and a mode-2 record do not provide that epoch alone.
-Selected tag alpha and actual special-to-normal shader identities
-remain separate current inputs. Runtime execution is unobserved.
+Selected tag alpha and actual shader readiness remain separate current
+inputs. Runtime execution is unobserved.
 All new instruction, table and call observations were corroborated by
 LLVM 21.0.0 disassembly and Python PE section reads of the pinned image.
+
+### Selected background normal and special pixel wrappers
+
+V. The selected installed SHD above contains three embedded pixel FILE
+candidates. Their FILE offsets are relative to the full BRT carrier.
+All three descriptor +0x18 bytes are zero, so these selected records do
+not use the loader's external-code alternative.
+
+| FILE offset | Name | Program bytes | Program SHA-256 |
+|---|---|---|---|
+| `0x0C20` | `w0f_b4_g0001_1h_000.fpo` | 4276 | `c7652511cc58b36bccb828bf9f7596f5fbf1bb906daa3ff47a0e31426aec6680` |
+| `0x1D40` | `w0f_b4_g0001_1h_001.fpo` | 4904 | `c6425935ef8347d2c1325b7b82ca3116a50de4f667285f5b6a97cf1f97ba178c` |
+| `0x30D0` | `w0f_b4_g0001_1h_002.fpo` | 5040 | `01b3bb12e736b42d4e072031121394e3addf88551e7bf3cfeaed4120a03df37a` |
+
+V. The normal loader `0x00C2CAD0` calls the pixel candidate builder
+`0x00C2C790` at `0x00C2CEC2` and links the result through
+`0x00C2CEE6 -> 0x00C2D610`. Stores at `0x00C2CF0C/0x00C2CF2A`
+write the holder and candidate in the retained eight-byte vector entry.
+Normal selection `0x00C67090` searches that vector at `+0x18/+0x1C`.
+It begins with selected index zero and rank 0xFF, applies candidate
+`+0x20/+0x24` masks and chooses a strictly lower `+0x2C` rank
+(`0x00C670F0..0x00C6711C`). No match retains index zero. The selected
+entry yields its candidate at `0x00C671B4..0x00C671C2`. With the bundle
+intact, the current request masks select among these three programs.
+
+V. Initializer `0x00C64B30` stores a two-element candidate array at
+`0x01374E84`. It builds index zero from the embedded PE program at
+`0x010F80E0`, 432 bytes, SHA-256
+`517bf02ae9a312f817f9fba30b7a107ce06663863220b49b757fa6c5d5230a47`,
+and index one from `0x010F8290`, 464 bytes, SHA-256
+`1212d1ef228f7815bce14d91875f216958e0d9e6c3646a407a2b1db507535196`.
+The calls at `0x00C64B67/0x00C64B9F` use `0x00C2CA70`, which
+calls the same builder at `0x00C2CAA9`. Both embedded programs and
+the three normal programs begin with the ps_3_0 token 0xFFFF0300.
+These are embedded special programs, not names selected from this BRT.
+
+V. Candidate +0x1C is an owned compiled-wrapper pointer, not a fixed
+shader number or a bytecode hash. The builder calls `0x00419590` at
+`0x00C2C80E`, transfers its result and stores it through
+`0x00C56E80` at `0x00C2C829`. The factory requests a fresh sixteen-byte
+allocation through `0x00419C40` at `0x004195D6`. That helper calls the
+allocator at `0x00419C9D -> 0x0040E110`. The factory initializes the
+wrapper and supplies its +0x04 device-object destination to `0x0041B210`
+at `0x00419612`. No content interning occurs in this inspected chain.
+
+V. The stage chooser calls normal material selection at
+`0x00C419CD -> 0x00C3D790`, whose call at `0x00C3D853` uses
+`0x00C67090`. It publishes the selected pixel candidate to
+`0x01374CAC` at `0x00C41A78`. The final binder reads that candidate
+at `0x00C41AAE` and compares its `+0x1C` with `0x01328DB0` at
+`0x00C41AB9..0x00C41ABF`. If they differ
+and `0x004180B0` result bit 0x02 is clear, it stores the candidate's pointer
+at `0x00C41ADE` before calling `0x0041C460`.
+The stage chooser compares that global with the next selected pixel
+candidate +0x1C at `0x00C41A2C`. Inequality clears the material cache
+at `0x00C41A31`.
+
+I. Successful, valid and simultaneously retained separate allocations
+have different wrapper pointers. If the direct binder recorded either
+special pointer and `0x01328DB0` still holds it, selecting a pixel candidate
+from the intact normal bundle with context `+0xBA8` null and `+0x776`
+zero clears the local material cache. This holds for each normal request
+mask. The comparison uses the current global and survives only while it
+retains the recorded pointer. Device acceptance remains unobserved.
+
+U. Allocation or initialization failure, retired or replaced candidates,
+address reuse, a nonnull +0xBA8 override and the binder's bit-0x02-set
+alternative remain outside this conditional identity claim. This does
+not establish current +0xB9E/+0x776, selected tag alpha, actual draw
+participation or historical execution. Instruction and data observations
+were checked against the pinned PE and selected BRT without executing them.
 
 ## Blend factors and operation
 
