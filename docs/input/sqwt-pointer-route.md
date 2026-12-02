@@ -999,6 +999,73 @@ the visible result remain conditions. Reproduce with the authenticated
 carriers, basename-keyed Blowfish round trips, PE section reads and
 LLVM 21.0.0 disassembly at the locators above.
 
+### NamePhase pointer press and anchor reveal
+
+MEASURED. Both TextBoxes in the standard template declare `Anchor=None`
+at lines 169 and 188. This property is separate from their Tab bindings,
+caret and the containing Labels' appearance.
+
+STATIC. Desktop initialization publishes AnchorElement A at
+`0x0091BFA5`, then retains it on Desktop D at +0x458
+(`0x00919FDA`). The [ordinary mouse producer](sqwt-rapture-mouse-device.md#selected-update-sampling-and-event-order)
+at `0x0091A6B0` reads the button down, repeat and up masks at
+`0x0091A75D`, `0x0091A77A` and `0x0091A795`. Even when the move
+flag is zero (`0x0091A7F8..0x0091A7FC`), any nonzero mask reaches
+`0x0091A9E0`. With D+0x458 nonnull, `0x0091A9F7` requests
+Visibility 0 on that object before PreviewMouseDown and MouseDown at
+`0x0091AA79` and `0x0091AA97`. The separate D+0x454 object receives
+Visibility 2 at `0x0091AA13` when present. The visibility writer
+targets receiver +0x158 at `0x0093C2BF` and stores an admitted changed
+value at `0x009BCBB8`.
+
+On the admitted move branch, `0x0091A906 -> 0x00919DC0` makes the same
+hide request. The Desktop direct descriptor ID `0x1D` selects
+`0x0091ACA5` and calls that helper at `0x0091ACAB`. The raw keyboard
+ID `0x55` selects `0x0091AD2E`. Its up branch routes PreviewKeyUp
+and KeyUp at `0x0091AD73` and `0x0091AD82`, with no direct
+Visibility write in that branch. These sites leave routed callbacks
+and other input policy outside this observation.
+
+STATIC. A subsequent admitted field focus commits keyboard focus at
+`0x0091E75C` and publishes the anchor recipient at `0x0091B949`.
+`0x0091B890` uses A+0x158 to gate LostAnchor and GotAnchor and
+leaves that byte unchanged. If A is still hidden, the first admitted
+local Tab reaches the reveal request at `0x0092E684` and returns
+without a focus candidate at `0x0092E68C`. The FrameworkElement
+failure path can separately issue NotMovedFocus at `0x0092D35C`.
+An admitted changed show on A can issue AnchorVisibleChanged and then
+GotAnchor for the current recipient through `0x0091BACB` and
+`0x0091BBB3`.
+
+STATIC. The Anchor property text setter selects field +0x1F4
+(`0x0093075B..0x00930761`). Its resolver `0x00916BF0` maps
+`ArrowLeftSide`, `ArrowLeftSideNo` and `None` to pointer slots
+`0x01361150`, `0x01361154` and `0x01361158`, respectively.
+The Desktop anchor resource initializer `0x0099DA60` constructs and
+writes the two named Arrow slots at `0x0099DAF0` and `0x0099DB67`.
+The None slot is in the PE zero-fill region and this initializer leaves
+it unchanged. Desktop initialization samples that slot at
+`0x0091A034..0x0091A03B` for its initial child selection.
+
+The TextBox GotAnchor cell `0x0106ED68 -> 0x0092C010` supplies the
+field's +0x1F4 when its complete owner is the original event source
+(`0x0092C037..0x0092C049`). The reached child selector stores a changed
+pointer at A+0x2A8 (`0x0091C006`), hides any previous child and
+requests Visibility 2 on a nonnull replacement. A null selection
+leaves the child slot empty. The selector's child Visibility requests
+are separate from the parent Visibility sampled by MoveFocus.
+
+INFERRED. With the same A retained by D, the standard field attached,
+and the hide and focus requests admitted, the press can focus the field
+while A stays hidden. If A is still hidden at the first admitted local
+Tab, the command requests revealing A and supplies no focus candidate
+in this arm. An admitted show enables a later Tab to request peer focus
+if A stays visible. With the None selection null, a shown gate has no
+Arrow child after the admitted child selection. Current callbacks,
+other input between requests, resource selection and final pixels remain
+conditions. Reproduce with section-mapped PE reads and LLVM 21.0.0
+disassembly at the cited locators and the authenticated template above.
+
 ### Standard NamePhase field press
 
 MEASURED. In those authenticated standard carriers, `Label_menu` selects
