@@ -1121,6 +1121,59 @@ branch through `0x00CC0080..0x00CC00F4`, the count write at
 `0x00CC03DF`, and the retry at `0x0055B8F4..0x0055B944`. Confirm
 the character-cap conversion and first row width check.
 
+#### Default English bitmap draw advance
+
+STATIC. TextBoxScrollInfo draw cell `0x01075564 -> 0x0097A250`
+forwards the drawing context to its owner virtual `+0x16C`. TextBox
+cell `0x0106EF20` selects `0x0095A440`. For an admitted ordinary row,
+`0x0095A865..0x0095A907` builds a FontColorBrush and a fresh
+FontAttribute, with the current editor handle from `+0x2CC` and style
+from `+0x324`. The point fitter instead reads the editor's retained
+FontAttribute. The two style values agree while the copied field is
+current.
+
+TextBox row cell `0x0106EF30` selects `0x00959E70`. For document row
+index zero, `0x00959ED5..0x00959EF6` chooses a local object whose table
+`0x00FA2B88` has complete type `Sqwt::FontAttribute`. The row routine
+fetches the current WrapTextDocument row through `0x00959F1D ->
+0x0098C710` and builds FormattedText at `0x00959F35`.
+`0x00598E50` copies the new editor attribute into the run, and
+`0x00598E80` retains the plain local object as its optional attribute.
+For the selected FontColorBrush and DrawingToolContext,
+`0x00959F72 -> 0x0098B470 -> 0x009A2EA0 -> 0x00559F00`
+reaches the DrawText producer. Its cast at `0x0054D981` finds no
+RaptureFontAttribute override in that plain object. It maps the run
+style bit `0x04` to command flag bit `0x02` at
+`0x0054D826..0x0054D889`, then stores the flags at command `+0x64`
+through `0x00554040..0x00554046`.
+
+An eligible WindowContext stream execution constructs a fresh command
+state at `0x008CE70B -> 0x008CF9B0` and clears its byte `+0xC1` at
+`0x008CFAD1`. On the
+[uncached DrawText branch](bitmap-font-edge-text-dispatch.md#td-02-command-colors-and-cached-state),
+`0x00697438..0x00697440` reads the current command flags and
+`0x0069750C..0x00697511` installs the parameter state and marks it
+cached. Further DrawText commands in that execution use the cached
+flags. The first command condition is per stream execution.
+
+With the [selected bitmap renderer](bitmap-font-edge-text-dispatch.md#td-04-renderer-retained-pointers-and-glyph-dispatch),
+`0x00CC23A8` copies those flags to processor `+0x28`. The ordinary
+whole-run call at `0x00CC1844` passes that flag pointer to
+`0x00CAC330`, which passes it to glyph lookup at `0x00CAC4AB`. A
+successful plain-letter lookup supplies the signed advance byte.
+`0x00CAC5FD..0x00CAC667` applies the same scaled integer advance
+rule as the [fit scalar](bitmap-font-scalar-advance-consumers.md#scalar-widths-and-pen-relation).
+The running integer feeds the next glyph's
+[local drawing X](bitmap-font-metric-consumers.md#draw-scaling-and-placement).
+
+INFERRED. For the standard editor's first plain ASCII row with stock
+FontEdge inherited and refreshed, the draw uses the fitter's bit
+`0x02` when its DrawText populates the cache or the current cache
+already holds that bit. Equal font and scale inputs and matching
+advance-relevant flags give equal per-letter increments. The draw also
+has its own initial X and glyph bearing. Scheduler order, final screen
+coordinates and later rows with an optional attribute remain UNKNOWN.
+
 ### Ordinary Home and End in the LogWidget editor
 
 MEASURED. The [standard form and template](#logwidget-declared-hit-filters)
