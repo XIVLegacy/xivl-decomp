@@ -154,7 +154,8 @@ Three kinds of path reach a raise:
   (`0x00923A3D..0x00923A81`). When true it calls `0x00923790(1)` (modal group
   registration), `0x0093FD70`, sets the skin active bit and raises Activated.
   The IsKeyboardFocusWithin override `0x00926870` copies E+`0x15D` bit 5 into
-  IsActive. Keyboard focus entering a window therefore raises it among equals.
+  IsActive. It compares the current IsActive bit at `0x009268EA..0x009268EC`
+  and notifies only after an admitted changed store at `0x0092690A..0x0092690C`.
 - The show routine `0x00925AA0 -> 0x009237D0` raises the window through
   `0x0093FD70` (`0x00923811`) when focus is not already within it, then raises
   the window `0x00923020` selects if that is a different one.
@@ -162,9 +163,21 @@ Three kinds of path reach a raise:
   blocker, if any. `0x00923190` and `0x00923D10` (interface slot 57) can also
   raise a blocker.
 
-Other raise paths are not excluded. That a press raises a window through the
-left press focus arm into IsActive is INFERRED. No separate raise on press call
-was seen in the Window mouse handlers read.
+STATIC. The admitted focus commit stores the new input at `0x0091E75C` before
+routing LostKeyboardFocus and GotKeyboardFocus at `0x0091E7B4` and `0x0091E880`.
+The Window focus refreshes sample the current focus chain through `0x0091C4B0`.
+Their equal branches (`0x0093D3B6`, `0x0093D446`) skip the IsKeyboardFocusWithin
+notification. [Window focus refreshes](sqwt-button-local-focus-flags.md#selection-at-click-and-focus-within)
+
+INFERRED. If an admitted left press moves focus between two controls in the
+same Window while IsKeyboardFocusWithin remains true, neither focus refresh
+requests an IsActive raise. If the press moves focus into another Window and
+its IsActive changes to true, the callback requests a modal refresh and a
+visual raise. The Desktop hit record is replaced only if the visual sibling
+index changes and the stored VisualParent is Desktop. This route requires an
+eligible recipient, an admitted focus request and delivered focus events.
+Other listeners and the realized focus recipient for a retail press remain
+UNKNOWN.
 
 ### Modal block
 
