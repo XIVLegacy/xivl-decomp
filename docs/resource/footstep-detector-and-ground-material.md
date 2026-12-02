@@ -61,6 +61,95 @@ In `0x007D0FF0`, a detected foot plays through `0x007D0D70` with the kind from
 or `0x0065C1F0`, the low three bits of V`+0x48`, is nonzero
 (`0x007D1190..0x007D11B5`). Those cases take another path that was not read.
 
+## System Dust Effects gate
+
+The installed [System control](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/config-system-widget-contract.md#initialization-and-update)
+requests control-work group 1/index 61 for `ToggleButton_FootSmoke`.
+Conditional on the later control-work getter returning 61, the
+[Desktop work map](../script/desktop-user-config-reads.md#work-index-map)
+selects Lua GameConfig group 5/key 2, native group 4/key 1,
+`chara_foot_effect`. The
+[store contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/user-config-store-contract.md#group-4-lua-group-5)
+owns its registration and normal/low-spec defaults. Control-work group 1 is
+separate from either configuration group coordinate.
+
+STATIC. Matching-store listener `0x004DB800` admits native group 4 or -1
+with a nonnull receiver+0x28, as in the
+[Shadow publication path](projection-shadow-map.md#system-shadow-configuration).
+It reads `(4,1,0)` at `0x004DB9F9` and passes the result at
+`0x004DBA01` to `0x00560F00`. That wrapper publishes source 17 and four
+bytes through `0x004D7980`. The element path adds 21, giving internal
+command 38 and GameManagerActor record 17. Switch-table cell
+`0x0061408C` selects `0x00613F20`, whose store at `0x00613F22`
+replaces dword `0x012C5DDC`. This listener branch is not key-1-only and
+has no local equal-value suppression.
+
+STATIC. `0x007D07F0` tests that global at entry. Zero returns before
+constructing a visual action request. The ordinary member update calls it
+at `0x007D11CD`, after the separate sound paths at `0x007D11B5` or
+`0x007D11C0`. The option does not gate those preceding calls.
+The explicit trigger calls it at `0x007D12C5` only with a nonzero low byte of the final trigger
+argument, tested at `0x007D12B6`, and a nonnull ground object. Explicit-trigger admission
+remains separate from ordinary contact detection.
+
+On the ordinary path, F+0x68 bit 0 must be set. The output arm is suppressed
+when C+0xE0 is `0x7FFFFFFF`, C+0x118's +0x68 pointer is nonnull and that
+object's byte +0x4D8 is zero. It also requires
+`0x007A3FD0(C+0x590)` true. The detector and timer predicates above must
+produce a foot other than sentinel 9, and C virtual +0x130 must return a
+nonnull ground object. Before the visual call, C virtual +0xAC must return
+exactly 1 or the caller substitutes foot 9. The CharaActor table selects
+`0x0061FF40` for that getter, which tests C+0xE8 equal to zero.
+These are native predicates, without assigning additional meanings to the
+untraced owner field and byte.
+
+STATIC. For an admitted ordinary foot i in 0..8, `0x007D07F0` also
+requires positive material M at ground+0x9C and maps M=102 to 101.
+It supplies family `0x7E`, middle lane zero and `500*(i&1)+M` to
+`0x00798330` at `0x007D0844`. That arm masks the supplied low value
+with `0xFFF` at `0x00798364`, so the resulting low lane is
+`(500*(i&1)+M)&0xFFF`. Table
+`0x00FEB18C` supplies action type 19 for even i and 18 for odd i.
+`0x007D085D` invokes `0x0065A8F0` on C with that type, selector and
+i shifted right once. That producer reaches the
+[action queue wrapper](../actor/action-queue.md#proven-entry-population-and-insertion)
+`0x00846050`. Allocation, actor/controller gates and subsequent consumption
+remain necessary. A queued request is not a draw result.
+
+The [name dispatch](../actor/cast-selector-schedulers.md#name-dispatch)
+selects `0x00798780` for family `0x7E`. It formats `%1dvfx_%03d` from
+`lane/500+1` and `lane%500`, and supplies an alternate name with the final
+digit replaced by `a`. Thus an admitted remapped M=101 requests
+`1vfx_101` or `2vfx_101` by side, independently of foot pair i>>1.
+The alternate names are `1vfx_10a` and `2vfx_10a`.
+
+MEASURED. The authenticated
+[resident bank](../actor/hit-damage-schedulers.md#resident-id-list)
+`data/15/D9/00/00.DAT` is 4973264 bytes, SHA-256
+`10b8d7dc501a14a640e8338b0e17d2cc521756583fe4ed68859071d004b453e6`.
+Its RES at file 0xA0 holds these exact scheduler entries. Each has a
+ProxyActor and two clips, BindActorClip and ActionClip. Both clips start
+at raw time 0.
+The ActionClip's u32 field at +0x10 is 1.
+
+| Entry | File start | Bytes | ActionClip end | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `sch\system\1vfx_101\bin\1vfx_101` | `0x8520` | 1008 | 540000 | `6a15e545912a6bceb1f72f97c190f824a9b3bd74bccff260ae5ae3727acf37fd` |
+| `sch\system\2vfx_101\bin\2vfx_101` | `0x8910` | 1008 | 520000 | `0a610fb5ee2e706b48053a1613d9b43344f28ac8ee17f3f3a28323369d79d869` |
+
+This is an installed name match, not a proof that the current actor's lookup
+resolves that bank. Ground selection, retained resources, queue delivery,
+ActionClip resource resolution, scheduler clocks and visible particle output
+remain open. No suppress-all effect policy or current setting is implied.
+
+Reproduce with Ghidra CLI and LLVM i386 disassembly against the pinned PE.
+Check `0x004DB9CE..0x004DBA06`, `0x00560F00`, switch-table cell
+`0x0061408C`, `0x00613F20..0x00613F28`, `0x007D07F0..0x007D0868`,
+`0x007D0FF0..0x007D11DD`, `0x007D11E0..0x007D12D2`, the actor table
+cells and `0x00798780..0x007987EB`. For the installed rows, authenticate
+the bank, walk it with `tools/vfx_qix_resource.py` and parse the selected
+SCBs with `tools/scb_clip_scheduler.py`. No original process was run.
+
 ## Detector `0x007D0AB0`
 
 STATIC. When the gate `0x0065B1A0` on the actor fails the detector returns 9,
