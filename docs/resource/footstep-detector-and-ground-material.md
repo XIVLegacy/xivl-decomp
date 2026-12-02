@@ -1046,3 +1046,58 @@ Reproduce the native intervals and original phase/configuration cells
 with LLVM i386 disassembly and PE reads. Use the authenticated bank,
 `tools/vfx_effect_body.py` and `tools/d3d9_shader_decode.py` for the
 selected parameter, CTAB and token checks. No target process ran.
+
+### Separate draw ordering of the two scheduled units
+
+MEASURED. In the selected carrier above, both instance rows at
+`0xC7530` and `0xC7578` have byte `+8 = 0xFF` and byte `+0x0E = 0`.
+Under the retained `0x00BD192C..0x00BD194A` construction they share
+extra draw-layer row N. The current row's effects on model submission
+and on `screenMap` selection use different fields.
+
+STATIC. `0x00BE873C..0x00BE8741` sets row `+1` from the descriptor's
+byte `+4`. `0x00BE8771..0x00BE8779` sets row `+4` to the Boolean of
+descriptor byte `+9`. For the standard EFF descriptor at `0x00FE5FD0`
+these source bytes are 0 and 1. Unit draw construction reads row `+1`
+at `0x00BCE284..0x00BCE291`, then reads signed row `+0` at
+`0x00BCE2EB..0x00BCE2F2`. The extra row's `-1` takes the named EFF
+lookup through `0x00C269F0` with `0x010BCF60`. A nonnegative result
+updates the drawable's signed seven-bit layer at `0x00BCE32B ->
+0x00C2DBD0`. `0x00C27A10` uses that field through `0x00C2DBF0` to
+choose the layer at `0x00C27A85..0x00C27A93`. An unresolved name
+leaves the preliminary layer value. Both draws require their own
+allocation, registration and current layer enablement.
+
+Fresh Qix tag construction `0x00BF74D0` initializes tag `+0x1A` to
+`0x51` and tag float `+0x0C` to the file-backed `-1.0` at
+`0x00F62F80`. On binding, `0x00BF70BC..0x00BF70C2` writes tag `+7`
+from unit `+0xAA`, which `0x00BCE006..0x00BCE009` took from instance `+0x0E`.
+`0x00BF70C8..0x00BF70D1` sets mask `0x02` in tag `+0x1A` when
+row `+4` is nonzero. Thus the retained standard EFF row supplies
+that mask to both fresh tags and both selected source priority bytes
+are zero.
+
+The standard EFF descriptor's sorting byte at `+5` is 7.
+`0x00A5E199` reads that byte for layer setup. Its sorting
+entry at `u32(0x012C4BFC+7*4) = 0x012C4BE4` specifies mode 0. With
+the [standard layer setup](pram-packed-render-state.md#selected-static-background-cutout-and-collection-mode)
+and a matching current layer, admitted tags reach `0x00C59480`.
+Its set-mask branch requires scheduler byte `+0` nonzero. The ordinary
+DrawManager path writes that byte at `0x00C29350..0x00C29356` before
+collecting layer drawables. The alternate record at
+`0x00C59615..0x00C59646` has an integer group, a float, a dword
+`(0x2000 - schedulerOrdinal) | (u8(tag+7) << 13)` and the tag pointer.
+This arm appends 16-byte records with `0x00C5AFE0`. The draw consumer
+sorts them at `0x00C58485`, obtains the tag at `0x00C58D57` and calls
+its slot 1 at `0x00C58FAB`. Its loop visits sorted records from the end
+and subtracts `0x10` per entry at `0x00C5901D`.
+
+The two schedule records specify the order of creation requests. The renderer obtains
+its collection order separately. The collection helper reads each
+admitted drawable's current `+0x2A4` through `0x00C2DC60`, selects a
+bucket and prepends the drawable to its head through `0x00C59AD0 ->
+0x00C2DC70`. `0x00C57FD0` scans those buckets and uses the next pointer
+from `0x00C2DC80`. Actual draw-list membership, bucket values,
+current tag fields, sorter state and the callback order of this pair
+remain conditions. The two tick-zero schedule rows cannot by themselves
+establish which renderer callback samples or updates the scene first.
