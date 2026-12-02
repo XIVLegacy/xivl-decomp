@@ -1031,3 +1031,90 @@ admission or successful rendering. Reproduce the selected declarations with
 plus independent LLVM i386 disassembly and file-backed property-table reads.
 The [evidence identity](#evidence-identity) applies to these native observations.
 No retail process was executed.
+
+## First Window alias defaults and readiness
+
+MEASURED. The game-master `key_config` definition `0x01030169` and backing
+triple `0x0103016A/0x0103016B/0x0103016C`, authenticated by
+[xivl-client-data movement rows](https://github.com/XIVLegacy/xivl-client-data/blob/0afc501eb939bdcd3a1ed2fa78ffb53ea492bb2e/docs/movement-binding-rows.md#L48),
+have identity indices for 16 columns, enabled ranges `[1,263)` and
+`[1001,1049)`, and 310 complete rows. A bounded scan of every decoded
+string cell finds the following defaults for the exact aliases used by the
+standard Keyboard window's first Window row.
+
+| Alias | Enabled source rows | Binding type | Default in columns 3, 12, 13, 14 and 15 |
+| --- | --- | ---: | --- |
+| `KeyOperate1` | 10-14 | 0 | `Enter` |
+| `KeyOperate2` | 15-19 | 0 | empty |
+
+All occurrences agree in all five columns. No other enabled row contains
+either alias. Both row sets lie in group context j=0. The binding cells
+contain a nonempty substitution expression even when its default after `=`
+is empty. Rows 13 and 18 separately declare Control, and rows 14 and 19
+separately declare Alt in modifier column 4. The other six rows use `**`,
+which the loader turns into empty modifier text. These modifier fields are
+separate from the alias's default value. These are source values, not current
+map contents or a physical input route.
+
+STATIC. Under the [sheet selector](escape-key-routing.md#sheet-selector),
+GameConfig native `(0,9)` `input_mode=0` selects profile 0 when its selector
+publication has taken effect. With a completed game-master result,
+Excel language 1 selects binding column 12 through `0x00FA19F4` at
+`0x00553B79..0x00553B85`. Column 12 is below this definition's
+`column_max=16`. The loader can fall back to column 3 for an out-of-range
+selector (`0x00553B8F..0x00553B94`) or empty selected text
+(`0x0055357A..0x00553585`). Those possible English/default inputs agree
+for both aliases. Other retained selectors 13-15 agree too, without changing
+their locale classification.
+
+The type-zero generator uses map byte `0x00551EF8=0` and branch cell
+`0x00551EDC=0x0054F4BA`. Its no-hyphen single-key branch reaches
+`0x0054F7E4`. The selected expressions have neither a hyphen nor comma,
+so their construction path retains a quoted nonempty key attribute. An empty
+default inside the expression is distinct from an empty source binding cell.
+
+For selected profile 0, `0x006829A2..0x006829E4` clears the chosen map
+`0x01340FC8+12*j` and calls default gather `0x006822E0` with add-missing
+enabled. Its missing-entry branch `0x00682703..0x006827CE` checks that
+flag and inserts the copied name/value without requiring a nonempty value.
+This permits an empty value entry for `KeyOperate2`. The later override
+pass at `0x00682BC6..0x00682BCA` supplies add-missing false. An actually
+empty GameConfig `(2,8)` `keyconfig` string supplies no override token.
+
+This does not prove the final gathered map by reading only the two defaults.
+A repeated existing token calls `0x00681AD0` at `0x00682612` before its
+replacement is inserted. That helper parses each retained map value, requires
+equality with the supplied key at `0x00681B7D..0x00681B81`, and applies
+additional membership/modifier predicates. With its final flag equal to 1,
+a selected match can clear that retained value through `0x00404120` at
+`0x00681C0A..0x00681C14`. The exact full generated token order, retained
+membership and effects of this branch are not established by this bounded
+alias scan. The source defaults alone must not be reported as completed
+current map entries.
+
+There is also an earlier source-readiness condition. The startup master
+selector is independent of `input_mode`, and the alternate master is a
+different source. Under the game master, loader `0x00553AD0` needs a
+nonnull named result at profile `+8` (`0x00553B49..0x00553B4D`), clear
+outstanding-request result (`0x00553B5C..0x00553B60`), and the cached row
+admission above. First-control callback `0x00684400` checks the control
+count before calling the generator, but contains no corresponding
+all-profile completion wait. Its execution alone does not establish a
+populated profile group or completed map. Startup `0x00553BE0` separately
+waits for all three completion bytes before the reparse at `0x00553C24`.
+No ordering of the first Keyboard control against those responses was observed.
+
+If the effective map does retain the listed raw values, native parser
+`0x00946CD0` maps `Enter` to key 13 and empty to key zero, with no modifier
+flags from either raw value. The
+[key-label reader](../resource/sqwt-plain-text-reference-lookup.md#uppercase-d-prefix-and-native-key-labels)
+owns key 13's installed localized caption. Formatter `0x00683110` emits
+empty KeyName for key zero with no modifiers. This conditional distinction
+provides no fallback for a missing or not-yet-constructed map entry.
+
+Reproduce the named definition/triple with the source identities and sheet
+framing recipes above, scan all enabled rows and string cells for the exact
+aliases, and inspect the cited native intervals with Ghidra CLI and independent
+LLVM i386 disassembly of the pinned PE. Current key capture, rebinding, save,
+persistence, full form admission and rendered output remain separate. No
+retail process was executed for these observations.
