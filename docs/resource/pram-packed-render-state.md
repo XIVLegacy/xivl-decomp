@@ -375,6 +375,57 @@ inputs. Runtime execution is unobserved.
 All new instruction, table and call observations were corroborated by
 LLVM 21.0.0 disassembly and Python PE section reads of the pinned image.
 
+### Current context restoration and collection inputs
+
+V. Frame preparation `0x00C48AB0` has no direct write to context
+`+0xB9E`, `+0x776` or `+0xBA8`. Its cache reset at
+`0x00C48C1E -> 0x00C3FF00` therefore does not establish those values.
+Constructor values and completed scoped restoration remain distinct
+from a current draw's inputs.
+
+V. Setter `0x00C47850` compares its argument with context +0xBA8.
+On inequality it replaces that pointer at `0x00C4785E` and requests
+`0x004186A0(3)` at `0x00C47864`. Helper `0x00C24290` passes zero
+on the renderer's inline context +0x30 at `0x00C24293..0x00C24298`.
+This explicitly requests a null override. Calls at
+`0x00C26FFA/0x00C278E2` and the tail jump at `0x00C2702D` reach the
+helper. Its ordering before a particular ordinary collection remains
+a current condition.
+
+V. Collection helper `0x00C57DD0` reads drawable +0xBC through
+`0x00C57DF9 -> 0x00C2E070` and requires it greater than zero before
+the selected collection calls. For finite admitted values it writes
+scheduler +0x808C as one only when drawable +0xBC or +0xC0 is below
+1.0 and context +0xBA8 is null. The branch reads +0xC0 only when
++0xBC is at least 1.0 and reaches the +0xBA8 read only when either
+comparison is below 1.0. The other admitted branch writes zero
+(`0x00C57E16..0x00C57E45`). A nonpositive +0xBC exits before the
+scheduler write.
+This is an input to the mode-2 admission already described above.
+
+V. Both retained-pair loops start their previous-drawable register at
+zero (`0x00C585BA`, `0x00C589C9`). They obtain the current tag's
+drawable through tag +0x10 at `0x00C58605` or `0x00C58A17`.
+Inequality selects the drawable-change branch. Those branches supply
+unit context +0xBF0 through the stores at `0x00C58687` and
+`0x00C58AA2`. Equality skips those stores.
+
+I. A first admitted tag with a nonnull drawable takes that loop's
+change branch. Reuse of the immediately preceding drawable does not.
+The installed model identity and mode-2 record alone do not identify
+which branch a current occurrence takes or preserve the factor across
+intervening callbacks.
+
+U. The remaining placement-specific join is the current retained tag
+and drawable occurrence with its context and preceding dispatch state.
+The first unresolved current field in the selected collection helper
+is drawable +0xBC at `0x00C57DF9`. Its static asset identity does not
+provide that field, drawable +0xC0, context +0xBA8, the packed-state
+guards, the retained-pair order or the material-cache epoch.
+These instructions do not establish that tuple for ordinary Play.
+Ghidra output was corroborated with section-mapped PE reads and bounded
+LLVM disassembly of the pinned image. No retail execution was performed.
+
 ### Selected background normal and special pixel wrappers
 
 V. The selected installed SHD above contains three embedded pixel FILE
