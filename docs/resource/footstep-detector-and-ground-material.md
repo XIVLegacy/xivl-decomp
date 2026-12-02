@@ -542,3 +542,88 @@ LLVM i386 disassembly of `0x00A16F50`, `0x00A168D0`,
 `0x00BB42D0`. Check the distinct Rapture begin at `0x0082EB70`.
 Retain the executable identity and the selected bank identities above.
 No original retail process was executed for these static observations.
+
+
+### Current VINS backend build and readiness
+
+STATIC. The [replacement entries and bulk single walk](limsa-rain-presentation.md#selected-vins-group-and-effect-child)
+provide one cache population route. Ordinary LeafinsResourceSgnode
+construction supplies another. Both node constructors `0x00B981E0` and
+`0x00B98280` install primary table `0x010B6C84` and call
+`0x00B97EF0`. That initializer constructs the backend through
+`0x00BC16D0` and stores its result at node A`+0x54` at `0x00B97F73`.
+After the initializer returns, each constructor loads its current A`+0x54`,
+requires it nonnull and invokes that receiver's virtual `+0x38` at
+`0x00B98268` or `0x00B982FE`. Thus the constructor has an explicit
+build dispatch on its current backend before returning A. This does not
+establish the effects of intervening dynamic calls or later preservation.
+
+The backend constructor installs ExLeafinsResource table `0x010C2794`
+at `0x00BC1702`. With this table retained, virtual `+0x38` selects
+`0x00BC19A0`. That method conditionally calls `0x00BBC020` when
+backend `+0x64` bit 5 is set, then calls `0x00BC1110` with argument
+zero at `0x00BC19B6`.
+
+`0x00BC1110` requires backend `+0x64` bit 1 set. A clear bit records
+status 7 and returns true without populating rows. An already set bit 0
+also skips the row loop. Otherwise the method calls the named dependency
+fill `0x00BBC390`, gets the current root through `0x00BC96D0`, and
+walks its single array at root `+0x38/+0x3C` with stride `0x50`.
+With argument zero, the single index starts at zero and the budget-check
+branch is skipped. Each row's full key at `+0x24` is supplied to
+`0x00BBFE30` with creation argument one at `0x00BC1250`.
+The selected installed roots each declare one single with key
+`0x00340000` and zero groups. Applying that declaration here remains
+conditional on the current backend exposing that same root.
+
+For a missing single entry, the creation-enabled lookup can reach
+`0x00BBFB10` at `0x00BBFED1`, then the
+[selected leaf lookup and single construction](#selected-vins-leaf-and-effect-carrier).
+The builder additionally requires the backend flags, a nonnull named LEAF,
+a nonnull cache-only LEAF-key result, allocation and construction success,
+and zero at `0x0136B604`. At `0x00BBFCEE..0x00BBFCF9`, it supplies
+the row's full key and constructed object to `0x004174B0` using this
+backend's `+0xC4` container. A returned Build value alone does not prove
+that insertion or a current ready Data::Leafins object exists.
+
+After the non-budgeted walk, `0x00BC1327` calls `0x00BC09B0`.
+That checker first clears backend `+0x64` bit 0. For each declared single,
+it requires bit 7 clear and bit 1 set at `+0x64`, bit 0 set at `+0x66`,
+and a found `+0xC4` cache node with nonnull node `+4`. It checks the
+group array when root `+0x1C` is at least 8, the `+0x40` pointer is
+nonnull and the `+0x44` count is positive. It then sets `+0x64` bit 0
+at `0x00BC0A72` on the admitted path.
+Both selected roots have version 8 and declare zero groups. The checker
+qualifies cache presence. The later `0x00BDF6A0` slot-2 check reads
+the single object's readiness.
+
+The CutLeaf creator does not perform this build. `0x00B99D50` retains
+the current VINS node A at creator `+0x10` and snapshots A`+0x54`
+through `0x00BC3280` into creator `+8`, clearing creator `+4`.
+The later creation route `0x00B99E40 -> 0x00B97D30` instead reloads
+current A`+0x54` for `0x00BC0BA0`. It does not use the snapshot at
+creator `+8`. Relating the constructor's Build attempt to that later
+lookup therefore requires the same current A and preserved A`+0x54`.
+
+Cache lifetime remains separate. The backend virtual `+0x70` selects
+`0x00BC0330`, which clears its `+0x64` bit 0 and calls
+`0x00BBF220`. The latter frees and zeros the `+0xC4/+0xC8`
+containers and clears `+0x66` bit 0. The replacement entries can then
+set up and repopulate caches on their current backing. These static paths
+do not prove a live replacement or retained cache value.
+
+The constructor can reach the builder on the same backend. Current
+readiness of the selected runtime entry remains unobserved. The
+remaining selected inputs are the actual provider's
+returned node, its current backend/root and flags, named LEAF and built
+LEAF-key cache results, successful single construction and retention until
+the clip lookup. Current Data::Leafins readiness, Play state, clock,
+emitter admission and visibility remain separate.
+
+Reproduce with little-endian reads of the two retained tables and LLVM
+i386 disassembly of `0x00B981E0..0x00B98314`, `0x00B97EF0`,
+`0x00BC16D0`, `0x00BC19A0`, `0x00BC1110`, `0x00BBFE30`,
+`0x00BBFB10`, `0x00BC09B0`, `0x00B99D50`, `0x00BC3280`,
+`0x00BC0330` and `0x00BBF220` in the identified executable.
+Check the selected root counts and keys against the authenticated bank
+above. No original retail process was executed for these static joins.
