@@ -34,8 +34,8 @@ byte, the low 12-bit lane and a zeroed out pointer
 virtual `+0x1C` of the queue object with that name and the result of visual
 virtual `+0x4C` (`0x00798582..0x007985A0`). When that call returns 0 and the
 out pointer was set, the same call is made once with the out name
-(`0x007985A4..0x007985D3`). The body of queue virtual `+0x1C` was not traced
-here.
+(`0x007985A4..0x007985D3`). The [foot visual lookup](#foot-visual-name-lookup-and-wrapper-handoff) below
+qualifies that queue virtual on the constructed CharaActionQue path.
 
 STATIC. The concrete visual vtable `0x00FE4544` holds `0x00798A40` at cell
 `0x00FE45A4`. That method routes on the high byte:
@@ -87,6 +87,71 @@ count at `+8`. The last record has first lane 0, array `0x012C4708` and count
 INFERRED. The `0x6F` family starts a cast and lanes 2, 22 and 99 of the
 generic table stop one. Which server message sends each selector is not
 established by these tables.
+
+## Foot visual name lookup and wrapper handoff
+
+STATIC. For family `0x7E`, the name-dispatch arm above calls the retained
+queue Q through virtual +0x1C at `0x0079859E`. CharaActionQue primary
+table `0x0103E428` selects `0x00844660` there, distinct from the
+loaded-bank callback `0x00844330` at +0x20. Visual slot +0x4C,
+`0x00799FE0`, supplies the address V+0x2C of the staged record.
+Construction stores Q at V+0x1CC (`0x00843BF6`) and actor A at Q+0x18
+(`0x00843BC2`). The
+[constructor owner profile](../resource/actor-motion-resource-provider.md#constructor-owner-profile)
+qualifies the same actor input through ordinary controller submission.
+The names, queue, visual and actor must remain current across these calls.
+
+`0x00844660` requires `0x0065DF20(A)` false and a nonnull name.
+The ordinary `1vfx_` and `2vfx_` names do not enter its `@` alias arm
+(`0x008446BF..0x008446C2`). It converts the supplied name through
+`0x0062E2D0` at `0x00844729`, preserving a terminated name of at most
+15 bytes. It then requests type `scb`, dword `0x00736362`, through
+A virtual +0x10 at `0x00844748`. It does not substitute `main` for
+that request. A zero result enters the failure arm at `0x00844901`.
+The outer visual can then try the supplied alternate name through the
+same queue virtual at `0x007985CF`.
+
+With CharaActor table `0x00FC0D34` and its qualified provider retained,
+A virtual +0x10 selects `0x00620640`. Its nonnull A+8 arm forwards the unchanged
+type and normalized name through provider virtual +0x10 at
+`0x006206D9`. The
+[ordered resource lookup](../resource/actor-motion-resource-provider.md#ordered-local-roots-and-fallback-graph)
+selects `0x00857B20`, searches local roots first, then the fallback graph.
+It returns the first matching node under that traversal, not necessarily
+the installed resident bank's matching entry. Provider construction,
+current roots, fallback attachment and resource lifetimes remain conditions.
+The installed name match does not choose the current lookup winner.
+
+For a nonzero lookup result R, `0x00844752..0x00844764` supplies
+`(u32(A+0xDC),0,R,stagedRecord,0)` to helper `0x00844250` with Q
+as receiver. The helper requires nonnull A+0x12F0 before calling
+`0x0080E070` at `0x0084427A`. A nonnull returned wrapper W is stored
+at Q+0x10 at `0x00844297`, and W virtual +0xEC receives Q+8 at
+`0x008442A8`. This is a wrapper request with current actor and resource
+inputs, not proof that allocation, parsing or registry setup succeeded.
+
+After its intervening type-specific handling, the successful queue arm
+checks Q+0x0C bit 0x04 at `0x008448DF..0x008448E4`. Set requests the
+deferred bit 0x02. Clear calls W virtual +0x2C at `0x008448F7`, then
+clears bit 0x02. Retention through the listener and intervening calls,
+current flags, wrapper acceptance and the outer visual's later completion
+path remain separate conditions. A successful name lookup does not by
+itself establish a running scheduler.
+
+The two boundaries are distinct. Wrapper readiness still requires the
+[effect-controller and factory path](../resource/action-queue-scheduler-handoff.md#base-scheduler-and-wrapper-return).
+For a running parent SCB, the
+[ActionClip child contract](../resource/scb-clip-factory-composition.md#actionclip-child-scheduler-delivery)
+additionally requires its current resource result, parser, registry and
+child state. This trace does not identify the selected ActionClip's resource
+object, prove an active emitter, or establish visible output or timing.
+
+Reproduce with Ghidra CLI and LLVM i386 disassembly of the pinned PE.
+Check table cells `0x0103E444`, `0x00FE4590` and `0x00FC0D44`, the
+constructor stores at `0x00843BC2/0x00843BF6`, the two outer queue calls,
+`0x0084469F..0x0084476D`, `0x006206CE..0x006206DB`,
+`0x00844250..0x008442B2` and `0x008448DF..0x0084490A`.
+No original process was run.
 
 ## Resident cast schedulers
 
