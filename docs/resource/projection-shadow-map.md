@@ -442,6 +442,43 @@ A complete option-wide effect on layout, cascade, weather or receiving
 state remains open. The pinned PE reads and bounded LLVM disassembly
 corroborated these Ghidra leads without executing the retail client.
 
+### Chara helper initialization and activation
+
+STATIC. CharaActor constructor `0x0065F180` passes its own actor pointer
+at `0x0065F70C` to `0x007D1770` with receiver actor+0x2AE0
+(`0x0065F70D..0x0065F713`). That initializer clears helper state bits
+0 through 4 at `0x007D1776` and stores the supplied actor at helper+8
+at `0x007D1779`. The constructor does not leave the helper update enabled.
+Reset `0x007D1690` also clears bits 0 through 4. `0x00664460` invokes
+that reset on the same actor+0x2AE0 at `0x0066474E..0x00664754`.
+
+STATIC. Setup `0x00664890` calls `0x007D16A0` on actor+0x2AE0
+at `0x00664AEC..0x00664AF2`. The helper first requests zero through
+several actor operations, including slots 128 and 130, then sets state
+bit 0 at `0x007D16F3`. Setup later requests actor slot 128 with 1 at
+`0x00664C35` and slot 130 with 1 at `0x00664C51`.
+For retained CharaActor table `0x00FC0D34`, slot 128 selects
+`0x0065B770 -> 0x007D1740`, setting helper bit 3. Slot 130 selects
+`0x0065B790 -> 0x007D1760`, setting bit 4. The setup and reset writes
+are separate from the later shadow-config predicate.
+
+STATIC. That same CharaActor table's slot 132 selects `0x00666550`.
+A nonnull incoming argument admits two virtual calls, then the setup call
+at `0x00666573`. Another selected caller is CharaVisual slot 16,
+table `0x00FD3ED4`, method `0x006BE3D0`. Its incoming selector-3 branch
+calls setup at `0x006BE4D6` only after a successful cast of its retained
+actor to CharaActor. These are conditional entries, not evidence that
+any visible model has completed either path.
+
+INFERRED. A current actor that completed these setup writes can retain
+bits 0 and 3 until reset or another writer, with helper+8 still naming
+that same actor. The effect of intervening calls and current ownership
+must preserve those fields for a later helper update. Constructor state,
+model bytes, a PC or Mon model prefix and visibility alone do not establish
+that condition. This trace qualifies the retained CharaActor and
+CharaVisual tables above and does not assign a separate player or NPC
+subclass table or prove a particular actor's current setup state.
+
 ## Caster selection
 
 STATIC. The caster pass of `0x00C270C0` requests its draw list with
