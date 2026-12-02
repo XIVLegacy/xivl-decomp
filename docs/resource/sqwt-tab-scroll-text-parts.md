@@ -1007,6 +1007,37 @@ selects `0x0055B3E0`. It reads the retained BitmapFont pointer at
 RaptureFontInterface `+4`, whose fit cell selects
 `0x0110C1C4 -> 0x00CBFE30 -> 0x00CC2190`.
 
+STATIC. At `0x0095C08E`, the TextBox refresh passes its Control
+style dword at `+0x324` to `0x005904C0`. The style becomes
+FontAttribute `+0x1C` at `0x0059053B`. The retained editor copy at
+`0x0095C0CE..0x0095C0D1` and the temporary layout copy at
+`0x005905ED..0x005905F0` preserve it. The point mapper also supplies a
+zero optional attribute at `0x0095B802`. The layout stores it at
+`0x00936B75` and forwards it through `0x009884A9..0x009884D8` and
+`0x00987FC0`. The cast at `0x0055B4C8 -> 0x009DA6CC` returns zero
+for this input (`0x009DA6D8..0x009DA6E6`).
+
+On that branch, `0x0055B569..0x0055B587` reads the style through
+FontAttribute `+4` and sets flag bit `0x02` exactly when style bit
+`0x04` is set. The line setup passes those flags at `0x0055B7F8`
+to the state constructor, which writes P `+0` at `0x00557845`.
+The bitmap fit copies them to processor `+0x28` at `0x00CC21EB`.
+The run measurement and overflow fit pass the same flag pointer at
+`0x00CC0AC9` and `0x00CC0B0E`. Both routes reach the scalar glyph
+lookup via `0x00CAC1BC -> 0x00CA6490` for a short plain ASCII letter
+run. See the [run measurement handoff](bitmap-font-text-key-consumers.md#selected-measurement-handoff)
+and the overflow scalar call at `0x00CC0360`.
+
+INFERRED. In the standard LogWidget, the Window declares FontEdge True
+and the named editor chain declares no local override. With the
+[FontEdge inheritance copy](sqwt-font-property-inheritance.md#inheritance-gates)
+admitted and its [Control style update](sqwt-font-edge-property-bridge.md#fe-01-named-descriptor-and-conditional-callback)
+effective before the editor attribute refresh, the default English bitmap
+fit passes bit `0x02` to glyph lookup. With the retained style bit
+`0x04` clear, the same fit passes bit `0x02` clear. This is a
+measurement path. The visible draw dispatch and its flag overrides are
+[separate](bitmap-font-edge-text-dispatch.md).
+
 STATIC. The [language index](sqwt-form-locale-resolution.md#verdict)
 reaches application `+0x38` through getter `0x004B68A0`
 (`0x004B2E59..0x004B2E66`). Initialization passes that field to
