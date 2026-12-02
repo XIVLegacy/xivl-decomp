@@ -179,8 +179,96 @@ alpha-reference conversion with unit multiplier and requests disabled
 alpha blending. The two factors also multiply to `1.0` if the
 PixelLight callback reads them.
 
-U. The collection loop selected for a particular installed cutout and
-intervening writes to its drawable and tag alpha remain unjoined.
+U. Current tag alpha and actual drawing remain unobserved. The selected
+installed cutout below supplies one conditional loop classification.
+
+### Selected static background cutout and collection mode
+
+V. The following installed model provides an alpha reference distinct from
+0.5. Python struct reads authenticated its RES directory and bounded
+SHD/PRAM and WRB chunks.
+
+| Input or site | Observation |
+| --- | --- |
+| `data/89/7D/00/FB.DAT` | 39848 bytes, SHA-256 `758caa52bb287ef01b25df3784780c629cffddb23e3460fec8037430da61db0b`, top RES type brt |
+| RES entry 0 at file `0x90` | SHD `F00\w0f_b4_g0001_1h.win32`, version 29, endian byte zero |
+| PRAM chunk/body at `0x4540/0x4550` | Stored word `0x081A`, reference at body `+0x04` has binary32 bits `0x3F333333`, value `0.699999988079071` |
+| RES entry 1 at file `0x4E58` | WRB `F01\w0f0_b4_box1l_h.opt16.win32`, one MESH at `0x4F78`, length 18640 |
+| MESH STR at `0x4FC8`, RSID at `0x4FE8` | Material name `w0f_b4_g0001_1h` and sixteen zero identifier bytes |
+
+The [ordinary name binder](floor-model-render-path.md#selected-material-binding)
+therefore selects this sole material for that mesh when normal construction
+and binding succeed. The endian-zero, version-29 branch preserves its packed
+word and reference. The selected parameter data offsets keep every
+record float4 destination outside body bytes +0..+7 on the traced
+parameter-table route. A path match does not establish current loaded ownership.
+
+V. Installed MapLayout `data/61/5A/00/05.DAT` is 1776544 bytes with
+SHA-256 `0f5c76b740cc8a8b88cb67d8a5f9399b39a51570201b26203dc94a90b6567cda`.
+Resource row 553 at file `0x4560` declares brt ID `0x897D00FB`
+under key `4Blds9w0f0_b4_h`. Its BGPartsBaseObject at payload
+`0x13CE3C`, file `0x1441EC`, names that primary key at +0x20
+and stores dword `0x100` at +0x38. The low byte is zero.
+The authenticated [MapLayout framing](https://github.com/XIVLegacy/xivl-tools/blob/9c44b51f15c6e4ecef8e928145fc67f7633f1be7/docs/formats/zone-geometry.md)
+and declared node class distinguish this from a BGChip or arbitrary occurrence
+of the resource identifier. Current placement activation remains conditional.
+
+V. BGParts property table `0x00FF2534` slot 46 selects `0x00A98460`.
+On its nonnull-resource path, `0x00A9847D..0x00A984A5` requests
+key zero from global display manager `0x01365B04`. A nonnull return
+receives a slot 1 call with resource, instance and setup data. With the
+standard key-zero registration retained, this reaches the
+[wrapper also used by BGChip](bgchip-instance-resource-setup.md#display-factory-and-background-actor).
+The wrapper `0x00628B80` obtains a layer
+name through `0x006259A0 -> 0x006237E0`, resolves it through
+`0x006259E0 -> 0x00C269F0`, and supplies the resulting index in
+its actor model call at `0x00628E0D`. A missing name maps to index zero.
+
+V. The layer-name selector `0x006237E0` returns only SKY, BGLOW, BG
+or WATER. It reads base-object slot 45. BGParts cell `0x01061430`
+selects `0x00AAA780`, which gets attached data through slot 8 and
+returns byte +0x38 at `0x00AAA787`. Its nonzero classified groups
+select one of those four names. The zero/default arm uses the manager
+type at +0x150 but still returns only SKY, BGLOW or BG.
+
+V. Application construction passes configuration `0x00FE6008` at
+`0x0060CB63..0x0060CB68` to DrawLayerManager slot 1, table cell
+`0x00FB6E3C -> 0x00A5E120`. The table has layer and sorting-record
+counts 9, pointer lists `0x012C4C20` and `0x012C4BFC`.
+Its SKY, BGLOW, BG and WATER layers have indices 0, 2, 4 and 6,
+respectively. Their selected sorting records all have mode 2.
+The initializer reads each sorting mode byte at `0x00A5E15E` and
+forwards it at `0x00A5E171 -> 0x00C23EA0 -> 0x00C593A0`.
+Constructor `0x00C592A0` stores that mode at record +0x28.
+Layer construction `0x00C287A0` stores the supplied sorting index at
+layer +0x180. Collection `0x00C57FD0` selects that record into
+scheduler +0x8028 at `0x00C5801B..0x00C58037`.
+
+V. After tag mask `0x01` admission, selector `0x00C598B0` reads
+record `+0x28` at `0x00C598FD..0x00C59911`. Mode 2 reaches
+`0x00C59710`.
+For clear tag mask `0x02` and zero scheduler `+0x808C`, it appends
+an eight-byte key/tag pair to record +0x14 at
+`0x00C59764..0x00C59775`. A set mask or nonzero `+0x808C` instead
+requires a nonzero scheduler byte `+0x00` at `0x00C5972A`.
+Both admitted branches target the same vector. Its begin and end at
+record `+0x18/+0x1C` feed the first and second collection loops. Those
+loops supply unit `+0xBF0` on their drawable-change branches.
+
+I. With the original application configuration retained, successful current
+BGParts loading and binding, and enabled ordinary collection, this
+selected material reaches a mode 2 record for any returned layer name.
+If the unit `+0xBF0` reaches material application unchanged and the
+zero guards and cache miss admit the conversion, its body reference
+converts to ALPHAREF 179. Body reference 0.5 under the same inputs
+converts to 128.
+
+U. Placement activation, current tag alpha and configuration, guard state
+at `+0xB9E/+0x776`, the material-cache decision and prior device state
+remain conditions. BGParts setup reuse and alternate registered factories
+require their own current-ownership admission. Shader output and live
+rendering are unobserved.
+[Material cache boundary](#material-cache-across-dispatch).
 
 ### Material cache across dispatch
 
