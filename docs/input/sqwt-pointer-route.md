@@ -930,32 +930,74 @@ Return to script PressEnter commands.
 
 MEASURED. The standard `NamePhase.form` is 1195 bytes with SHA-256
 `bac33ebf5c0506e56693337575f11dcc296b7493186b937bf4bdc3b5d57b1a6b`.
-Its line 5 merges the pinned `NamePhase.tpl`. In the selected template,
-`TextBox_CharaMake_1` and `TextBox_CharaMake_2` have local KeyBindings
-at lines 172 and 191, respectively. Both bind Tab to
-`ApplicationCommands.MoveFocus` with parameter 14 and `SqwtShowAnchor=True`.
-Each names the other field as its CommandTarget through an ElementName
-binding. The Enter bindings use parameter 10 and omit CommandTarget.
+Its line 5 merges the pinned `NamePhase.tpl`. Each local
+`TextBox.InputBindings` collection contains a leaf with `Key=Tab`,
+`Command=ApplicationCommands.MoveFocus`, `CommandParameter=14` and
+`SqwtShowAnchor=True`. At line 172, `TextBox_CharaMake_1` names
+`TextBox_CharaMake_2` as its ElementName CommandTarget. Line 191 names
+field 1 from field 2. Neither leaf declares Modifiers, IsUp, IsRepeat
+or HandledEventsToo. The Enter leaves use parameter 10 and omit
+CommandTarget.
 
-STATIC. In the ordinary MoveFocus implementation at `0x0092E650`, parameter
-14 takes index 13. Byte `0x0092E845` is zero, selecting the anchor check
-at `0x0092E672` from the first jump table. If the check fails, the arm
-requests the anchor show at `0x0092E684` and returns no focus candidate.
-With the anchor already admitted, byte `0x0092E879` is 6, selecting
-`0x0092E732` from the second table. That arm checks the supplied receiver's
-input slots `+0x5C`, `+0x0C` and `+0x04`, and its primary slot `+0xE4`.
-When those tests admit self, `0x0092E781` returns its input interface.
-After an admitted visibility test, a failed later test goes to the
-descendant search at `0x0092E792`. The focus request at `0x0091CD7F`
-uses the non-null candidate. Table cells and branch instructions were
-checked in the section-mapped PE.
+STATIC. The ordinary
+[InputBindings parser](../resource/sqwt-command-parameter-consumer.md#grid-binding-materialization)
+wraps complete owner +0xDC, which is input interface +0x28, and appends
+the constructed child at `0x0094AC5A`. Its KeyBinding child
+`0x0094A750` selects construction through
+`0x0106DD60 -> 0x009474C0`. The key table cell `0x012E2D70` maps Tab
+to `0x09`. The gesture call at `0x0094755D` receives the parsed key
+and zero modifier, up and repeat values. The decimal parameter parser
+stores kind 1 and the integer at argument +0x58
+(`0x0099E0A2..0x0099E0B1`). Successful
+[immediate or deferred ElementName resolution](player-movement-command-origin.md#parsed-targets-and-installed-groups)
+puts the peer's input interface in binding +0x94.
 
-INFERRED. On an admitted local Tab binding with a resolved peer and a
-visible anchor, the current name field can direct that focus request to
-its peer. The [binding's anchor option](../resource/sqwt-window-trigger-order.md#focus-transfer-and-refresh)
-can request showing the anchor when the command returns 1. Initial focus,
-binding attachment timing, route admission and the visible result remain
-conditions.
+STATIC. The ordinary
+[keyboard producer](keyboard-movement-bindings.md#routed-key-down-and-key-up)
+routes PreviewKeyDown before KeyDown. The Windows key byte map at
+`0x0130E1C8` preserves Tab `0x09`. For the current admitted plain
+TextBox, KeyDown cell `0x0106ED24 -> 0x0097A380` calls the base worker
+`0x0091F440` at `0x0097A3AC`. Its local collection pass at
+`0x0091F4A5` follows the handler, command-associated and provider passes.
+The walker skips handled input for this binding and requires the peer's
+input slot +0x5C to admit the explicit target (`0x0092119F..0x009211CB`).
+Matcher `0x0068C5D0` checks the up and repeat fields, then the key and
+exact modifier dword at `0x0068C66F..0x0068C67C`. A first ordinary
+unmodified Tab down can match. Shift mask `0x04` fails that exact
+comparison for both local leaves.
+
+STATIC. After command admission, `0x00921233` passes the retained
+peer and parameter to `0x00927FA0`. Its
+[command route](player-movement-command-origin.md#binding-record-and-command-arguments)
+uses the explicit target at `0x0091F5A4` and requires PreviewExecuted
+to leave Executed eligible. Peer TextBox cell
+`0x0106ED90 -> 0x0095A980` calls `0x0092D1F0` at `0x0095A9C9`.
+The unhandled MoveFocus arm at `0x0092D2FD..0x0092D326` forwards low
+byte 14 through `0x0091CD60` to `0x0092E650` on that peer.
+
+In `0x0092E650`, parameter 14 takes index 13. Byte `0x0092E845`
+selects the anchor check at `0x0092E672`. If the anchor is absent or
+its Visibility is unequal to 2, this arm requests showing it at
+`0x0092E684` and returns no focus candidate. With the anchor admitted,
+byte `0x0092E879` is 6, selecting `0x0092E732`. The arm checks the peer's
+input slots +0x5C, +0x0C and +0x04, and its primary slot +0xE4.
+The admitted self arm returns that input interface at
+`0x0092E775..0x0092E784`. After an admitted visibility test, a failed
+later test goes to the descendant search at `0x0092E792`.
+`0x0091CD7F` requests focus on a nonnull candidate. The binding's
+anchor option can separately request showing the anchor after the
+command returns 1.
+
+INFERRED. With the named peer resolved and both routed events and
+focus transfer admitted, this joins either current focused field to
+the other on unmodified Tab. A successful direct transfer stores
+the peer at `0x0091E75C` through the existing
+[focus gates](../resource/sqwt-window-trigger-order.md#focus-transfer-and-refresh).
+Initial focus, actual activation and attachment timing, earlier
+handling, independent global navigation including Shift+Tab, and
+the visible result remain conditions. Reproduce with the authenticated
+carriers, basename-keyed Blowfish round trips, PE section reads and
+LLVM 21.0.0 disassembly at the locators above.
 
 ### Standard NamePhase field press
 
