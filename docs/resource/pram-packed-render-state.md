@@ -488,6 +488,51 @@ category selector and creator store, both constructor edges and unit
 stores, then the model and drawable table cells, tag bind, collector
 store and writer sites using PE section reads and LLVM disassembly.
 
+### First retained pair and packed-state admission
+
+V. The [ordinary tag construction path](floor-model-render-path.md#draw-tags-and-indexed-submission)
+zeros the signed word at tag +0x04 in constructor `0x00C44830`
+(`0x00C4486A`). The same construction loop calls mesh attachment
+`0x00C448E0` at `0x00C33638`. Attachment stores word 1 at
+`0x00C448FB` after retaining the Mesh at tag +0x1C.
+
+V. Dispatch `0x00C591D0` resets context +0x1A4 at `0x00C59252`
+before calling `0x00C583A0` at `0x00C59263`. The first retained
+pair loop requires either a nonzero scheduler +0x808E or a nonzero
++0x808D with global byte `0x01309F37` zero (`0x00C5854E..0x00C58567`).
+The second requires +0x808E zero (`0x00C58908..0x00C58914`). Both test
+the bit indexed by scheduler +0x802C in mask +0x8030
+(`0x00C5856D..0x00C58582`, `0x00C5891A..0x00C58933`).
+Constructor `0x00C59310` initializes the mask to all ones at
+`0x00C5933C`. The setter reached through `0x00C23ED0` writes a
+supplied mask at `0x00C57D64`.
+
+V. The first loop's exit and skip paths rejoin before unit +0xBF0 and
+zero +0x1A4 stores at `0x00C588BC` and `0x00C588FE`. Both loops
+dispatch tag slot 1. On normal return, they copy the tag's signed word
+to +0x1A4 at `0x00C5884B` or `0x00C58C66`. The optional
+scheduler +0x80A8 callback then clears that word when it returns
+nonzero (`0x00C5885E..0x00C58867`, `0x00C58C79..0x00C58C82`).
+The copy follows the call even when the tag takes a no-draw return.
+
+I. If the selected attached tag retains word 1 and leads an admitted
+mode-2 pair loop with its nonnull drawable, the drawable-change branch
+supplies unit +0xBF0. With +0x1A4 still zero at the slot 1 comparison,
+`0x00C43A85..0x00C43AA1` clears the material pointer even if an
+earlier pass cached the same material. The selected nonnull material
+misses at `0x00C3D384` if no intervening call replaces that pointer.
+Zero +0xB9E and +0x776 at their checks then admit the retained
+`0x081A` word. If +0xBF0 stays unit, the [alpha conversion](#alpha-reference)
+requests ALPHAREF 179 independently of tag +0xAC.
+
+U. The current mask, pair order, tag word, context guard bytes and
+intervening effects remain conditions. A first successful draw may
+follow a retained pair that already changed +0x1A4. Construction
+and completed scoped clears do not establish current guard values or
+device state. Reproduce with section-mapped PE reads and LLVM
+disassembly of the attachment, both loop entries and returns, and the
+tag and material comparisons in the pinned executable.
+
 ### Selected background normal and special pixel wrappers
 
 V. The selected installed SHD above contains three embedded pixel FILE
