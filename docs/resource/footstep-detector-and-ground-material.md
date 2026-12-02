@@ -1101,3 +1101,184 @@ from `0x00C2DC80`. Actual draw-list membership, bucket values,
 current tag fields, sorter state and the callback order of this pair
 remain conditions. The two tick-zero schedule rows cannot by themselves
 establish which renderer callback samples or updates the scene first.
+
+### Selected material override inputs
+
+MEASURED and STATIC. These observations use the executable, bank and selected
+VEFF/VMDL identities above. Ghidra decompilation was checked against focused
+LLVM disassembly and the file-backed instruction/data bytes. File offsets are
+bank offsets. The selected element at `0xC7B20` points through `0xC7A50` to
+these records. Their serialized keys associate with hint index
+`(key >> 4) & 0xFF`. The root hint count at `0xC6A50 + 0x100` is 12,
+with 32-byte rows at `0xC77EC`. Only the selected type-`0x0A` and
+`0x0F` branches actually pass their signed keys to `0x00E3A930`,
+at `0x00D863B6..0x00D863C3` and `0x00D86473..0x00D86480`.
+Types `0x0D/0x0E` and `0x08` instead use the named stores below.
+
+| Record | Type | Key | Selected hint name and size |
+| --- | ---: | ---: | --- |
+| `0xC7A94` | `0x0D` | `0x0030` | `fogParam`, 12 |
+| `0xC7A9C` | `0x0E` | `0x0040` | `fogColor`, 16 |
+| `0xC7AA4` | `0x0F` | `0x0050` | `depthOffSetWVPMatrix`, 64 |
+| `0xC7AB0` | `0x0A` | `0x0060` | `textureMatrix0`, 64 |
+| `0xC7AD4` | `0x08` | `0x0070` | `distortionParam`, 16 |
+
+The hint name-to-metadata construction and shared store retain the
+[texture-matrix lookup conditions](limsa-rain-presentation.md#drawresource-texture-matrix).
+The binder's type-`0x0D` and `0x0E` branches at `0x00D863E6` and
+`0x00D863D5` call `0x00BE32B0` and `0x00BD8380`, respectively. These
+write through the named `fogParam` and `fogColor` metadata bytes initialized
+at `0x00C13628..0x00C13673`. They use the current color-query result from
+`0x00E39F80`, with their separate null/default branches. The serialized
+records do not supply current fog values or the selected pixel distortion
+constants.
+
+The type-`0x0A` pivot at record `+0x10` is `(0.5, 0.5)`. Its selectors
+at `+0x18`, `+0x1C` and `+0x20` are `(-3,0)`, `(4,0)` and `(3,1)`.
+They choose unit-2 random graph B2 binding 0 and standard graph A4 binding 0
+and A3 binding 1. Their modules are `RandomPolynomialFloat32X2`,
+`StandardPolynomialFloat32` and `StandardPolynomialFloat32X2`. The first
+two serialized bindings are constant `(0.5,0.5)` and `0`. The last has three
+segments. The admitted `0x00D863AA -> 0x00D83990 -> 0x00D82A70`
+branch builds the named `textureMatrix0` using the existing pivot/product
+contract. Current sampled values and the separate override-callback branch
+remain conditions.
+
+The type-`0x0F` selector at `+4` is `(1,3)`, unit-2 graph A1 binding 3,
+`StandardPolynomialFloat32X3`, whose serialized constant is `(0,0,0.1)`
+with the final lane represented as binary32. At `0x00D863F7..0x00D86485`,
+the binder scales the sampled XYZ by the current `0x00E3A770` result and
+`0x00E3A7F0` result before `0x00D82E90` and the keyed store. The latter
+getter reads the current single effect `+0x1C8`. The matrix helper reads the
+current block at `0x01308520` and has a further branch on byte
+`0x0137A824`. This selects a named depth-offset matrix producer, not a
+fixed WVP or an admission of its current scalars.
+
+#### Distortion package and conditional shared writes
+
+STATIC. The type-`0x08` branch at `0x00D86182..0x00D861C8` prepares a
+package through `0x00D84DC0 -> 0x00D846E0` and applies it through
+`0x00BE3360` only when the helper returns success. `0x00D84DC0` scans
+the current element's pointer array/count at `+0x20/+0x24` for type `0x0B`.
+For a found record, `0x00D84DF2` calls `0x00D83080` and passes its result
+to `0x00D846E0`. No matching record returns false at
+`0x00D84E20..0x00D84E27`, suppressing package application. This differs
+from a present type-`0x0B` whose texture-record result is null. That case
+can enter the package routine with its two default dimension factors of 1. Let P be record `+4`, at file `0xC7AD8`. The following
+pairs are the exact signed graph/binding selectors read by `0x00E3A0A0`.
+A nonnegative graph index selects the standard list. A negative index selects
+random graph `-index-1`. A current binding can select its alternate value
+area using bit 0 of its byte `+0x1F`, as read at `0x00E3A0A0`.
+
+| P offset | Selector | Unit-2 module and serialized binding shape | Package use |
+| --- | --- | --- | --- |
+| `+0x28` | `(3,2)` | A3, `StandardPolynomialFloat32X2`, constant `(0,0)` | First offset XY |
+| `+0x2C` | `(4,0)` | A4, `StandardPolynomialFloat32`, constant `0` | Rotation angle |
+| `+0x30` | `(5,0)` | A5, `StandardPolynomialFloat32`, constant `0` | Final `distortionParam` lane |
+| `+0x34` | `(5,1)` | A5, `StandardPolynomialFloat32`, one degree-1 segment | First `distortionParam` lane |
+| `+0x38` | `(5,2)` | A5, `StandardPolynomialFloat32`, constant `1` | Normal-power pair input |
+| `+0x3C` | `(3,2)` | A3, `StandardPolynomialFloat32X2`, constant `(0,0)` | Pivot XY |
+
+The graph shape is reproducible with `tools/vfx_emitter_body.py`'s
+`unit_graphs` for unit 2 of the selected VEFF and the module names in
+`config/vfx_effect_runtime.json`. Constants in the asset do not establish
+that their current graph work or time is initialized.
+
+`0x00D846E0` resolves the P texture reference only when flags at P `+0x14`
+do not contain bit 1 and `0x00E3A650` returns a resource. The selected flags
+are `0x10` and the reference is `4vM8Oruva_dis1`. Its unique VTEX carrier in
+the identified bank is `[0x538D0,0x53984)`, 180 bytes, SHA-256
+`74ca660d347b39d81e8698176f1ea242a0d3cceafd8d46ba8de2a205808fa07b`.
+This differs from the VMDL's `34389ouv_dis0` reference. The carrier alone
+does not establish an image, a current provider winner or a valid sampler.
+The named sampler join is explicit. `0x00C11F5A/0x00C11FCF` resolve
+`distortionMap` at `0x010D2560`, retaining pixel/vertex indices at shader
+`+0x49/+0x4C`. `0x00C11FA4/0x00C12019` set the selected records' byte
+`+8` to 1. With indices other than `0xFF`, `0x00BE35DC..0x00BE360A`
+writes the package's `+0x3C` texture pointer to those records' first dword.
+This supplies a direct T to the existing sampler consumer under retained
+lookup, record and resource conditions, without establishing the current
+`0x00E3A650` provider result.
+
+If the resolved distortion texture is null, a nonnull model's virtual
+`+0x40(0)` can supply the first material texture when its count byte `+0x48`
+is nonzero.
+
+Let X and Y be the sampled two-lane values at P `+0x28` and `+0x3C`,
+R the sampled scalar at `+0x2C`, Z the scalar at `+0x30`, A the scalar at
+`+0x34`, and N the scalar at `+0x38`. Let w and h each be 1 when the scene texture
+record is null. Otherwise they are the reciprocal width and height queried
+from its nonzero resource `+0x14`, or from the current renderer when that
+resource is zero. Each dimension is converted as unsigned before its
+reciprocal is stored in binary32 at `0x00D847B0..0x00D84808`. The routine
+does not introduce a zero-dimension guard. File-backed float
+`0x00F62FA0` is negative zero, so the offsets use subtraction from negative
+zero, not subtraction from one. For finite sampled lanes and finite reciprocal dimensions, the package
+supplies these writes in `0x00BE3360`, in the stated order:
+
+| Named metadata | Value supplied to its current block |
+| --- | --- |
+| `distortionParam` | `(A, -X.x*w, -X.y*h, Z)` |
+| `distortionPivot` | `(-Y.x*w, -Y.y*h, 0, 1)` |
+| `distortionNormalPower` | `(f32(double(N)*0.009999999776482582), N, 0, 1)` |
+| `distortionModelCenter` | Result of `0x00D83130` |
+| `distortionRotMatrix` | Z rotation from `0x0042FEB0` using R |
+
+The exact native operations subtract from the negative-zero constant and
+round each subtraction to binary32, multiply its converted result by the
+converted binary32 reciprocal in binary64, then round to binary32 at
+`0x00D84857..0x00D848D6`, preserving the signed-zero behavior.
+The normal-power scale is the binary64 constant at `0x00FBF9D0`.
+`0x00BE3517..0x00BE35A5` forms the rotation with the existing cosine and
+sine helpers, then passes its matrix through `0x00BBB990`.
+
+Each named block write requires its metadata byte to differ from `0xFF`
+and uses the current `0x0136E740` metadata/value areas. A separate write
+at `0x00BE3490..0x00BE34E6` tests the `distortionScreenTexSize` byte
+`0x0130869C` but uses `0x0130869B`, the `distortionNormalPower` index,
+for its destination. When admitted, it writes `(w,h,0,1)` there after the
+normal-power write. The reload of byte `0x0130869B` at `0x00BE348B`
+and its reuse at `0x00BE34CA` confirm that distinction. This conditional
+write must not be silently retargeted to the name tested by the guard.
+Metadata construction, current shared-store order and later writers remain
+conditions on the final shader value.
+
+`0x00D83130` starts with `(0,0,0,1)`. With a nonnull supplied model it
+calls that model's virtual `+0x70`, copies the returned vector and forces
+W to 1. It then calls `0x00D81630`, which forms the supplied matrix product
+with the current derived view/projection block, transforms the vector, and
+scales all four output lanes by the binary32 reciprocal of the transformed
+W. Its divide has no zero-W guard. The dirty-bit rebuilding and matrix
+product order retain the [current matrix contract](vfx-model-material-values.md#matrix-and-system-producers).
+No current model center, matrix or camera is supplied by the override record.
+
+#### Pixel view/projection and skinning boundary
+
+STATIC. The selected pixel `viewProjMatrix` input uses a separate producer.
+Shader builder `0x00C11230` looks up `viewProjMatrix[0]` through `[3]`
+at `0x00C11AF9..0x00C11B89` and retains their handles at shader `+0xA0`
+through `0x00C11D09..0x00C11D23` and `0x00C11F0E..0x00C11F45`.
+This is distinct from `pixworldViewMatrix[0..2]` at shader `+0x9C`.
+In the normal branch of `0x00C10F80`, the call at `0x00C1121B`
+passes final flag 1 to `0x00C10670`. With that flag and a nonzero
+`+0xA0` array, `0x00C10AB0` obtains the current derived block through
+`0x00BD8300`. Calls at `0x00C10B32`, `0x00C10B4D` and `0x00C10B68`
+request its first three Float4s through the corresponding pixel handles.
+A fourth request at `0x00C10B8A` requires a nonzero fourth handle. The
+selected pixel CTAB consumes only the first three vectors at c171..c173.
+The separate fast branch calls the same matrix routine with final flag 0
+at `0x00C10FBA` and does not take this `+0xA0` branch. Current branch,
+valid handles, current matrix storage and backend/cache conditions remain
+required.
+
+The selected VS CTAB declares `isSkining` at b0. The already established
+[skinning Bool consumer](limsa-rain-presentation.md#selected-rain-shader-and-texture-inputs)
+reads shader `+0x4E`, not a VMDL skinning default. `0x00C13990` allocates
+a shader wrapper and invokes `0x00C0FAA0` on both successful allocation
+branches before `0x00C0FCD0` and `0x00C123F0`. The constructor zeros
+`+0x4E`. When its final flag is 1, initialization copies two 32-byte headers to
+`+4..+0x43`, which does not cover it. This proves the fresh constructor value only. It does
+not establish that the selected current shader still has that value at
+`0x00C10FD1`, exclude alias writers, or establish the current fast branch.
+The material and sampler contracts therefore do not yet admit a fixed b0,
+an active graph age or an uninstrumented visible Foot Smoke draw.
