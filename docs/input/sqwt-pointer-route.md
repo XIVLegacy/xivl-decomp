@@ -957,6 +957,64 @@ can request showing the anchor when the command returns 1. Initial focus,
 binding attachment timing, route admission and the visible result remain
 conditions.
 
+### Standard NamePhase field press
+
+MEASURED. In those authenticated standard carriers, `Label_menu` selects
+`ControlTemplate_LabelMenu`. `TextBox_CharaMake_1` and
+`TextBox_CharaMake_2` are nested in Labels `Button_MenuBig_1` and
+`Button_MenuBig_2`, respectively. Both Labels explicitly set IsTabStop
+True. Each TextBox has Height 24, Padding `10,3,0,0` and a containing
+Grid with Width 240, with no local Focusable or IsTabStop override. The root
+`CharaCustomMain` has IsHitTestVisible False. This is a local hit flag,
+not a descendant-pruning rule. The selected bootup style
+`TextBox_CharaMake` supplies only Background -> `Window_InputName`.
+`system/bootup/bootup.style` is 84445 bytes with SHA-256
+`ce35e150d45eb7d2ce3a49314dd4f0b38ddabd10c917b8e6562693813eea5ba3`.
+No style-driven focus value is declared by that selected entry.
+
+STATIC. On the plain native TextBox path, `0x0095C300` invokes
+TextBoxBase `0x0097D280`, which invokes Control `0x00938C80` at
+`0x0097D2AD`. The [Control defaults](sqwt-button-focus-recipient.md#plain-button-gates)
+request Focusable true and initialize IsTabStop true. Let T be that
+complete current TextBox. The base constructor constructs its embedded
+TextBoxScrollViewer at T+0x378 through `0x0097BAA0` at `0x0097D4B7`,
+and TextBoxScrollInfo at T+0x1010 through `0x0097BB70` at
+`0x0097D4C8`. The latter retains T at its own +0x2A8 at `0x0097BC06`. The names are
+`PART_ContentHost` and `PART_TextArea`, respectively, as recorded in
+[text parts](../resource/sqwt-tab-scroll-text-parts.md#textbox-and-logcontrol).
+
+The text area's input table `0x010753B4` has PreviewMouseDown slot 43
+at cell `0x01075460` -> `0x0092EB90`, the inherited focus-on-press
+wrapper. Its original-source and unhandled gates precede the ordinary
+text-area MouseDown handler. The text area requests Focusable false
+through `0x0093C3C0(0,0,1)` at `0x0097BCAD..0x0097BCBB`. The content host's ScrollViewer base
+requests the same value at `0x00973636..0x0097363C`. The TextBox base
+supplies T+0x1010 as content to T+0x378 at `0x0097D555..0x0097D562`,
+then calls visual and logical child attachment for the content host at
+`0x0097D56A` and `0x0097D572`. These are constructor and request sites,
+not an observation of a loaded, unchanged parent chain.
+
+INFERRED. When the generic [focus-on-press](#focus-on-press) arm receives
+an unhandled left press whose original source is this current text area or
+field, current effective input/visibility admission and the attached
+logical ancestry can select the nearer owning TextBox before its enclosing
+Label. This supports a conditional field-focus operation followed by the
+peer Tab route above. It does not justify selecting the text area itself
+as the keyboard recipient, or focusing the first field on form load.
+The enclosing Labels' explicit tab admission also prevents assuming that a
+Window's first-descendant search necessarily chooses a TextBox.
+
+Hit containment, clipping, selected skin hit shape, actual part attachment,
+earlier profile bindings or handlers and final focus-request admission
+remain conditions. A renderer must identify the exact current field/part
+and current owner, rather than assigning an arbitrary field from a click
+within the whole Window. Caret placement, text selection and an initial
+Show-to-first-field callback are outside this press-focus case.
+The method was Ghidra 12.1.4 focused constructor analysis, LLVM 21.0.0
+x86-32 disassembly and section-mapped reads of the pinned executable,
+plus basename-keyed Blowfish decode and re-encryption of the named carriers.
+No original client was executed.
+
 ## Character creation forms
 
 MEASURED. Under `system/bootup/charactercreation`, excluding `.sd.`, `.de.`,
