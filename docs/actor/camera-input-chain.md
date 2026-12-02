@@ -9,8 +9,8 @@ keys 0, 2, 4 and 6. The key table below covers all eleven keys.
 
 The manifest is [`config/camera_input_chain.json`](../../config/camera_input_chain.json).
 [`tools/verify_camera_input_chain.py`](../../tools/verify_camera_input_chain.py)
-checks every signature and table below against the retail executable and
-carries the numeric model that the tests exercise.
+checks the camera context and command contracts against the retail executable
+and carries the numeric model that the tests exercise.
 
 ## Evidence identity
 
@@ -233,6 +233,81 @@ Client consequence. Wheel input should be quantized to whole notches
 before it reaches the camera model. Rotation should use the cursor change per
 move. Right drag orbits. The left button does not orbit. The middle-button drag
 (command 0x29) is not traced.
+
+### Cursor visibility during camera drag
+
+STATIC. In `PreviewMouseDown`, the right-device-byte arm supplies zero
+from its admitted control-count check to `0x0090ED80` at `0x0055CCC2`,
+before sending the pressed `0x28` payload. The admitted middle-byte
+arm also supplies zero at `0x0055CD5B`. The right release at
+`0x0055CC25..0x0055CC37` requires the current device byte `+0x0A` clear
+and the retained `+0x188` word nonzero. It clears and sends the
+released `0x28` payload, then supplies one at `0x0055CC77`. The
+middle release requires byte `+9` clear and retained `+0x16E`
+nonzero, clears that byte and supplies one at `0x0055CC1A`. A fresh
+unarmed release bypasses that arm. The right and middle release
+checks are separate.
+
+`0x0090ED80` retains the request at `0x012DFA64` and forwards it to
+`0x0090EBC0` at `0x0090ED8A`. When `0x013569C9` is nonzero, the latter
+requests cursor-element Visibility 2 only for a nonzero argument and
+nonzero retained request. Otherwise it requests 0 for a present
+cursor element. `0x0090ED80` separately updates the present `+0x2A4`
+child under the same mode byte at `0x0090ED9B..0x0090EDCD`.
+
+With the mode byte zero, `0x0090EC1E..0x0090EC28` calls its configured
+callback when present. The
+[startup config](../input/system-configuration-consumers.md#direct-startup-joins)
+feeds `C+0x50` into `0x013232B5`. Startup supplies the inverse of that
+byte and callback `0x004016D0` at `0x0040191D..0x0040192D` to
+`0x0090EC80`, which stores the mode and callback at `0x0090EC8A` and
+`0x0090EC90`. In that callback, a zero argument reaches USER32
+`SetCursor(NULL)` at `0x0040171D`. A nonzero argument can select a
+native cursor handle through the cursor field and table below. It
+still requires the retained request to be nonzero, a current cursor
+object, a matched name and a nonnull handle-cell pointer. Those
+checks also reach `SetCursor(NULL)` on failure.
+
+The camera press and release also reach `0x00D35310`, which forwards
+to `0x00D31EB0`. The true branch submits its window rectangle to
+`ClipCursor` at `0x00D31EEF`. The false branch submits null at
+`0x00D31EFD`. This is a separate confinement request from visibility.
+
+### Hardware cursor table
+
+STATIC. Window setup calls USER32 `LoadCursorA` for the eight group
+ids at `0x00401DB4..0x00401E5A`, using its retained module handle.
+`0x004016D0` reads the current cursor object's `+0x228` name through
+`0x0090EA30` and passes it to `0x00403B20` with the count 11 and table
+`0x01265018`. The matcher walks name and handle-cell pairs with stride
+8, then returns the matching cell pointer through the output argument
+at `0x00403B5C..0x00403B69`. The callback dereferences a nonnull cell
+for USER32 `SetCursor` at `0x00401714`.
+
+| Name | Handle cell | Group id | Cursor image id | Hotspot |
+| --- | --- | --- | --- | --- |
+| Arrow | `0x013232B0` | 130 | 8 | (3, 4) |
+| Hand | `0x013232AC` | 131 | 9 | (3, 4) |
+| IBeam | `0x013232A8` | 133 | 11 | (15, 15) |
+| No | null | | | |
+| None | null | | | |
+| SizeNESW | `0x013232A4` | 134 | 12 | (15, 15) |
+| SizeNS | `0x013232A0` | 135 | 13 | (15, 15) |
+| SizeNWSE | `0x0132329C` | 136 | 14 | (15, 15) |
+| SizeWE | `0x01323298` | 137 | 15 | (15, 15) |
+| Wait | null | | | |
+| HandGrab | `0x01323294` | 132 | 10 | (15, 15) |
+
+MEASURED. Each nonempty numeric cursor group points to one image of
+32 by 32 pixels, with one plane and eight bits per pixel. The group
+height is twice the single cursor image height. The image's first
+two words give the hotspot in the table. The names, cells, group
+links and dimensions were read from the original section-mapped PE.
+Ghidra instructions on both camera arms and release gates, config
+handoff, mode dispatch and cursor calls were checked against the same
+executable bytes. The live cursor name, actual window route and the
+selected host cursor result remain conditional. Cursor-name writers
+and startup presentation order are separate from this visibility trace.
 
 ## Wheel zoom
 
