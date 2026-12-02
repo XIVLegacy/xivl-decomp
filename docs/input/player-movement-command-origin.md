@@ -914,3 +914,120 @@ joins those events to the separate `KeyAxisBinding` path. Its parsed movement
 configuration association remains unjoined. These branches do not identify
 an actual device state, selected runtime actor, world,
 collision group, resource or contact.
+
+## Selected ConfigKeyboardWidget key labels
+
+MEASURED. The installed standard SQWT carriers below decode after their
+8-byte headers with the full basename as the Blowfish key. Decoded hashes
+retain the UTF-8 BOM and original CRLF endings.
+
+| Resource under `client/sqwt` | Carrier bytes / SHA-256 | Decoded bytes / SHA-256 |
+| --- | --- | --- |
+| `widget/ConfigWidget.form` | 2930 / `2029f43c19dd567ad11946553ba09520fe8f4860bfa85c57ae0f00409d972cbf` | 2922 / `6114add8a5e292997ae903575e7c73a044275826ad83cf2275b51f970381ad45` |
+| `widget/ConfigKeyboardWidget.form` | 12617 / `bd003d64d8c135063bfc19e01986f8bdb82328bf8590ff46c1c15eda1fb660b5` | 12609 / `eb0d4c9a34b2d6711b31a0b23725787699d6c5f55d5efd4ecb45de15612a9c2c` |
+| `widget/ConfigKeyboardWidget.tpl` | 8557 / `5d5fcca1c4df415c4efbfbe25d84548d055384d267c5827179a40980ce123bc9` | 8549 / `6a10fb14936d5f8e3624bd3c79c2de6f05e6a20fc87522be12ba78122e9c8aaa` |
+| `common/configkeyWindow.sml` | 2261 / `e904f3a14b12b70f3ca9bf70b328fa5fb19a0071bc680b6d548e7c8c39edc070` | 2253 / `235fe628961b2d2c5919f7c7918d8e5f49d388cddb94233187732b16cdf5f96b` |
+| `common/configkeyinfo.sml` | 12323 / `fbf3057213b4937dbf9597460318b262fb3d009b20b2cc0f3368e30bb4e59e6f` | 12315 / `48896eb0b53f6298d70a35e7a20ef148375deff87c045f58996279d6d4a1d0e6` |
+
+MEASURED. The parent `ConfigWidget.form` line 20 declares
+`Button_KeyBoard` with command `UILuaCommands.Operate`, Content `@1315`,
+style `BTN_basis` and MinWidth 208, without a local target, parameter or
+template. This markup does not establish physical command admission or
+child creation.
+
+MEASURED. Keyboard form line 1 names `Window_ConfigKeyboardWidget` and
+requests modal group 1. Lines 7-8 declare makers `keyinfo_data` and
+`configWindow_data`, selecting `/root/info` in `common/configkeyinfo.sml`
+and `/root/config` in `common/configkeyWindow.sml`. Line 77 binds
+`ListBox_Window` to the latter maker, selects `listitem1`, sets Height 260,
+and sets local `IsHitTestVisible=False`. The form has eight tabs. Seven
+lists have the analogous category source, and `ListBox_Fixation` has no
+literal ItemsSource. This does not establish default selected-tab behavior.
+
+Template `listitem1`, lines 27-62, has a 20-high selected-row Label and
+TextBlock bound to row `text`. Its two CustomControls at lines 46 and 56
+have Type `KeyConfigControl`, template `configtemplate1`, KeyInfoSource
+bound to row `info1` and `info2`, and KeyRemarks bound to row `remark`.
+`configtemplate1`, lines 10-26, has a TextBlock whose Text binds to its
+TemplatedParent's `KeyName`. Its style is `TBL_keyConfigControl` and its
+local Focusable and IsHitTestVisible are true. Neither declaration proves
+an effective physical hit through its containing list.
+
+The Window SML contains eight ordered `config` records. The first record's
+`info1` and `info2` are nested Binding expressions selecting
+`/root/info[@replace=KeyOperate1]` and
+`/root/info[@replace=KeyOperate2]` from `keyinfo_data`. The selected info
+records are ordinals 191 and 192 of the 206 `info` children, counting from 1.
+Each carries only its `replace` attribute and omits `table`. These are data
+bindings to an info object, not the current key name or a command execution.
+
+STATIC. The [constructed KeyConfigControl](https://github.com/XIVLegacy/xivl-client-structs/blob/c7188343bf5d18984e171f89b63f6adbac66fc63/docs/native-input-ui-boundaries.md#L1087)
+qualifies the complete control C and its stored owner. Property initializers
+`0x00F127A0`, `0x00F127C0` and `0x00F12800` register `KeyName`,
+`KeyInfoSource` and `KeyTable` with ordinals 5, 6 and 8. Their descriptors are
+`0x01340F08`, `0x01340F2C` and `0x01340F74`. Property-info construction at
+`0x00F12820` supplies getter `0x00681020` and setter `0x00684230`.
+The getter's ordinal-5 arm reads the retained string at C`+0x378`
+(`0x006810A1..0x006810BC`). Ordinal 6 uses C`+0x380`, and ordinal 8 uses
+C`+0x390`. Constructor `0x00681CC0` initializes KeyTable to byte zero
+through `0x00681F10..0x00681F27`. This does not exclude later writes.
+
+The ordinal-6 setter at `0x00684343..0x00684371` supplies the info object
+to the holder at C`+0x380` and calls `0x00683F70` only when C`+0x20`
+bit 0 is set. The constructor-selected primary slot `+0x28` is
+`0x00684400`. Its first-control branch, global `0x013406F8==0`, calls
+`0x00682A20` for j=0 and j=1 at `0x00684461..0x0068449D`, using stored
+owner C`+0x3D0`, replacement false and the profile returned by
+`0x004D7570 -> 0x00547350`, which reads `0x01336BC4`. It then increments
+the control count, invokes its base callback, and calls `0x00683F70` at
+`0x006844B4`. These calls do not prove a surviving selected owner or a
+complete map in an unobserved instance.
+
+With a nonnull selected info object, `0x00683F70` reads its `table` and
+`replace` attributes. A nonempty `table` is converted and requests a
+KeyTable update (`0x00683FEE..0x0068404B`). A nonempty `replace` is copied
+to C`+0x3B4`, then `0x00683B40` is called at `0x006840BA`. C`+0x3C8` is
+the retained replace string length, not a resource pointer.
+`0x00683B40` searches the substitution map at
+`0x01340FC8 + 12*KeyTable` for that replace string
+(`0x00683B55..0x00683BA7`). On a found entry, the value at node`+0x2C`
+is supplied to key parser `0x00946CD0`. The callback calls
+`0x00682C40` at `0x00683BFA` before formatter `0x00683110` at
+`0x00683C11`. This section does not establish that the intervening call is
+without effects. A missing map entry does not take this formatter branch.
+The [profile and map contract](#named-source-result-and-row-blocks)
+owns generation, overrides and map reuse. The first Window row's omitted
+`table` therefore retains constructor table 0 only if no intervening write
+changes it. It does not select source profile 0 independently of that contract.
+Neither these selected declarations nor constructor bytes establish the
+current map entries deterministically from an active installed sheet alone.
+The profile selector, prior controls, map reuse, generated defaults and
+configuration overrides remain inputs. A zero control count only selects
+the first-control construction branch. It does not prove its completion.
+
+Formatter `0x00683110` assembles modifier labels in Alt, Control, Shift
+order. Empty cached labels request text rows 1500, 1499 and 1498 respectively
+at `0x00683204..0x00683248`. Key 0 emits only the modifier prefix. Keys
+`0x30..0x5A` append that character. Other keys emit the text-reference form
+`@<90000+key>/D<prefix>` (`0x00683308..0x0068337F`). Each branch supplies
+its result to KeyName through the holder C`+0x378` at `0x006833C0`.
+KeyName starts with preprocessing flags `0x60` at
+`0x00681E90..0x00681EB7`. `0x00684A70` preserves property-state and
+text-reference preprocessing gates before the effective string write.
+The generated reference spelling is not proof of a resolved or rendered
+localized key caption. For example, the native key-name table maps both
+`Return` and `Enter` to 13, but this path still needs text row 90013 and
+its selected `/D` consumer rather than a substituted English caption.
+This section does not identify the loaded locale field or verify that those
+key-caption and modifier rows are ready. The common default text-table
+lookup is a separate contract. It does not by itself establish the `/D`
+framing or the effective KeyName property write for this selected instance.
+
+This section settles a conditional selected label producer and its retained
+getter. It does not settle arbitrary KeyInfoSource objects, selection or
+physical key capture, duplicate handling, save, persistence, complete form
+admission or successful rendering. Reproduce the selected declarations with
+`xivl-tools:tools/blowfish.py` and the cited native intervals with Ghidra CLI
+plus independent LLVM i386 disassembly and file-backed property-table reads.
+The [evidence identity](#evidence-identity) applies to these native observations.
+No retail process was executed.
