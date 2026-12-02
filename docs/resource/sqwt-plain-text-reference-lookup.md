@@ -802,3 +802,92 @@ resource delivery, full encoded formatting and substitution beyond the selected
 handlers, malformed-reference behavior, returned-reference recursion, other
 native pickup routes, callback activation and final rendered output. Passing
 static checks does not settle those separate conditions.
+
+## Uppercase D prefix and native key labels
+
+STATIC. The admitted digit-reference parser `0x004CE9C0` recognizes an
+uppercase `D` immediately after `/` at `0x004CEB0B..0x004CEB1A`, selects
+kind 4 and starts its component after that letter. Component finalizer
+`0x004CE530` copies that component into its second string output at
+`0x004CE6F5..0x004CE724`. The parser supplies descriptor `N+0x80` for
+that output at `0x004CEA98..0x004CEAB2` and `0x004CEB39..0x004CEB53`.
+An empty component supplies an empty string. This paragraph restricts the
+form to `@N/Dp`, where N is decimal and p is empty or printable ASCII
+containing no `/`. It does not admit arbitrary descriptor syntax.
+
+The normal pending-node constructor `0x004D5F70` places its owner/value
+pair at node `+0x0C` (`0x004D5FA6..0x004D5FB4`). Pair copy
+`0x004D5ED0` places the descriptor after the owner dword. Descriptor copy
+`0x004CEC30` preserves the strings at `+0x2C` and `+0x80` at
+`0x004CECD4..0x004CECED`. The completed node therefore carries the
+uppercase-D string at node `+0x90` and the separate lowercase-d string at
+node `+0x3C`.
+
+On the already admitted mode-zero lookup path, `0x004CEED1..0x004CEEE5`
+concatenates the uppercase-D string with the fetched output, in that order.
+`0x004CEEFE..0x004CEF1B` then appends the lowercase-d string and assigns
+the result to the output wrapper. Helper `0x00447490` copies its receiver
+before its second input at `0x00447504..0x00447524`, replacing only the
+intermediate NUL. Thus uppercase `/D` provides a prefix, while lowercase
+`/d` provides a suffix. The restricted `@N/Dp` result is p followed by
+the fetched row. Lookup failure retains the existing retry behavior.
+The pending owner, saved named property and subsequent property-state gates
+remain as described above.
+
+STATIC. Key-label formatter `0x00683110` supplies key 13 as row 90013 in
+the form `@90013/Dp` through `0x00683366..0x006833C6`, where p is its
+assembled modifier prefix. With no modifiers, p is empty. The formatter
+supplies the result to the `KeyName` descriptor `0x01340F08` through the
+holder at complete KeyConfigControl `C+0x378`. The ordinary initial holder
+flags `0x60` admit preprocessing only under the existing state and interface
+conditions. This is a conditional input to the reader, not proof that a
+particular first-row binding currently selects key 13.
+
+### Selected English key-label row
+
+MEASURED. The [static English definition](#static-english-definition)
+and [backing identities](#uistr-01-selected-english-backing-strings) above
+select logical field 1 as physical `str` column 0. Row 90013 is enabled in
+block 2, begin 90000, whose data/enable/offset resources are
+`0x0B45095A`, `0x0B45095B` and `0x0B45095C`. Its data span is
+`[21,30)`. The complete nine-byte frame contains one obfuscated string,
+which decodes to five printable ASCII bytes and NUL, with no rich-string
+control byte. The five text bytes, excluding NUL, have SHA-256
+`dc8659db6d416dc32fcad510cc921af3c7eaf1176ddedfbe050ecf708fbac087`.
+The caption can therefore be read from this selected installed row rather
+than replaced with an authored English key name. With empty p, the admitted
+plain-copy lookup and uppercase-D assembly preserve those five bytes.
+
+The modifier formatter requests rows 1498, 1499 and 1500 for Shift,
+Control and Alt respectively. Helper `0x00683040` caches the interface
+returned by `0x00974220` and its `+0x3C` text object at
+`0x0068307A..0x006830B0`. At `0x006830E7` it calls `0x004B58B0`,
+which supplies that text object's default table and selected field to its
+provider virtual `+0x0C` (`0x004B58BD..0x004B58D8`). This is the same
+constructor profile described by [Default table and named language fields](#default-table-and-named-language-fields),
+conditional on the cached interface retaining that profile and lifetime.
+The English rows are enabled in block 0 (`0x0B4502B5/6/7`) and have the
+following bounded decoded properties. No caption bodies are published.
+
+| Row | Meaning in the formatter | Data span | Decoded text bytes excluding NUL |
+| --- | --- | --- | ---: |
+| 1498 | Shift | `[8215,8225)` | 6 |
+| 1499 | Control | `[8225,8234)` | 5 |
+| 1500 | Alt | `[8234,8242)` | 4 |
+
+Each is a complete obfuscated string frame with printable ASCII output,
+no interior NUL, `/` or rich-string control byte. The formatter assembles
+Alt, Control, Shift order before the key label. No modifier lookup success,
+current cached locale or interface lifetime is inferred from the stored rows.
+
+The selected key-13 reader is conditional on the formatter input, admitted
+preprocessing and current owner, successful selected English row lookup,
+loaded type-10 schema, allocation, callbacks and effective KeyName write.
+The installed row and `/D` reader do not establish current substitution-map
+contents, focus, key capture, rebinding, save, full form admission or pixels.
+Reproduce the cited native intervals with Ghidra CLI and independent LLVM
+i386 disassembly of the pinned PE. Reproduce the named row spans with only
+the authenticated master, definition and two backing triples above, checking
+enable membership, cumulative row offsets, complete string framing and the
+`xivl-tools:docs/formats/ssd-sheet.md` XOR transform. No retail process was
+executed for these observations.
