@@ -205,7 +205,7 @@ absolute DAT file offsets.
 | --- | ---: | --- | --- |
 | `data/89/8C/00/0B.DAT` | 209284 | `622f304478880886f006ad26104a56c29ddd1222306aae6067d3adea29b52e9d` | VINS group 179 at `0x30870` has key `0x004600CB` and one child `0x004400DD`. Single 196 at `0xA068` selects LEAF key `0x00400007`. |
 | `data/89/8B/00/08.DAT` | 19660 | `b1cc423d9864e45335e48160a498e62e38f61971a61f83f74c1ff3227ef24ffd` | LEAF row 7 at `0x1210` selects the VEFF name `2kYbMHi0fire001`. |
-| `data/89/8D/00/31.DAT` | 26608 | `79324debf74d0613834913fc88e65bf7453c9abb812e6de8f46254c4a522ce87` | VEFF root `0x1600` is version `0x1D`. Root schedule row 2 at `0x3700` has tick zero and child-list index 2. |
+| `data/89/8D/00/31.DAT` | 26608 | `79324debf74d0613834913fc88e65bf7453c9abb812e6de8f46254c4a522ce87` | VEFF root `0x1600` is version `0x1D`. Its little-endian dword at file `0x1650` (root `+0x50`) is 300000 effect ticks. Root schedule row 2 at `0x3700` has tick zero and child-list index 2. |
 | `data/89/8A/00/40.DAT` | 19980 | `92027eca87a3aafc4c526049b6461a85424d05b1b432923cc2626ddf1399528d` | VMDL root `0xA0` matches the DrawResource reference `1NNwpFgrlglo01i` and has zero texture references. |
 
 The schedule selects instance 3 at `0x4EB0`, then unit 5 at `0x34D0`.
