@@ -1372,3 +1372,50 @@ provider state, queue timing, transmission, acknowledgements and server
 creation outcome remain UNKNOWN. Reproduce the listed intervals with LLVM
 objdump 21.0.0 and read the two dispatch cells from the pinned file-backed
 PE sections. No retail process was executed.
+
+### Decision confirmation keyboard boundary
+
+MEASURED. The standard confirmation form above merges
+`system/bootup/WINBasis.tpl` at line 5 and selects
+`ControlTemplate_Window_WINBasis` at line 10. Its two regular Button
+children share `StackPanel_Button` at lines 20 to 22. The form declares no
+local InputBindings, no initial LogicalFocus or Focusable override for the
+root or its Buttons, and no default or Cancel Button designation.
+
+The selected bootup template carrier `client/sqwt/system/bootup/WINBasis.tpl`
+is 4595 bytes, SHA-256
+`ef7ac8e815b9ddc7bdb4313d9917fafe526a9962cdca7e0214a67eb7a10080b3`.
+Full basename-keyed Blowfish decoding and re-encryption reproduce its
+encrypted body. The 4587-byte decoded payload has SHA-256
+`50451bb481edd11839756234589c604af1d383049b47793c9ad66ac8a274f11e`.
+The selected template starts at line 2 and contains a ContentPresenter
+at line 4. It supplies no local InputBindings or explicit named focus
+target. Its `ApplicationCommands.Operate` and `UILuaCommands.Cancel`
+CommandTriggers at lines 69 to 73 each contain only a SoundPlayerAction.
+These actions supply no named answer target.
+
+STATIC. The selected binding loop above requests the Click subscription
+and the two eligibility properties through calls at
+`0x0086BD80`, `0x0086BD92` and `0x0086BD9F`. It contains no named
+keyboard focus request to either bound Button. The
+[Window Show focus step](sqwt-press-focus-script-query.md#window-show-focus-step)
+can request focus on the selected Window itself at `0x00923889`.
+The [candidate search](../resource/sqwt-command-parameter-consumer.md#window-focus-candidate-search)
+and earlier retained route-pair checks still govern the accepted recipient.
+The main after-Show code can request the summary's Show separately at
+`0x0085FE88`.
+
+For an already admitted `ApplicationCommands.Operate` visit to one of
+these retained regular Buttons, the [generic Button Executed route](sqwt-pointer-route.md#button-and-togglebutton)
+uses Click descriptor `0x0135E624` at `0x0097EE4D`. Its delivery can reach
+the same selected subscription and tag only under the existing Button and
+callback gates. The [general Enter bindings](sqwt-pointer-route.md#enter-and-a-default-button)
+do not establish which selected recipient receives Operate or MoveFocus.
+The current accepted scope and its Button or other recipient across the two
+Windows are UNKNOWN. No first selection, arrow destination, physical Enter
+or Escape answer, or registration result is established.
+
+Reproduce the two named SQEX carriers by basename and inspect only the
+form and selected template declarations. Check the selected completion and
+after-Show call sites and Button Executed descriptor in the pinned
+executable. No retail process was executed.
