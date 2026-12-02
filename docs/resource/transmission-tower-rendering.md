@@ -335,6 +335,58 @@ target. On member release, a matching listener call through
 on update. Actual fallback selection, model setup, drawable branch
 and visible delivery remain open.
 
+### Member translation control lifetime
+
+The retained RaptureLayoutInstanceObject interface I uses table
+`0x00FF279C`, whose complete-object locator has offset 4. Its translation
+control index is the signed word at I+0x24, complete object O+0x28.
+Constructor `0x00A9B4B0` initializes that index and the next two transform
+indices to -1 at `0x00A9B530..0x00A9B53B`.
+The selected controller-presence method `0x008003D0` tests the indexed
+word for signed nonnegativity. This is current instance state, separate
+from the serialized child key and the selected curve ordinal.
+
+With a valid nonnegative translation index, manager getter
+`0x00A8BBC0` returns receiver+0x2C's array pointer plus twelve times the
+index. Writer `0x00A8BBE0` selects the same entry and replaces its three
+f32 lanes at `0x00A8BC29/0x00A8BC2D`. Effective reader `0x00A9AC30`
+selects that control through interface slot +0x14 and manager slot +0x118.
+Slot +0x14 dispatches `0x008003B0`, which loads the manager from I+0x44
+(O+0x48). RaptureLayoutManager table `0x00FBFCEC` has a locator offset
+of 4. Its method offsets are relative to the slot receiver.
+
+With a negative index, the effective reader calls interface +0x60
+(`0x00A9ACC0`). A nonnull descriptor from `0x007143E0` supplies
+authored XYZ at `0x00A9ACCE..0x00A9ACED`. A null descriptor reaches
+the fallback vector through +0xF8 (`0x00A87F40`) or zero XYZ at
+`0x00A9AD68`.
+
+Current-SRT method `0x00A9B0A0`, interface slot +0x7C, calls the
+effective translation getter through slot +0x58 at `0x00A9B174`.
+The BGParts property path above consumes that SRT before combining it
+with the parent matrix. These getter and composition bodies do not reset
+the selected translation entry. A valid retained entry therefore supplies
+the last delivered translation until another write or a lifetime change,
+subject to the same instance, manager and storage remaining current.
+
+The Rapture destructor forwards to the engine instance destructor at
+`0x007FB821 -> 0x00A9B730`. The latter walks the three transform indices.
+For each nonnegative index it reads the same O+0x48 manager field at
+`0x00A9B77F`, requests manager slot +0x114 at `0x00A9B78C`, and
+writes -1 to that index at `0x00A9B78E`.
+RaptureLayoutManager table `0x00FBFCEC` selects `0x00A8BB60` for
+that slot. Its type-0 branch writes three copies of 0x7F7FFFFF to the
+translation entry. The member's indices expire at instance teardown.
+
+The [ordinary block selection](layout-block-streaming.md#block-request)
+can request block release. This trace does not join a particular Tower
+shutter occurrence to its completed destruction or qualify instance
+reinitialization, competing writes or every zone transition. A new instance's
+negative index does not identify an old instance's control entry. The
+selected scheduler/provider/member and model-update conditions above remain
+necessary. The pinned PE, table and instruction reads establish storage and
+consumption, without observing a scheduler request or visible playback.
+
 ### Fresh operation-provider lookup
 
 The selected transform records use different serialized class ordinals.
