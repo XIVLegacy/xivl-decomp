@@ -403,6 +403,77 @@ AnchorVisibleChanged, the rectangle path uses the actual focused
 element. A first key's delivery, realized row, and resulting offset
 remain UNKNOWN.
 
+#### Vertical reveal offset
+
+STATIC. During an admitted MoveFocus, the changed-index callback can
+reach `0x00962440(index, 0)` before the binding requests anchor
+Visibility 2. Its realized focus-candidate arm calls the index helper
+at `0x00962583`, then requests focus through the candidate's input
+slot `+0x38` at `0x0096259B`. The helper `0x00962350` tests the
+current anchor gate before calling `0x00961E40`. The unrealized-row
+arm at `0x009624EC..0x00962504` can request index scrolling under
+the same gate, then retain an index without committing focus. The
+later container call at `0x00965175` passes literal 1.
+`0x009624A2..0x009624C1` uses exactly 1 to bypass the list
+focus-within test. It still requires a bound source and in-range
+index, and index scrolling still samples the anchor.
+
+A delivered GotKeyboardFocus on the Button itself also reaches
+`0x0092B4B0` via input cell `0x01073C6C -> 0x00930D20` if the anchor
+gate is already open (`0x00930DD1..0x00930DE5`). If the gate stays
+closed, both the index helper and this focus event skip their reveal
+calls. After a handled key command, an admitted changed Visibility 2
+can deliver the rectangle route above to the actual focused recipient.
+A repeated request for the same Visibility is skipped before notification
+at `0x009BCBA9..0x009BCBAB`. It does not itself deliver
+AnchorVisibleChanged. The already-open gate can still admit a new
+focus or index request on a later key.
+
+STATIC. Viewer `0x00970EF0` selects its panel interface at `+0x3B8`.
+Slots `+0x30` and `+0x2C` read the current viewport width and height.
+For a finite target rectangle and finite positive viewport,
+`0x0067AE10` intersects the arranged target with the zero-origin viewport. Let y be the target top
+in viewer coordinates, H its height and V the viewport height. For
+`0 < H < V`, the following vertical deltas apply.
+
+| Test | Delta | Locator |
+| --- | --- | --- |
+| Intersection height equals H | Zero | `0x00970FDC..0x00970FE8` |
+| Otherwise y is negative | y | `0x00971025..0x00971036` |
+| Otherwise | y plus H minus V | `0x0097103C..0x00971048` |
+
+The separate `H >= V` arm leaves the delta zero when the target
+contains, overlaps or touches the viewport vertically
+(`0x00970FCF..0x00971023`). The viewer adds its retained vertical
+offset `+0x384` at `0x0097105A..0x00971062` and calls panel slot
+`+0x6C` at `0x00971077` even for zero delta. The index path instead
+reads the panel offset through `+0x28` and uses cumulative row ends.
+The viewer samples that slot during its queued update at `0x00973D96`.
+The two offset samples need not agree before the update drains.
+
+STATIC. Panel cell `0x0107F660 -> 0x009B7D00` takes the positive
+viewport from the owner at `+0x39C` and the vertical extent from
+interface `+0x10`. With finite extent, request and positive viewport,
+it clamps the request from zero through the greater of zero and extent
+minus viewport. Equality
+with retained interface `+0x1C` skips notification. The changed
+store at `0x009B7D77` queues the viewer through `0x009B7D86`.
+
+INFERRED for the standard untransformed first tab with live attached
+parts and an admitted key after the row press. Index scrolling follows
+the cached row interval. The rectangle route follows the actual
+focused element and its arranged positions through the presenter.
+Actual anchor visibility after the press, target realization or
+initial focus, and the final offset after asynchronous updates
+remain UNKNOWN.
+
+Reproduce with LLVM objdump 21.0.0 on the pinned executable. Follow
+`0x00962350..0x0096236C`, `0x00962440..0x009625A6`,
+`0x00930D20..0x00930DED`, `0x009BCBA3..0x009BCBD2`,
+`0x00970EF0..0x00971079`,
+`0x0067AE10..0x0067AF2C` and `0x009B7D00..0x009B7D90`.
+Read the viewer and panel interface cells through the PE sections.
+
 ### Emote List initial focus
 
 MEASURED. The standard EmoteList Window at form line 1 declares no
