@@ -156,6 +156,7 @@ Each finding records its evidence and the limits of what it establishes.
 ## Networking
 
 - [Package-5 item presentation boundary](net/loot-item-presentation.md)
+- [Player trade item publication](net/player-trade-item-publication.md)
 - [Confirmation work publication boundary](net/confirm-work-publication.md)
 - [Raise and warp offer timeout evidence](net/confirm-offer-timeout-evidence.md)
 - [Group header request c2s 0x0133](net/group-header-request.md) -
