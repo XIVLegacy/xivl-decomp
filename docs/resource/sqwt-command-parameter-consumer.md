@@ -2221,3 +2221,58 @@ runtime input, Lua, network or server validation.
    file-backed PE32 mapping. The optional executable verifier covers these
    anchors. Public synthetic tests check the validator and literal distinctions,
    not runtime registry contents, setter visitation or holder admission.
+
+## Qualified RoutedEvent names and source filters
+
+STATIC. EventTrigger setter `0x009B1680` treats property index 0 as
+RoutedEvent. Its `0x009B16E6..0x009B1704` arm supplies holder
+trigger+0x44 to `0x009B1F50`. After the string resolver's pending-result
+branch, `0x009B1FA4..0x009B1FAB` calls `0x00914BB0`, which forwards
+the resolved text to event registry lookup `0x0097F900`. Holder update
+`0x009B1EB0` retains its admission, equality and notification guards.
+
+At `0x0097F949..0x0097F97A`, the lookup builds the separator string
+`.` from `0x010762AC` and searches with start value -1 from
+`0x00F67298`. Thunk `0x00446F80` reaches `0x004466E0`.
+That helper starts at the end on the -1 arm and retries backward at
+`0x004467BD..0x004467E6`. For ASCII input, the selected separator
+is therefore the final dot, not the first. With no dot,
+`0x0097F99A..0x0097F9A0` retains the complete input. With a dot,
+`0x0097F9A2..0x0097F9B3` obtains the input data pointer through
+`0x00445210` and constructs the suffix starting one position after
+the selected dot. The registry lookup at `0x0097F9D7` receives that
+complete input or suffix. A missing entry leaves the returned descriptor
+zero at `0x0097FA11..0x0097FA3A`.
+
+INFERRED for these exact ASCII spellings. `Button.MouseEnter` and
+`Button.GotAnchor` select registry keys `MouseEnter` and `GotAnchor`.
+An earlier dot would remain before the selected final dot and is discarded
+with the prefix at this lookup stage. That prefix is not passed to the
+registry as a declaring-class or source-type test. This does not establish
+upstream markup admission for an arbitrary prefix, case-folded aliases,
+non-ASCII prefix indexing or the current registry contents.
+
+STATIC. SourceType is a separate property. Index 2 takes
+`0x009B1694..0x009B16B4`, updating the holder at trigger+0x54.
+The admitted EventTrigger walker compares its retained descriptor at
++0x44 with event+4 at `0x009B1865..0x009B186B`. It then reads
+the SourceType holder at +0x54. Empty text skips the class test at
+`0x009B1878`. Nonempty text reaches `0x009335D0` with event source
+event+8 at `0x009B1889..0x009B189E`. The separate SourceName holder
+at +0x4C has its own empty-text exit and source-name comparison at
+`0x009B18ED..0x009B190E`. The
+[NumberInputBox source-class finding](sqwt-number-input-pointer-edit.md#conditional-hand-in-command-delivery)
+owns one concrete subclass admission. A qualified RoutedEvent lookup
+does not supply that SourceType property. Current holders, descriptor
+identity, event flags, collection attachment and action admission remain
+conditions. This does not identify a live hit or focus recipient.
+
+Reproduce with the identified PE using contiguous LLVM i386 disassembly
+of `0x009B1680..0x009B170D`, `0x009B1F50..0x009B1FD2`,
+`0x00914BB0..0x00914BBE`, `0x0097F900..0x0097FA56`,
+`0x00446F80..0x00446F85`, `0x004466E0..0x004467F5`,
+`0x00445210..0x00445213` and `0x009B1820..0x009B1914`.
+Read the separator and -1 cells directly. Check both dot branches,
+backward retry, registry-miss return and the distinct source-filter
+holders. Ghidra CLI supplied focused leads and LLVM plus original
+PE data confirmed the instructions and cells. No original process ran.
