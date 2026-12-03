@@ -1687,3 +1687,64 @@ and `0x00A9653E..0x00A96549` on the identified PE.
 Live provider participation depends on the retained placed
 instance, current property and shape state, resource completion
 and scene ownership.
+
+## Placed instance returned as query owner
+
+STATIC. The [selected instance admission](#selected-instance-admission)
+and [placed setup](#placed-setup-flags-and-group-byte) are prerequisites
+for the following owner publication. Let S be the placed instance passed
+to `0x00AA81D0`, and P its virtual +0xBC property. The method requires the
+category-0x0B property direction described above. At
+`0x00AA820A..0x00AA8215`, a nonzero P virtual +0x7C result skips new
+manipulator construction and publication. On the construction branch,
+Attribute virtual +0xD0 returns manipulator M at `0x00AA83FC`.
+A null result takes the false return at `0x00AA8445`.
+
+For nonnull M, `0x00AA8404..0x00AA840F` calls its virtual +0x98 with
+the same S. Under LayRigidBodyManipulator table `0x0109F984`, cell
+`0x0109FA1C` selects `0x00A78F50`. With native body
+N=u32(M+4) nonnull, it writes S to N+0x24 at `0x00A78F5B` and
+tag 3 to N+0x20 at `0x00A78F5E`. Cell `0x0109FA20` selects
+the complementary virtual +0x9C reader `0x00A78F70`. That reader
+returns u32(N+0x24) only when N is nonnull and its tag equals 3.
+Otherwise it returns zero. The property enable write and manipulator
+retention follow this publication as described above.
+
+STATIC. The ordinary single-result query maps its selected body index
+back to the native body through the body record's +0x6C backlink at
+`0x00B007CA..0x00B007E0`. After the backend reports a hit,
+`0x00A737B7..0x00A737F6` attempts to obtain a separate manipulator
+through `0x00A73600`. A nonnull manipulator is bound to that native body
+through `0x00A79680` with ownership argument zero and published in
+result+0x34 through `0x00AB63E0`. Obtaining it may allocate or reuse a pool
+entry. It need not return M. The binding helper stores the body pointer
+at complete object+8, equivalent to interface+4. Its stores to the new
+body's +0x28..+0x3C callback fields do not replace N+0x20/+0x24.
+
+INFERRED under the same native body, table and valid retained S. The
+[ground query owner checks](footstep-detector-and-ground-material.md#primary-query-inputs-and-scheduling-boundary)
+can therefore recover S through their result manipulator's virtual +0x9C
+at `0x00A953F6`. They still require S virtual +0x4C to return a valid
+base object whose virtual +4 is 0x0B. S virtual +0xBC must also return
+a valid property whose own virtual +4 is 0x0B, checked by
+`0x00A95F10`. A serialized class ID alone does not perform these calls,
+establish the retained owner, or qualify the later named attribute table.
+
+The attached-data byte +0x28 selects a shape group. It does not select
+the actor's filter row or replace this owner pointer. The
+[primary query's row-30 read](footstep-detector-and-ground-material.md#primary-query-inputs-and-scheduling-boundary)
+is separate. For the selected group 1, its current mask must include
+bit `0x00000002`. The constructed row value `0x00010002` includes that
+bit only under the published retained-matrix qualification. Current
+actor collection, backend world, active placed instance, resources,
+property state, shape admission and owner lifetime remain conditions.
+No current hit, selected world or visible Foot Smoke is established.
+
+Reproduce with the identified PE using contiguous LLVM i386 disassembly
+of `0x00AA81D0..0x00AA844E`, `0x00A78F50..0x00A78F84`,
+`0x00A73600..0x00A73646`, `0x00A73740..0x00A73805`,
+`0x00A79680..0x00A7972E`, `0x00AB63E0..0x00AB640D`,
+`0x00B006B0..0x00B008F4`, `0x00A95394..0x00A95469`
+and `0x00A95F10..0x00A95F2B`. Check table cells
+`0x0109FA1C/0x0109FA20`, the original S argument, both native body
+fields, result rebinding and both category checks. No original process ran.
