@@ -2181,3 +2181,85 @@ i386 disassembly of `0x007CD360..0x007CD442`,
 `0x00C4BAE0..0x00C4BAE4` and `0x00657330..0x00657334`.
 Check constructor argument order, both actor forwards, the two low-width
 reads and the distinct Wa/Wb sources. No original process ran.
+
+#### Proxy coordinate body construction and readback
+
+STATIC. The [controller construction profile](#controller-filter-and-backend-collection-profile)
+leaves P+0x2C zero, where P=u32(G+4) is the retained proxy.
+The [character activation route](attribute-resource-and-scene-binding.md#group-flag-setters)
+provides a concrete producer. `0x00664890` calls character virtual
++0x110 at `0x00664981`, checks the returned G for zero, then calls
+G virtual +0x0C at `0x00664990`. Under table `0x00FEE17C`, cell
+`0x00FEE188` selects `0x007D5B00`.
+
+That method obtains C through G virtual +0x70. Cell `0x00FEE1EC`
+selects `0x007143E0`, reading G+8. It requires C virtual +0x11C
+to return nonzero at `0x007D5B2E..0x007D5B32`. Under the retained
+CharaActor table, cell `0x00FC0E50 -> 0x00CB1C80` reads C+0x0C.
+The admitted branch calls `0x00A681C0` at `0x007D5BDF`.
+That helper replaces ECX=G with P=u32(G+4) at `0x00A6820C`
+and calls `0x00A692B0` at `0x00A6825F`.
+
+STATIC. With an existing P+0x2C, `0x00A692D1..0x00A692E7`
+requests its virtual +0 deletion with argument 1, then clears P+0x2C
+and P+0x20. The construction branch requests 0x48 bytes and passes
+Xc=u32(u32(P+0x24)) to `0x00AFA070` at `0x00A69310`.
+It rereads the context through retained P+0x24 rather than using the
+proxy's cached P+0x28. Store `0x00A69325` publishes the returned native
+body N at P+0x2C. This is a conditional nonzero producer after successful
+allocation and normal constructor return. There is no immediate nonnull-N
+guard between that store and the shape construction call at `0x00A6935A`.
+
+The [native body constructor](attribute-resource-and-scene-binding.md#native-body-registration)
+stores Xc at N+8 and Qc=u32(Xc+4) at N+0x0C, and registers its
+0x70-stride body record. Its stores at `0x00AFA11F..0x00AFA130`
+initialize the first two record Float4s to `(0,0,0,1)`, read from
+`0x00FBF760`. This is constructor state, not a sampled ground position.
+The later `0x00A693B5 -> 0x00AFC700` transform call uses the shape
+returned by `0x00AFC1C0`, writing its separate 0x90-stride record.
+That shape transform is not the first Float4 of N's body record.
+
+STATIC. Activation also supplies a subsequent body-coordinate write.
+Before creating G, `0x006648DD..0x00664965` saves a Float4: it reads
+C virtual +0x88 when C virtual +0x2EC returns nonzero, otherwise
+C+0x11F0..+0x11FC. After the G+0x0C call and intervening setup calls,
+`0x006649BE..0x00664A04` supplies that saved value by pointer to G
+virtual +0x24. The G+0x0C Boolean return is not tested on this route.
+Normal returns and retention of G/P/N and their tables remain conditions.
+
+| Selected dispatch | Effect |
+| --- | --- |
+| G+0x24, `0x00FEE1A0 -> 0x00A67FD0` | Sets G+0x0C=3, copies the supplied Float4 to G+0x10 and calls G virtual +0x28 |
+| G+0x28, `0x00FEE1A4 -> 0x00A68000` | Mode 3 passes G+0x10 to G virtual +0x88 |
+| G+0x88, `0x00FEE204 -> 0x00A680D0` | Tail-dispatches P virtual +8 |
+| P+8, `0x00FEE218 -> 0x007D8E90` | With P+0x2C nonzero, tail-dispatches N to `0x00AFA160` |
+
+`0x00AFA160` writes the supplied XYZ and forces W=1 at
+`0x00AFA18D`, then clears body record word +0x64. Its record address is
+u32(u32(N+0x14)) + 0x70*u32(N+0x10). The primary Foot helper reads
+P through G virtual +0x74, cell `0x00FEE1F0 -> 0x008D5570`, then
+loads N=u32(P+0x2C) at `0x007D4D2E`. Its `0x00AFA220` call copies the
+first Float4 from that same record at `0x00AFA234..0x00AFA237`.
+Thus the checked activation write can supply the later query's coordinate
+input while the same N and record value remain retained.
+
+The checked Rapture proxy destructor `0x007D45F0 -> 0x00A69E90`
+also requests deletion of a nonnull P+0x2C and clears that field at
+`0x00A69ECA`. Other replacement writers and lifetime changes are not
+excluded. Matching Qc to the filter/backend collections still requires the
+retained world and field relations of the preceding profile across body
+construction and query. No current coordinate, network-position equality,
+frame freshness, accepted Attribute hit, sampled material or visible effect
+is established by the constructor or this initial placement request.
+
+Reproduce with the identified PE, the listed table cells and contiguous LLVM
+i386 disassembly of `0x00664890..0x00664A06`,
+`0x007D5B00..0x007D5C29`, `0x00A681C0..0x00A6826A`,
+`0x00A692B0..0x00A693EF`, `0x00AFA070..0x00AFA158`,
+`0x00AFC1C0..0x00AFC23F`, `0x00AFC700..0x00AFC73B`,
+`0x00A67FD0..0x00A68060`, `0x00A680D0..0x00A680DA`,
+`0x007D8E90..0x007D8E9F`, `0x00AFA160..0x00AFA1A8`,
+`0x00AFA220..0x00AFA240`, `0x007D45F0..0x007D4638`
+and `0x00A69E90..0x00A69EF8`. Check the context reread, proxy-pointer
+store, captured activation input, separate body/shape records and the direct
+readback. Ghidra CLI supplied focused leads. No original process ran.
