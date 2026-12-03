@@ -2092,3 +2092,92 @@ Reproduce with the identified PE using contiguous i386 disassembly of
 `0x00BCB890..0x00BCBC2E`, `0x00D5BCB0..0x00D5BEB1` and
 `0x00D5CA00..0x00D5D4E8`. Check the selected parameter offsets and
 installed skeleton's PWIB directory, RESOURCE_TYPE word and bounded row.
+
+#### Controller, filter and backend collection profile
+
+STATIC. The
+[world-owned character constructor profile](action-queue-findvins-input.md#constructor-input-identity)
+supplies container T to C+0x40, and its
+[factory/provider route](attribute-resource-and-scene-binding.md#character-factory-and-world-provider)
+supplies W to C+0x114, with u32(T+0xA0)=W. These are conditional
+construction relations for the type-0x11 CharaActor factory. They do not
+classify an arbitrary inherited getter result or identify the current player.
+
+CharaActor slot 68, `0x007CD360`, uses C+0x114 virtual +0x14 at
+`0x007CD3D1..0x007CD3DC` as the input to RaptureCharacterProxy
+construction `0x007D4560`. Under the retained RaptureWorld table that
+input is O=u32(W+0x14). The base proxy constructor `0x00A69E30`
+stores O at proxy+0x24 and X=u32(O) at proxy+0x28, then clears
+proxy+0x2C. At `0x007CD415..0x007CD419`, successful proxy and
+controller allocations supply `(C,proxy)` to `0x007D49F0`.
+Its base constructor `0x00A68CB0` stores proxy at G+4 and C at G+8.
+The derived store at `0x007D4BC7` also writes C to G+0x1494.
+Allocation, initialization and later retained fields remain conditions.
+In particular, retaining X does not prove that proxy+0x2C is a usable
+current coordinate body.
+
+On the published admitted callback branch, `0x007D8C55..0x007D8C71`
+loads G+0x1494 and passes it as the actor argument to `0x007D8840`.
+That method forwards the same argument to both query wrappers at
+`0x007D8924` and `0x007D8974`. Their compiler-mapped inputs are:
+
+| Entry | ECX | Stack formals, in increasing address order |
+| --- | --- | --- |
+| `0x007D5DF0` / `0x007D5D50` | G | C, result pointer |
+| `0x007D4CD0` | G | C, result pointer, query word, filter index, upper-offset pointer, lower-offset pointer |
+
+The primary call at `0x007D5E72` supplies query word 1 and filter index
+30. The second call at `0x007D5DD2` supplies word 2 and the same index.
+The helper reads the word as u16 from `[EBP+0x10]` at `0x007D4DDF`
+and the index as u8 from `[EBP+0x14]` at `0x007D4DB6`.
+The offset pointers are `[EBP+0x18]` and `[EBP+0x1C]`.
+The fixed index 30 is separate from the controller body's group 6, 7 or
+31 used by the other
+[character query](attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix).
+
+STATIC. On the retained world-owned profile, the primary filter chain is:
+
+| Call or read | Original cell or instruction | Result |
+| --- | --- | --- |
+| C virtual +0x13C | `0x00FC0E70 -> 0x0061FF10` | T=u32(C+0x40) |
+| T virtual +0x18 | `0x00FE8AD4 -> 0x007C8FF0` | Wa=u32(T+0xA0) |
+| Wa virtual +0x14 | `0x00FB6F58 -> 0x00C4BAE0` | Oa=u32(Wa+0x14) |
+| Pointer load before `0x00AF90C0` | `0x007D4DAF` | Xa=u32(Oa) |
+| Filter reader | `0x00AF90C5..0x00AF90D3` | Qa=u32(Xa+4), row=u32(Qa+0x250+4*index) |
+
+The helper requires nonzero Oa and Xa before the filter read. This does
+not add null checks for each preceding virtual-call receiver or for Qa.
+For index 30, the row address is Qa+0x2C8.
+
+The [default backend](#default-query-backend-and-triangle-mask) obtains
+Wb from the global LayoutWorld's virtual +0x5C. Under table
+`0x010A3044`, cell `0x010A30A0` selects `0x00657330`, reading
+the LayoutWorld interface+0x2C. It then obtains Ob=u32(Wb+0x14),
+Xb=u32(Ob) and Qb=u32(Xb+4). The
+[native body registration](attribute-resource-and-scene-binding.md#native-body-registration)
+owns the startup tuple that publishes a SceneThread world to this
+LayoutWorld field.
+
+INFERRED. If C retains the container of that same published world, the
+listed tables remain installed and the O/X/Q fields remain unchanged
+across the two reads, then Wa=Wb and Qa=Qb. The actor filter and the
+backend query use the same constructed collection on that profile.
+This does not follow merely from equal row values. The constructed
+row-30 value `0x00010002` applies only while that matrix remains retained.
+Current container/world identity and lifetime, proxy coordinate body,
+scheduling, layout admission, shape/triangle gates and the separate
+[category-0x0B owner checks](attribute-resource-and-scene-binding.md#placed-instance-returned-as-query-owner)
+still qualify a ground sample. No current player, contact or visible effect
+is established.
+
+Reproduce using the identified PE, original cells above and contiguous LLVM
+i386 disassembly of `0x007CD360..0x007CD442`,
+`0x007D4560..0x007D45E6`, `0x00A69E30..0x00A69E88`,
+`0x00A68CB0..0x00A68D38`, `0x007D49F0..0x007D4C5A`,
+`0x007D8AF0..0x007D8C76`, `0x007D8840..0x007D8994`,
+`0x007D5D50..0x007D5DE9`, `0x007D5DF0..0x007D5E89`,
+`0x007D4CD0..0x007D4E2E`, `0x00AF90C0..0x00AF90D8`,
+`0x0061FF10..0x0061FF14`, `0x007C8FF0..0x007C8FF7`,
+`0x00C4BAE0..0x00C4BAE4` and `0x00657330..0x00657334`.
+Check constructor argument order, both actor forwards, the two low-width
+reads and the distinct Wa/Wb sources. No original process ran.
