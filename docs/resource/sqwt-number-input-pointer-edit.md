@@ -11,7 +11,8 @@ Target is FINAL FANTASY XIV 1.23b build 2012.09.19.0001, `ffxivgame.exe`,
 PE32 i386, base `0x00400000`, 15996808 bytes, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
 All addresses are VAs. Evidence IDs NI-POINTER-ROUTE, NI-POINTER-EDIT,
-NI-POINTER-COMMAND, NI-KEYBOARD-DIGIT and NI-DIRECTION-CANDIDATE are STATIC. NI-POINTER-ASSET
+NI-POINTER-COMMAND, NI-KEYBOARD-DIGIT, NI-DIRECTION-CANDIDATE and
+NI-DIGIT-FOCUS-RECIPIENT are STATIC. NI-POINTER-ASSET
 and NI-POINTER-LUA are decoded client data. Ghidra CLI, Apple LLVM 21.0.0
 and an independent PE section reader establish the instruction and table
 identities.
@@ -435,6 +436,63 @@ NumberInputBox's `IsKeyboardFocusWithinChanged` callback
 `0x0069C230` when C+`0x15D` bit 5 is set. Its constructor
 registration is at `0x0069DBCC..0x0069DBF1`, on descriptor
 `0x01359468` with name `0x0106BE24`.
+
+### A requested digit gives focus to its ContentLabel
+
+STATIC. NumberLabel D owns a ContentPresenter at D+`0x36C` and
+a generated ContentLabel L stored in the Content object lane at
+D+`0x340`. The digit constructor writes the string Content at
+`0x0069E0A5` and reads and casts the generated object at
+`0x0069E0BB..0x0069E0D8`. The ContentLabel constructor
+`0x009354E0` calls Control at `0x0093550C`. Its descriptors
+`0x012BD09C` and `0x01269E68` identify the ContentLabel and Control
+types. Control initializes IsTabStop true (`0x00938F49..0x00938F53`).
+L's constructor requests Focusable and IsHitTestVisible false
+(`0x00935613`, `0x0093561D`). The digit constructor requests both
+true on that exact L after the cast (`0x0069E0F2`, `0x0069E1A5`).
+L's primary tab-stop getter is `0x0106B488 -> 0x00936F50`.
+
+The retained digit template supplies the Grid and ContentPresenter.
+The Content transfer `0x00934A50` reaches its presenter through
+`0x009349B0 -> 0x0092B340`. The presenter attaches the Content
+at `0x0099D108` and `0x0099D110`. On the admitted path the parent
+attach stores complete parent `+0x240` and input parent `+0x60`
+(`0x0093145B`, `0x00931405 -> 0x0091E180`). The
+[constructed digit grid](sqwt-number-input-digit-grid.md#control-and-template-grid)
+owns the embedded part layout.
+
+The box's mode 9 candidate is D's input interface, as traced above.
+The candidate request at `0x0091CD7F` enters D's
+`0x00FCB484 -> 0x0091E3E0`. The ordinary non-scope-root branch
+requests mode 0x0F at `0x0091E610..0x0091E61E`. D's
+`0x0092E650 -> 0x0092E6A7 -> 0x0092E5F0` tests visible-chain,
+enabled, Focusable and IsTabStop on the self path. D's Label base
+requests IsTabStop false. The fallback at `0x0092E635` searches
+descendants using `0x0092E020`. That search recurses beneath
+ineligible intermediates (`0x0092E20D..0x0092E243`).
+The admitted tree has L eligible beneath the nonfocusable Grid
+and ContentPresenter, with both arrow buttons Focusable false.
+D's focus request invokes the returned L interface's focus method
+at `0x0091E62F`. L can retain itself on the mode 0x0F self path.
+
+After the modal, preview and request gates admit the change, the focus
+store (`0x0091E75C`) sets the current input recipient
+(`0x01357020`) to L+`0xB4`. GotKeyboardFocus
+(`0x0135945C`, route call `0x0091E880`) can bubble from L through
+the presenter and Grid to D's `0x0069CC50` handler. That handler
+selects D at C+`0x3B84`. A subsequent null-target command can use L
+as its source. The box compares that source to D+`0x340` at
+`0x0069C29A` for the digit-specific command effects above.
+
+The installed Gil script selects its named NumberInputBox and then
+focuses the modal editor. The default Layout0 Enter bindings include
+LogControlPressKey, Operate and MoveFocus 9. The digit path begins
+when the last binding reaches the focused box. Earlier handled bindings,
+a different focus recipient, a rejected preview or an inactive modal
+can prevent that delivery. Actual retail key delivery and lateral
+selection remain open.
+[Gil editor and focus request](https://github.com/XIVLegacy/xivl-client-scripts/blob/79858cd638d9710bf28eeba34d4b77b6de9ea4bc/docs/player-trade-lifecycle.md#gil-editor-and-offer-lookup)
+and [Layout0 bindings](../script/main-menu-command-route.md#key-bindings).
 
 ### Directional candidate gates
 
