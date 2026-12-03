@@ -1569,14 +1569,78 @@ Its admitted countdown branch calls the probe at `0x007D8C71`.
 The ordinary foot detector instead runs from SceneThreadImpl callback
 `0x004E9700` through `0x0060C170 -> 0x007C9000 -> 0x007D25D0 ->
 0x007CDE40`, actor virtual +0x238 and `0x006679C0 -> 0x007D0FF0`.
-The relative thread and scheduler order, sample freshness, alternate
-writers and controller replacement remain open.
+The conditional common-dispatch order below bounds retained initial
+memberships. Sample freshness, alternate writers and controller replacement
+remain current inputs.
 
 Reproduce from the identified PE with Ghidra CLI and LLVM i386 disassembly
 of `0x007D5DF0`, `0x007D4CD0`, `0x00A95240`, `0x00AF90C0`,
 `0x007D8840` and `0x00A68500`. Check the endpoint construction,
 row-index argument, two category checks and publication-before-reprobe
 ordering.
+
+#### Retained ordinary update order
+
+STATIC. SceneThreadImpl construction `0x004EA870` supplies another ordinary
+UpdateTask record B=T+0x490. At `0x004EA9F5..0x004EAA15` it calls
+`0x004EC000` with bound receiver T, target `0x004E9700`, zero adjustment,
+group u32(`0x01093588`)+1, name `UPDATE_AI_RAPTURE` at `0x00F92124`
+and zero sublist. The original group cell is 144. The complete constructor
+`[0x004EC000,0x004EC07F)` writes self-links, adapter `0x00A68EF0`,
+receiver, target, adjustment, group, sublist and name at the same offsets as
+the [framework record](action-queue-scheduler-handoff.md#constructed-record-and-group-membership).
+
+Initialization `0x004E9E60`, at `0x004EA042..0x004EA074`, inserts this B
+into the shared UpdateTask rings using its current +0x18/+0x1C. Under the
+retained construction fields, the two records have these initial memberships.
+L is the same nested global manager pointer defined by the linked contract.
+
+| Record | Receiver and target | Group/sublist | Ring head |
+| --- | --- | --- | --- |
+| T+0x490 | T, `0x004E9700` | 145/0 | L+8+16*145 |
+| G+0x28 | G, `0x00A68500` | 166/0 | L+8+16*166 |
+
+The controller construction `0x00A68CB0` also writes adapter `0x00A68EF0`
+and zero adjustment. Its enrollment retains the actor-type exclusions
+above. Current membership follows the live ring linkage.
+
+STATIC. The normal zero-AL
+[framework dispatch](action-queue-scheduler-handoff.md#framework-callback-entry)
+visits the inclusive group range 100..499 in ascending order. In the default
+dispatch branch, `0x00A00E82` calls `0x00A4B200`, which tail-jumps the
+record's adapter with its bound receiver and callable pair. Adapter
+`0x00A68EF0` synchronously calls the recorded target at `0x00A68F02`.
+The walker advances its group stride only at `0x00A00E9B`, after the
+callback has returned and that group's work ring has emptied. Thus these
+two enrolled records enter the same synchronous dispatch path. The profiling
+alternative retains its separately published normal-return and record
+preservation conditions.
+
+INFERRED. On that normal dispatcher path, with both initial memberships
+retained and visited, normal returns and unchanged receivers/tables, the
+AI callback's admitted ordinary footfall precedes the group-166 controller
+probe. If an earlier admitted primary probe has published its vectors on
+the same current G, with no intervening overwrite, reset, replacement or
+concurrent/reentrant mutation, the earlier retained sample is available to
+that footfall. The group-166 refresh serves later work. Initial vectors,
+probe success on each pass and effect admission remain open. Sample
+authority requires the same current actor and controller objects.
+
+STATIC. Controller helper `0x00A687D0` can change the actual membership.
+After the actor virtual +0x38 exclusions for values 3 and 2, it relinks
+G+0x28 to group 166+supplied offset with the current G+0x44 sublist.
+The unlink/insert stores are at `0x00A68819..0x00A68832`. This complete
+helper leaves the original group field at G+0x40. After a relink, current
+membership and inclusion in the visited range depend on the actual ring. Removed records, other dispatcher branches and changed
+sublist/owner state remain outside the initial-membership result.
+
+Reproduce against the identified PE with contiguous i386 disassembly of
+`0x004EA870..0x004EAA1A`, `0x004EC000..0x004EC07F`, the enrollment
+excerpt `0x004EA042..0x004EA077`, `0x00A68CB0..0x00A68E18` and
+`0x00A687D0..0x00A68839`. Check the original group/name cells,
+`0x00A4B200..0x00A4B217`, `0x00A68EF0..0x00A68F05` and the
+call-before-stride ordering in `0x00A00DD0..0x00A00EB0`. Preserve the
+linked dispatcher guards.
 
 ## Selected Single construction actor provider
 
