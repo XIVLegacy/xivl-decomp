@@ -1729,6 +1729,79 @@ Check the eight-byte filter through each call, both summary consumers,
 the indexed triangle word and the strict candidate comparison. No original
 process, current backend or accepted Foot Smoke hit was observed.
 
+#### Ordinary mesh result reduction
+
+STATIC. In the selected single-result route, `0x00B0CA00` supplies the
+mesh-dispatch call at `0x00B0CB99` with capacity 1, record-all byte 0 and
+wrap byte 1. The immediate pushes are at `0x00B0CB6D/6F/71`.
+`0x00B0C970` admits shape byte +0x4A equal to 8 and forwards those
+operands to `0x00B0BE90` at `0x00B0C9C8`. In the latter's frame,
+capacity is `[EBP+0x1C]`, record-all is `[EBP+0x20]` and wrap is
+`[EBP+0x24]`. The output rows have stride 0x20, with normal at +0,
+triangle index at +0x10 and binary32 distance at +0x14.
+
+The mesh reader obtains candidate distances from `0x00B0EF50` at
+`0x00B0C7B2`. It stores the x87 result as binary32 under the current floating-point control
+at `0x00B0C7B7`
+and rejects a result below zero or unordered at `0x00B0C7C5..C9`.
+For finite candidates, `0x00B0C7D3..0x00B0C815` maintains the lowest
+rounded distance and only replaces the selected output when that value is
+strictly below the previous selected limit. That limit starts as the
+supplied maximum distance. Record-all zero takes the no-write branch at
+`0x00B0C805` for an equal or farther candidate. A distance equal to the
+supplied maximum therefore does not produce this selected output.
+
+STATIC. After a selected output, `0x00B0C8C1..0x00B0C8D1` increments
+the output count and next output index. With capacity 1, wrap 1 takes
+`0x00B0C8E2`, resetting the next index to zero, rather than the separate
+overflow/stop branch. The normal path then advances the packed triangle
+cursor through `0x00A7C550` at `0x00B0C8F6` and continues its enclosing
+walks. At `0x00B0C953..0x00B0C962`, a wrapped result sets the final count
+to capacity and returns the saved row index. In this route the result is
+row 0/count 1 after any selected hit, or index -1/count 0 without one.
+The capacity of one does not stop after the first admitted triangle.
+
+INFERRED for finite distances and normally completed traversal. This route
+selects the smallest admitted binary32 distance strictly below the supplied
+limit among the triangles actually visited. The first visited candidate at
+that minimum is retained on a tie. A unique minimum is independent of
+encounter order when the admitted candidate set is the same. This does not
+establish that an arbitrary linear scan has the same candidate set or tie
+winner as the native cursor. The outer per-shape strict comparison above
+also retains its earlier candidate on equal distance.
+
+STATIC. Triangle orientation is a separate input. The mesh reader loads
+shape+0x70 at `0x00B0C567` and XORs the first three `MOVMSKPS` bits
+at `0x00B0C592..0x00B0C5A5`. Thus it uses raw XYZ sign-bit parity,
+including any negative-zero sign bits, without assigning current lane
+values. `0x00A7CB20`, called at `0x00B0C77E`, expands three vertices
+with W=1. Its stores at `0x00A7CB95`, `0x00A7CBC7` and `0x00A7CC05`
+keep the middle vertex and swap the first/third positions when that parity
+is 1. The intersection helper receives the separately transformed triangle
+and its supplied tolerance at `0x00B0C799..0x00B0C7B2`.
+
+The stored normal has another shape-flag branch. Shape byte +0x4B bit 0x20
+selects `0x00B0C829..0x00B0C89D`, which can negate the normal when its
+four-lane dot with the query direction is positive. The clear-bit branch at
+`0x00B0C89F..0x00B0C8BE` stores the other computed normal directly.
+This records the choice, not a current flag, transform or exact normal
+approximation. Raw triangle masks, group/shape admission, orientation,
+intersection tolerance and current transforms qualify every candidate.
+
+The cursor starts with `0x00A7D940` at `0x00B0C5C3` and advances through
+nested cell/block and packed-reference walks. Their coverage, order on
+coincident triangles and exact intersection predicate remain separate from
+the closed reduction above. No nearest-hit claim over all installed
+geometry, current actor input or visible Foot Smoke follows from it.
+
+Reproduce against the identified PE with contiguous LLVM i386 disassembly
+of `0x00B0CA00..0x00B0CC75`, `0x00B0C970..0x00B0C9FF`,
+`0x00B0BE90..0x00B0C970` and `0x00A7CB20..0x00A7CC10`.
+Check the ordinary caller's three immediate operands, x87-to-binary32 store,
+strict selection branch, wrap without early stop, output count/index and
+raw sign-bit calculation. The intersection method `0x00B0EF50` remains outside this reduction contract.
+No original process, current geometry or accepted triangle was observed.
+
 #### Retained ordinary update order
 
 STATIC. SceneThreadImpl construction `0x004EA870` supplies another ordinary
