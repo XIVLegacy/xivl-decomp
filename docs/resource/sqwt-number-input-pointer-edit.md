@@ -10,10 +10,11 @@ change can supply the subscribed hand-in widget with its new count.
 Target is FINAL FANTASY XIV 1.23b build 2012.09.19.0001, `ffxivgame.exe`,
 PE32 i386, base `0x00400000`, 15996808 bytes, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
-All addresses are VAs. Evidence IDs NI-POINTER-ROUTE, NI-POINTER-EDIT
-and NI-POINTER-COMMAND are STATIC. NI-POINTER-ASSET and NI-POINTER-LUA
-are decoded client data. Ghidra CLI, Apple LLVM 21.0.0 and an independent
-PE section reader establish the instruction and table identities.
+All addresses are VAs. Evidence IDs NI-POINTER-ROUTE, NI-POINTER-EDIT,
+NI-POINTER-COMMAND and NI-KEYBOARD-DIGIT are STATIC. NI-POINTER-ASSET
+and NI-POINTER-LUA are decoded client data. Ghidra CLI, Apple LLVM 21.0.0
+and an independent PE section reader establish the instruction and table
+identities.
 Executable verification was static.
 
 The [integer range](sqwt-number-input-box.md) page identifies the SQWT
@@ -284,8 +285,9 @@ Only an effective changed Value raises ValueChanged. The existing template
 and current widget subscriptions remain necessary for the Lua quantity
 consumer. A decimal Text commit uses the integer converter and Value
 setter. The negative-place gate belongs to AddCommandParameter. ValueChanged
-requires an effective value change after clamping. Digit-source MoveFocus,
-saved-value rollback and general TextBox parsing have separate paths.
+requires an effective value change after clamping. The
+[digit-source MoveFocus branch](#keyboard-digit-focus-and-value-commands)
+owns the saved-value restoration.
 
 The [Search form](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/search-recruitment-native-boundaries.md#begin-search-activation-and-first-use-filters)
 selects this constructed type for CustomControl_LevelFrom and
@@ -363,6 +365,80 @@ range write, live owner and eligible scheduler. Clamped no-change edits
 produce no new ValueChanged event. General keyboard and editor input, pad,
 repeat cadence, alternate pointer targets, command loss under concurrent
 priority-5 events, actual sound and original live delivery remain open.
+
+## Keyboard digit focus and value commands
+
+STATIC. The [Layout0 binding rows](../script/main-menu-command-route.md#key-bindings)
+associate `ApplicationCommands.MoveFocus` (`0x01357968`) integer 0
+values 1, 2, 3 and 4 with Left, Up, Right and Down. Value 9 is the
+descendant focus request and 10 requests the tab-stop ancestor in the
+[generic focus path](../input/sqwt-pointer-route.md#focus-movement-codes).
+The branches below start at the delivered focus or command event.
+
+The NumberLabel constructor at `0x0069DC8F` installs input table
+`0x00FCB44C` at D+`0xB4`. GotKeyboardFocus slot `+0xE8`
+(`0x00FCB534 -> 0x0069CC50`) reads the parent at input `+0x1154`,
+stores complete D in C+`0x3B84`, and calls `0x0069C1A0` for the old
+and new nonnull selections (`0x0069CC54..0x0069CC7F`). That helper
+requests raw Visibility 2 on both arrows of the selected digit and 1 on
+both arrows of the unselected digit. The focus handler then calls its
+base at `0x0069CC8B` and writes 1 to the focus flag at `0x01356F31`
+through `0x0091B580` (`0x0069CC92`). Its effect here is digit selection
+and visibility. The value changes through the command paths below.
+
+The NumberInputBox candidate virtual `+0x68`
+(`0x00FCB1EC -> 0x0069C2B0`) handles code 9 by returning D+`0xB4`
+from selected D at C+`0x3B84`. When selection is null, it reads
+index 0 of the current vector at C+`0x397C` and returns that digit's
+input interface when nonnull (`0x0069C2BA..0x0069C2F8`). The
+vector access requires a nonempty vector. Other codes delegate to
+`0x0092E650` at `0x0069C307`.
+
+NumberLabel Executed slot `+0x104`
+(`0x00FCB550 -> 0x0069C0F0`) first calls FrameworkElement
+`0x0092D1F0`. That base calls the inherited handler store, checks the
+handled pointer at event `+0x10` and, on the MoveFocus arm, writes 1
+to event `+0x19` and calls input virtual `+0x64`
+(`0x00FCB4B0 -> 0x0091CD60`, call at `0x0092D326`). The latter can
+request focus on a candidate returned by `+0x68`. On NumberLabel,
+that cell (`0x00FCB4B4`) selects generic `0x0092E650`. After the base,
+the digit tests the command and the low byte at event `+0x7C`
+directly. The base's handled mark leaves its digit-specific branch
+eligible. Byte 2 sends the command of D+`0xAA0` and byte 4 sends the
+command of D+`0xE54`, through `0x00953C80` at `0x0069C114` and
+`0x0069C128`. The helper requires an assigned Command at arrow
+`+0x370`, uses its stored parameter at `+0x380`, and passes the input
+interface of the explicit target at `+0x378` when present. The
+[configured arrow commands](#click-target-step-and-effective-value)
+request the selected decimal place or its negation through
+`Slider.AddCommandParameter`. The ordinary command and Value gates
+also apply to this dispatch.
+
+When NumberInputBox Executed (`0x00FCB288 -> 0x0069C5E0`) receives a
+digit-source MoveFocus, it calls its Slider base first and then
+matches event source `+8` against the stored target at D+`0x340`
+for an exact member of C's current digit vector
+(`0x0069C72C..0x0069C74A -> 0x0069C250..0x0069C2AC`).
+
+| Integer-0 low byte | Matching digit | Box effect and locator |
+| --- | --- | --- |
+| 10 | Any matched digit | Request saved Value at C+`0x3B80` through typed setter `0x00967090` (`0x0069C753..0x0069C76A`). |
+| 3 | Vector index 0, the ones digit | Dispatch `Slider.MinimizeValue` (`0x01360AF0`) on C's input at `0x0069C76F..0x0069C7FA`. |
+| 1 | Vector index count minus 1, the largest place | Dispatch `Slider.MaximizeValue` (`0x01360A50`) on C's input at `0x0069C7B0..0x0069C7FA`. |
+
+Initializers `0x00F28020` and `0x00F280A0` bind the max and min
+command objects to the names at `0x01078E58` and `0x01078E70`.
+On an admitted nested command, the integer Slider reads Maximum or
+Minimum and takes the ordinary quantization and Value setter
+(`0x0099712E..0x00997169`). The saved Value is sampled by the
+NumberInputBox's `IsKeyboardFocusWithinChanged` callback
+`0x0069C230` when C+`0x15D` bit 5 is set. Its constructor
+registration is at `0x0069DBCC..0x0069DBF1`, on descriptor
+`0x01359468` with name `0x0106BE24`.
+
+Spatial candidate selection for the remaining directions, physical
+key ingress to this specific control, repeat cadence and live delivery
+remain open.
 
 ## ShopEditWidget mode 12
 
