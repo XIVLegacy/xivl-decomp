@@ -327,7 +327,7 @@ record, and tally the words by mask.
 - The writer of V`+0x37E` and the resource property behind it.
 - The surface entry name field that `0x00C1F430` reads, and which names hold `_00`.
 - The actor handlers of messages `0x5B`, `0x5D` and `0x5E` and the use of ground `+0x74`.
-- The second probe `0x007D5D50` and the masks of both probes.
+- The current query filter table and backend candidate semantics for query words 1 and 2.
 - The gate `0x0065B1A0` and the path for kinds 0 and `0x12`.
 
 ## Selected dust ActionClip child requests
@@ -1578,6 +1578,75 @@ of `0x007D5DF0`, `0x007D4CD0`, `0x00A95240`, `0x00AF90C0`,
 `0x007D8840` and `0x00A68500`. Check the endpoint construction,
 row-index argument, two category checks and publication-before-reprobe
 ordering.
+
+#### Second query and final material
+
+STATIC. The outer route requires the current C virtual +0x13C result's
++0x78 pointer to be nonnull at `0x007D8880..0x007D889A`, before its
+surface reset and queries. After the first-hit publication above, `0x007D8974` calls
+`0x007D5D50` with the same controller G in ECX, actor C from EBX and
+same result-record address. Its complete wrapper through `0x007D5DE9`
+constructs the same two local offsets as the primary query, passes index
+0x1E and supplies query word 2 at `0x007D5DA7` to `0x007D4CD0`.
+The second query starts from the recomputed endpoints. The published
+vectors are outputs of the first query.
+
+The shared helper executes the
+[primary input readers](#primary-query-inputs-and-scheduling-boundary)
+again. It rereads G's proxy coordinate, actor C's current Q and the filter
+word at index 30, plus the current layout input. Equal coordinates, table
+pointers or table contents across the two calls require retained state.
+The same endpoint arithmetic and current-object guards apply. D+0x28 is
+now 2. At `0x00A95307/0x00A95333`, that u16 is copied unchanged into
+the backend request, whose callback is obtained from current
+`u32(0x01365B08)` virtual +0x1C and then returned object virtual +8
+(`0x00A95344..0x00A95363`). The backend's candidate filtering and
+ordering for word 2 remain open. In particular, the matching ray and filter
+index alone do not establish the same hit as word 1.
+
+STATIC. The branch at `0x007D8979..0x007D897B` tests the second query's
+AL result. On false, it skips the second surface reader. This includes a
+backend miss or failure of the category/owner admission already described
+for `0x00A95240`. A backend hit can overwrite the local result before
+that admission fails. The caller still skips the reader in that case.
+It does not copy those second result vectors to G+0x140/G+0x150.
+The wrapper preserves AL through its ordinary cookie-check return.
+
+On true, `0x007D897D..0x007D898E` invokes `0x007D4130` on the second
+result and the same surface record G+0x94, then replaces G+0x130 with
+that reader's EAX. Material replacement has its own guard. The reader's
+hit+0x2C pointer must be nonnull, and its virtual +0x18 result must be
+nonnull and differ from 4, as checked through the adjusted pointer at
+`0x007D4156..0x007D415F`. The object at hit+0x2C must return nonzero
+from virtual +0xBC, and the named `RaptureAttribute`
+lookup must return nonnull with its reported byte size at least twice the
+triangle index (`0x007D4135..0x007D4167`, `0x007D41E7..0x007D4220`).
+With that admitted backing, `0x007D4228..0x007D422E` writes the word's
+low seven bits to surface+8, which is G+0x9C. This write is independent
+of the reader's later nonzero return. Its return can be zero after a
+successful material write. Earlier surface fields can change before a
+failed attribute lookup, so a failed material decode does not establish
+that the entire surface record was preserved.
+
+INFERRED from these ordered stores. In the admitted first-material 1/102
+case, a false second query or a second reader that never reaches its
+material write leaves that first material at G+0x9C. A successful second
+material write replaces it, including when the new low-seven-bit value is
+zero. Neither case changes the first vectors already published by this
+method. The [ordinary Dust selector](#system-dust-effects-gate) reads the
+then-current positive G+0x9C and applies its existing 102-to-101 remap.
+That final material and the retained first vectors therefore have separate
+provenance. Later writers, controller lifetime, the backend word-2
+semantics and the retained update-order conditions remain inputs.
+
+Reproduce with the identified PE using Ghidra CLI and contiguous LLVM
+i386 disassembly of `0x007D5D50..0x007D5DE9`,
+`0x007D8840..0x007D8994`, `0x007D4CD0..0x007D4E2E`,
+`0x00A95240..0x00A9558C` and `0x007D4130..0x007D4290`.
+Check both AL branches, the first-vector stores before the second call,
+the reused surface pointer and the separate low-seven-bit write. The
+normal cookie-check path at `0x009D20F4..0x009D20FE` leaves EAX intact.
+No original process, current hit or final material was observed.
 
 #### Retained ordinary update order
 
