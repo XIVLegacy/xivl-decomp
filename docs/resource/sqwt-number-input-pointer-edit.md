@@ -11,7 +11,7 @@ Target is FINAL FANTASY XIV 1.23b build 2012.09.19.0001, `ffxivgame.exe`,
 PE32 i386, base `0x00400000`, 15996808 bytes, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
 All addresses are VAs. Evidence IDs NI-POINTER-ROUTE, NI-POINTER-EDIT,
-NI-POINTER-COMMAND and NI-KEYBOARD-DIGIT are STATIC. NI-POINTER-ASSET
+NI-POINTER-COMMAND, NI-KEYBOARD-DIGIT and NI-DIRECTION-CANDIDATE are STATIC. NI-POINTER-ASSET
 and NI-POINTER-LUA are decoded client data. Ghidra CLI, Apple LLVM 21.0.0
 and an independent PE section reader establish the instruction and table
 identities.
@@ -436,9 +436,61 @@ NumberInputBox's `IsKeyboardFocusWithinChanged` callback
 registration is at `0x0069DBCC..0x0069DBF1`, on descriptor
 `0x01359468` with name `0x0106BE24`.
 
-Spatial candidate selection for the remaining directions, physical
-key ingress to this specific control, repeat cadence and live delivery
-remain open.
+### Directional candidate gates
+
+STATIC. The NumberLabel table's candidate cell `0x00FCB4B4` enters
+`0x0092E650`. For all four directions, the first four bytes at
+`0x0092E838` select the anchor gate `0x0092E672` and the first four
+bytes at `0x0092E86C` select the directional search `0x0092E808`.
+A null AnchorElement or raw Visibility other than 2 fails the
+predicate `0x0091B7B0`. The failure path requests cursor hide
+(`0x0092E67D`) and anchor Visibility 2 (`0x0092E684`), then returns
+null without a search (`0x0092E68C`). The NumberLabel's separate
+Up and Down handlers still follow their base call (above).
+
+On the open-anchor path, `0x0092E815` calls `0x0092C920` with the
+complete source element. NumberLabel primary slot `+0xB4`
+(`0x00FCB628 -> 0x0092A0F0`) returns zero, so this source takes the
+parent read at `0x0092C96D`. The search starts from the current
+logical parent's collection at `+0x260` through `0x0092C99E`.
+On a miss it reads `KeyboardNavigation.DirectionalNavigation`
+(`0x0135FFC8`) at `0x0092C9AB..0x0092CA10`. Raw 1 is
+[Cycle](sqwt-listbox-constructed-parts.md#vertical-scan-endpoints).
+That branch either stops or walks the opposite direction depending
+on the incoming option at `0x0092CA15`. The Executed adapter's
+option is true when event `+0x98` is zero
+(`0x0092D304..0x0092D326 -> 0x0091CD60..0x0091CD72`). The opposite-direction slots
+(`0x0092CB18..0x0092CB24`) map 1 to 3, 2 to 4, 3 to 1 and 4 to 2.
+On the other branch the root and parent tests at
+`0x0092CA90..0x0092CAED` govern continuation above this parent.
+
+The collection scan `0x0092C540` visits its pointer vector in order.
+It checks input slot `+0x5C` at `0x0092C675..0x0092C68A`. With
+complete candidate `+0x204` bit 5 set, the next branch supplies
+score zero and goes directly to the eligibility tests
+(`0x0092C690..0x0092C69B`). With that bit clear it intersects
+the candidate rectangle and rejects zero width or height
+(`0x0092C6F7..0x0092C75A`), then calls `0x00929E00`;
+that scorer returns zero for matching reference coordinates and
+rejects a nonpositive direction result (`0x00929E00..0x00929E54`).
+The scan checks a nonnegative score against the best retained one
+(`0x0092C7DD..0x0092C805`). Passing the score test still requires
+effective enabled, Focusable and IsTabStop for direct selection
+(`0x0092C80B..0x0092C835`). An ineligible element can contribute
+an eligible descendant through the recursive scan at `0x0092C852`.
+The descendant branch excludes the interface held in `0x01356FCC`.
+The NumberLabel table selects the ordinary visibility, enabled
+and Focusable cells `0x00FCB4A8`, `0x00FCB458` and `0x00FCB450`.
+Its primary IsTabStop cell `0x00FCB658 -> 0x00936F50` reads the
+ordinary flag. The Label base constructor requests IsTabStop false
+(`0x0097436F -> 0x00937FC0`). This initial flag and the general
+scan make the current candidate state material to a horizontal key.
+
+The [constructed NumberInputBox grid](sqwt-number-input-digit-grid.md#control-and-template-grid)
+gives each digit a column. Which control the full scan returns for
+each direction still requires the effective IsTabStop, layout and
+focus state. Physical ingress to the digit,
+repeat cadence and live delivery remain open.
 
 ## ShopEditWidget mode 12
 
