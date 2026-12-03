@@ -327,7 +327,7 @@ record, and tally the words by mask.
 - The writer of V`+0x37E` and the resource property behind it.
 - The surface entry name field that `0x00C1F430` reads, and which names hold `_00`.
 - The actor handlers of messages `0x5B`, `0x5D` and `0x5E` and the use of ground `+0x74`.
-- The current query filter table and backend candidate semantics for query words 1 and 2.
+- The current query filter table, backend replacement and selected traversal/hit order.
 - The gate `0x0065B1A0` and the path for kinds 0 and `0x12`.
 
 ## Selected dust ActionClip child requests
@@ -1600,9 +1600,9 @@ The same endpoint arithmetic and current-object guards apply. D+0x28 is
 now 2. At `0x00A95307/0x00A95333`, that u16 is copied unchanged into
 the backend request, whose callback is obtained from current
 `u32(0x01365B08)` virtual +0x1C and then returned object virtual +8
-(`0x00A95344..0x00A95363`). The backend's candidate filtering and
-ordering for word 2 remain open. In particular, the matching ray and filter
-index alone do not establish the same hit as word 1.
+(`0x00A95344..0x00A95363`). The default backend filtering below is conditional on its retained
+delegate and tables. Current hit ordering remains open. The matching ray
+and filter index alone do not establish the same hit as word 1.
 
 STATIC. The branch at `0x007D8979..0x007D897B` tests the second query's
 AL result. On false, it skips the second surface reader. This includes a
@@ -1647,6 +1647,87 @@ Check both AL branches, the first-vector stores before the second call,
 the reused surface pointer and the separate low-seven-bit write. The
 normal cookie-check path at `0x009D20F4..0x009D20FE` leaves EAX intact.
 No original process, current hit or final material was observed.
+
+#### Default query backend and triangle mask
+
+STATIC. The
+[published default manager construction](bgchip-instance-resource-setup.md#separate-attribute-physics-path)
+qualifies the following selected dispatch. `0x00A95350` calls global
+`u32(0x01365B08)` virtual +0x1C. Its LayExternalObjectManager table
+`0x010A8AC0` selects `0x00ABB960`, which loads its retained delegate from
+interface+4 and tail-jumps delegate virtual +0x10. The constructed
+LayExternalManagerConnector table `0x010A026C` selects `0x00A841B0`.
+That helper calls `0x00A733C0`, reading global `0x0136568C`, and returns
+that full object+4 when nonnull. Under LayPhysicsManager table
+`0x0109EA3C`, the next virtual +8 call at `0x00A95363` selects
+`0x00A73740`. Successful initialization, the same tables and retained
+delegate/global objects qualify this route. The wrapper's setter
+`0x00ABB900` can replace the delegate and its ownership bit.
+
+STATIC. This selected backend reads global LayoutWorld virtual +0x5C at
+`0x00A7374D..0x00A73758`, then the returned W's virtual +0x14 at
+`0x00A7375A..0x00A73761`. The
+[published world/provider construction](attribute-resource-and-scene-binding.md#native-body-registration)
+identifies those results as W and O=u32(W+0x14). The load at
+`0x00A73763` supplies X=u32(O) as the receiver of `0x00AF93D0`.
+That helper loads collection Q=u32(X+4) at `0x00AF9429` before calling
+`0x00B016E0`. The backend does not receive or retain actor C as a query
+argument. The actor-derived filter reader is separate. CharaActor table
+cell `0x00FC0E70` selects `0x0061FF10` for virtual +0x13C, reading C+0x40.
+The backend call does not establish equality between that reader's current
+collection and Q. Current world, actor context, tables and lifetimes remain
+conditions.
+
+STATIC. For nonzero query word m, `0x00A73768..0x00A73781` builds an
+eight-byte filter F with u16 mask=m at +0, u16 comparison value 0 at +2
+and u32 comparison mode 0 at +4. A zero query word instead supplies a null
+filter. Both Foot Smoke words 1 and 2 take the nonnull branch. The call
+at `0x00A737A1` forwards this filter, origin, direction, distance and group
+mask to `0x00AF93D0`. It reaches the
+[published single-result wrapper](attribute-resource-and-scene-binding.md#query-descriptor-construction)
+`0x00B016E0`, which copies F to descriptor +0x24/+0x28 and sets its
+optional-filter flag. `0x00B006B0` calls `0x00B0CA00` at `0x00B007C5`.
+
+The single-result path retains the
+[shape/group admission](attribute-resource-and-scene-binding.md#query-shape-flags-and-groups).
+For shape byte +0x4A equal to 8, `0x00B0C970` calls the mesh reader
+`0x00B0BE90` at `0x00B0C9C8`. That reader keeps the same F at
+`0x00B0C423`. Its aggregate filter helper `0x00B0E7E0` returns a clear
+low byte for this comparison mode/value, so the selected F does not reject
+those aggregate summaries. The per-triangle gate at
+`0x00B0C701..0x00B0C752` reads u16 at triangle base+8*index+6,
+ANDs that word and F's comparison value with F's mask, and compares them
+for equality when mode is zero. A false comparison advances past the
+triangle before vertex expansion at `0x00B0C77E`.
+
+INFERRED from those selected stores and branches. Word 1 requires
+`(triangleWord & 1) == 0`. Word 2 requires `(triangleWord & 2) == 0`.
+These are bits of the GBD triangle record's word +6, separate from the
+`RaptureAttribute` word that later supplies material. Triangle words
+0, 1, 2 and 3 respectively pass both masks, only mask 2, only mask 1,
+and neither. Equal rays and group masks can therefore admit different
+triangles. They do not guarantee different current hits.
+
+STATIC. After its per-shape call returns, `0x00B0CBA1..0x00B0CBD3`
+updates the retained candidate only when the returned distance is nonnegative
+and strictly below the current limit. An equal distance does not replace it.
+The loop's budget, shape traversal and the mesh reader's own accepted
+result order still qualify the winner. This does not establish a nearest
+triangle over all installed geometry or a current actor hit. Selected
+geometry, transforms, group table, delegate/world lifetime and the later
+category/attribute checks remain necessary.
+
+Reproduce against the identified PE with the cited original table cells and
+contiguous LLVM i386 disassembly of `0x00ABB900..0x00ABB930`,
+`0x00ABB960..0x00ABB96A`, `0x00A841B0..0x00A841C0`,
+`0x00A733C0..0x00A733C6`, `0x0061FF10..0x0061FF14`,
+`0x00A73740..0x00A73805`,
+`0x00AF93D0..0x00AF9465`, `0x00B016E0..0x00B0176E`,
+`0x00B0CA00..0x00B0CC75`, `0x00B0C970..0x00B0C9FF`,
+`0x00B0BE90..0x00B0C970` and `0x00B0E7E0..0x00B0E84B`.
+Check the eight-byte filter through each call, both summary consumers,
+the indexed triangle word and the strict candidate comparison. No original
+process, current backend or accepted Foot Smoke hit was observed.
 
 #### Retained ordinary update order
 
