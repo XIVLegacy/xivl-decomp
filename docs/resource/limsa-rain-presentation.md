@@ -827,6 +827,85 @@ The joins identify the selected position input and its conditional family
 provider. The current graph sample, camera matrix, MatrixRoot result,
 child completion and submission remain open.
 
+### Selected child matrix provider
+
+STATIC: the selected child inherits its complete effect owner through unit
+construction. `0x00E3A3C0..0x00E3A3D5` takes the parent unit's first
+pointer as the first owner argument to `0x00BCE540`. The continuing child
+create at `0x00BCE73F..0x00BCE754` forwards that argument to
+`0x00BCDDA0`. During control construction, `0x00BCE057..0x00BCE060`
+supplies that unit to `0x00BDB9D0`. The latter stores the unit at control
+record `+8` at `0x00BDB9EE` and installs the control backlink at work[0]
+at `0x00BDBA14`.
+
+Getter `0x00E39F40..0x00E39F50` follows work[0], control `+8`, then
+unit[0], and tail-dispatches complete owner virtual `+0x68`. The two
+[constructed single-product tables](ambient-garlean-fleet.md#j-operations-and-conditional-bit-polarity)
+`0x010B8484/0x010B892C` select `0x00B9BC40/0x00B9CD70` in that
+cell. Both thunks reach `0x00BB3770`. This join applies to those two
+constructed owners.
+
+At `0x00BB3770..0x00BB3785`, the receiver's S+`0x14` supplies R to
+`0x00BCD2A0(R,-1,0)`, followed by `0x00BDA240`. The
+[leaf resource construction contract](ambient-garlean-fleet.md#j42-resource-descriptor-and-type-selection)
+identifies R's distinct origin. `0x00BB71B9..0x00BB71D2` obtains the
+source DataLeaf's slot 7, supplies its result to `0x00BCDDA0(S,0,N7,0,0)`
+and stores the returned root at S+`0x14`. N7 can be the current source's
+own `+0x24` or the admitted inherited result. This allocation is the
+separately constructed leaf-control root.
+
+The signed-negative search `0x00BCD2AD..0x00BCD2F0` scans R+`0x64`
+records at stride `0x24`, bounded by its current header count, and compares
+signed key -1 against binding-header `+0x14`. It returns the matching
+runtime record. `0x00BDA240` prepares descriptor DWORD 4 and calls
+`0x00BDA0F0` at `0x00BDA254`, then returns descriptor `+4` at
+`0x00BDA259`. That reader follows record `+4`, then `+8`, then `+8`,
+to the module descriptor and invokes its callback `+0xA8` with the runtime
+payload and descriptor. The selected path requires a matching record and
+callable callback. The callback diagnostic path can still reload and call
+its current pointer if the diagnostic call returns.
+
+MEASURED: the authenticated selected VINS single 2 and LEAF row each have
+three eight-byte control entries. Their signed-key -1 entries are at file
+`0x488/0x2CC`, select declaration 0 and parameters at `0x520/0x2F0`.
+Both declarations name
+`SQEX/CDev/Engine/Vfx/QixControl/Controls/MatrixLeaf`, signature
+`030000000000`, kind 256 and revision 964. Both parameter blocks have
+zero translation and angle vectors and unit XYZ scale at offsets
+`+0/+0x10/+0x20`. These file values do not establish the effective merged
+parameter block or the current output. The versioned resource path retains
+the selected signed key and type name under the cited construction contract.
+
+STATIC: in the two authenticated startup type sets, this exact name's
+hash `0xA5236D6A` has one match among their 218 descriptors, CDev index 12
+at `0x01300C58`. Its callback at `+0xA8` is `0x00BA2A00`.
+This qualifies the selected callback under successful lookup, registration,
+backing and retention. Additional registrations and current registry state
+remain separate conditions. The descriptor's DWORD-4 jump-table cell
+`0x00BA2B38` selects `0x00BA2A9F`. That branch writes payload+`0x10`
+to descriptor `+4` at `0x00BA2AA9`. B is therefore the current retained
+MatrixLeaf output on this admitted path.
+
+The basic MatrixLeaf construct entry `0x00BA1FE0` returns AL=1 without
+initializing that matrix. Leaf initialization `0x00BA2900..0x00BA29F3`
+uses its supplied effective parameter block to prepare payload+`0x50`,
+initializes payload+`0x90/+0xD0` as identity and writes the composed
+output at payload+`0x10` through `0x00BA29DB`. Callback types 0 and 2
+copy supplied matrices into `+0x90/+0xD0` at
+`0x00BA2A31/0x00BA2A71`, then call `0x00BA26D0`, which recomputes
+and copies the output through `0x00BA2701`. Type 5 instead writes a
+matrix through a descriptor-supplied destination. Other phase callbacks
+and current writes remain qualified.
+
+INFERRED: this closes the selected owner-to-output-pointer join for a
+current initialized MatrixLeaf runtime record. Matrix contents still require
+its actual effective leaf parameters, completed initialization and retained
+subsequent state. Current matrix contents, camera, effect activation,
+phase completion and visible output remain open. To reproduce the joins,
+map the named VAs through the pinned PE sections and decode the getter,
+provider, initializer and callback with LLVM x86-32. Compare the two
+authenticated DAT records and both constructed vtable cells directly.
+
 ### Selected local mode-4 child matrix output
 
 STATIC: the selected unit 1 MatrixLinkEx parameter bytes at file
