@@ -2937,6 +2937,49 @@ The random calls explicitly use retained state `[0x0137B780]`, including
 camera and d alone do not determine the records. Neither a seed nor the
 selected current RNG contents and interleaving are established here.
 
+### Fresh record random words and movement
+
+STATIC. This is the selected fresh path with the refresh accumulator
+initially zero and delivered signed `d` in `1..29999`. The six-interval
+refresh is 30000 ticks, so this call does not set the separate
+refresh flag. The current inverse-camera translation and the
+shared random word stream are explicit inputs.
+
+Each recycled record consumes the following sequence. Calls through
+`0x00E3F230` forward to the same generator.
+
+| Field | Calls in order | Calculation |
+| --- | --- | --- |
+| Alpha reduction | `0x00D76E17` | Unsigned unit sample times P+`0x54` |
+| Lifetime | `0x00D76E66` | Draw words until `(word & 7) - 1` as unsigned is at most 4. The helper returns `word & 7` in EAX. Divide that by 5 and retain the remainder, then add 6 and multiply by 5000. |
+| Position offsets | `0x00D76E89/0x00D76EAE/0x00D76ED3` | Signed samples in Z, Y, X order, scaled by radius, extent, radius respectively |
+| Length | `0x00D77018` | Unsigned unit sample times P+`0x48`, then add P+`0x44` |
+| Downward speed | `0x00D77054` | P+`0x58` minus unsigned unit sample times P+`0x5C` |
+| Horizontal motion | `0x00D770A9` | Consume a signed sample because the selected P+`0x38` is nonzero. Multiply it by the selected zero range and add the selected zero base. |
+
+The unsigned conversion loads the word as a signed dword, adds
+`4294967296.0` for negative values, then multiplies by the binary64
+at `0x010C6268` (bits `0x3DF0000000100000`) and narrows to
+binary32. The signed conversion first narrows the signed word to
+binary32, multiplies through binary64 `2^-31` at `0x010CFD40`
+and narrows again. Offset, reduction and length products are each
+narrowed before the next position add, alpha subtract or length add.
+Each head and tail alpha is clamped against zero after subtracting
+the same reduction.
+
+The selected horizontal motion is zero. Per record,
+`0x00D772F9..0x00D7735F` produces velocity XYZ `(0,-speed,0)`.
+It then multiplies the velocity by the narrowed `d/5000` and adds it
+to the stored position in the same call
+(`0x00D7739C..0x00D774A2`). Age stays zero. These observations
+describe the initialized raw record. The later visible tick, the
+shared generator owner and the normalized draw velocity remain
+separate.
+
+Reproduce with LLVM objdump 21.0.0 on `0x00D76BD0..0x00D774BF`,
+the forwarding thunk at `0x00E3F230`, the bounded helper at
+`0x00E3F240..0x00E3F299`, and PE reads of the conversion constants.
+
 ### Conditional vertex stream and renderer inputs
 
 The generic draw wrapper `0x00BDB670` requires bit 0 of the byte at
