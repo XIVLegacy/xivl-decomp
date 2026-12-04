@@ -3755,6 +3755,25 @@ cell `0x00FB6F5C` supplies `0x0060D4C0` and the
 The [render-state field](screen-env-glare-latitude.md#render-state-writes-v)
 R+`0x1EC` is C+`0x1BC` in that renderer's inline context.
 
+The [normal scene callback walk](vfx-effect-runtime.md#measured-scene-count-at-the-vfx-root)
+can deliver this read in group 434, `UPDATE_VFX_QIX_DRAW_CONSTRUCT`.
+The VFX root's record at root+`0x1F8` is written at
+`0x00A4BD36..0x00A4BD6A`. Cells `0x01093668/0x0109366C` supply
+the group and name. The record binds the root receiver with zero
+adjustment and callback `0x00A4B5E0`. The zero shift gives index
+`2 * 434` at insertion `0x00A4BFF8..0x00A4C02A`.
+Adapter `0x004EB9A0` calls the record with the adjusted receiver.
+`0x00A4B5E0 -> 0x00BAB3F0` reloads root+`0x6C` and dispatches
+its slot `+0x10` at `0x00BAB429` if nonnull. The selected module
+cell `0x010B78E4` reaches the scalar writer described above.
+
+The walker advances groups in ascending order at
+`0x00A00E9B..0x00A00EA3`. With retained memberships and normal
+returns, group 424's root update call returns before group 434 is
+visited. Actual completion of a queued worker Calc, the order of
+ScreenEnv writes relative to the scalar snapshot, and the later
+draw context's values remain open.
+
 The adjacent interface I=M+`0x140` has table `0x010B78C4`,
 installed at `0x00B9A634`. Binding stores M at I+4 at
 `0x00B9A8DA`. Its slots 1 and 2 test I+4 for null at
