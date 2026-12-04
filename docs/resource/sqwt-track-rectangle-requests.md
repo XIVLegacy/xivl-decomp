@@ -371,6 +371,74 @@ The release instructions and vtables were checked using LLVM disassembly
 and file-backed reads of the identified 1.23b executable. The installed
 carriers and their decoded markup supply the binding and style entries.
 
+### Keyboard release into the Sound preview binding
+
+MEASURED. Each of the three [preview owners](#sound-preview-release-declarations)
+declares separate Left and Right KeyBindings with `IsUp=True`. These six
+bindings omit Modifiers, IsRepeat, HandledEventsToo, CommandTarget and
+CommandParameter. Their four preceding adjustment bindings remain separate.
+`Style_Slider` supplies the matching cue CommandTriggers and file numbers
+20, 57 and 69. This section qualifies keyboard release only.
+
+STATIC. The common markup constructor `0x00556D20` clears Modifiers
+at `0x00556D6A`, target at `0x00556D87`, and the IsUp, IsRepeat and
+HandledEventsToo bytes at `0x00556DAE..0x00556DBA`. The default argument
+is initialized through `0x00556D7D -> 0x0052D330`. The selected keys
+have no inline modifiers. Named-key table entries `0x012E2E30` and
+`0x012E2E40` map Left and Right to `0x25` and `0x27`.
+`0x0094755D -> 0x0068C550` transfers the key, modifiers, IsUp and
+IsRepeat to gesture fields `+0x18`, `+0x1C`, `+0x20` and `+0x21`.
+`0x009475B7 -> 0x006874D0` retains the argument, target and handled flag.
+The effective preview defaults are zero modifiers, no repeat admission,
+no handled-event override, null target and a kind-0 argument.
+
+The [keyboard record producer](../input/keyboard-movement-bindings.md#keyboard-event-fields)
+at `0x00552FE1..0x00553024` publishes the down, up and repeat flags
+and current modifier bits before constructing the event at `0x0055303C`.
+The root copies the event device's modifiers into `0x01356FC8` at
+`0x0091AD3D`. For the up branch, it routes PreviewKeyUp at
+`0x0091AD73`, then KeyUp at `0x0091AD82` on the same event.
+This is the static normalized-record route.
+Delivery retains the [current focus and route guards](../input/player-movement-command-origin.md#conditional-command-recipients).
+The route uses the focus at KeyUp.
+
+The float Slider input table `0x010790C4` has KeyUp cell `0x01079154`
+pointing to `0x0091F3D0`. That worker visits associated command
+bindings at `0x0091F3FA -> 0x00920D80`, optional provider bindings at
+`0x0091F429`, then its own bindings at `0x0091F435`, both through
+`0x00921110`. Earlier handlers and bindings can therefore change admission.
+The explicit binding loop at `0x0092119C..0x009211AD` skips a handled
+event unless the binding's HandledEventsToo flag is set. The selected
+keyboard previews retain the default false flag.
+
+KeyGesture matcher `0x0068C5D0` requires event `+0x2B` equal gesture
+`+0x20`, rejects event repeat byte `+0x29` equal 1 when gesture `+0x21`
+is zero, and compares event key `+0x2C` with the single key at `+0x18`.
+The current modifier global must equal gesture `+0x1C` at
+`0x0068C674..0x0068C67C`. These stock bindings therefore require an
+unmodified, nonrepeat Left or Right key-up. The single-key branch keeps
+the kind-0 argument and writes its repeat flag at `0x0068C688`.
+It reads no Slider Value, retained key-down or prior ValueChanged state.
+
+The loop calls command CanExecute at `0x00921210` and Execute at
+`0x00921233`, passing null target and null source event for these bindings.
+After result 1 and an unchanged binding collection stamp, it calls the
+gesture's completion slot at `0x0092126D`. KeyGesture vtable
+`0x00FC5AA4` maps that slot to `0x005584F0`, which sets event `+0x19`.
+The null command target follows `0x0091F5AD..0x0091F5BC` to current
+focus routing. Cue execution still requires an admitted command route
+through the matching current Slider style, CanExecute, unhandled
+PreviewExecuted and the [SoundPlayerAction interface and pending request](sound-effect-triggers.md#soundplayeraction).
+
+An admitted release can request its cue when Value is unchanged. It does
+not require a prior adjustment or prove completion of the Lua ValueChanged
+consumer before preview. Current focus, attachment, command identity,
+earlier handlers and playback remain conditional. This trace does not
+establish initial focus acquisition, a retained physical press recipient,
+pad release delivery or an OS input mapping. The native instructions,
+vtables and key table were checked with LLVM disassembly and file-backed
+PE reads, independently of the installed binding and style measurements.
+
 ### Horizontal style parts and construction
 
 The `SLD_basis` parts at style lines 5649-5652 refer to
