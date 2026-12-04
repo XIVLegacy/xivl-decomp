@@ -79,9 +79,34 @@ which clears the help guard `+0x1C8`. On a delivered Click,
 `+0x218` (`0x008674A3..0x008674BE`). No phase transition is
 requested by this callback.
 
-These traces establish Show and Hide requests and the parent input guard.
-The effective first draw, keyboard-to-Click delivery and behavior after a
-failed retail load still depend on their separate paths.
+## Conditional focus and Operate
+
+STATIC. The installed help uses `0x006A4D60(1, 1, 0)` on its
+loaded form. At `0x006A4D6F` the first argument is stored at
+phase `+0x35`. The other two reach `0x0096DE30` at
+`0x006A4D84`. Through `0x00925BB0` they reach the
+[Window Show](sqwt-anime-property.md#show-and-hide-routines)
+`0x00925AA0(1, 0, 1)`, which forwards the first argument to
+`0x009237D0`. That bookkeeping path can request Window focus
+at `0x00923889` when the modal selector returns this Window,
+current focus is outside it and it remains Focusable.
+
+The constructed Window sets IsTabStop false at
+`0x00924B5A..0x00924B60`. The authenticated form and selected
+template declare no focus override or initial focus target on the
+Window. Both body TextBlocks declare IsTabStop=false. The form
+contains one Button, `Button_1`. The selected template adds a
+Grid and ContentPresenter with no additional Button or focus override.
+
+INFERRED. The admitted
+[Window focus candidate search](sqwt-command-parameter-consumer.md#window-focus-candidate-search)
+can select the sole eligible Button under its constructed values and
+the attached input tree. If the request commits focus there, an
+unhandled Operate visiting that Button can reach the existing Click
+subscription through `0x0097EDF0..0x0097EE90`. The first draw,
+initial focus commit, physical Enter binding order and earlier handled
+state, and behavior after a failed retail load remain open.
+[Enter and its installed binding candidates](../input/sqwt-pointer-route.md#enter-and-a-default-button).
 
 ## Form declaration
 
@@ -106,3 +131,9 @@ Read the PE cells `0x0104C43C`, `0x0104C444`, `0x0104C450` and
 `0x0086D1B0..0x0086D233`, `0x0086C900..0x0086CA12`,
 `0x008674A0..0x008674C9`, and `0x00926A20..0x00926A87`
 with LLVM objdump 21.0.0.
+For the focus request, inspect `0x006A4D60..0x006A4DA0`,
+`0x0096DE30`, `0x00925BB0`, `0x009237D0..0x0092388B`,
+`0x00924B5A..0x00924B65` and `0x0097EDB0..0x0097EE90`.
+Decode `HelpWorldSelect.form` and `HelpWorldSelect.tpl` using the
+ASCII basename key method. The template is 3701 bytes, SHA-256
+`d858e654eb4558928a4d23f523973fd06a36faddc9dad141cd9bc695389a9231`.
