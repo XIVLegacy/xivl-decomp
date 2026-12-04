@@ -838,6 +838,42 @@ an unqualified root camera with an arbitrary current view matrix.
 The original PE instructions, relative calls, RTTI catalog identities and
 vtable cells above were checked with LLVM and direct PE reads.
 
+#### Ordinary screen view and projection handoff
+
+STATIC. The normal CameraActor projection refresh copies the finished
+projection from actor +0x290 at `0x0061131E`, then calls the normal
+MatrixCamera at actor +0x138 through slot +0x20 at `0x00611333`.
+For its table `0x0109DCE8`, cell `0x0109DD08` selects `0x00A6B780`,
+which copies the supplied block to Q+0x48. This is the storage
+returned by Q slot +0x18. The view arrives independently in Q+8.
+[Projection and view production](../actor/camera-input-chain.md#combined-view-and-projection).
+
+The normal refresh at `0x00BB9CC8..0x00BB9D18` takes both Q matrices
+through K's two copy setters. The second setter `0x00E3CB40` writes
+K+0x44 and marks word K+0x14E bit 0x2000. On this marked path the
+BaseCamera update `0x00E3D480` skips rebuilding K+0x44. The ensuing
+`0x00E3CDE0` copies K+0x44 to K+0xC4 and takes the direct exit when
+K+0x151 is zero. The projection getter at `0x00E3C790` returns K+0xC4.
+The existing view getter at `0x00E3C780` returns K+0x84.
+
+With the nonzero flag at `0x00BB9FD0 -> 0x00BB9D30` and the
+selected screen slot retaining K, those two getters supply the current
+shader matrices at `0x01308520` and `0x01308560`. The flag-zero
+refresh skips the shader matrix setter call. The refresh of K uses slot
+k, while the setter uses slot ((k-1)&1) of the same screen item. Both
+slots start with one BaseCamera pointer. They can diverge, and the Calc
+camera selection and draw setup have separate delivery times. This
+bounds the ordinary unadjusted sample under the stated continuity and
+ordering conditions. It leaves the Calc sample epoch, selected current
+camera, adjusted branches and other matrix producers open.
+[Current shader block setters](vfx-model-material-values.md#current-matrix-setters-and-derived-storage).
+
+Reproduce with the identified executable and LLVM objdump 21.0.0 at
+`0x006112F5..0x00611335`, `0x00A6B780..0x00A6B79B`,
+`0x00BB9CC8..0x00BB9D29`, `0x00BB9FD0..0x00BBA0C0`,
+`0x00E3CB40`, `0x00E3D480..0x00E3D4EA` and
+`0x00E3CDE0..0x00E3CE03`. Read the named cells from the PE.
+
 #### Position calculation and child link
 
 Let `A` be the matrix returned by the camera getter and `p` the sampled
