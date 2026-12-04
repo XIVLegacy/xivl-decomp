@@ -477,10 +477,18 @@ gives the following operand order.
 
 For finite values without overflow, the position is the sampled XYZ scaled
 per axis and then rotated by E. The direction derives from that same XYZ.
-The normalizer at `0x0053B78D..0x0053B7EA` uses its ordered binary32
-length-squared accumulation and a reciprocal-square-root estimate with
-refinement. The mask retains each source lane when its length-squared
-comparison does not select normalization.
+The normalizer squares the source at `0x0053B78D`. The shuffles
+and rounded adds at `0x0053B793..0x0053B79E` produce
+`(z*z+x*x)+y*y`, `(x*x+y*y)+z*z` and `(y*y+z*z)+x*x` in XYZ.
+The operation at `0x0053B7A9` forms a reciprocal-square-root estimate
+per lane, then the following arithmetic refines it using 1.0 and 0.5.
+The zeroed register at `0x0053B7B0` and ordered less-than comparison
+at `0x0053B7B3` select `0 < sum` per lane. The mask at
+`0x0053B7DB..0x0053B7E1` chooses the normalized lane on true and the
+source lane otherwise. The shuffle at `0x0053B7E7..0x0053B7EA`
+restores the fourth source lane. The precision of a portable
+normalizer and behavior under subnormal inputs remain separate from
+these static instructions.
 
 The handler samples before child creation at `0x00D6B6D6`. A nonnull
 child and nonempty group 0 precede the coordinate transform at
