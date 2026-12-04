@@ -2455,6 +2455,58 @@ These joins use LLVM x86-32 decoding, Ghidra instruction comparisons and
 direct reads of the pinned PE sections, constants and table cells.
 
 
+### Creation hook storage and ordinary own-tag boundary
+
+STATIC: creation hook cell `0x01365780` lies in the zero-filled virtual
+tail of PE section `.data`. That section has RVA `0x00E65000`, virtual
+size `0x00117940` and raw size `0x000BF000`. The cell's section offset
+is `0x00100780`, beyond its file backing. Its fresh loaded value is zero.
+This does not observe its value during a running Make call.
+
+An unaligned search of the pinned executable for the cell's little-endian
+VA finds one occurrence, at file `0x00687554`, in the operand of
+`0x00A87552`. Independent LLVM x86-32 decoding and the existing Ghidra
+xref set both identify only that direct read. No encoded direct writer or
+exact address-taking reference is present in this census. Adjacent stubs
+`0x00F2B3A5/0x00F2B3B5` write the separate DWORD cells
+`0x0136577C/0x01365784`, leaving the hook untouched.
+
+After successful creation, `0x00A87552/0x00A87558` loads and tests
+the hook. A retained zero takes `0x00A8755A -> 0x00A87562`, skipping
+only the call at `0x00A8755D`. The nonnull arm passes the created J.
+E+4 registration still follows at `0x00A8757C`. This permits omission
+of the hook callback under the retained-zero guard. The direct-reference
+result does not exclude computed aliases, bulk writes spanning the cell,
+writes from another module or external modification.
+
+The own-tag wrappers `0x00BB3A30/0x00BB3A50` forward argument
+child+`0x54` to receiver+`0xB4` queue slots 0 and 1. Neither wrapper
+address occurs as an absolute DWORD in the pinned file. A raw relative
+E8/E9 call/jump scan over the executable `.text` and `MSSMIXER`
+sections finds no direct caller to either entry. Existing Ghidra xrefs are
+also empty. This does not exclude computed dispatch to these wrappers or
+other virtual paths to the queue. The ordinary Play body reads current
+S+`0xB8` at `0x00BB431C` and calls each current tag receiver's slot 5
+at `0x00BB432E`. It contains no direct own-tag append.
+
+The remaining constructor handoff is `0x00BB7219 -> 0x00BCE770`.
+Its initial unit-generation walk requires a nonnegative signed root+`0xA6`
+index, an in-range row, current time reaching that row and UnitData+`0x35`
+bit 0 set. The admitted branch calls `0x00BCDDA0` at `0x00BCE843`.
+That unit/control initialization and its retained-owner callbacks remain
+separate from Make's insertion into K. This finding does not establish
+that the child's own tag head remains empty through that handoff.
+
+To reproduce, read the PE section table, search the complete input for the
+encoded cell and wrapper addresses, compare the hook xrefs with LLVM
+x86-32 decoding, and check raw relative branch candidates to the wrappers.
+The hook guard, adjacent stubs, tag wrappers, constructor queue insertion,
+Play and initial generation ranges were decoded from the original mapped
+PE bytes. Ghidra instruction comparisons cover the existing analyzed
+ranges. These static checks do not observe runtime execution or exclude
+all indirect writers before the first update or draw.
+
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
