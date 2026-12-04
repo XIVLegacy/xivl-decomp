@@ -1973,8 +1973,8 @@ M is the [canonical MatrixLeaf product](vfx-root-matrix-mode-zero.md#conditional
 L_after and D_after denote the current payload+`0x50/+0xD0` contents,
 including any initialization caused by the preceding restart branch.
 The wrapper subsequently calls bounds helper `0x007FE380` at
-`0x007FF037`. This finding does not establish a complete lifetime or
-no-alias-write invariant through that continuation.
+`0x007FF037`. Its [static bounds operation](#bounds-continuation-after-placement)
+is distinct from the live MatrixLeaf provider.
 
 The [first-update route](vfx-effect-runtime.md#per-frame-update) has a
 concrete selected state-query owner. CDevEffect state getter
@@ -2001,10 +2001,88 @@ the guarded placement-completion offer from current N_after, L_after and
 D_after. It must not retain only the pre-activation snapshot or substitute
 identity. This finding does not establish the current optional hook at
 `0x01365780`, arbitrary populated tag/callback vectors, later owner lifetime,
-reset, matrix setter delivery or B at a live draw. Numeric zero-angle
-shortcuts remain separate from this same-call ordering contract. The native
+reset, matrix setter delivery or B at a live draw. The
+[zero-angle result](#zero-angle-instance-matrix-helper) has its own input
+and numerical conditions. The native
 joins use LLVM x86-32 decoding, Ghidra instruction comparisons and direct
 reads of the pinned PE sections and table cells.
+
+### Bounds continuation after placement
+
+STATIC: the call at `0x007FF037` uses the complete layout property
+Q=P-`0x4C` as the receiver of `0x007FE380`. Its direct stores target
+Q+`0xC0..0xDC` and Q+`0xE0/+0xE4`, separate from MatrixLeaf work.
+The current P slot 4 supplies R. R slot 9, cell `0x00FF27C0`,
+selects `0x008D5410`, returning the retained block interface at R+`0x48`.
+The block must be nonnull. After subtracting 4, `0x007FE421/0x007FE427`
+reads its AABB at full+`0x84` and requires AABB+`0x12` bit 0 clear.
+
+The [block constructor](layout-block-activation.md#selection-and-deferred-creation)
+retains that AABB. `0x006427EC..0x006427F2` copies folder+`0x62`
+bit 0 into AABB+`0x12`. The selected folder's byte at file `0x8CA2`
+is zero. With these constructed pointers and that flag retained, the
+selected folder therefore admits this bounds branch. R slot 19 must
+also supply a base object whose primary slot 2 returns a nonnull resource.
+`0x007FE473 -> 0x00B97D90` additionally requires its +`0x54` backend.
+
+P slot 30, `0x00AA3F90`, supplies the resource key. For the selected
+`0x00460000`, `0x00BC0E34..0x00BC0E71` selects group lookup
+`0x00BC0560` with creation argument zero, then `0x00BDF330`.
+That data-group walk requires its +4 bit 0 and calls each data child's
+slot 23 until one succeeds. The retained Leafins cell `0x010CD828`
+selects `0x00BDEB40`, which obtains the static parameter list through
+the [existing merge path](#effective-matrixleaf-parameters-and-initialization).
+For signed key -1, `0x00BDEC58` calls `0x00BDA270`.
+
+`0x00BDA270` invokes descriptor+`0xA8` with work argument zero and
+operation 5. MatrixLeaf cell `0x01300D00` selects `0x00BA2A00`.
+Its operation-5 table cell `0x00BA2B3C` selects `0x00BA2AB4`, which
+constructs a matrix from the supplied parameter record and writes the
+caller's output at `0x00BA2B17`. This is a static bounds matrix, not
+the live payload+`0x10` getter and not a live O, D or B setter.
+
+After a successful bounds query, `0x007FE48C` calls `0x007FB960`.
+It obtains the current R slot-31 matrix and the current property through
+R slot 46, cell `0x00FF2854`, `0x00C4BAE0`. Nonnull P slot 6,
+cell `0x00FF2E9C`, selects `0x00800CB0`. That method expands the
+twelve packed fields at P+`0x0C` through `0x0062E7A0`, adding W
+lanes 0,0,0,1 into caller-owned matrix storage. It does not fetch B.
+The continuation transforms bounds in temporary storage and copies the
+result to Q+`0xC0/+0xD0` at `0x007FE4F6/0x007FE501`.
+
+INFERRED: the resolved MatrixLeaf operation in this continuation is a
+static parameter query. It supplies no additional live B overwrite.
+Current resource/provider identities, successful lookup and bounds query
+remain required. This is not a no-alias or lifetime invariant through
+other callbacks, subsequent block work, the first update or a draw.
+
+### Zero-angle instance matrix helper
+
+STATIC: for the selected serialized fallback with negative current vector
+indices, angle XYZ at file `0x4320` consists of positive zeros. At
+`0x00652229..0x0065223F`, the native `0x00652200` helper masks off
+the input W lane before calling `0x0063FC70`. The latter's lazy
+initialization installs packed integer masks 3,1,2 at
+`0x0133EFA0/0x0133EF90/0x0133EF80`, gated by bits 0,1,2 of
+`0x0133EFB0`. The following result assumes those masks retain their
+initialized values and the pinned constant vectors retain their values.
+
+For this positive-zero input, the checked packed arithmetic produces
+cosine `(1,1,1,1)` and sine zero in all four SSE rounding modes.
+The matrix stored at `0x00652290/0x006522A8/0x006522B5/0x006522BA`
+has numerical blocks `(1,0,0,0)`, `(0,1,0,0)`, `(0,0,1,0)` and
+`(0,0,0,1)`. All zero lanes have positive sign under round-to-nearest,
+round-up and round-toward-zero. Under round-down, zero-based linear
+lanes 1,3,6,8,11 instead have negative-zero bits. The sine lanes also
+have negative-zero bits under round-down.
+
+This is an exact zero-input arithmetic result, checked against both
+decoders and the pinned constants. It does not establish the caller's
+current MXCSR or mutable mask state. Nonnegative current indices can
+select other angles. The result does not replace H or M with a different
+product order, simplify exceptional inputs, or fix current Weather w,
+L, D or B at a draw.
+
 
 ### Selected DrawResource dispatch
 
