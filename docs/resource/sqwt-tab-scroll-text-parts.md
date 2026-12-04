@@ -930,14 +930,46 @@ SelectionLength 0 on its usual one-position move
 (`0x00959001-0x0095901E`). The outward endpoint bypasses the setter.
 The plain moves use the current caret and the document endpoints.
 
-UNKNOWN. A current provider or other recipient that turns either
-shifted gesture into an admitted caret write with the extension bit set
-remains unjoined for the current standard editor.
+STATIC. The same RaptureTextBox's PreviewKeyDown input cell
+`0x00FC1500` selects `0x0091C750`. For input interface I at editor
+`+0xB4`, the function requires a nonnull I+`0x64` owner, a clear
+event `+0x17` byte and a nonnull I+`0x4C` store. It calls store
+virtual `+0x04` with that owner and event at `0x0091C76D..0x0091C772`.
+This body forwards the event without writing caret or selection state.
+The Desktop preview override at `0x004D8600` first calls Window's
+`0x009221F0`. Its remaining key cases compare `0x2C` and `0x81`.
 
-To reproduce, verify the pinned executable identity above and use LLVM
-objdump 21.0.0 to follow the modifier table, activation sites, command
-construction, Executed branch and CaretIndex callback. Compare the
-command-name bytes and PreviewExecuted cell against the PE section data.
+STATIC. TextBoxBase activation constructs Home `0x24` and End
+`0x23` with modifier zero at `0x0097C266..0x0097C278` and
+`0x0097C376..0x0097C388`. The modifier-4 gestures in the same
+activation are the four arrows, with writes at `0x0097C498`,
+`0x0097C5AC`, `0x0097C6C0` and `0x0097C7D4`.
+
+MEASURED. The identified standard LogWidget form, template and
+`common/default.style` declare no PreviewKeyDown or shifted caret
+handler. The default style carrier SHA-256 is
+`632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`.
+The 310 decoded rows of the selected primary key configuration
+contain no command cell naming a preview key or caret command.
+[Key configuration carriers](../input/keyboard-movement-bindings.md).
+Other profiles and active binding substitutions remain open.
+
+UNKNOWN. The current editor or ancestor store can contain a handler
+for PreviewKeyDown descriptor `0x013593A8` or the wildcard ID 59.
+The dispatcher at `0x00571520` can invoke a matching virtual
+`+0x08` callback. A retained FormElement gate at `+0x27C` can also
+inspect the event ID through virtual `+0xAC`.
+[Form handler gate](sqwt-command-parameter-consumer.md#dispatch-to-the-handler-store).
+The current callback identities and any caret write they make remain
+unjoined for the installed editor. The ordinary Select-descriptor arm
+above supplies no caret write under its admitted guards.
+
+To reproduce, verify the pinned executable and decode the identified
+carriers by basename. Use LLVM objdump 21.0.0 to follow the modifier
+table, activation, command construction, Executed branch and caret
+callback. Compare the two preview cells and `0x0091C750..0x0091C778`
+against PE section data. The checks are static and do not observe the
+current handler vectors or selection in a live session.
 
 ### Ordinary Control+A selection in the LogWidget editor
 
