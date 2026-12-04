@@ -104,9 +104,57 @@ can select the sole eligible Button under its constructed values and
 the attached input tree. If the request commits focus there, an
 unhandled Operate visiting that Button can reach the existing Click
 subscription through `0x0097EDF0..0x0097EE90`. The first draw,
-initial focus commit, physical Enter binding order and earlier handled
-state, and behavior after a failed retail load remain open.
+focus actually committed during Show, earlier handled state and
+behavior after a failed retail load remain open.
 [Enter and its installed binding candidates](../input/sqwt-pointer-route.md#enter-and-a-default-button).
+
+## Default Enter binding order
+
+MEASURED. In the retained `key_config` definition `0x01030169`, data
+`0x0103016A`, enable `0x0103016B` and offsets `0x0103016C`, rows 10, 11
+and 12 each begin a separate group and type-0 binding entry. Their
+selected binding cells are not `**`. All three have zero columns 5,
+6 and 7. Their command order is `RaptureCommands.LogControlPressKey`,
+`ApplicationCommands.Operate` and `ApplicationCommands.MoveFocus` with
+kind-1 parameter 9. The first two have parameter kind 0. The
+[default binding definitions](../script/main-menu-command-route.md#decide-and-chat-input)
+pin the Enter substitution and language columns.
+
+STATIC. Group insertion passes the list sentinel and its old tail at
+`0x005534BB..0x005534C7`. Node construction stores those two links at
+`0x0055C16E..0x0055C17D`. The caller installs the new tail and the old
+tail's next link at `0x005534D9..0x005534DF`. The generator starts at
+sentinel.next at `0x0054F3AC..0x0054F3AF`, follows entry.next at
+`0x00551E82` and group.next at `0x00551E98`. Combined with the
+[parsed InputBindings append](../input/player-movement-command-origin.md#parsed-targets-and-installed-groups),
+these instructions preserve the three rows' order in the reconstructed
+default desktop collection. They do not identify a live selected profile
+or observe successful parser construction.
+
+STATIC. The keyboard binding walker indexes its collection in increasing
+order at `0x0092117A` and `0x00921273`. An already handled event skips
+bindings without HandledEventsToo at `0x0092119F..0x009211AD`.
+The walker passes a null source event at `0x0092122A`. The command
+tail reads the routed handled byte at `0x00928173` and returns it in
+AL at `0x0092818C`. Its source-event store is bypassed when that
+argument is null (`0x00928133..0x0092813C`). For this keyboard
+route, Execute result 1 with unchanged collection serial reaches
+[KeyGesture completion](../script/main-menu-command-route.md#decide-and-chat-input)
+at `0x0092126D`, which marks the keyboard event handled through
+`0x005584F0`. A changed serial exits the walker at
+`0x00921259 -> 0x00921284`.
+
+INFERRED. For that admitted current default collection, an earlier
+successful LogControlPressKey can prevent Operate from running. A
+[registered LogControl consumer](logcontrol-key-wait.md#container-fan-out)
+can set the command handled. If the input is still unhandled, the serial
+is unchanged and Operate reaches the current help
+Button, the existing Click callback can hide help and clear the enclosing
+WorldSelection guard. The later MoveFocus row is not an initial-focus
+prerequisite for that successful Operate. This is a conditional static
+route, not an observation that physical Enter dismisses the first help.
+Current modal selection, focus commit, registered LogControl consumers,
+preview handlers and any replacement binding collection remain conditions.
 
 ## Form declaration
 

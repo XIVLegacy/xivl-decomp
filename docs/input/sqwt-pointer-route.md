@@ -917,9 +917,10 @@ Enter is data. The `key_config` rows bind it to LogControlPressKey,
 ApplicationCommands.Operate and MoveFocus 9, as the
 [main menu route](../script/main-menu-command-route.md#decide-and-chat-input)
 and [key wait](../resource/logcontrol-key-wait.md) pages record. Operate goes to
-the keyboard focus route. MoveFocus 9 asks for a focusable descendant and is not
-a button search. The order and handled interplay of the three Enter rows
-remain UNKNOWN.
+the keyboard focus route. MoveFocus 9 asks for a focusable descendant.
+The reconstructed default binding collection keeps that order. Live
+profile selection, focus and the earlier handled state remain conditions.
+[Default Enter binding order](../resource/world-select-help-phase.md#default-enter-binding-order).
 
 MEASURED: `NamePhase.tpl` (raw carrier 16255 bytes, SHA-256
 `74885fb996a8d41daa8b714c8ee02d7ab80c3f2f311313e3185d4c387d3c80a3`) binds
