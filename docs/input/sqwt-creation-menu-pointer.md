@@ -94,6 +94,92 @@ ClassPhase and LocationPhase forms. Unproved link: no path composed at run
 time or read from data names them. The composed path above does not, and
 other ways of building a path were not exhausted.
 
+## Standard RacePhase carrier and captions
+
+STATIC. The RacePhase constructor `0x00860760` loads the
+`\system\bootup\BootupMenu.form` literal at `0x0104B70C` through
+`0x008607E5 -> 0x006A52D0`. It stores five large and one small entry
+at `0x008607B0..0x008607C3`. Its initialization cell `0x0104C294`
+selects `0x00860880`, which calls the shared initializer `0x008D6610`
+at `0x00860889` before assigning the large Button captions.
+
+The switch at `0x0086089E..0x008608A3`, with table `0x0086093C`,
+selects the following calls to `0x006A4400`. That writer requests
+Button Content through the [plain reference path](#standard-tribephase-row-captions).
+The [menu subscriptions](#menu-subscriptions) assign the listed tags.
+The [English caption values](https://github.com/XIVLegacy/xivl-client-data/blob/e0d0530107ddf0603319355a8d2f131acc8138d5/docs/boot-select-and-error-rows.md#status-block-rows)
+identify these rows as Hyur, Elezen, Lalafell, Miqo'te and Roegadyn.
+
+| Large Button | Phase pointer | Tag | Text row | Caption call |
+| --- | --- | ---: | ---: | --- |
+| `Button_MenuBig_1` | `+0x260` | 0 | 100601 | `0x008608B8` |
+| `Button_MenuBig_2` | `+0x264` | 1 | 100602 | `0x008608CD` |
+| `Button_MenuBig_3` | `+0x268` | 2 | 100603 | `0x008608E2` |
+| `Button_MenuBig_4` | `+0x26C` | 3 | 100604 | `0x008608F7` |
+| `Button_MenuBig_5` | `+0x270` | 4 | 100605 | `0x0086090C` |
+
+STATIC. The loop tests each bound Label at phase `+0x23C + 4 * index`
+at `0x00860890..0x00860898`. Indices five and above request Visibility
+0 at `0x0086091A..0x00860924`. After-Show cell `0x0104C29C` selects
+`0x00860950`, which calls the shared opener at `0x00860954`. For the
+constructor's count five, that opener requests Visibility 2 for the
+first five bound large Labels, Buttons and not-selected Borders, and 0
+for the rest. The [standard carrier](sqwt-creation-pointer-joins.md#standard-tribephase-carrier)
+has eight large rows. Its sixth through eighth rows therefore receive
+the collapsed requests, and the ninth native lookup has no installed peer.
+
+STATIC. At the end of shared initialization, virtual `+0x30` at
+`0x008D6DF2` reaches Race cell `0x0104C2B4 -> 0x008D5C10`.
+The [shared small Button writer](#standard-tribephase-small-buttons)
+assigns `@100208` to regular `Button_MenuSmall_1` and `@100274` to
+regular `Button_MenuSmall_2`. The first receives tag -1. Count one keeps
+the second inactive. Shared initialization requests Visibility 1 for
+the first disabled alternative at `0x008D6C65..0x008D6C6E` and 0 for
+the out-of-count regular and disabled alternatives. The opener requests
+Visibility 2 and derived IsVisible 1 for the first regular small Button,
+then Visibility 0 and IsVisible 0 for the remaining regular slots.
+The derived setter at `0x008D6294 -> 0x0093A3B0` is distinct from
+IsEnabled. The admitted Race tag -1 pick stores close type 2 at
+`0x00866920` and calls `0x008D5E70` with small index 0 at `0x0086696F`.
+
+STATIC. After the opener, `0x0086095F -> 0x006A9BE0` reads the current
+manager selector. Selector `0x19` skips the remaining title and Progress
+requests. Ordinary Race selector `0x0C` reaches `0x006A9BF0` at
+`0x0086097E`. The first matching pair at `0x012BF150` supplies title row
+100302 from record `+0x04`. The call at `0x00860989` passes that row to
+`0x008D6050`, using phase `+0x238`. Shared initialization binds that
+pointer to `TextBlock_MenuTitle` at `0x008D67A0..0x008D67DB`.
+`0x006A4760` formats `@%d` from `0x00FCFC94` and requests Text through
+`0x006A47D6 -> 0x009556A0`, with mode 0 and notification 1.
+
+MEASURED in the authenticated standard pair identified under the
+[carrier](sqwt-creation-pointer-joins.md#standard-tribephase-carrier).
+The first five large Buttons all select `Style_Sound` and
+`SqwtStyle=menu_big_button`, with no Content or Template override.
+The first regular small Button selects `Style_Sound`,
+`SqwtStyle=menu_small_button` and `ControlTemplate_MenuSmallButton_Anime`.
+The title uses `TBL_MenuTitle` under `Label_MenuTitle`. Neither title
+element nor its ancestors declares Visibility or an opacity override.
+The containing Grid declares Width 420 and Right alignment.
+`Label_MenuTitle` starts at Canvas.Left 500 and Canvas.Top 80.
+The selected `MenuOpen` moves Canvas.Left from 560 to 20 over one second.
+The already identified `bootup.style` gives `TBL_MenuTitle` a null normal
+Frame skin and white normal FontColor.
+
+These are caption, visibility and animation requests on the selected
+standard carrier. The selector guard, current form ownership, reference
+resolution, effective enable, layout and clock remain conditions.
+Initial focus, actual title bounds, physical input and the first visible
+frame remain UNKNOWN. The existing [pick effects](#pick-effects) and
+close completion contracts retain their own admission limits.
+
+Reproduce with LLVM objdump 21.0.0 over
+`0x00860760..0x008609F0`, `0x008D5C10..0x008D5C43`,
+`0x008D6170..0x008D62A8` and `0x008D6610..0x008D6E10`.
+Read the named table cells and `0x012BF150` from the file-backed PE.
+Decode the standard form, template and style with
+`xivl extract-resource --as sqwt` and inspect the selected named controls.
+
 ## Standard LocationPhase row captions and installed icon cells
 
 STATIC. The LocationPhase constructor passes the
