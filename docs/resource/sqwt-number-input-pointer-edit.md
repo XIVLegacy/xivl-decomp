@@ -494,6 +494,81 @@ selection remain open.
 [Gil editor and focus request](https://github.com/XIVLegacy/xivl-client-scripts/blob/79858cd638d9710bf28eeba34d4b77b6de9ea4bc/docs/player-trade-lifecycle.md#gil-editor-and-offer-lookup)
 and [Layout0 bindings](../script/main-menu-command-route.md#key-bindings).
 
+### NumberLabel pointer entry and anchor visibility
+
+STATIC. Let D be a current NumberLabel and L its generated ContentLabel stored at
+D+`0x340`. The NumberLabel input interface is D+`0xB4` and its table
+is `0x00FCB44C`.
+
+| Input event | Input slot and table cell | Method |
+| --- | --- | --- |
+| MouseEnter | `+0xF4`, `0x00FCB540` | `0x0069C140` |
+| MouseLeave | `+0xFC`, `0x00FCB548` | `0x0069C170` |
+| GotAnchor | `+0xDC`, `0x00FCB528` | `0x0069C830` |
+| LostAnchor | `+0xE0`, `0x00FCB52C` | `0x0069C420` |
+
+The [enter and leave producer](../input/sqwt-pointer-route.md#enter-and-leave)
+sends locally hit-test-visible entered ancestors their own source events.
+The source stores at `0x0091E3AE` and `0x0091E3B6` precede the route call
+at `0x0091E3B9`. Entering a retained digit subtree from outside that
+NumberLabel can therefore supply an own-D MouseEnter, in addition to
+bubbled events from its descendants. This requires the producer's
+nonnull prior target, entered-chain, local hit, enabled, handled and
+stop conditions. A null prior target does not produce this enter list.
+
+`0x0069C140` calls the inherited MouseEnter handler at `0x0069C149`.
+It then requires event `+0x10` to point to a clear handled byte
+(`0x0069C14E..0x0069C154`) and event source `+0x08` to equal complete D
+(`0x0069C156..0x0069C15F`). Only then does it request focus through D's
+input virtual `+0x38` (`0x0069C161..0x0069C168`). A merely bubbled
+ContentLabel source does not pass this equality. The previously traced
+[requested-digit focus path](#a-requested-digit-gives-focus-to-its-contentlabel)
+can resolve this request to the eligible L beneath the digit template.
+Actual focus acceptance remains subject to its modal, preview,
+redirection, visibility, enabled and tab-stop conditions. This MouseEnter
+body does not issue a value command or a Click. MouseLeave's cell enters
+`0x0069C170`, an unconditional jump to ordinary `0x0092A810`. That
+NumberLabel override adds no selected-digit or Value write on leave.
+
+The UIElement constructor sets local IsHitTestVisible bit 5 at complete
+`+0x15A` (`0x0093C8B3..0x0093C8BF`). Getter `0x00939E80` reads that bit
+through the input interface. The observed NumberLabel constructor inherits
+the Label path. Its explicit `0x0093C300` call at `0x0069E1A5` requests true on L. The NumberLabel's current effective
+eligibility still depends on its retained property and input state.
+
+`0x0069C830` calls the inherited anchor handler at `0x0069C85D`.
+Its arrow writes require an unhandled event and source equal to L
+(`0x0069C862..0x0069C873`). It requests raw Visibility 2 on D's Up and
+Down arrows through `0x0093C2A0` at `0x0069C88C` and `0x0069C8A8`.
+The receivers are input-relative `+0x9EC` and `+0xDA0`, or complete
+D+`0xAA0` and D+`0xE54`. These arrow writes do not directly assign the
+box's selected digit at C+`0x3B84`.
+
+`0x0069C420` calls the inherited anchor handler at `0x0069C429`.
+Its hide arm requires an unhandled event, source equal to L, and D
+unequal to C's current selected digit
+(`0x0069C42E..0x0069C455`). It requests raw Visibility 1 on both arrows
+at `0x0069C467` and `0x0069C47C`. The selected digit is excluded from
+that hide arm. The separate GotKeyboardFocus and arrow MouseDown paths
+own selected-digit writes.
+
+INFERRED bounded pointer case. With a retained eligible digit subtree,
+non-null prior pointer target outside D, admitted own-D MouseEnter,
+and a successful D-to-L focus request, GotKeyboardFocus can select D
+and show its arrows without changing Value. A later admitted arrow
+MouseDown and Click can use that digit's already configured decimal
+place. Pointer coordinates, current clipping and occlusion, retained source
+identity and focus-preview acceptance remain conditions. Live delivery,
+middle-digit selection Click and Left or Right navigation remain open.
+
+Reproduce with Ghidra function and table inspection, and LLVM disassembly
+of the verified image at `0x0069C140..0x0069C175`,
+`0x0069C420..0x0069C484`, `0x0069C830..0x0069C8AE`,
+`0x0091E39B..0x0091E3BF` and `0x0093C8B3..0x0093C8C5`.
+Check the table values from section-mapped PE bytes independently of the
+Ghidra import. These observations used LLVM objdump 21.0.0 on the pinned
+executable above and are static.
+
 ### Directional candidate gates
 
 STATIC. The NumberLabel table's candidate cell `0x00FCB4B4` enters
