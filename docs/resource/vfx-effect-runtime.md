@@ -168,6 +168,42 @@ The earlier scene delta producer, worker-mode delivery, retained
 live children and flags, and actual phase delivery remain open.
 The selected unit also has a [separate conditional draw dispatch](limsa-rain-presentation.md#selected-drawresource-dispatch) through the renderer.
 
+### Calc after the selected group stop
+
+The [owned block release](limsa-rain-presentation.md#owned-block-release-and-selected-effect-stop)
+can write 1 to the selected child S+`0x1E4`. An admitted, still retained
+CDevEffect child reaches the ordinary Calc gate independently. The call
+window `0x00BAF2B3..0x00BAF2C2` dispatches S+`0x118` without reading
+that field. Cell `0x010B8A44 -> 0x00BC6E30` adds the effective delta
+to S+`0xC4` at `0x00BC6E7E`. After state evaluation the calls at
+`0x00BC6F05/0x00BC6F12` reach unit time advance and a type-4 control
+pass. The latter goes through `0x00BCDD91 -> 0x00BCD650` and calls
+each admitted current descriptor's nonnull `+0x78` at `0x00BCD743`.
+This requires the expected tables, populated controls and admission
+through the preceding callbacks.
+
+The separate completion arm at `0x00BC6FF2..0x00BC7044` uses a false
+result from `0x00BDA470`, calls current child slot `+0x18` and returns 1
+after setting `0x40` in flag dwords S+`0x18/0x1C`. On return 1,
+`0x00BAF34B` tests S+`0x18` bit 30 through `0x00BB3C20`. With the
+bit clear, `0x00BAF1B0` sets `0x400` in both flag dwords and
+removes found category-2, 3 and 4 nodes. The call at `0x00BAF257`
+requests a category-1 insertion through
+`0x00BAEEB0 -> 0x00BAEE10` if S is absent from that list.
+
+The selected group receiver's callback cell
+`0x010B8D74 -> 0x00BC8360 -> 0x00BC7F00` removes an exact matching
+child pointer. The body shifts later entries, clears the tail, and
+decrements the words at G+`0x0C` and S+`0x1B8`. The dispatch from
+the queued child to that callback and the final child and group frees
+remain open.
+
+STATIC from LLVM objdump 21.0.0 x86-32 decoding and PE table reads.
+Reproduce with the named call and store windows and the complete
+`0x00BAF1B0`, `0x00BAEEB0` and `0x00BC7F00` bodies. The stop
+field is an ordinary presentation gate. It supplies no Calc refusal
+on this path.
+
 ## Direct world fire placement
 
 OBSERVED. The Limsa interior layout `data/29/D9/00/02.DAT` is 728976
