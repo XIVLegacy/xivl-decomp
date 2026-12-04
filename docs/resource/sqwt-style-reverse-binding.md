@@ -400,7 +400,7 @@ owner's handler at `+0x38` at `0x006A505A..0x006A5075`. The handler
 constructed at `0x006A526C..0x006A5283` extracts the command at event
 `+0x1C` and calls owner virtual `+0x20` at `0x006A4D4A`. On
 Progress this is the comparison entry above. See the
-[shared XamlMenuBase registration](../input/sqwt-creation-menu-pointer.md#standard-tribephase-footer-close).
+[shared XamlMenuBase registration](../input/sqwt-creation-menu-pointer.md#previous-and-exit-close).
 
 The generic
 [storyboard completion hook](sqwt-double-animation-clock.md#bounded-nonrepeat-samples-and-completion)
