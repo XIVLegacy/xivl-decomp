@@ -2836,6 +2836,175 @@ a valid manager result.
 Live tag delivery, graph and material values, backend selection, queued
 task execution and device results remain unobserved.
 
+## Selected RainFilter callbacks and vertex recipe
+
+STATIC, from Ghidra and LLVM disassembly checked against the identified
+`ffxivgame.exe` PE32 file at image base `0x00400000`. The selected VEFF
+`0x898D0054` has SHA-256
+`d71826ba3098594b97ddca10724a46d47eaedae68164052643733fded2cacfbc`.
+Its unit 3 at file `0x152C`, instance 3 at `0x1EB4`, carries
+ManyGenerateDrawRainFilter control 11. This is separate from the
+[DrawResource submission](#conditional-indexed-submission).
+
+### Selected inputs and callback slots
+
+The RainFilter declaration selects descriptor `0x013130B8` in the
+[Rapture module table](vfx-control-module-registry.md). Its relevant cells
+are `+0x68 -> 0x00D76A90`, `+0x6C -> 0x00D76570`,
+`+0x78 -> 0x00D76BD0`, `+0x7C -> 0x00D765C0`,
+`+0x8C -> 0x00D765B0`, `+0xCC -> 0x00D764F0` and
+`+0xD0 -> 0x00D76590`. The parameter block P starts at file `0x2510`.
+The work buffer W has size `0x30`.
+
+Control 11 has no graph slots or expression links. Its static links
+at file `0x1404` are `0x00030000` and `0x00030004`. The
+[local-link decoder](vfx-effect-data-body.md#links) resolves these to
+unit 3 node 0 ColorRGBARoot and node 4 MatrixRoot. Their output pointers
+occupy W+`0x28` and W+`0x2C`. The inspected RainFilter Calc and draw
+bodies do not read W+`0x2C`.
+
+Color control 12 has one slot at file `0x11E0`, selecting graph A 0,
+binding 0 and random index `0xFF`. That graph uses standard module 52,
+with one degree-0 four-component segment at file `0x19D0`, start tick
+zero and coefficients `(1,1,1,1)`. Its expression list is the single
+`0x10000000` cell. This fixes the authored graph input, not the final
+Color output. `0x00BA65E0 -> 0x00BA64D0` copies the graph value,
+conditionally applies the expression interface and multiplies by the
+Color returned through `0x00E39F60`.
+
+| P offset | Selected typed value | Native use |
+|---|---|---|
+| `+0x00..+0x0C` | f32 `(0.5,0.5,0.5,0.4)` | Head RGBA |
+| `+0x10..+0x1C` | f32 `(0,0,0,0)` | Tail RGBA |
+| `+0x20..+0x28` | f32 `(0,0,1)` | Direction normalized during construction |
+| `+0x2C`, `+0x3C` | f32 `30`, `1` | Vertical extent and horizontal radius |
+| `+0x30`, `+0x34`, `+0x38` | f32 `0`, f32 `0.1`, u32 `6` | Motion target range, smoothing and refresh interval |
+| `+0x40` | u32 `400` | Record count |
+| `+0x44`, `+0x48` | f32 `1`, `0.2` | Length base and random extent |
+| `+0x4C`, `+0x50` | u32 `6`, `4` | Lifetime base and random bound |
+| `+0x54` | f32 `0.3` | Random alpha reduction |
+| `+0x58`, `+0x5C`, `+0x60` | f32 `1`, `0.1`, `0` | Downward speed base, random reduction and motion scale base |
+| `+0x64`, `+0x66` | u16 `3`, `5` | Fade-in and fade-out intervals |
+| `+0x68` | u8 `3` | Draw-state selector |
+
+Decimal fractions here identify the serialized binary32 values. Their
+native rounding and evaluation order remain part of the recipe.
+
+### First buffer and first positive Calc
+
+Construction at `0x00D76AA1..0x00D76AB3` clears W+`0x10`, `+0x18`,
+`+0x1C`, `+0x20`, `+0x24` and sets W+`0x14` to twice the record
+count, 800. It requests `400*0x40+0x1C = 25628` CPU bytes through
+`0x00E3A230`. A null allocation returns false. On success W+`0x20`
+retains the allocation and W+`0x1C` points `0x1C` bytes into it.
+At `0x00D76BA0/0x00D76BA3`, each `0x40`-byte record receives
+age 1 at `+0x20` and lifetime 0 at `+0x24`. This constructor does
+not initialize the record positions or the other simulation fields.
+
+The separate draw constructor `0x00D764F0` requests
+`W+0x14 * 16 = 12800` buffer bytes through `0x00E3A670` and stores
+its result at W+`0x10`. Null returns false. The helper calls current
+Core virtual `+0xB8` with size 12800 and codes `0x30000,1,0`.
+The retained Core table `0x010B590C` supplies `0x00B9FC50`.
+The caller's earlier codes `0x20000,2,0` are not the Core arguments.
+`0x00BC6B90` drains S+`0x158` through `0x00BCD090`, which calls
+`0x00BDC810` only for nonnull descriptor `+0xCC`. The wrapper records
+the draw-construction phase in ControlNode+`0x1C` bit 2. This is a
+conditional pending-unit path, not proof of actual first buffer creation.
+
+The [Calc pass](vfx-effect-runtime.md#per-frame-update) reaches descriptor
+`+0x78` through `0x00BCDD80 -> 0x00BCD650 -> 0x00BDBD80`.
+`0x00D76BDF` rejects a nonpositive delivered integer delta d.
+The admitted body scales displacement by binary32 `d/5000` and reads
+the current camera through `0x00D81B20 -> 0x00E39FA0`. Camera virtual
+`+0x0C` and inverse helper `0x00420200` supply the placement center.
+The actual camera and delivered delta, including upstream scaling,
+remain required inputs.
+
+With fresh records and a positive d whose age addition does not overflow,
+the age/lifetime test recycles every record. Recycling resets age to zero,
+chooses a lifetime in `6..10` times 5000 ticks, samples a position around
+the camera and initializes velocity, length and head/tail alpha. Positions
+are sampled within the horizontal square and vertical extent. The later
+recycle condition tests the horizontal circle of radius 1 and vertical
+distance 30. There is no initial disk-rejection loop in this body.
+Movement follows initialization in the same Calc. Selected motion scale
+and target range are zero, leaving the selected downward-speed term.
+
+The random calls explicitly use retained state `[0x0137B780]`, including
+`0x00D76E11 -> 0x00E3F1B0` and the bounded sampler at `0x00E3F240`.
+`0x00E3F1B0` consumes and can refill that state. The authored parameters,
+camera and d alone do not determine the records. Neither a seed nor the
+selected current RNG contents and interleaving are established here.
+
+### Conditional vertex stream and renderer inputs
+
+The generic draw wrapper `0x00BDB670` requires bit 0 of the byte at
+`[[ControlNode+4]]+0x18`, then invokes descriptor `+0x7C` at
+`0x00BDB699`. RainFilter draw `0x00D765C0` requires ordered linked
+Color alpha above zero at `0x00D76621` and a nonnull W+`0x10` buffer.
+Those checks do not establish valid initialized CPU records or a valid
+material owner.
+
+Each record emits two vertices at stride 16 through
+`0x00D854A0 -> 0x00D91680 -> 0x00D91590`. The first position is
+record position plus normalized record velocity times record length.
+The second is the record position. Each vertex stores XYZ followed by
+four color bytes. `0x00D82910` clamps finite RGBA components to `[0,1]`,
+multiplies by 255, and calls `0x0042EBA0` with truncation toward zero.
+The byte reversal at `0x00D82A60` makes the stored byte order R,G,B,A.
+The selected head RGB therefore stores 127 in each channel. The selected
+tail alpha stays zero.
+
+Head and tail alpha also include the per-record random reduction and
+`0x00D92560` fade factor. The selected fade-in is 15000 ticks and
+fade-out is 25000 ticks. Immediately after the first healthy positive
+Calc, every recycled record has age zero, so the fade-in factor and both
+emitted alphas are zero. This does not establish the first visible sample
+or justify drawing the constructor's uninitialized positions.
+
+The draw path uses `0x00E3ACF0`'s fixed matrix pointer `0x0137B698`.
+Its `+0x8C` callback `0x00D765B0 -> 0x00D833C0` also returns that
+pointer and the `0x00E3AD10` bounds pointer `0x0137B6F8` to the unit
+collection pass. See the [fixed matrix boundary](vfx-root-matrix-mode-zero.md).
+Neither pointer proves its current contents. Shader setup
+`0x00D87AD0 -> 0x00D82E90` additionally reads the current global
+matrix at `0x01308520` and conditionally uses the supplied fixed matrix
+when byte `0x0137A824` is zero. It also queries root ColorRGBALeaf and
+LeafLife through `0x00E39F80` and `0x00E3A770`.
+
+Let V be `[0x01367F44]` and X be `[[V+0x6C]+0xC8]`.
+The draw body reads X+`0x13C` for its material/state receiver R and
+X+`0x5C` for its format argument. These current pointers and their
+construction remain unqualified. `0x00D87AD0` skips its own setup on
+null R, but the caller subsequently reads R+`0x48` and R+`0x2C`.
+A null R is not a safe supported rendering case. Selected P+`0x68`
+passes through `0x00D815D0` as code 3 to R+`0x46`.
+
+With the retained Core table, stream setup uses `+0x64 -> 0x00BA0710`,
+format setup uses `+0x70 -> 0x00BA0770`, and submission uses
+`+0x68 -> 0x00BA0780`. The latter forwards `(3,0,400)` to
+`0x0041CAA0`. Table cell `0x00F595D0` converts primitive code 3 to
+backend code 2 before `0x004232F0`. This establishes a conditional
+800-vertex, 400-primitive stream. It does not observe backend execution.
+
+This recipe can support a separate draw using explicit initialized records
+and authenticated camera, matrix, Color/life, format, material and renderer
+inputs. It does not establish a deterministic fresh Weather simulation or
+replace the selected MatrixLeaf provider ownership. No explicit MatrixLeaf
+getter occurs in the inspected RainFilter Calc/draw bodies and listed
+shader helpers, but the generic owners and current globals remain inputs.
+
+Reproduce with the selected VEFF's control, link, unit, slot and graph
+layouts in the [effect body contract](vfx-effect-data-body.md), retaining
+payload base `0x30` and root file `0x0CE0`. Read the parameter block
+with the types above. Check descriptor cells and the bounded PE windows
+`0x00D764F0..0x00D774BF`, `0x00D82910..0x00D82A6D`,
+`0x0042EBA0..0x0042EC4A`, `0x00D87AD0`, `0x00D82E90`,
+`0x00D91590`, `0x00D92560`, `0x00E3F1B0..0x00E3F298`,
+and the cited phase/Core wrappers. Compare decoded instruction bytes to
+the file-backed PE mapping, not to a function-size extent alone.
+
 ## Remaining boundary
 
 The preserved artifacts establish the selected resource's typed rain
