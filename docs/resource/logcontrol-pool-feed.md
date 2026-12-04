@@ -93,8 +93,39 @@ OBSERVED. Record destruction clears the back-links of outstanding source-name an
 
 OBSERVED. The _clearLogPool registrar 0x00739090 binds callback 0x006E1AD0. That callback calls 0x0075BD10 and logger 0x0076E100. The latter sets pending records' +0x113 bytes, preserving their pointers in the logger queue. It does not make every record ready or synchronously free every record. Marked flag-0 records are suppressed by the ordinary later publication gate. The first clear helper and effects on previously retained module lines remain unknown.
 
+## Head poll expiry
+
+OBSERVED in Ghidra and LLVM objdump 21.0.0 over the identified
+`ffxivgame.exe`. The record constructor initializes the word at
+`+0x10C` to zero at `0x0077670A`. At `0x0076F076..0x0076F08D` the
+poll increments that word and branches on an unsigned comparison with
+900. The in-range branch reads the ready byte at `0x0076F0F7`.
+On poll 901 the other branch calls the timeout reporter at
+`0x0076F0D6`, stores 1 at record `+0x114` and returns 1 at
+`0x0076F0DB` and `0x0076F0F3`. This branch bypasses the ready-byte read.
+The reporter reaches the script diagnostic writer `0x0076E270` through
+`0x0076EA44` in `0x0076E890`.
+
+OBSERVED. After removing the head, `0x00770CB0..0x00770CC3` chooses
+`0x0076FCF0` for `+0x114` set and `0x00762F00` otherwise.
+The expired path clears and detaches the source-name and text listeners
+at `0x0076FD06..0x0076FD4C`. It calls the same publisher only when both
+the suppression byte `+0x113` and flag byte `+0x111` are nonzero
+(`0x0076FD52..0x0076FD65`). The ordinary SendLog apply paths pass flag
+zero, including the final flag arguments at `0x0089FE42` and
+`0x0089FFC9` for sinks `0x00772650` and `0x00772560`, which forward
+them at `0x00772697` and `0x007725AE`. The [other sink flag operands](../script/sendlog-sink-chain.md#sl-02-packet-fields-in-the-record)
+also pass zero. An expired ordinary SendLog head produces a diagnostic
+and leaves the queue without ordinary publication.
+
+OBSERVED. The head removal loop returns to the next queued record at
+`0x00770CE0..0x00770CE3`. When the head fails the readiness test at
+`0x00770C79..0x00770C7B`, the loop exits before touching a later
+record's poll count. The rate at which the scheduler calls the drain
+and the displayed meaning of the exceptional flag remain unknown.
+
 ## Reproduction and limits
 
 Use the identified executable in Ghidra. Inspect instructions at 0x00595A20, 0x00592300, 0x005954D0, 0x00593950, 0x006E8360, the four sinks, 0x00776690, 0x00789CD0, 0x00789F40, 0x00770F10, 0x0076FD80, 0x0076FB10, 0x00769AE0, 0x00758F30, 0x007722A0, 0x00771C20, 0x00777EC0, 0x00770C00, 0x0076F040, 0x00762F00, 0x004D6D90, 0x004CE760, 0x00C9AD40, 0x00C9BAE0, 0x004C3F10, and 0x0076E100. Read vtables 0x00FA9504, 0x00F91434 and 0x00FE046C, the global initializer 0x00F185B0, and RTTI 0x01149288/0x012713A8. Account for the document interface receiver adjustment of 0x28. No instruction body, byte dump, or decompiled body is needed in a published artifact.
 
-Category defaults, channel names, color mappings, actual sheet/default-column selection, row contents, complete LogFormat meaning, fallback output, scheduling, and live rendering are unknown.
+Category defaults, channel names, color mappings, actual sheet/default-column selection, row contents, complete LogFormat meaning, exact diagnostic output, scheduling, and live rendering are unknown.
