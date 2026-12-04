@@ -323,6 +323,42 @@ style application through the shared
 The ten Border lookups must succeed and their indicator parent must be
 visible for these requests to affect a drawn indicator.
 
+### OBSERVED standard creation selectors
+
+Wrapper `0x006A9C20` adds `0x238` to its receiver and tail-calls
+the Progress updater at `0x006A9C26`. The selected WorldSelection
+after-Show path reaches the wrapper at `0x0086D1D8`, passing its
+manager at phase `+0x224` and the selector read from manager
+`+0x1C98` by `0x006A9BE0`. The comparison at `0x0086D1CC`
+bypasses that call for selector `0x19`. A separate path with the
+manager as receiver pushes `0x15` and calls the updater directly on
+manager `+0x238` at `0x006AFED8..0x006AFEE0`.
+
+The retained records at `0x01051638..0x0105174B` are triples of
+selector, indicator ordinal and caption reference. Match the
+[standard creation phase selectors](../input/sqwt-creation-menu-pointer.md#standard-creation-phase-destinations)
+to the following rows. The phase updater reads the third dword for
+the caption, and the ordinal writer reads the second for the
+indicator.
+
+| Selector | Standard phase | Indicator ordinal | Caption reference |
+| --- | --- | --- | --- |
+| `0x0C` | Race | 1 | 100502 |
+| `0x0D` | Tribe | 2 | 100503 |
+| `0x0E` | Template | 3 | 100515 |
+| `0x0F` | Appearance | 4 | 100504 |
+| `0x11` | Class type | 5 | 100506 |
+| `0x12` | Class | 5 | 100506 |
+| `0x13` | Birthday | 6 | 100505 |
+| `0x14` | World selection | 7 | 100514 |
+| `0x15` | Name | 8 | 100507 |
+| `0x16` | Location | 9 | 100508 |
+| `0x17` | Decision | 10 | 100516 |
+
+The records determine requested values once the selector reaches the
+updater. Completion timing and actual draw remain conditional on the
+current loaded form and the admitted Show and storyboard paths.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
