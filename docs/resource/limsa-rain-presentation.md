@@ -3154,6 +3154,50 @@ LLVM objdump 21.0.0 instruction windows
 `0x00C13140..0x00C13176`, `0x00C1D460..0x00C1D4A8` and
 `0x0041DB41..0x0041DC03`.
 
+### Ordinary line render state
+
+STATIC. The RainFilter draw allocates a local state package at stack
+`+0x100`. It writes zeros to its first 16 bytes and clears low bits
+0 to 2 of byte `+0x14` at `0x00D766D2`. It writes bytes
+`1,0,3,0` at package `+0x10..+0x13` at `0x00D7670B..0x00D7672B`.
+The setup call at `0x00D769CD` passes that package, the fixed
+matrix, null optional object and color pointers, the authored draw
+selector and an explicit zero cull argument.
+
+The selected draw selector 3 maps to blend mode 3 through
+`0x00D815D0`. Setup writes mode 3 to R+`0x46`, cull index 0 to
+R+`0x45`, depth comparison index 3 to R+`0x47`, and clears depth
+write bit 2 of R+`0x30`. These writes come from
+`0x00D87AD0` before the ordinary material call.
+
+With ordinary state application, intact tables and no blend
+override, mode 3 requests color and alpha factors source-alpha and
+one with add. The cull setter chain
+`0x00C0F220 -> 0x00BA0360 -> 0x0041D0E0` converts index 0
+through table `0x00F597C8` to 1, no culling. The depth setter chain
+`0x00C0F170 -> 0x00BA0390 -> 0x0041D100` converts index 3
+through table `0x00F596C0` to 4, less-equal. Depth testing is
+enabled if retained R+`0x30` bit 6 is set and global `0x0136E868`
+bit `0x40` is clear. This is the ordinary depth-test request with
+the identified constructor's flag masks. Depth writes remain off.
+[Shared state requests](#drawresource-fixed-state).
+
+The same material call supplies a null model parameter. The
+ordinary shader's bbox setter branches can therefore use scale
+`(1,1,1,1)` and offset `(0,0,0,1)` when their handles are present
+and S+`0xAC/0xB0` are null. At `0x00C10FCB..0x00C11010` the
+registered skinning handle supplies Bool register 0 from shader
+byte S+`0x4E`, initially cleared by its constructor. Later writers
+of that byte and the retained runtime shader constants remain
+conditions. The embedded pixel shader writes fragment depth from
+its TEXCOORD7.x divided by TEXCOORD7.y.
+
+Reproduce with LLVM objdump 21.0.0 on the identified executable,
+the assembly windows
+`0x00D766CF..0x00D76731`, `0x00D769B8..0x00D769F2`,
+`0x00D87AD0..0x00D87CF0` and `0x00C10FCB..0x00C1118E`,
+and PE reads of both mapping tables and the embedded pixel program.
+
 ## Remaining boundary
 
 The preserved artifacts establish the selected resource's typed rain
