@@ -906,6 +906,87 @@ map the named VAs through the pinned PE sections and decode the getter,
 provider, initializer and callback with LLVM x86-32. Compare the two
 authenticated DAT records and both constructed vtable cells directly.
 
+#### Effective MatrixLeaf parameters and initialization
+
+STATIC: the common constructor has a concrete leaf-initialization phase.
+After a nonnull root is stored at S+`0x14`, `0x00BB71F8..0x00BB720F`
+obtains source N slot 22 and passes its result to `0x00BCD7F0(R,list)`.
+Only afterwards does `0x00BB7219` attempt initial child generation.
+The constructed Leafins and Leaf slot-22 cells
+`0x010CD824/0x010C8F3C` both select `0x00BDEE50`, which supplies
+global list storage `0x0136B300` to `0x00BDEA00`. Source setup
+`0x00BDEEFA/0x00BDEF29/0x00BDEF2C` retains the supplied parent at
+L+`0x0C` and the two headers at L+`0x30/+0x34`.
+
+For source L with nonnull L+`0x30`, `0x00BDEA21..0x00BDEB24`
+follows the current L+`0x0C` ancestry and processes it from the furthest
+retained parent towards L. It uses parameter scratch `0x0136A300` and
+calls `0x00BDDE30` for each stage. A null L+`0x30` takes the distinct
+`0x00BDEA0C..0x00BDEA1E` return of the table at
+`u32(u32(u32(L+8)+0xD0)+0x10)`. That branch returns the module
+default table directly.
+
+`0x00BDDE50..0x00BDDE7C` selects the current control header L+`0x34`
+or that module default table. The resource path reads eight-byte entries
+and uses the descriptor array at L+`0x20`. `0x00BDDE90..0x00BDDEBA`
+orders reserved keys through `0x00BD1C90`. The output list contains a
+DWORD count followed by twelve-byte entries: a signed 16-bit key at
+`+0`, parameter pointer at `+4` and module descriptor at `+8`.
+The selected installed headers and signed key -1 above supply inputs to
+this route. Descriptor retention and successful type lookup remain required.
+
+At `0x00BDDFCD..0x00BDE005`, a stage searches the preceding list for
+the same key. A match and nonnull current descriptor `+0xB8` admit its
+merge callback at `0x00BDE04C`. A true AL result selects the current
+scratch pointer at `0x00BDE05D` and advances it by the prepared size.
+No matching entry, a null callback or a false AL result retains the current
+stage's source parameter pointer at `0x00BDE08F/0x00BDE0B9`.
+
+For the retained MatrixLeaf descriptor `0x01300C58`, cell `0x01300D10`
+selects merge callback `0x00BA2860`. Its `0x00BA2865..0x00BA287C`
+guards require equal parent/current descriptor pointers and current descriptor
+DWORDs `+0x10/+0x14` equal to 0 and 12. Context construction
+`0x00BCB4D8..0x00BCB4E6` and helper `0x00BCB580` implement those
+checks. The selected descriptor has those values and parameter size
+`0x30` at `+0x48`. On admission, `0x00BA287E..0x00BA28AB` supplies
+the parent, current and output translation/angle/scale fields to
+`0x00BCB890`. That helper multiplies scale lanes and adds translation
+lanes, and uses its angle conversion/composition helpers. The output depends on the admitted inputs.
+
+The initialization walk requires a nonnull descriptor `+0x98`. It matches
+the runtime record's key against the list at `0x00BCD81C..0x00BCD83D`,
+then passes the matched parameter pointer through `0x00BCD845`.
+`0x00BDC7E0..0x00BDC7F4` calls descriptor `+0x98` with three arguments:
+the payload, the ordinary control-data parameter pointer and the matched
+list parameter pointer. MatrixLeaf cell `0x01300CF0` selects
+`0x00BA2900`. Its reads at `0x00BA2907/0x00BA2911` select the third
+argument as effective parameters and the first as payload. The composition and output copy
+are the initialization writes above.
+
+Reset also obtains the current N slot-22 list at `0x00BB3F7D..0x00BB3F85`
+and repeats the leaf-initialization walk at `0x00BB3F8A`, before the
+subsequent child-generation call. Separate single-effect primary slots 22
+and 23 select `0x00B9BC00/0x00B9BC10` or
+`0x00B9CD30/0x00B9CD40`. They reach `0x00BB53B0/0x00BB53E0`.
+With S+`0x1C` bit 0 set, these methods find key -1 in S+`0x14` and
+supply callback types 0 and 2 through `0x00BDA180/0x00BDA1E0`.
+They can therefore replace the retained `+0x90/+0xD0` inputs and
+recompute B. Callback types 1 and 3 separately return aliases to those
+inputs at `0x00BA2A55/0x00BA2A94`.
+
+INFERRED: the two installed parameter blocks are source operands for a
+conditional list/merge/initialization route. The effective pointer is the
+current matched list entry, which can select shared scratch or a retained
+source block. Completed initialization copies a composed matrix into retained
+output storage. The selected instance's ancestry, effective parameter values,
+phase completion and later matrix writes remain open.
+The first unresolved value inputs are the current source chain and its
+module-default/merged entries at `0x00BDEA0C/0x00BDEA21`. Subsequent B
+still depends on actual delivery and inputs of the two setter routes above
+and any writes through returned aliases.
+The locators were checked against the pinned PE with LLVM x86-32 decoding,
+direct section reads and available Ghidra instruction-boundary comparisons.
+
 ### Selected local mode-4 child matrix output
 
 STATIC: the selected unit 1 MatrixLinkEx parameter bytes at file
