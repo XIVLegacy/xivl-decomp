@@ -295,6 +295,34 @@ These are the bounded requests and call order for the selected branches.
 Their first live execution, successful window activation and draw
 remain unobserved.
 
+### OBSERVED phase indicator style requests
+
+Progress initialization reads the ten name pointers at
+`0x012D6808..0x012D682F`. It passes each name and its output slot
+at owner `+0x1C8` plus four times the zero-based index to the Border
+lookup at `0x008835D7`. The loop advances both pointers by four at
+`0x008835E9..0x008835F5`.
+
+For the checked positive ordinal range of one through ten, the loops
+at `0x008831E6..0x00883253` request index 2 for earlier Borders, 1
+for the selected Border, and 0 for later Borders. Each call uses its
+retained Border and passes the index to `0x00882FD0`. The helper reads
+the name pointer at `0x012D67FC + 4 * index` at `0x00882FFC` and passes the
+resolved text with flags 0 and 1 to the Border setter at `0x00883023`.
+
+| Index | Literal VA | SqwtStyle name |
+| --- | --- | --- |
+| 0 | `0x0105174C` | `Border_ProgresCheckNot` |
+| 1 | `0x01051764` | `Border_ProgresCheckNow` |
+| 2 | `0x0105161C` | `Border_ProgresCheckClear` |
+
+The called wrapper `0x0092F4C0` supplies the SqwtStyle descriptor
+`0x01358958` and holder `+0x228`. A changed admitted name can queue
+style application through the shared
+[style name request](sqwt-font-property-inheritance.md#style-name-request).
+The ten Border lookups must succeed and their indicator parent must be
+visible for these requests to affect a drawn indicator.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
