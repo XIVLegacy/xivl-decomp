@@ -692,6 +692,85 @@ which returns receiver `+4`. These are conditional table examples.
 The actual selected object, its table and the getter's current matrix
 are unknown.
 
+#### Screen camera publication and normal source
+
+STATIC. The zero-byte selector reads retained screen camera pointers.
+The Context receiver passed by `0x00BAC7A0` into `0x00BD3F70` becomes
+the first initializer argument at `0x00BD4747`, stored in DataEffect
+`+0x0C` at `0x00BD3D3E`. This is C in the selector above.
+For ScreenManager `S` and nonnull ScreenItem `I`, `0x00BB9FD0` stores
+`I` at `S+0x18` and calls `0x00BB9C20(I)` at `0x00BB9FE8`.
+Let `C = [S+4]` and `k = u8(I+0x14)`. Its nonzero flag branch writes
+`C+0xB0 = [I+0x0C+4*k]` and
+`C+0xB4 = [I+0x0C+4*((k-1)&1)]` at `0x00BBA02F/0x00BBA035`.
+The zero flag branch performs the same writes at
+`0x00BBA0AF/0x00BBA0B5`. ScreenItem construction at `0x00BB9A70`
+sets `k` to zero and gives `I+0x0C` and `I+0x10` the same constructed
+BaseCamera pointer at `0x00BB9AE3/0x00BB9AE6`. Runtime updates can change
+the effective matrix and selected item. Removal
+`0x00BBA5C0` can select a remaining item, refresh it at `0x00BBA623`
+and replace the context pointers at `0x00BBA63D/0x00BBA643`.
+
+STATIC. `0x00BB9C20` refreshes `K = [I+0x0C+4*k]`. Its first branch
+uses a debug override when byte `[[C+0xBC]+0x7C]+0x84` is nonzero.
+The normal branch at `0x00BB9C97` requires `S+0x2C` bit 0. It takes
+nonnull `Q = [I+0x18]` directly. Otherwise it reads `World = [C+0x13C]`
+at `0x00BB9CA4`, calls World virtual `+0x0C`, then calls the returned
+object's virtual `+0x18` with dword `I+4`, the screen ID. A null World
+or returned `Q` exits without refreshing K. With bit 0 clear and no
+debug override, it only invokes K virtual `+4`.
+
+The RaptureWorld table `0x00FB6F44` has `0x00CB1C80` at `+0x0C`,
+which returns World `+0x0C`. RaptureWorld construction `0x0060C2C0`
+assigns that field at `0x0060C854` the CameraContainer constructed by
+`0x00A5F090` at `0x0060C82C`.
+The container table `0x0109C8AC` has `0x00A5EC10` at `+0x18`.
+That getter scans its pointer vector at `+0x0C..+0x10`, matches each
+camera's virtual `+0x24` result to the requested screen ID, and compares
+byte results from virtual `+0x0C` at `0x00A5EC88..0x00A5ECA2`.
+The greatest byte wins, with the later vector entry winning equality.
+An empty match returns null. This route requires that concrete World
+and container. The current camera collection and winner remain open.
+
+STATIC. With Q present, `0x00BB9CC8..0x00BB9D18` copies its virtual
+`+0x14` and `+0x18` matrix results through `0x00545670/0x0061F0F0`
+to K virtual `+0x40/+0x44`, then invokes K virtual `+4`.
+For the constructed BaseCamera table, those setters are
+`0x00E3CAD0/0x00E3CB40`. They copy 64 bytes to `K+4/K+0x44` and
+set bits `0x1000/0x2000` of word `K+0x14E`. Update `0x00E3D540`
+calls `0x00E3D1E0`, whose `0x00E3D1F1..0x00E3D201` copies the first
+matrix from `K+4` to effective matrix `K+0x84`. That routine can further
+modify the effective matrix when byte `K+0x151` is nonzero. The rain
+getter `0x00E3C780` returns this effective matrix.
+
+STATIC. The context driver `0x00BAF3B0` calls root evaluation
+`0x00BAF280` at `0x00BAF450` in its initial effect loop. Its later
+screen loop tests item byte `+8`, then under its worker-readiness branch
+calls `0x00BB9FD0(I,0)` at `0x00BAF50B`. It also publishes the selected
+screen camera to `0x01367F68` at `0x00BAF51B`.
+
+INFERRED. This driver refreshes its screen input after the root calculation. An
+earlier call or retained pointer can supply the root input.
+A conditional evaluator can consume an explicitly qualified current
+context camera pointer and the getter's finite invertible affine matrix using
+the calculation below.
+
+UNKNOWN. The active screen, CameraContainer entries and byte priorities,
+explicit item camera override, debug override, owning-manager mode,
+camera pointer initialization and sampling epoch remain runtime inputs.
+Ordinary Play selection, camera following, residency, rain emission and
+draw remain open. Reproduce the native joins
+with the identified PE and LLVM x86-32 instruction windows
+`0x00BAC7A0..0x00BAC7BB`, `0x00BD4735..0x00BD474C`,
+`0x00BD3D20..0x00BD3D50`, `0x0060C81D..0x0060C857`,
+`0x00BB9A70..0x00BB9D29`, `0x00BB9FD0..0x00BBA0C0`,
+`0x00BBA5C0..0x00BBA64C`, `0x00A5EC10..0x00A5ECD2`,
+`0x00E3CAD0..0x00E3CBB0`, `0x00E3D1E0..0x00E3D206` and
+`0x00BAF3B0..0x00BAF52C`. Read the named vtable cells directly from
+the file-backed sections. Ghidra decompilation supplies the callgraph
+leads, with the field, branch and matrix-copy claims checked against
+those instructions.
+
 #### Position calculation and child link
 
 Let `A` be the matrix returned by the camera getter and `p` the sampled
