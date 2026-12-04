@@ -939,6 +939,73 @@ objdump 21.0.0 to follow the modifier table, activation sites, command
 construction, Executed branch and CaretIndex callback. Compare the
 command-name bytes and PreviewExecuted cell against the PE section data.
 
+### Ordinary Control+A selection in the LogWidget editor
+
+STATIC. In the same pinned executable, the modifier parser initializer
+at `0x00946FE9..0x00946FF3` pairs `Control` at `0x0106D058` with
+word 2. TextBoxBase activation `0x0097BDF0` constructs gesture
+`0x0135C998` with key A (`0x41`), modifier word 2, zero range end,
+zero up flag and repeat allowance 1 at `0x0097CD18..0x0097CD3A`.
+It constructs binding `0x0135C8C0` at `0x0097CDB7..0x0097CDCE`
+with a null command target, clear handled-events option and command
+`0x0135E458`, then appends it to the editor collection at
+`0x0097CE14`. Initializer `0x00F25C79..0x00F25C99` names that
+command `TextBoxBase.SelectAll` from literal `0x01074D54`.
+
+The single-key matcher compares the up flag at `0x0068C602..0x0068C608`,
+the exact key at `0x0068C66F` and the current modifier dword at
+`0x0068C674..0x0068C67C`. Repeat allowance 1 bypasses the repeat
+rejection at `0x0068C60E..0x0068C618`. The
+[routed producer](../input/keyboard-movement-bindings.md#routed-key-down-and-key-up)
+combines the low bit of input `+0x48` into modifier bit 1 at
+`0x0055300D..0x00553024`. Map byte `0x0130E209` preserves A.
+Physical Control and OS repeat delivery remain unobserved.
+
+STATIC. The targetless binding uses the current keyboard-focus route.
+For the current standard RaptureTextBox, Executed forwards to
+`0x0095A980` at `0x0066A425`. After the inherited handled check,
+`0x0095AFB9..0x0095AFE4` reads the current document's end through
+virtual `+0x1C` and invokes the same complete editor's virtual `+0x124`
+with `(0, end)`. Cell `0x00FC16B8` selects `0x00958400`. The branch
+then reaches the handled store at `0x0095B3B4`. This command arm
+permits read-only editors. Focus selects the editor for the
+null-target input route.
+
+STATIC. With accepted property writes, `0x00958400..0x0095854B`
+first clears SelectionStart and SelectionLength to -1 and 0, then
+writes the supplied start and length to complete editor `+0x1740`
+and `+0x1748` at `0x009584D3..0x009584F6` and
+`0x00958521..0x00958542`. Their descriptors are `0x0135A4C8`
+and `0x0135A63C`. The wrappers `0x00958340` and `0x00958370`
+select the same descriptors and callback `0x00958ED0` through
+`0x00926E80`. Callback table cells `0x009591B8/0x009591BC`
+select `0x00958F13/0x00958F7F`, which update selection row caches
+`+0x196C/+0x1970` and the selection visual at `+0x1010`.
+CaretIndex and prior-caret cell `+0x1974` retain their prior values
+through these selection writes and callbacks.
+
+INFERRED for an admitted current focused standard chat editor with
+plain single-line ASCII, no marked records, completion, composition,
+earlier interception or other property observer changing the state.
+For document end N and current caret C, SelectAll requests anchor 0
+and signed length N, whose selected end is N. It leaves CaretIndex C
+in place. For N=0 and C=0 the
+requested range is `(0, 0)` and the caret stays 0. A repeated admitted
+command clears and reapplies the same range. Its arm does not read the
+repeat operand. Subsequent ordinary Left uses the current caret C under
+the [plain-arrow rule](#ordinary-left-and-right-in-the-logwidget-editor).
+For example, C=2 in `abcd` selects `[0,4)`, then an admitted plain Left
+moves to 1 and clears the selection. The Shift-arrow recipient,
+paste, copy and OS repeat timing remain open.
+
+Ghidra CLI 0.2.2 located the functions. LLVM objdump 21.0.0 and direct
+PE reads checked the gesture operands, command initializer, current
+RaptureTextBox cells, range setter and notification switch. Reproduce
+with `0x0097CD18..0x0097CE14`, `0x0095AFB9..0x0095AFEB`,
+`0x00958400..0x0095854E` and `0x00958ED0..0x0095906D`.
+The standard carrier identities remain those in the LogWidget table.
+No retail client ran.
+
 ### Pointer selection in the LogWidget editor
 
 MEASURED. The [standard carriers](#logwidget-declared-hit-filters) select
