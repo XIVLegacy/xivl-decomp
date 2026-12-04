@@ -2585,12 +2585,12 @@ from S's own-tag queue at `+0xB4/+0xB8`. The checked local constructors
 and named admissions contain no direct own-tag append or MatrixLeaf setter.
 They do not establish the absence of writes through other current aliases.
 
-The drawable registration at `0x00BCE3BA -> 0x00C27A10` and its
-current renderer/spatial admission remain outside that local callback
-conclusion. The [real update route](vfx-effect-runtime.md#per-frame-update)
-still requires its supplied delta, current listeners/tags and control-stage
-admission. Initial unit generation does not establish the emitted particle's
-sample age, retained B through every helper, or B at the first visible frame.
+The [drawable registration finding](#selected-drawable-registration-and-matrix-copy)
+bounds the following renderer/spatial admission separately. The
+[real update route](vfx-effect-runtime.md#per-frame-update) still requires
+its supplied delta, current listeners/tags and control-stage admission.
+Initial unit generation does not establish the emitted particle's sample age
+or B at the first visible frame.
 
 Reproduction uses the typed [VEFF reader](../../tools/vfx_effect_body.py),
 payload-relative unit/instance fields and direct pinned-PE descriptor reads.
@@ -2598,6 +2598,98 @@ LLVM x86-32 decoding and Ghidra instruction comparisons checked 38 bounded
 windows against the original PE, with 2561 matching instructions and eight
 selected control descriptors. These are static replay results, not runtime
 observations or a complete census of indirect writers.
+
+
+### Selected drawable registration and matrix copy
+
+STATIC: the [initial-generation contract](#selected-initial-unit-generation)
+provides two initial drawable candidates, unit 2 and unit 3. Each has
+UnitData+`0x35` bit 1 set. Each still requires successful allocation at
+`0x00BCE217` and current S+`0x18` bit 9 at `0x00BCE299` before
+`0x00BCE3BA -> 0x00C27A10`. This is conditional registration, not
+an observed running-client pair or a draw callback.
+
+There is a separate UnitNode draw queue at S+`0x160`, with head S+`0x164`.
+Construction clears that head at `0x00BB6E25`. Cell `0x010BCF98`
+selects Add `0x00BB7970`, which appends U+`0x38` at `0x00BCE1F7`,
+before drawable allocation. This is distinct from S's single-effect own-tag
+queue at `+0xB4/+0xB8` and the unit's control-draw queue at `+0x80`.
+
+The selected Instance+`0x0E` bytes at files `0x1E32/0x1EC2` are zero.
+`0x00BCE001..0x00BCE009` copies them to U+`0xAA`. The queue walk
+`0x00BCE1B6..0x00BCE1DD` compares current tag+`0x72` with that byte.
+For a U+`0x38` tag, those fields are U+`0xAA`, and tag+`0x78` is
+U+`0xB0`, its retained drawable Q. With an initially empty queue,
+successful unit-2 construction and no extra members or intervening order
+changes, unit 3's equal-zero walk retains unit 2 as its predecessor.
+`0x00BCE2E6 -> 0x00C578A0` then links Q3+`0xA8` to Q2 and
+Q2+`0xAC` to Q3. These are concrete drawable siblings, not MatrixLeaf
+aliases. Their initially zero sibling fields come from `0x00C57A60`.
+Other current members require their own retained drawable identities.
+
+Before registration, `0x00BCE36C` calls S primary+`0x68`. The selected
+modern cell `0x010B8994` reaches `0x00BB3770` through `0x00B9CD70`.
+It searches root R for key -1, then `0x00BDA240` supplies descriptor type 4
+to `0x00BDA0F0`. MatrixLeaf cell `0x01300D00` selects `0x00BA2A00`.
+Type 4 uses switch cell `0x00BA2B38`, target `0x00BA2A9F`, which
+returns payload+`0x10` through the caller's descriptor+4. This arm writes
+no MatrixLeaf payload and does not select its type-0/type-2 matrix setters.
+The matching root record, retained descriptor and normal-return guards remain.
+
+`0x00BCE36E..0x00BCE39F` copies that matrix's last row to Q+`0x90`.
+This is a copy, not a B alias. Q's own matrix at `+0x30` comes from
+`0x0042FCF0/0x00545670`. With intact constants it is identity.
+The lazy default bounds from `0x00BE6030`, copied at
+`0x00BE5D17..0x00BE5D81`, are `(-1,-1,-1,1)/(1,1,1,1)` at
+Q+`0x70/+0x80`. Their retained static storage remains qualified.
+The copied Q+`0x90` row precedes the later
+[placement-completion matrix offer](#activation-and-placement-completion-matrix-offer).
+It does not replace that later B contract or establish final world bounds.
+
+For current DrawManager M, `0x00C27A4C` reads Q's signed low-seven-bit
+category through `0x00C2DBF0`. An index at least the category count becomes
+zero at `0x00C27A6A`. The following unsigned bounds check still requires a
+valid index and nonempty vector. `0x00C27A93 -> 0x00C38D80` appends Q
+to category+`0x1C` before spatial admission. This renderer vector is separate
+from the UnitNode queue and the single-effect own-tag queue above.
+
+M+`0x950CC` supplies byte `0x0136EB11` at `0x00C27AF3`.
+`0x00C27B20 -> 0x00C38BB0` selects `0x00C6F660 -> 0x00C8C860`
+when that byte is nonzero. Zero selects the ordinary `0x00C6E170` route
+after the bounds test. The checked spatial bodies consume Q+`0x30`,
+`+0x70/+0x80`, `+0x90`, flags and drawable siblings, plus their own
+container storage. They do not follow Q+`0x2F0` to the unit/effect owner.
+Invalid spatial bounds can return after the earlier category append.
+
+The remaining manager/category values have exact source reads. Let
+V=`u32(0x01367F44)`. At `0x00BCE2AD/0x00BCE2B0`, `u32(V+0x6C)`
+supplies its `+0x13C` receiver. Its virtual+`0x18` result at
+`0x00BCE2BB` is M. Both selected Instance+8 bytes are `0xFF`.
+`0x00BD192C..0x00BD1942` obtains T=`u32(u32(V+0x6C)+0xC4)` and
+calls `0x00BD4F40` with signed -1. That input selects
+`u32(T)+u32(T+4)*0x20`, retained at N+`0x18`. The entry's byte+1
+initially supplies Q's category at `0x00BCE28A`. Its signed byte+0 can
+instead select a current category or the name fallback through
+`0x00BCE2EB..0x00BCE32B`. Current V, receiver table, T base/count,
+default-entry bytes and M category population remain unobserved values.
+
+INFERRED: with successful retained objects, typed nonoverlapping containers
+and normal allocation/diagnostic behavior, this local registration chain
+adds no MatrixLeaf setter or single-effect own-tag callback. Balanced
+reference operations also require Q's owner at U+`0xB0` to remain retained.
+This is not a census of indirect writers. The
+[real update route](vfx-effect-runtime.md#per-frame-update), current
+listeners/tags, later setters and aliases remain separate before a draw.
+Neither registration nor its copied row establishes B at the first visible
+frame or supplies an authored retained-leaf stand-in.
+
+Reproduction uses the authenticated VEFF rows, original PE sections and
+little-endian table reads at the cited VAs. LLVM x86-32 decoding checked
+49 bounded windows, including 3209 Ghidra instruction/PE comparisons, six
+table cells and three float constants. Standalone LLVM LOCK prefixes were
+combined for Ghidra comparison. The unanalyzed MatrixLeaf type-4 arm was
+decoded from original bytes without adding instructions to Ghidra. These
+static checks do not observe runtime execution or callback delivery.
 
 
 ### Selected DrawResource dispatch
