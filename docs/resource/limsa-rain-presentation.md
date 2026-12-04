@@ -3547,6 +3547,71 @@ Decode `0x00BA2070..0x00BA2156`, `0x00BA2250..0x00BA2326`,
 `0x00BA64D0..0x00BA65DF` and `0x00BD9D50..0x00BD9D71`.
 Check the message-4 jump-table cell before reading its return.
 
+#### Selected base LeafLife mode 1
+
+MEASURED. The identified `0x898D0054` VEFF is 9616 bytes. Its
+version-`0x1D` root at file `0x0CE0` has DWORD `0x0016E360`,
+1500000, at root+`0x50`, file `0x0D30`.
+This is separate from the authored LeafLife parameters above.
+
+STATIC, from LLVM objdump 21.0.0 x86-32 decoding and PE section reads.
+Base descriptor `0x01300F10` has callbacks `+0x78 = 0x00BA4370`,
+`+0x98 = 0x00BA4440`, `+0xA8 = 0x00BA45A0` and
+`+0xB8 = 0x00BA4430`. The last returns false. The successful
+Data::Effect construction path `0x00BD4747 -> 0x00BD3D20`
+calls `0x00BD2CD0` at `0x00BD3DF8`, copying root+`0x50` to
+data+`0x44` at `0x00BD2CDC`.
+
+Let S be the node's retained owner and N its LeafLife work.
+Initialization `0x00BA4440` sets N+`0x10` to binary32 1,
+clears N+`0x1D`, reads S+`0x10`'s data+`0x44` and stores it
+as threshold N+`0x14` at `0x00BA4466`. It initializes N+`0x18`
+to 150000 and copies the parameter's mode byte to N+`0x1C`.
+Mode 1's table cell `0x00BA44C8 -> 0x00BA44C1` returns
+without replacing that threshold with the serialized 300000 word.
+Thus threshold 1500000 is qualified only when S retains the data
+constructed from the identified VEFF and no later write changes N.
+
+Update `0x00BA4370` obtains the owner through `0x00E3A460`
+and reads its signed clock S+`0xC4` through `0x00BB3BD0`.
+With N+`0x1C` still 1, it skips the mode-5/6/7 latch changes
+and evaluates `0x00BA42A0`, storing the scalar at N+`0x10`.
+State table cell `0x00BA4354 -> 0x00BA42D0` compares that
+signed clock with N+`0x14`. Before the threshold it returns 1.
+At or after the threshold it calls `0x00BCCB50` on S+`0x14`
+and returns 1 exactly when that object's `+0x4C` head is nonnull,
+otherwise zero. `0x00BCCB90` walks next links from that head.
+The recursive flag-checking traversal `0x00BCCB60` is separate.
+Mode 1 is therefore not a time-only cutoff or a 150000-tick fade.
+
+The draw's direct life query is also separate from the stored scalar.
+Setup calls `0x00E3A770` at `0x00D87BD2`. It dispatches owner
+virtual `+0xF0`, whose two selected single-table cells
+`0x010B8574/0x010B8A1C` select `0x00BB3C30`.
+That method resolves signed key -3 through `0x00BCD2A0`, then
+`0x00BDA560` sends message 5 through descriptor `+0xA8`.
+For the retained base descriptor, cell
+`0x00BA4754 -> 0x00BA46CD` writes binary32 1 to the message's
+return slot before calling `0x00BA4370` to refresh N+`0x10`.
+The query returns that unity slot after a successful call. It does
+not return the prior or newly evaluated stored scalar.
+
+These joins require valid retained owner, node and unit-root pointers,
+stable owner identity during the calls, successful construction and callback
+delivery, and unchanged selected mode, threshold and descriptor.
+They establish neither another effect's
+current metadata nor the live owner clock, unit membership or visible rain.
+
+Reproduce with the selected VEFF offsets above and original PE windows
+`0x00BD3F70..0x00BD3F9E`, `0x00BD4747..0x00BD475F`,
+`0x00BD3DE3..0x00BD3DFD`, `0x00BD2CD0..0x00BD2CE4`,
+`0x00BA4440..0x00BA44C2`, `0x00BA4370..0x00BA4429`,
+`0x00BA42A0..0x00BA434E`, `0x00BCCB50..0x00BCCBA9`,
+`0x00BB3BD0..0x00BB3BDC`, `0x00BB3C30..0x00BB3C45`,
+`0x00BDA560..0x00BDA586` and `0x00BA46CD..0x00BA46E8`.
+Resolve the descriptor, single-table and jump-table cells through the PE
+section map. Use the base LeafLife descriptor rather than LeafLifeEx.
+
 ### Ordinary pixel latitude inputs
 
 STATIC, from LLVM objdump 21.0.0 x86-32 disassembly and section reads
