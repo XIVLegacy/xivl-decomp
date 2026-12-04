@@ -3709,8 +3709,7 @@ successful setup and no intervening writer, those rows supply the
 ordinary draw's requested fog vectors. An already populated table
 skips the initializer. The reset at `0x00BBAEA0` clears other
 material slots without reseeding these rows. A separate Qix model
-writer at `0x00BE2000` can write fogColor and fogParam from its
-DrawEnv path. Delivery of that writer to this draw is unresolved.
+writer can change them through the DrawEnv path below.
 Current fog values and backend cache state remain unobserved.
 
 Reproduce with LLVM objdump 21.0.0 x86-32 disassembly of
@@ -3721,6 +3720,39 @@ Reproduce with LLVM objdump 21.0.0 x86-32 disassembly of
 `0x0041A7D0..0x0041A837`. Read the original PE rows, names
 and interface cell, and read the CTAB of the authenticated
 [embedded vertex program](#selected-rainfilter-callbacks-and-vertex-recipe).
+
+#### Ordinary draw context and separate model fog writer
+
+STATIC. The ordinary tag walk `0x00C583A0` calls
+`0x00C58310` at `0x00C58615/0x00C58A27/0x00C58DE4` before
+the corresponding dispatches. When the DrawEnv differs from the
+retained scheduler selection, `0x00C5838F -> 0x00C20050` takes
+the [DrawEnv layer-blend path](weather-fog-parameters.md#layer-blend-v).
+Its calls to `0x00C48A10` and `0x00C48390` store blended RGBA at
+C+0x30C and start, end and exponent at C+0x31C..0x324 of the
+ordinary draw context C. These setters have no shared VFX
+DataTableMap write.
+
+The QixModel table's +0x94 cell `0x010CE108` selects a different
+writer at `0x00BE2000`. Its `0x00C1F3C0` call selects the first
+raw fog entry. On the continuing branch it copies that entry's
+start and end, multiplies its exponent by the call's float
+argument and supplies W=0. With a positive material count from
+model+0x54, it calls `0x00BE32B0` at `0x00BE20B8` for each
+material. In that loop it also stores zero RGBA to the shared
+`fogColor` value block at `0x00BE20E2/0x00BE20EC` when
+metadata byte `0x01308695` differs from 0xFF. That zero RGBA
+is supplied by the model writer even when the ordinary context
+holds blended color.
+
+Delivery of the model writer before the selected RainFilter draw
+requires its actual caller, retained model and DrawEnv inputs,
+and scheduling order. The ordinary context copy does not establish
+that delivery or the current contents of the two shared rows.
+Reproduce with LLVM objdump 21.0.0 from the identified PE using
+the four ordinary caller landmarks, `0x00C20050`,
+`0x00C1F3C0` and `0x00BE2000..0x00BE2100`. Read the named
+model table cell from its file-backed section.
 
 ### Selected leaf tint and life inputs
 
