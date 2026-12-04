@@ -2386,6 +2386,75 @@ remain qualified. The constructor values and registered G/E identities
 do not establish that complete current set or B at a live draw.
 
 
+### Fresh state and Make tag recipient
+
+STATIC: the selected property constructor `0x007FDDB0` calls base
+`0x00AA45E0` with receiver P-4. Stores at `0x00AA4672/0x00AA4675`
+clear backend P+`0x3C` and state P+`0x40`, respectively.
+`0x00AA4678` initializes time P+`0x44` from the binary32 value 2.0
+at `0x00F62F64`. The derived constructor obtains the current
+MapLayoutActor through `0x00623C60`. If its `+0x1F0` equals 3 at
+`0x007FDE93`, `0x007FDE9F` replaces P+`0x44` with zero.
+Both branches retain state zero. A later admission result does not identify
+which constructor branch ran.
+
+The matrix-copy calls in `0x00AA4240/0x00AA43C0` use
+`0x0062E420` to write packed XYZ fields in [P+`0x0C`, P+`0x3C`).
+They do not reach those state/time fields. The backend store at
+`0x00AA486D` also uses P-4 and writes P+`0x3C`, not state P+`0x40`.
+The [state/time setters](#fresh-auxiliary-and-first-update-callback-boundary)
+remain independent writers.
+
+Common single construction at `0x00BB6FA6` initializes S+`0x1E0`
+to zero. The checked derived bodies `0x00BC6C00/0x00B9D550` do
+not directly replace it. The registered E+4 query `0x00A87A30` reads
+P+`0x44`, multiplies it by the binary64 constant 300000.0 at
+`0x00F67020`, converts it through `0x009D6600` and writes the
+caller's time output at `0x00A87A55`. It separately returns P+`0x40`.
+With these fresh values retained and P nonnull, this receiver returns state
+zero and writes time 600000 or zero. Its null-P branch returns and writes
+zero. These are this receiver's results, not a claim about other listeners.
+
+Selected modern-child creation calls `0x00B9D5E0` at
+`0x00B9E4D1` with a null first argument. The factory obtains context
+M through the node's slot 4 and calls `0x00BAC8B0` at `0x00B9D627`.
+That getter returns the existing root effect K at M+`0x20`. The factory
+passes K to `0x00B9D550 -> 0x00BC6C00 -> 0x00BB6D20`.
+Common construction retains it at S+`0xC0`. With K nonnull,
+`0x00BB7252..0x00BB726E` inserts the new child's tag S+`0x54`
+into K's queue interface K+`0xB4`. The tag's payload S was stored
+at S+`0x58` by `0x00BB6FD9`.
+
+This registration targets the existing root, not the new child's own queue
+S+`0xB4`. The latter's head S+`0xB8` was cleared at `0x00BB6DE2`.
+Queue Add `0x00BAFBE0` links the tag through the recipient's current
+tail at `0x00BAFC54/0x00BAFC56`. This queue is also distinct from
+the [context category lists](vfx-effect-runtime.md#group-child-admission-to-context-updates).
+It does not prove that other calls leave the child's own tag head empty.
+
+Group child admission `0x00BC7EC0` at `0x00B9E4E7` registers G+4
+through child slot 0, `0x00BB7310`, into S+`0xDC..+0xE0`.
+The nonzero Make result path registers E+4 at `0x00A8757C` through
+J slot 33, cell `0x010B8D10`, `0x00B9E510`, into G+`0xCC..+0xD0`.
+This follows the optional global creation hook at `0x00A8755D`.
+These registrations do not themselves append to S+`0x224..+0x228`
+or to the child's own tag queue. Current extra entries and the hook's
+possible effects remain independently qualified.
+
+INFERRED: if the first query at `0x00BC6E97` returns zero and fresh
+S+`0x1E0` is still zero, equality at `0x00BC6E9B/0x00BC6EA1`
+skips the state-change block and resumes the ordinary update at
+`0x00BC6EFD`. In that case there is no state-1 primary+`0x114` call
+at `0x00BC6EF5`, nor state-2
+primary+`0xA4` call at `0x00BC6EC0` and its following life/reset calls.
+This permits omission of those transition calls under that equality guard.
+It does not permit omission of the state query or prove that later update
+work retains B. The current creation hook, extra listeners, own-tag
+membership, explicit setters and matrix aliases remain separate inputs.
+These joins use LLVM x86-32 decoding, Ghidra instruction comparisons and
+direct reads of the pinned PE sections, constants and table cells.
+
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
