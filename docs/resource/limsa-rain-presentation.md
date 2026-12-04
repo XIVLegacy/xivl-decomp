@@ -2249,6 +2249,65 @@ callbacks through aliases remain independently qualified before retaining B
 through the first update or a draw.
 
 
+### Fresh auxiliary and first-update callback boundary
+
+STATIC: R+`0x18` is the optional UnitInfo interface, separate from the
+property P at R+`0x14`. The [UnitInfo factory](bgchip-model-binding.md#unittree-child-creation-and-admission-source)
+uses `0x00641630 -> 0x00641160 -> 0x007FBE70` and installs table
+`0x00FF298C`. The observed nonnull store is R slot 56,
+`0x00A99F4A`. R slot 57 clears the field at `0x00A99F85` after
+its release calls. Fresh instance construction clears complete+`0x1C`,
+equivalently R+`0x18`.
+
+Descriptor setup calls slot 56 at `0x007FEA5F` only on its
+base-kind-`0x12` branch. The selected kind `0x0F` skips that arm.
+The state-5 method `0x007FF6D0` also separates its kind-`0x12` child
+walk from the selected VFX setup. Neither that method's kind-`0x0F`
+body nor `0x008D4FA0` directly calls the UnitInfo creator. With the
+fresh null field retained through these checked calls, both optional
+UnitInfo continuations below are absent. This is a fresh construction
+condition, not an assertion of current null after other writers.
+
+After P's placement offer returns, `0x00A9AA98..0x00A9AA9C` tests
+the slot-58 result. A nonnull result permits UnitInfo virtual+`0xF8`
+at `0x00A9AAD8`. Cell `0x00FF2A84` selects `0x00A9E390`.
+It stores packed placement fields in the UnitInfo, composes its matrix,
+then calls current child instance slot 64 at `0x00A9E433` and nested
+UnitInfo virtual+`0xF8` at `0x00A9E463`. The low-24-bit counts
+at UnitInfo+`0x64/+0x50` control those separate walks. Thus a nonnull
+auxiliary can forward matrix offers after the parent's P call.
+
+The completion call at `0x007FB89E` instead uses UnitInfo virtual
++`0xFC`, cell `0x00FF2A88`, `0x00A9E480`. The same two counts
+gate child instance slot 3 at `0x00A9E4AD` and nested UnitInfo
+virtual+`0xFC` at `0x00A9E4E0`. Current membership still matters.
+
+The first-update callback containers have explicit construction and
+append paths. These do not prove that no other entries are retained.
+
+| Container | Construction | Observed append path |
+| --- | --- | --- |
+| S+`0x224/+0x228/+0x22C` | `0x00B9D5B0..0x00B9D5BC` clears all three | Interface S+`0x21C` method `0x00B9D6D0` deduplicates and calls `0x00B9CB00` |
+| S+`0xDC/+0xE0/+0xE4` | `0x00BB6DF4` and following stores clear all three | `0x00BB7310` deduplicates and appends through `0x00BB89D0`; group child admission supplies G+4 |
+| G+`0xCC/+0xD0/+0xD4` | `0x00B9E391..0x00B9E39D` clears all three | `0x00A8757C` registers E+4 through J slot 33, `0x00B9E510 -> 0x00B9CB00` |
+| G+`0x24/+0x28/+0x2C` | `0x00BC8510` clears the three base-vector fields | Current extra entries remain separately qualified |
+| S+`0xB8` tag head | `0x00BB6DE2/0x00BB6DEE` clear the head and initialize its tail link | `0x00BB3A30` forwards a tag to queue Add, `0x00BAFBE0`, whose `0x00BAFC54/0x00BAFC56` stores link it through the current tail |
+
+The [state-query chain](#activation-and-placement-completion-matrix-offer)
+reads the vectors in their established order and can stop at the first
+nonzero state result. The registered E+4 receiver reads current P state
+and time through P slots 40 and 42. P slot 41, cell `0x00FF2F28`,
+`0x00800910`, writes P+`0x40`. Slot 43, cell `0x00FF2F30`,
+`0x00800380`, writes P+`0x44`. Those current values can therefore
+differ from construction defaults without directly writing MatrixLeaf B.
+
+INFERRED: a retained fresh null UnitInfo removes these two same-call
+fanouts. Carrying B into a first update still requires the current listener
+and tag membership, P state/time, owner lifetime and matrix aliases to
+remain qualified. The constructor values and registered G/E identities
+do not establish that complete current set or B at a live draw.
+
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
