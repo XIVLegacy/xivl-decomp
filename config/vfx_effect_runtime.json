@@ -10278,10 +10278,10 @@
    {
     "offset": "0x20",
     "width": 12,
-    "field": "area center",
-    "tier": "INFERRED",
-    "check": "area handler records",
-    "meaning": "GenerateTimeArea only. Read as the translation of the shell."
+    "field": "area shell scale",
+    "tier": "STATIC",
+    "check": "area random shell",
+    "meaning": "GenerateTimeArea only. The handler reads three binary32 scale lanes at 0x00D6B5E3..0x00D6B5F9. The diagonal scale builder at 0x00D99254 applies them before the authored rotation."
    },
    {
     "offset": "0x2c",
