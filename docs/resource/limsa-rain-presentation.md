@@ -1571,8 +1571,102 @@ bounded DXT5 levels. The table and source bases are `0x18` and
 boundary.
 
 The named Vmdl material parameter `latitudeParam` has no serialized
-payload. Current WVP, fog and lighting, material state, backend creation
-and draw remain open.
+payload. The current value comes from the shared pixel register
+producer described below.
+
+#### Selected model register producers
+
+STATIC. With `b0=false`, the vertex program reads Float4 rows
+`c0..c6`, `c8..c19`, `c169..c188`, `c190..c199` and
+`c201..c203`. Rows c7 and c20 are immediate definitions.
+Bools `b8..b15` select the four directional or point/cone
+light pairs. The first Bool in a pair takes precedence over
+the second. Rows `c191..c194` affect only TEXCOORD7.xy.
+The selected pixel program declares TEXCOORD0, TEXCOORD4.xy and
+TEXCOORD6.w, and writes color output 0. Its current Float4 inputs
+are `c171..c173` and its sole sampler is `s0`.
+
+The [model matrix producers](vfx-model-material-values.md#matrix-and-system-producers)
+request the supplied model matrix at c0, its inverse transpose
+at c4, the model-view product at c12 and the model-view-projection
+product at c8. The c16 request at `0x00C109E2` takes the view
+inverse transpose. The selected programs receive these values from
+the retained draw state.
+
+MEASURED. ModelBuffer ordinal 0 at file `0x1328` supplies
+binary32 bounds min XYZ at +8 and max XYZ at +0x14. VertexDeclaration
+ordinal 0 at `0x13F4` supplies the SHORT4 position declaration.
+All 101 four-word positions carry W=1.
+The SHORT4 branch at `0x00C17792..0x00C177DA` copies the
+binary32 constant `1/32767` from `0x010D2CBC` into the
+retained upper bound's W. The valid-bound path
+`0x00C11045..0x00C11094` forms the scale XYZ as
+`(max - min) * 0.5 * max.w`. The corresponding offset path
+starting at `0x00C110F5` uses `(max + min) * 0.5`.
+Valid shader overrides at shader +0xAC and +0xB0 can replace
+these inputs. The consumers upload their XYZ values to
+`ModelBBoxScale` at c169 and `ModelBBoxOffSet` at c170.
+
+The material binder at `0x00D860DD..0x00D8610D` copies the
+linked RGBA through the `controlColor` storage index at
+`0x01308689`. The selected vertex program uses it at c203.
+The following material records dispatch to `0x00D8678C`.
+They use the signed key at +0 and the signed selector pair at
++4. The call at `0x00D86791` resolves the current graph binding
+through `0x00E3A0A0`. The call at `0x00D8679C` takes its
+four Float32 values to the resolved hint storage at
+`0x00E3A8B0`, using the hint index from `(key >> 4) & 0xFF`
+and the retained table at Data::Effect +0x58.
+
+| File | Type/key | Current graph binding | Hint and shader input | Authored degree-zero lanes |
+| --- | --- | --- | --- | --- |
+| `0x2474` | `0x06/0x00A0` | A0 binding 1, segment file `0x19A8` | `_sampler_00TexColor`, PS c173 | `(1, 1, 1, 1)` |
+| `0x247C` | `0x05/0x0060` | A1 binding 3, segment file `0x1BEC` | `ambientColor`, VS c197.xyz | `(0, 0, 0)` |
+| `0x2484` | `0x05/0x0070` | A1 binding 4, segment file `0x1C10` | `specularColor`, VS c198.xyz | `(1, 1, 1)` |
+| `0x248C` | `0x01/0x0080` | A5 binding 0, segment file `0x1D40` | `shininess`, VS c199.x | `0x429576C9` |
+| `0x2494` | `0x03/0x0090` | A1 binding 5, segment file `0x1BFC` | `exLightParam`, VS c196.xyz | `(0.5, 0.5, 0x3DCCCCCD)` |
+
+Each selected binding has one segment starting at zero.
+The standard polynomial initializer at `0x00BEC270` copies the
+coefficient-zero lanes and the degree-zero branch at `0x00BEC2C0`
+leaves them in place. The rows above give the consumed lanes
+after successful graph construction and material application.
+The [generated sampler color seed](vfx-model-material-values.md#sampler-names-generated-values-and-native-records)
+and the VEFF tint writer both supply ones under their own conditions.
+
+For the same material, type `0x0D` at file `0x2434` selects
+cell `0x00D867F8` and calls `0x00BE32B0` at `0x00D863ED`.
+Type `0x0E` at `0x243C` selects cell `0x00D867FC` and
+calls `0x00BD8380` at `0x00D863DC`. Both take the
+queried pointer from the material binder's local results.
+When the root query at `0x00D8607E` has the selected base
+ColorRGBALeaf message-5 result, both pointers are null.
+The null branches produce `fogParam=(0,100,1,1)` and
+`fogColor=(1,1,1,0)`, respectively. Successful metadata
+reads at `0x01308694/0x01308695` select the value storage.
+The selected vertex CTAB assigns these values c201 and c202,
+and the pixel CTAB assigns fogColor c172. For finite fog
+arithmetic, the alpha lane of c202 caps TEXCOORD6.w at zero.
+
+The ordinary latitude producer `0x00BF7530` builds the
+value in `0x0136E600` from the draw context. Under a valid
+handle acquired at shader +0x54 by `0x00C11274`, the call
+at `0x00C10C13` requests that value at PS c171.
+With the ambient handle present, `0x00C102B0` requests
+`0x0136E610` at VS c195. A separate guard at
+`0x00C103ED..0x00C1041F` admits the walk of shared light
+entries starting at `0x0136E624` when shader +0xA4 is
+nonzero. A type-0 entry terminates the walk, type 1 selects
+the first Bool in each pair, types 2 and 3 select the second,
+and type 4 skips the entry. The light inputs for the
+selected ordinary draw need a current owner and call order.
+
+Reproduce the register surface using the embedded shader
+token and CTAB readers above, the graph and hint records in the
+identified VEFF, and the cited instructions and file-backed
+constants in the identified PE with LLVM objdump 21.0.0 x86-32.
+Current matrix and lighting inputs, live handle and cache state,
+and delivered rendering remain conditions.
 
 #### DrawResource texture matrix
 
