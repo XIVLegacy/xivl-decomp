@@ -124,6 +124,24 @@ OBSERVED. The head removal loop returns to the next queued record at
 record's poll count. The rate at which the scheduler calls the drain
 and the displayed meaning of the exceptional flag remain unknown.
 
+## Drain callers
+
+OBSERVED in Ghidra cross-references and LLVM objdump 21.0.0 over the
+identified `ffxivgame.exe`. The update sequence `0x00578970` loads its
+receiver's `+0x28` pointer at `0x00578A2C` and calls the logger drain
+at `0x00578A2F`. The [update admission gates](../event/order-receiver-retry-queue.md#retry-cadence)
+apply before this sequence. The drain also has five direct calls from
+the [ordinary sinks](../script/sendlog-sink-chain.md#sl-01-shared-sinks),
+at `0x00772024`, `0x00772176`, `0x00772278`, `0x00772612` and
+`0x00772707`. The drain can therefore be entered through a sink as
+well as during the application update. The wall-time cadence remains
+unknown.
+
+OBSERVED. The drain calls the release helper and free at
+`0x00770CD2` and `0x00770CD8`, then reads the count at
+`0x00770CE0`. A nonzero count jumps to the next head at
+`0x00770CE3`. Each call can retire the entire ready prefix.
+
 ## Reproduction and limits
 
 Use the identified executable in Ghidra. Inspect instructions at 0x00595A20, 0x00592300, 0x005954D0, 0x00593950, 0x006E8360, the four sinks, 0x00776690, 0x00789CD0, 0x00789F40, 0x00770F10, 0x0076FD80, 0x0076FB10, 0x00769AE0, 0x00758F30, 0x007722A0, 0x00771C20, 0x00777EC0, 0x00770C00, 0x0076F040, 0x00762F00, 0x004D6D90, 0x004CE760, 0x00C9AD40, 0x00C9BAE0, 0x004C3F10, and 0x0076E100. Read vtables 0x00FA9504, 0x00F91434 and 0x00FE046C, the global initializer 0x00F185B0, and RTTI 0x01149288/0x012713A8. Account for the document interface receiver adjustment of 0x28. No instruction body, byte dump, or decompiled body is needed in a published artifact.
