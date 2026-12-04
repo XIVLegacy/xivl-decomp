@@ -926,6 +926,43 @@ MEASURED: `NamePhase.tpl` (raw carrier 16255 bytes, SHA-256
 Enter on its name TextBoxes to MoveFocus 10. LogWidget and ItemSearchWidget bind
 Return to script PressEnter commands.
 
+### Standard NamePhase initial focus candidates
+
+STATIC. The main NamePhase factory at `0x006AFE6F..0x006AFEAE`
+retains the phase at manager `+0x1C80`. Its load hook
+`0x0086BE80` binds the fields to phase `+0x380/+0x384`
+and registers TextChanged callback `0x00866360`. Its after-Show
+`0x00866100` writes field text through `0x00958A10` and either
+opens the menu or requests a separate saved-name prompt. These
+load and after-Show paths contain no direct field-focus request.
+
+MEASURED. The standard Name form declares neither an initial
+LogicalFocus target nor a root Focusable or IsTabStop override.
+The two Name template Labels `Button_MenuBig_1` and
+`Button_MenuBig_2` each declare IsTabStop=True and enclose a
+TextBox. The template's IsEnabled=false setters belong to close
+commands.
+
+INFERRED. Under the
+[Window focus candidate search](../resource/sqwt-command-parameter-consumer.md#window-focus-candidate-search),
+an attached visible and enabled enclosing Label can qualify before
+the search descends to its TextBox. A retained Name phase can also
+have a remembered target. A focus transition to the first TextBox
+after an ordinary Show remains open.
+
+STATIC. After-Show reads the manager's saved-name count through
+`0x006AB1D0` at `0x008662B4`. Its nonempty branch supplies
+callback `0x00860510` at `0x008662D3`. Result zero calls Show
+on the separate NameSelectionLoader at phase `+0x398`
+(`0x00860510..0x00860533`). That loader's after-Show at
+`0x0086C200` calls the zero-ordinal saved-name row input slot
+`+0x38` at `0x0086C4D4..0x0086C4E1`. This requests focus on
+the first saved-name row.
+
+Inspect these ranges with LLVM objdump against the pinned PE. Decode
+the standard form and template using the basename keys and carrier
+hashes recorded below.
+
 ### Standard NamePhase Tab focus
 
 MEASURED. The standard `NamePhase.form` is 1195 bytes with SHA-256
