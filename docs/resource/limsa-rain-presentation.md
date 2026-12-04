@@ -2980,6 +2980,48 @@ Reproduce with LLVM objdump 21.0.0 on `0x00D76BD0..0x00D774BF`,
 the forwarding thunk at `0x00E3F230`, the bounded helper at
 `0x00E3F240..0x00E3F299`, and PE reads of the conversion constants.
 
+### Retained record ageing and refresh
+
+STATIC. With the selected refresh interval 6, the Calc adds the
+delivered signed delta to allocation head +`0x18` at
+`0x00D76CDC`. It tests the updated value after converting through
+binary32 and multiplying by the narrowed reciprocal of 30000 in
+binary64. The comparison succeeds when the product is at least 1.
+For the selected rate, tick 29999 is below 1 and tick 30000 is above
+it. Promotion resets the accumulator to zero at `0x00D76D14`
+and sets the call's refresh byte at `0x00D76D1B`.
+
+Each record adds the same signed delta to age at `0x00D76D6E`.
+Recycle occurs if the updated age reaches the lifetime or if the
+retained position is outside the current camera volume. The
+vertical arm uses a strict greater-than comparison of absolute
+Y difference with the selected extent 30 at `0x00D76DD7`.
+The horizontal arm compares the sum of squared X and Z differences
+with radius squared at `0x00D76E07`. Both use differences narrowed
+through binary32. The horizontal products and sum are binary64.
+Position exactly on either boundary does not recycle on that arm.
+
+The skipped-recycle branch at `0x00D76E0B` joins the same refresh
+check at `0x00D7713B` as a recycled record. A set refresh byte
+consumes a signed word at `0x00D77153` even with the selected zero
+motion inputs. This is one extra word for each visited record,
+ordered immediately after that record's recycle words when it
+recycles. The selected range and base zero make the target zero.
+Smoothing retains zero current horizontal motion on this selected
+path. The final movement therefore preserves a retained record's
+downward speed and multiplies by the delivered step once, with a
+separate position add.
+
+This supports a later Calc from the selected initialized record
+state, current inverse-camera center, retained refresh accumulator
+and caller's shared random words. The original accumulated state,
+overflowing counters and current application-to-Calc delta are
+outside the qualified input.
+
+Reproduce with LLVM objdump 21.0.0 on
+`0x00D76CD0..0x00D76E11` and `0x00D7713B..0x00D774BF`
+and a PE section read of the binary64 1.0 at `0x00F598A0`.
+
 ### Conditional vertex stream and renderer inputs
 
 The generic draw wrapper `0x00BDB670` requires bit 0 of the byte at
