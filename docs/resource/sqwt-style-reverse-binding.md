@@ -80,6 +80,48 @@ registered bindings and attempts to attach deferred bindings. It calls
 `0x01079CE4` selects `0x00999350`. Its mode-3 cell `0x009993BC` selects the
 branch that can request a reverse transfer at `0x009993A6..0x009993AC`.
 
+## Boot progress template and style owners
+
+The standard and .sd boot progress carriers declare separate TextBlock
+and Label owners. The TextBlock selects a ControlTemplate with a
+ContentPresenter. The Label selects the Style that holds the reverse
+binding.
+
+| SQWT file under `system/bootup` | Encoded bytes and SHA-256 | Decoded bytes and SHA-256 |
+| --- | --- | --- |
+| `Progress.form` | 4109, `05eb74b42abb67e598bcd30baa44219cda1377483703e5c933ba3d4cfc1c766c` | 4101, `0960cecf598d060fdaf6672a883c9ec5c4a488c598338de7c429bce9d37cd519` |
+| `Progress.tpl` | 6541, `c9ceb3011f142d7605f8aaf38a80a02a4210cba848306acb1576f7b7ef8e8e7e` | 6533, `652e3831f3f609d91b79a50f7103f656354206ae9d8bdd7c7edced6bf84d4af7` |
+| `Progress.sd.form` | 4116, `9bb774bbce6c0a6771647b985fc0686f393c46c460d568b087190b27f12f61bc` | 4108, `1aa5d04387a91e339f81b966af65ec75bc274a416b14e2804ec6c05eebf431b2` |
+| `Progress.sd.tpl` | 6736, `4ea8ec9617bddc01da995e9e3f17f926691a5351a8a678f11d8184c4d688695a` | 6728, `1fe3dbe5b160c6a0662e11ff8c7c89789da770ff6fb81ff238199fce96284fa1` |
+
+Decode each SQEX payload in memory with
+`xivl-tools:tools/blowfish.py` using the exact basename, then enumerate
+the ElementTree in zero-based preorder including the root. In each
+template file, the TextBlock at node 47 selects the TextBlock-targeted
+template at node 1. That template has command triggers and a
+ContentPresenter at node 11. In each form, the Label at node 31 selects
+the Label-targeted Style at node 48 of its template file. The Style's
+`IntData.Value3` Trigger holds the DoubleAnimation at node 53. It declares
+`Canvas.Left` as the animation target property and binds `To` in
+`OneWayToSource` mode to the templated parent's `IntData.Value3`.
+
+Original PE reads identify the animation's `To` literal at
+`0x0107DC10` and its descriptor `0x01362180` at
+`0x00F298B0..0x00F298C9`. The constructor associates it with the
+endpoint initialized to the sentinel described in the
+[DoubleAnimation clock contract](sqwt-double-animation-clock.md#setup-current-value-and-repeated-begin).
+LLVM objdump and ghidra-cli agree that the setter arm at
+`0x009B510F..0x009B5136` passes descriptor `0x01362180` and receiver
+storage `+0x138` into the textual float setter `0x0098A8B0`.
+
+On the checked Style ownership path, the reverse transfer therefore
+requests the Label's `IntData.Value3` write from the animation's `To`
+when its target getter returns a value. The selected TextBlock's
+[measure and draw slots](sqwt-textblock-padding.md#textblock-measure-and-draw)
+carry its own text-run work. The actual assignment and visual traversal
+of the selected Progress template, the `To` getter outcome during
+activation, and subsequent setter and trigger ordering remain open.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
