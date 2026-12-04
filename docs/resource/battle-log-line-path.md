@@ -135,6 +135,52 @@ When N is ready, `0x00771C20` writes the global context through `0x00785120` wit
 
 So the target handle goes from builder `+0x14` to the resolver copy, to N `+0x14`, and from there to name B. It never enters the `0xE8` vector. STATIC for each step.
 
+### Target name request and readiness
+
+The ordinary source callback reaches `0x00771C20` through `0x007722A0` before
+the target lookup. The record constructor then calls `0x007898E0` once at
+`0x00771CD5`. That function resolves the saved nonnull target handle through
+`0x00CC7A50` at `0x00789981`. A missing target clears N `+0x141` at
+`0x0078998A`. The caller delivers empty text for the whole line and destroys
+N (`0x00771CE7..0x00771D32`). A null target keeps the constructed name
+described in BL-07. STATIC.
+
+The unresolved target branch captures the name record id, mapping
+`0xFFFFFFFF` to zero (`0x00789A26..0x00789A3E`). The wrapper `0x00770F10`
+passes that id, the listener, the null-handle address `0x0130C778` and zero
+to the same resolver `0x0076FD80` that the unresolved source uses
+(`0x00770F57..0x00770F64`, source call at `0x0076FFAE`). The resolver and
+its retry worker call `0x0076FB10` with key object `0x0134BBC0` and row
+`0xDE` (222) at `0x0076FDFD..0x0076FE0A` and
+`0x0077018C..0x00770198`. The initializer at `0x00F185B0..0x00F185D0`
+constructs that key from `xtx/_text_ui` at `0x00FD87C4`. The formatter sets
+the source id context and requests column `0xFF` of the supplied row
+(`0x0076FB55..0x0076FC01`). A positive lookup result completes the request.
+A nonpositive result remains queued
+(`0x0076FE66..0x0076FEDC`, `0x00770198..0x00770221`). STATIC.
+
+The completion routine `0x00758F30` builds a name record from the captured
+id and string, sets its ready byte `+0x59` and calls listener virtual `+4`
+(`0x00758F93..0x00758FDB`). The target callback at `0x00778030` uses its
+retained N pointer to call `0x00777FE0`. That copy clears N `+0xE8` and
+sets N `+0x140` to one (`0x00777FE0..0x00778024`). Later target removal or
+name changes do not replace the captured request. The target resolver
+carries the null handle, so dispatch skips the optional actor update at
+`0x00758FEE..0x00759027`. Destruction of N clears the pending listener's
+record pointer (`0x00788572..0x0078857C`). STATIC.
+
+The pending body worker checks N `+0x140` and `+0x141`, resolves the owner
+handle and uses the retained N in the next text lookup
+(`0x0076F795..0x0076F7EB`, `0x0076F884`). It does not resolve the target
+again. STATIC within the worker. Joining the worker to this request uses
+the receiver correspondence above and remains INFERRED.
+
+The resolver readiness check at `0x0076FDC6` reads an adapter byte that
+`0x007700E4..0x00770112` sets after checking the named bank. These routines
+establish no locale restriction or per-name timeout. The producer of the
+target's already-ready name byte and the timing of its update remain open.
+The checks above were confirmed with LLVM objdump 21.0.0 on the pinned PE.
+
 ## BL-07: Global context elements
 
 The element writers address the deque through the cell `[holder+8]` of GP-01 and the bounds-checked accessor `0x008A68A0`, which takes a zero-based index. The `0xE9` and `0xEB` leads read zero-based element `N - 1` for a decoded operand `N` ([CT-02](rich-text-colour-tokens.md), GP-05). So the raw bytes `E9 08` and `E9 09` read elements 6 and 7, and the raw bytes `EB 02`, `EB 03` and `EB 04` read elements 0, 1 and 2. STATIC.
