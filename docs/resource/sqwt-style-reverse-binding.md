@@ -146,9 +146,37 @@ On an unchanged-wrapper pass, `PositiveInfinity` supplies no digit to the
 signed converter, which returns zero.
 [Signed numeric conversion](sqwt-markup-font-numeric-properties.md#fm-03-preprocessing-and-signed-numeric-conversion).
 
-Actual activation and attachment of the qualified source, the property state
-at the write, and the order of the property-only trigger relative to that
-request remain open.
+### OBSERVED qualified source and equal write
+
+The qualified `IntData.Value3` path takes the global prefix probe at
+`0x00912799..0x009127D4`, using the cleared auxiliary hash from the
+[name constructor](sqwt-qualified-property-lookup.md#generic-descriptor-and-case-handling).
+With a zero-key miss and a nonnull Label owner, the immediate attachment at
+`0x009127E5..0x009127EC` reaches `0x00911F50`.
+
+For the attached-register fallback, `0x00910F70` initializes the receiver
+output with the Label. The miss arm at `0x00910FEA..0x00910FF6` calls
+`0x0095EF70` with the descriptor output only. That helper selects a
+context register by the full name key. Its recursive lookup at
+`0x0095F009..0x0095F012` uses the attached property's receiver and the
+register's suffix key, with no receiver output. Metadata `0x0135FA04`
+registers one descriptor from array `0x012E6F48`. The array holds
+`0x0135F9E0`, the full `IntData.Value3` descriptor. The selected lookup
+at `0x00966044` compares the suffix hash for a qualified entry.
+`0x00910B60` returns the full descriptor through its output argument.
+The caller at `0x00912115..0x00912128` therefore retains the Label in
+Binding `+0x3C` and the full descriptor in `+0x5C` on this path.
+
+The first write on an otherwise unset Label slot can therefore reach its
+attached holder with zero, if the endpoint is still unset and preprocessing
+preserves the getter wrapper. The attached holder starts at integer zero.
+[Attached integer defaults](sqwt-qualified-property-lookup.md#actionmenu-button-integer-data).
+An admitted equal write at `0x0095E257..0x0095E259` skips the notification
+at `0x0095E274`. A delivered matching property event with an empty
+comparison wrapper skips the value comparison in the
+[Trigger callback](sqwt-window-trigger-order.md#property-trigger-and-shared-event-flags).
+This establishes a conditional attachment and notification result. The
+concrete startup write order and subsequent trigger actions remain open.
 
 ## TimerIcon property join and limits
 
