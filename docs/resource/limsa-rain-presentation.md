@@ -827,6 +827,96 @@ The joins identify the selected position input and its conditional family
 provider. The current graph sample, camera matrix, MatrixRoot result,
 child completion and submission remain open.
 
+### Selected parent MatrixRoot inputs
+
+MEASURED: unit 2's node order is CameraBind, Angle3D, Scale3D,
+MatrixRoot and GenerateTimeArea. Its control indices are respectively
+0, 1, 2, 3 and 10. The same authenticated VEFF supplies the following
+current-output inputs. File offsets include its `0x30` payload header.
+
+| Node | Slot and graph | Selected graph value | Expression |
+| --- | --- | --- | --- |
+| Position3DCameraBind:CoordRoot | Slot `0x1080`, standard A0 binding 0, random selector `0xFF` | Seven degree-2 XYZ segments starting at 0, 45000, 90000, 140000, 200000, 255000 and 300000 ticks. X coefficients are zero. Y is constant 2.5. Z depends on the current polynomial sample. | None |
+| Angle3D:CoordRoot | Slot `0x1090`, standard A1 binding 0, random selector `0xFF` | One degree-0 XYZ segment at tick 0, `(0,0,0)` | Word `0x10000000` at `0x1430` |
+| Scale3D:CoordRoot | Slot `0x10A0`, standard A0 binding 1, random selector `0xFF` | One degree-0 XYZ segment at tick 0, `(1,1,1)` | Word `0x10000000` at `0x1434` |
+
+The graph records A0/A1 are at `0x15F8/0x1604`, both standard module
+51, StandardPolynomialFloat32X3. Their overflow IDs are 0 and 1.
+The scale binding at `0x170C` points through cell `0x1D68` to its
+segment `0x1D70`. The angle binding at `0x1718` points through cell
+`0x1D90` to segment `0x1D98`. The
+[polynomial contract](vfx-effect-data-body.md#graph-records-and-polynomial-segments)
+initializes degree-0 outputs from their constants and the evaluator
+retains them. After successful ordinary graph construction and node calc,
+the selected angle and scale outputs are therefore zero XYZ and unit XYZ.
+Current graph storage and admitted updates remain conditions.
+
+STATIC: the angle and scale use the same descriptors and own-slot
+copy routines as the [selected child outputs](#selected-child-angle-and-scale-slot-outputs).
+The top-nibble-1 expression words resolve to null. Each routine copies
+its own work `+0x20` XYZ and writes fourth lane 1. CameraBind descriptor
+`0x013171F8` has one slot at work `+0x20`, static count zero and expression
+count zero. Its selected link entry `0x12EC` has both lists empty.
+Calc `0x00D7DF70..0x00D7E139` on the selected set-bit parameter branch
+uses that slot and camera getter without an expression read or helper.
+The three vector descriptors have coordinate ID 1 at `+0x58`.
+
+MatrixRoot's link entry `0x1340` has exactly three static codes,
+`0x00020000/0x00020001/0x00020002`, at file
+`0x1460/0x1464/0x1468`. They select those three current unit outputs.
+It has no slots or expressions. Its parameter at `0x2390` has bytes
+`(mode,angle selector)=(0,4)`. The descriptor `0x01302FB0` stores the
+three links at work `+0x60/+0x64/+0x68`. Its own coordinate field is
+`0xFF`. The mode-0 wrapper reads these pointers directly. It does not
+apply the MatrixLinkEx coordinate-ID preparation to them.
+
+The selected zero angle and unit scale take A=S=G in the
+[mode-zero formula](vfx-root-matrix-mode-zero.md#conditional-equation-and-simd-boundary).
+For a finite CameraBind output p with at least one nonzero XYZ lane,
+MatrixRoot copies current Q, replaces only its final block with
+`(p.xyz,1)` and applies the separate B product under the existing pointer
+guard. This supplies parent F under the retained family link conditions
+above. CameraBind has already consumed its own current camera matrix.
+B and Q remain explicit inputs independent of the camera matrix.
+
+Mode 0 bypasses the mode-10 work-flag readiness test.
+`0x00BA6A2A..0x00BA6A38` reads work `+0x50` bit 0 only for mode 10.
+The mode predicate `0x00BA7AE0` returns false for mode 0, skipping the
+optional vector preparation. Call `0x00BA6A91` still performs mode-0
+preparation and `0x00BA6A99` clears bit 0 after normal return.
+The separate camera getter and virtual `+0x0C` at
+`0x00BA6A15/0x00BA6A24` must return normally even though mode 0 does
+not consume their matrix result. These method facts do not establish
+that the generic unit/control stage admitted or completed the call.
+
+For all ordered-zero p.xyz, `0x00BAAA61` instead calls `0x00E3AD50`.
+That getter returns the fixed pointer `0x0137B648`. This global vector's
+current contents are outside the nonzero-p formula. An invertible finite
+camera does not prove transformed p is nonzero, since its translation
+can cancel the local sample. The bounded B/C/Q-only formula requires
+at least one nonzero lane in the resulting p.
+
+The emitted unit 1 is instance ordinal 2 at file `0x1E6C`.
+Its byte `+3` is zero, as is unit 2 instance ordinal 1 at `0x1E24`.
+Under those retained instance rows and the inherited same complete owner,
+`0x00E39FA0` reaches the same Context C=`[[owner+0x10]+0x0C]` and
+chooses C+`0xB0` below signed index 16 or C+`0xB4` at index 16 or above.
+The index is read from `[C+0xBC]+0x64` on each call, and equality of
+camera objects and matrices throughout a frame remains conditional. A changed current owner, instance, index, camera or
+matrix can affect a later call. Separate explicit parent and child camera
+matrices preserve that remaining boundary.
+
+GenerateTimeArea's link entry `0x135C` has only static code
+`0x00020003` at file `0x146C` and no expressions. Its descriptor
+`0x013126C0` stores that one link at work `+0x28`. It therefore consumes
+the retained MatrixRoot output through this selected link, conditional on
+normal link construction and emitter-stage admission.
+
+The selected records were read with the Qix/effect/emitter body readers.
+LLVM x86-32 decoding and direct PE descriptor reads verify the method and
+selector branches. Current provider values, getter success, graph age,
+control/frame admission and visible rain were not observed.
+
 ### Selected child matrix provider
 
 STATIC: the selected child inherits its complete effect owner through unit
