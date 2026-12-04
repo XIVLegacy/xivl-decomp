@@ -1785,6 +1785,54 @@ the group request above. The authored group key and dependency matches
 establish the selected inputs to these guarded routes. Actual dependency
 retention and cache fill before the spawn lookup remain unobserved.
 
+### Weather layout translation source
+
+STATIC. Let W be the complete MapLayoutWeather resource and M=W+4 its
+constructed interface, table `0x0103CEC4` installed at `0x0083C9B6`.
+The constructor chain reaches `0x00A8D770`, whose `0x00A8D7FB`
+clears complete `W+0x80`, equivalently `M+0x7C`. This initial null
+pointer is not a translation value or a fallback used by slot 91.
+
+The application slot-12 loader `0x0064F430` uses that same interface
+as its receiver. In its relocated definition walk, `0x0064F492..0x0064F49D`
+class-tests each node against `[0x012F594C]`, whose string at
+`0x010A2714` names `MiscObjects/LaySettings/LaySettingsObject`.
+On success `0x0064F4A9` stores the node directly at `M+0x7C`.
+This is the application Weather writer, separate from the generic
+LayoutManager writer at `0x00A8E326`. The
+[relocation and definition walk](bgchip-model-binding.md#lyb-relocation-and-attachment)
+precede the pointer publication.
+
+MEASURED. The selected DAT contains one matching settings node,
+`wtr_rain`, at LYB `0x3A40`, file `0x4050`, with declared size `0x70`.
+Its class descriptor at LYB `0x42E4`, file `0x48F4`, has ID `0x0FF9`
+and the exact path above. Root definition-list index 2 at file `0x3CC4`
+selects that node. Node-type row LYB `0x3B8` selects extent `0x884`,
+which declares this one node. The three words at node `+0x40/+0x44/+0x48`
+are each `0x00000000`. The node block SHA-256 is
+`eb61f13e9a94ec14d2e39e4fd5aad872a82cb9a819f0c0b82070f786063a6499`.
+The full DAT identity and payload-base recipe are in
+[Inputs and method](#inputs-and-method).
+
+STATIC. After successful [block creation](layout-block-activation.md#selection-and-deferred-creation),
+`0x0064BF0B` stores the complete manager W at complete block `+0x80`.
+State 5 loads that pointer at `0x0064D61B`, selects M=W+4 at
+`0x0064D621` and calls its slot 91 at `0x0064D631`. Cell
+`0x0103D030` selects `0x00A8BD40`. That getter reads `M+0x7C`,
+copies the retained node's `+0x40/+0x44/+0x48` and supplies fourth lane 1 from
+`0x00F54F70`. It does not test that node pointer for null.
+
+INFERRED from this owner-preserving load and the selected unchanged
+serialized lanes: the current selected rain layout supplies
+`w=(0,0,0,1)` to the state-5 placement matrix. Admission requires the
+selected relocated node, the same current block owner and the retained
+slot identities. It does not substitute a position when settings are
+missing or prove current residency, activation or visible rain. Other
+settings replacement and runtime mutation remain outside this invariant.
+LLVM disassembly and direct file-backed PE instruction, interface-cell
+and string reads checked the native join. Typed LYB declarations and
+little-endian reads checked the selected installed node and coordinates.
+
 ### State-5 matrix offer to the selected child
 
 STATIC: state 5 supplies a concrete placement matrix C_setup, separate
