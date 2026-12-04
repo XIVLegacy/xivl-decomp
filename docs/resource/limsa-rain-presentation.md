@@ -3106,6 +3106,54 @@ tables, the declaration mapping bytes at `0x00F57D8F/0x00F57DB4`
 and both shader spans. Decode the cited constructor, allocation
 and device wrapper instructions with LLVM objdump 21.0.0.
 
+### Ordinary shader selection and fallback texture
+
+STATIC. After writing the vertices, RainFilter passes R, the fixed
+matrix and the selected draw code to shader setup at `0x00D769CD`.
+If R+`0x48` is positive and R+`0x2C` points to a texture array, it
+writes zero to slot 0 at `0x00D769E2`. It calls `0x00C13770` with
+R and the fixed matrix at `0x00D769ED`.
+
+`0x00C1377B` passes R+`0x24`'s shader object S to `0x00C10F80`.
+Creation of the supplied pair stores the vertex object in S+`0x84`
+and the pixel object in S+`0x88` through `0x00C0FBD0`. When the
+vertex object is present and the override query `0x00C0EF60` returns
+zero, `0x00C10FC6` calls `0x00C0EE20`. That setter takes both
+shader objects from S and forwards changed nonzero objects through
+Core slots `+0x0C` and `+0x14`. The override branch is separate.
+
+With bit 4 of R+`0x30` retained, the ordinary state path calls
+`0x00C13140 -> 0x00C0F7F0 -> 0x00C1D460` for each retained
+sampler record. The constructor's identified mask values seed bit 4.
+The first material supplies the name `_sampler_00` at source ordinal 0.
+The embedded pixel program's CTAB selects ordinary 2D stage 0.
+The corresponding reflected record takes material texture slot 0.
+The RainFilter zero store therefore makes this record request texture
+zero when the ordinary selector and retained array are in force.
+
+A changed request goes through Core slot `+0x20`, and
+`0x0041BEE0` substitutes the texture at `0x01329870` for a zero
+object. On its first initialized path `0x0041DB5D..0x0041DB92`
+stores packed `0xFFFFFFFF` at `0x013298BC`. It creates the texture
+with dimensions 1 by 1 and format index 4 at `0x0041DBA4..0x0041DBCC`,
+then supplies that word to `0x00431080` at `0x0041DBFE`.
+Format index 4 is `D3DFMT_A8R8G8B8`, so the requested substitute
+is an opaque white texel under successful creation and upload.
+[Format mapping](gtex-pwib-loader.md#retail-format-mappings).
+[Sampler dispatch and cache](vfx-model-material-values.md#requested-texture-effective-object-and-selected-device-call).
+
+These conditions identify the default material's ordinary requested
+sampler input. A retained override, cache equality, an earlier failed
+upload or altered live state can change what reaches the backend.
+Vertex defaults, current uniform contents and state at submission
+remain separate.
+
+Reproduce with a PE section read of the selected pixel CTAB and
+LLVM objdump 21.0.0 instruction windows
+`0x00D769B8..0x00D769F2`, `0x00C10F80..0x00C10FCB`,
+`0x00C13140..0x00C13176`, `0x00C1D460..0x00C1D4A8` and
+`0x0041DB41..0x0041DC03`.
+
 ## Remaining boundary
 
 The preserved artifacts establish the selected resource's typed rain
