@@ -200,8 +200,35 @@ ordinals cover 1 through 10.
 Both style carriers have ten `IntData.Value2` equality triggers at even
 ordinals 54 through 72. Their child Setters target the named animation's
 `To` property. This identifies a phase-driven producer of endpoint write
-requests after form construction. Admitted setter target lookup, notification
-ordering and animation start remain conditions.
+requests after form construction.
+
+### OBSERVED named setter traversal
+
+The Setter action table's `+8` cell `0x0107D5F8` selects `0x009B22C0`.
+With a valid event source and a nonempty target name, it calls the
+dependency name search at `0x009B2345` with parent fallback enabled.
+A hit supplies the receiver of the flag-0 property write at `0x009B2395`.
+[Setter action call contract](sqwt-is-enabled-literal-setter.md).
+
+The name search from the Label can reach its installed Style's timelines.
+Label child count and access helpers `0x00937170` and `0x00937140`
+include the counts and children returned by `0x0092C2F0` and
+`0x0092D680`. The latter pair reads the Style at Label `+0x1FC` and
+enumerates the trigger list at Style `+0x2C/+0x30`, returning the matching
+trigger's dependency subobject. The relevant child cells are:
+
+| Owner | Child access | Child count |
+| --- | --- | --- |
+| Trigger | `0x0107D0AC -> 0x009B1A90` | `0x0107D0B0 -> 0x009B1570` |
+| BeginStoryboard | `0x0106D7A8 -> 0x009AF8A0` | `0x0106D7AC -> 0x009AF6D0` |
+| Storyboard | `0x0107C33C -> 0x009CAE30` | `0x0107C340 -> 0x009CAB20` |
+
+Those visits expose the trigger's actions, a BeginStoryboard's storyboards,
+and a Storyboard's timelines to `0x00910A10`. A retained timeline with the
+requested name key can supply the receiver of the animation `To` setter.
+That result requires the current Style and its children, a matching name,
+and delivery to the Setter action. The first actual match, notification
+ordering and animation start remain unobserved.
 
 ## TimerIcon property join and limits
 
