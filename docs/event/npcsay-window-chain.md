@@ -205,10 +205,13 @@ as a whole:
    `hide` writes `Anime` `Hide`, `Hiding` fades the window, `InvisibleWindow`
    hides it, and `processAfterHide` clears the name and the flag.
 
-The control keeps its rows after the window hides. The next show raises
-`Shown`, which resets the opacity to 0, and the window stays transparent until a
-new `TextChanged` raises `NpcSayStart`. That consequence is INFERRED from the
-trigger table and the script.
+An admitted Hidden transition can retire the LogControl's old rows through
+its inherited visibility callback. A retained nonempty module supplies the
+cutoff, and the callback submits `TextChanged` and `LogChanged`.
+[Inherited NpcSay visibility](../resource/logcontrol-pool-feed.md#npcsay-visibility-inherited-from-its-containing-window).
+The next `Shown` trigger resets opacity to 0, and the script uses
+`NpcSayStart` for the next display. Their timing relative to a reentrant
+visibility reset is unobserved.
 
 ## EndEvent and the client reply
 
