@@ -161,17 +161,59 @@ An unchanged document with a prior nonnegative ID therefore takes this
 branch after a module reset and while new IDs still fall at or below
 its saved ID.
 
-OBSERVED. Control slot 29 (`0x005941B0`, table `0x00FA935C`) can call
-`0x00594150` when the event's `+0x08` source matches the control,
-its `+0x1C` byte is zero, and control `+0x19E3` has mask `0x20`.
-With a module present, that route calls `0x00592160(1)` at `0x00594180`.
-This explicitly replaces the saved document ID with the module's highest
-ID at `0x00592250..0x00592252`. [The Categories change path](logcontrol-line-format.md#lf-01-property-indices-and-change-handler)
-uses a separate cursor reset.
+### Visibility notification and explicit document reset
 
-UNKNOWN. Whether pool clear reaches the slot-29 route, displayed rows
-after the clear, category index lifetime and exceptional flag-1
-rendering need separate traces.
+STATIC. LLVM objdump 21.0.0 and direct PE reads identify
+`IsVisibleChangedEvent` at string `0x0106BE5C`. Its registration
+`0x00F22840..0x00F22856` sets descriptor `0x01359680` to event ID
+`0x2D`. On the changed IsVisible callback path,
+`0x0093BA2D..0x0093BA65` reads the effective bit at owner `+0x135`
+and submits that descriptor to the owner interface at `+0xB4`.
+Constructor `0x0093DCC0` places the complete owner at event
+`+0x08` and the current Boolean at `+0x1C`
+(`0x0093DCCF/0x0093DCFB`).
+
+The [shared framework dispatcher](sqwt-command-parameter-consumer.md#dispatch-to-the-handler-store)
+`0x00939800` selects ID `0x2D` and calls the complete owner's
+primary slot 29 at `0x0093983D..0x0093984D`. On the LogControl
+table `0x00FA935C`, cell `0x00FA93D0` selects `0x005941B0`.
+After its base call, the override requires event `+0x08` to match
+this control, event `+0x1C` to be zero and control `+0x19E3` to
+have mask `0x20` (`0x005941BE..0x005941D4`). That mask is the
+[IsDisplayLastOne flag](logcontrol-key-wait.md#boolean-property-storage).
+
+With a nonnull retained module at control `+0x1B0C`,
+`0x00594150` calls `0x00592160(1)` on the control's document at
+`0x00594180`. The reset reads the document's module slot 3 at
+`0x00592250` and stores its highest line ID at document `+0x17C`
+at `0x00592252`. The
+[Categories change path](logcontrol-line-format.md#lf-01-property-indices-and-change-handler)
+uses a separate reset.
+
+The checked `_clearLogPool` entry, module slot-1 reset and pending
+record marking and requeue branches contain no direct call to the
+visibility event producer or the document reset. The
+[installed NpcSay declaration](logcontrol-key-wait.md#control-properties-of-the-npcsay-and-chat-logs)
+sets IsDisplayLastOne true on `LogControl_NpcSay`. It establishes
+that authored property input.
+
+INFERRED. If the document still points to the cleared module and a
+qualifying self-sourced false visibility event arrives while the
+module is empty, the reset stores -1. If new lines are already stored,
+the reset instead saves the highest ID at delivery.
+
+UNKNOWN. A reachable clear caller that also causes the required
+LogControl visibility event, including whether hiding its containing
+Window delivers the event from that control, remains unverified.
+The displayed rows after clear, category index lifetime and
+exceptional flag-1 rendering remain open.
+
+Reproduce against the identified PE with LLVM objdump x86-32 ranges
+`0x00F22840..0x00F22866`, `0x00939800..0x0093987B`,
+`0x0093BA2D..0x0093BA6A`, `0x0093DCC0..0x0093DD04`,
+`0x00594150..0x005941E5` and `0x0059224B..0x00592258`.
+Read the string and primary table cell directly from their file-backed
+PE sections.
 
 ## Head poll expiry
 
