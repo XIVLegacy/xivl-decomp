@@ -3415,6 +3415,62 @@ the descriptor manifest's CDev ColorRGBALeaf row, and LLVM objdump
 PE before decoding message 5. The linked node's evaluated RGBA and
 the current root receiver remain conditional.
 
+### Selected leaf tint and life inputs
+
+MEASURED. The three sources in the
+[fresh versioned source chain](#fresh-versioned-matrixleaf-source-chain)
+each carry signed key -2 with declaration 1 and key -3 with
+declaration 2. Declaration 1 is the base ColorRGBALeaf, and declaration 2
+is LeafLife. The parameters are stored at these file offsets:
+
+| Source | Color entry | Color parameter | Life entry | Life parameter |
+| --- | --- | --- | --- | --- |
+| VEFF | 0x2120 | 0x2160 | 0x2128 | 0x2170 |
+| LEAF | 0x2D4 | 0x320 | 0x2DC | 0x330 |
+| VINS single | 0x490 | 0x5A0 | 0x498 | 0x5D8 |
+
+All three Color parameters have four binary32 1.0 words. All three
+Life parameters begin with DWORDs 300000 and 150000 and mode byte 1.
+The Life values describe serialized parameters. The current owner clock
+and the native mode-1 boundary determine the life value.
+[Mode-1 LeafLife](../actor/model-state-color-transitions.md).
+
+STATIC. The base ColorRGBALeaf descriptor at `0x01300B70` has size
+0x10 at +0x48 and merge callback `0x00BA2070` at +0xB8. With the
+successful type and context checks, that callback multiplies the
+parent and current four-lane serialized parameters and stores the
+product into the destination supplied by the merge context. The
+selected merged color is therefore all ones when the three selected
+rows are used. Leaf initialization at `0x00BA2340` copies the selected
+base to the work color at +0x20 and initializes the tint at +0x30 to all
+ones. It then calls `0x00BA2250`. That evaluator multiplies the base and
+current tint as binary32 lanes. The alpha product alone is multiplied by
+the current scalar read through work+0x40, with binary64 arithmetic and
+a final binary32 store. The result is the quad at work+0x10. The
+message 0 path at `0x00BA23B9` can update the tint and rerun that
+evaluator. The initializer's unity tint is conditional on that state
+still being current.
+
+The ColorRGBARoot evaluator at `0x00BA64D0` gets the leaf quad through
+`0x00E39F60`. Its owner slot +0x54 in the two selected single tables
+leads through `0x00BB3710` to signed key -2 and message 4 at
+`0x00BD9D50`. In the base ColorRGBALeaf table that message returns
+work+0x10 through `0x00BA23E5`. The root evaluator takes the sampled
+graph quad, applies the optional expression interface when present
+and multiplies it by that leaf quad at `0x00BA658B`. In the selected
+unity graph with no effective expression change, the linked Color is
+the base leaf output. That condition still needs the current lifetime
+scalar and any later tint changes before the RainFilter alpha test.
+
+Reproduce with the three identified installed resources, the control list
+field order in [effect data bodies](vfx-effect-data-body.md), and LLVM objdump
+21.0.0 on the identified executable. Read base descriptor cells +0x48,
++0x98, +0xA8 and +0xB8 and the two single tables' +0x54 cells.
+Decode `0x00BA2070..0x00BA2156`, `0x00BA2250..0x00BA2326`,
+`0x00BA2340..0x00BA239F`, `0x00BA23A0..0x00BA2411`,
+`0x00BA64D0..0x00BA65DF` and `0x00BD9D50..0x00BD9D71`.
+Check the message-4 jump-table cell before reading its return.
+
 ## Remaining boundary
 
 The preserved artifacts establish the selected resource's typed rain
