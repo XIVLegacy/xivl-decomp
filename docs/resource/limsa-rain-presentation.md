@@ -3471,6 +3471,63 @@ Decode `0x00BA2070..0x00BA2156`, `0x00BA2250..0x00BA2326`,
 `0x00BA64D0..0x00BA65DF` and `0x00BD9D50..0x00BD9D71`.
 Check the message-4 jump-table cell before reading its return.
 
+### Visible arithmetic of the ordinary line programs
+
+STATIC. This is the selected default pair with vertex Bool register 0
+clear, the ordinary white fallback texture bound and finite shader
+inputs. The vertex program reads POSITION0 and COLOR0 from the line
+stream. It scales and offsets the position XYZ by `ModelBBoxScale`
+and `ModelBBoxOffSet` at c169 and c170. The position has an implicit W
+of 1 for the selected FLOAT3 input. Let p be that resulting position
+quad and C be the unpacked vertex color.
+[Direct3D vertex declaration types](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3ddecltype).
+
+For any matrix group M, let M(p) be its four lane result. The shader
+starts with row 1 times p.y, adds row 0 times p.x, then row 2 times
+p.z and row 3 times p.w. Each row is the Float4 at that group's
+corresponding register.
+
+| Vertex result | Source |
+| --- | --- |
+| Clip position | M(p) for c8..11 |
+| View depth | Negative Z of M(p) for c12..15 |
+| TEXCOORD7.xy | Z and W of M(p) for c175..178 |
+| TEXCOORD.xyz base | RGB of C multiplied by c181 |
+| TEXCOORD.w | Alpha of C multiplied by c181.w |
+
+Let near, far and exponent be c179.xyz and F be c180. For nonzero
+far minus near, the fog term is
+`pow(saturate((viewDepth - near) / (far - near)), exponent)`.
+The shader takes the reciprocal of far minus near before multiplying
+by viewDepth minus near. Its minimum with F.a becomes the amount used
+to interpolate the linked RGB toward F.rgb. The alpha remains the product above.
+The vertex program also outputs TEXCOORD4 from the supplied texture
+coordinate and c171/c172/c174. Under finite sample coordinates and
+the qualified one-texel fallback that sample contributes unit RGBA.
+
+The pixel program reads TEXCOORD, TEXCOORD4.xy and TEXCOORD7.xy.
+It multiplies the sampled texture with interpolated TEXCOORD. With
+that product named U, the numeric RGB result before fixed blending is
+`((U.rgb * c171.x + c171.y) * c171.z) * c200.x`. Its alpha is U.a.
+The c171 and c200 here belong to the pixel register file. The shader
+takes the reciprocal of interpolated TEXCOORD7.y and multiplies it
+by interpolated TEXCOORD7.x to write its own depth.
+
+The selected pixel program reads no other varying. A qualified
+visible-line evaluator can use the listed values with explicit
+current registers, without implementing the inactive skinning or
+unused varying terms. The current fog, bbox, linked color, pixel
+latitude and depth inputs, and numerical precision of the original
+backend, remain separate conditions.
+
+Reproduce with the two byte ranges and digests in
+[Default material and vertex format](#default-material-and-vertex-format).
+Read the embedded CTAB and the instruction tokens for both programs.
+Check Bool register 0, vertex output usages and the pixel input
+declarations before isolating the visible arithmetic. The proof
+requires no original device execution or program payload in the
+repository.
+
 ## Remaining boundary
 
 The preserved artifacts establish the selected resource's typed rain
