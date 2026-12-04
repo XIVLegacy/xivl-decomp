@@ -3006,6 +3006,45 @@ and the cited phase/Core wrappers. Compare decoded instruction bytes to
 the file-backed PE mapping, not to a function-size extent alone.
 
 
+### Initialized record to vertex stream
+
+STATIC. The loop begins at record+`0x10` (`0x00D7678A..0x00D7678E`)
+and steps by `0x40`. It reads position at record+`0x00`,
+velocity at +`0x10`, signed age and lifetime at +`0x20/0x24`,
+length at +`0x34` and head and tail alpha at +`0x38/0x3C`.
+`0x00D767A6` calls `0x0042EAD0` for the velocity. That helper
+writes XYZ after reciprocal-square-root estimation and refinement.
+It retains the fourth lane. Its result, rather than an externally
+inferred exact unit length, supplies the separate multiply and add
+at `0x00D767FC` and `0x00D768A7`. The position carrier ultimately
+stores only XYZ at each vertex.
+
+The draw multiplies the unsigned fade duration words by 5000 at
+`0x00D76632/0x00D7663C`. For each nonzero duration it converts the
+tick count through binary32, divides binary64 1.0 by that value and
+stores a binary32 reciprocal (`0x00D76650..0x00D76694`). A zero
+duration skips its own term in `0x00D92560`. The helper clamps the
+age times fade-in reciprocal into `[0,1]`. It also applies the
+clamped remaining-lifetime times fade-out reciprocal once age
+reaches lifetime minus the fade-out duration. Each multiplication
+first converts the signed tick difference through binary32 and then
+uses binary64 before narrowing to binary32.
+
+The two color records take their RGB from the authored head and tail
+colors. They use the initialized per-record alpha multiplied by
+the returned fade at `0x00D76921..0x00D7692C` and
+`0x00D76963..0x00D7696A`. The color packer uses binary32
+multiplication by 255 at `0x00D82A17` before integer truncation.
+The ordered stream therefore accepts initialized positions, the
+native normalization result, recorded alpha, length, age and
+lifetime as explicit inputs. The recipe leaves Calc state,
+normalization of an unqualified input and device submission open.
+
+Reproduce with the signed tick and float instruction windows
+`0x00D7662A..0x00D7669D`, `0x00D76773..0x00D769A3`,
+`0x00D92560..0x00D92650` and the cited normalize and pack helpers.
+The double numerator is at `0x00F598A0`.
+
 ### Default material and vertex format
 
 STATIC. On the [constructed manager branch](ambient-garlean-fleet.md#parent-factory-effect-creation),
