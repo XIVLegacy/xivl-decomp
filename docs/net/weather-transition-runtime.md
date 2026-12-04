@@ -414,11 +414,11 @@ at `0x0064A332` to remove W from its registered manager vector.
 [Manager removal](../event/airship-scene-sequence.md#enumerated-layout-manager-states)
 and [owner destruction](../resource/seasonal-decoration-update-order.md#owner-release-and-map-object-destruction)
 have their own membership and lifetime boundaries.
-The checked path does not establish the deeper factory release,
-the selected rain instance's destructor, its Qix manipulator stop
-or immediate effect death. Current W/L identity, listener callbacks,
-factory tables and actual delivery remain conditions. A numeric
-resource key alone cannot substitute for the retained W pointer.
+The [selected rain block release](../resource/limsa-rain-presentation.md#owned-block-release-and-selected-effect-stop)
+follows the factory request to a conditional group stop. Its ordinary
+draw refusal depends on actual delivery to the retained group. Current
+W/L identity, listener callbacks and factory tables remain conditions.
+A numeric resource key alone cannot substitute for the retained W pointer.
 
 Reproduce with original PE windows `0x007E78D0..0x007E7990`,
 `0x007E82E0..0x007E8328`, `0x007E7770..0x007E77E2`,

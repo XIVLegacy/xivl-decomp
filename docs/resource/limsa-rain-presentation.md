@@ -2305,6 +2305,70 @@ This does not close the earlier block-tree path, a populated auxiliary
 receiver, other current update callbacks, child generation or retirement.
 
 
+### Owned block release and selected effect stop
+
+STATIC, from LLVM objdump 21.0.0 x86-32 disassembly and PE section
+reads of the identified executable. The
+[Weather cleanup](../net/weather-transition-runtime.md#queue-retirement-and-weather-cleanup)
+supplies the retained block's interface to the current factory at
+`0x0064BE6D`. Its construction at `0x00643800` installs the outer
+interface table `0x00FBF8CC`. Cell `0x00FBF904 -> 0x00641860`
+performs release bookkeeping and forwards the block to the wrapped
+factory interface's `+0x38`. For its constructed table `0x00FBF9EC`,
+cell `0x00FBFA24 -> 0x00641490` calls the block interface's slot 0
+with deletion flag 1.
+
+For the retained block table `0x00FBFB94`, slot 0 selects
+`0x006574E0 -> 0x00658ED0 -> 0x00650250`. The destructor calls
+`0x00A94610` at `0x006503DC`, which calls `0x00A944C0` at
+`0x00A94645`. The latter checks complete block `+0x64` bit 0
+before transferring its direct-instance array to temporary storage
+through `0x00AAD280`. After the intervening listeners, the
+walk at `0x00A94595..0x00A945A4` reloads each retained entry
+and calls its current instance interface `+0x12C`.
+
+For the selected interface I with table `0x00FF279C`, cell
+`0x00FF28C8 -> 0x00A9B450` decrements the 16-bit count at
+I+`0x40`. Only a zero result reaches callbacks and the reloaded
+I slot `+8` call at `0x00A9B48C`. Its selected cell
+`0x00FF27A4 -> 0x007FB840 -> 0x00A9B7F0` obtains the
+current property P through I+`0xBC`. A nonnull P is called
+through `+0x68`, cell `0x00FF2EEC -> 0x00AA4080`. That
+method calls listeners and reloads P's current `+0x8C` cell.
+Selected `0x00FF2F10 -> 0x00AA41A0` destroys the nonnull backend
+interface at P+`0x3C`.
+
+The selected LayEffectManipulator interface's slot 0 is
+`0x010A1ABC -> 0x00A87F60 -> 0x00A87F80 -> 0x00A87B00`.
+Let E be its complete object and J the group interface currently
+at E+`0x10`. With J nonnull, `0x00A87B4E` calls J+`0x88`
+with listener E+8. Selected `0x010B8D14 -> 0x00B9E2B0` removes
+the matching pointer. The destructor reloads E+`0x10` at
+`0x00A87B50` and calls the reloaded nonnull J's `+8` with zero
+at `0x00A87B5E`. Selected cell `0x010B8C94 -> 0x00B9E5C0`
+adjusts J by -`0xC4` and reaches `0x00B9D9C0 -> 0x00BC71B0`
+on complete group G. The destructor then clears E+`0x10`.
+
+`0x00BC71B0` sets G+`0x08` bit `0x40000`, and for each nonnull
+child S in the current array at G+`0x18` with count WORD[G+`0x0C`],
+it writes 1 to S+`0x1E4`. The visited slots and children stay in
+place. A nonzero field makes both ordinary draw
+(`0x00BF755D..0x00BF7563`) and the traversal at `0x00BB4A80`
+(`0x00BB4A89..0x00BB4A90`) return before their normal work.
+The latter would send control pass type `0x12` through
+`0x00BB4ADA -> 0x00BCDBB0 -> 0x00BCD650`.
+
+This path requires the selected block, backend and group to survive
+the preceding callbacks, with their expected tables and memberships.
+Queue erasure alone does not establish the stop. Immediate or eventual
+Qix allocation retirement and visible retail behavior remain open.
+
+Reproduce by following the named cells in file-backed PE sections and
+decoding the listed sites, including `0x00A944C0..0x00A945AC`,
+`0x00A9B450..0x00A9B48E`, `0x00AA4080..0x00AA40AE`,
+`0x00AA41A0..0x00AA41B8`, `0x00A87B19..0x00A87B67`
+and `0x00BC71B0..0x00BC71E1`.
+
 ### State-5 bucket registration family
 
 STATIC: the completion call `0x0064D731 -> 0x0064B9D0` visits the
