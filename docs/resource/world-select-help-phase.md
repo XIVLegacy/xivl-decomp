@@ -156,6 +156,76 @@ route, not an observation that physical Enter dismisses the first help.
 Current modal selection, focus commit, registered LogControl consumers,
 preview handlers and any replacement binding collection remain conditions.
 
+## Resident form closure and the earlier log press
+
+MEASURED. The following standard HD forms and every `ResourceDictionary Source`
+they include contain no `LogControl` declaration and no `CommandTrigger` for
+`RaptureCommands.LogControlPressKey` or `LogControl.PressKey`. Paths are
+relative to `client/sqwt`. SHA-256 covers each installed SQEX file. This is
+a selected document closure, not a census of live native registrations.
+
+| File | SHA-256 |
+| --- | --- |
+| `system/bootup/BootupBg.form` | `e043f86b2a6b1acea804f1968773f064f889fdf4bdb7dcafb1e4ce279d8b8387` |
+| `system/bootup/BootupBg.tpl` | `71237e821801e69b6cbeea796803c9aae6ce52978516a49c485e71e8117db0db` |
+| `system/bootup/CharacterSelection.form` | `6eb7a8613be1f6ccec3a74bd47af60dfec59c2c1e99f99988c10f25383ccaf65` |
+| `system/bootup/CharacterSelection.tpl` | `66eeff9b6d7878a161fa155f4355637d993732b54e810d8bb90bb94ff305e347` |
+| `system/bootup/CharacterSelectionPhase.form` | `94a4f819381de4b20ebb77b2e3fad4d7f2cf2370a9ab3c19940cdacc31996698` |
+| `system/bootup/Progress.form` | `05eb74b42abb67e598bcd30baa44219cda1377483703e5c933ba3d4cfc1c766c` |
+| `system/bootup/Progress.tpl` | `c9ceb3011f142d7605f8aaf38a80a02a4210cba848306acb1576f7b7ef8e8e7e` |
+| `system/bootup/charactercreation/HelpWorldSelect.form` | `011366ab4ed95ae73c6ffe2d18e2ff783d5945bebbedcf81becb2c4279af3231` |
+| `system/bootup/charactercreation/HelpWorldSelect.tpl` | `d858e654eb4558928a4d23f523973fd06a36faddc9dad141cd9bc695389a9231` |
+| `system/bootup/charactercreation/Status.form` | `5ce6f958456d1fd6e064011283cfbaab324dcf5ec0bf4fb06468562fba0a79e4` |
+| `system/bootup/charactercreation/WorldSelection.form` | `ab005ff3f58ec49424e5e3d50706736159af144a7fa5386fbcf0f7af1f6fce2d` |
+| `system/bootup/charactercreation/WorldSelection.tpl` | `3340e71e48c6eac051142603d3aaf1df0d6b2c2f4b66a436c4e786d7ed8318b4` |
+| `system/common/WINBasis.tpl` | `5066572d39fd231ce3ba379154728c5fb618f1fca99d0a35bf8cedf74efa663f` |
+| `system/common/WINBasisLight.tpl` | `d3781515dc55c2518aa0dec01881ef345cddfbba21814b2d3f4ec3c1292f4e32` |
+
+The roots are `BootupBg.form`, `Progress.form`, the creation `Status.form`,
+`WorldSelection.form` and `HelpWorldSelect.form`, plus
+`CharacterSelectionPhase.form` and `CharacterSelection.form` from the
+underlying character-selection owner. Including the latter two prevents an
+assumption that a covered form has been destroyed. Each root's Source edge
+selects the same-basename template, except creation `Status.form` selects
+`system/common/WINBasis.tpl` and `CharacterSelectionPhase.form` selects
+`system/common/WINBasisLight.tpl`. Those dictionaries add no further Source
+edges. SD files, replacement resources and other registered controls are
+outside this measurement.
+
+STATIC. The [log press fan-out](logcontrol-key-wait.md#container-fan-out)
+uses the complete container registry, without testing control visibility.
+Let C be the complete `RaptureElementContainer` and H=C+`0xB4` the handler
+receiver. `0x004DA03D/0x004DA051` selects H+`0x17794`, which is
+C+`0x17848`. Iterator routine `0x006CFBB0` reads its begin pointer at
+`+4` and compares it with the end pointer at `+8`.
+The compare at `0x004DA083` skips the complete per-control loop when
+these are equal. A valid empty registry therefore satisfies
+`u32(C+0x1784C) == u32(C+0x17850)`.
+
+For each entry, `0x004DA0B7` executes `LogControl.PressKey` on the
+control's `+0xB4` interface. Only an execution returning AL=1 causes the
+handled write at `0x004DA0C0`. A hidden registered control is still visited.
+The [ordinary press routine](logcontrol-key-wait.md#logcontrol-handler)
+skips its document call when cached module `+0x1B0C` is zero at
+`0x00591183`. Otherwise document slot 3 returns AL=0 when the wait counter
+I+`0x134` is zero at `0x00590BFA..0x00590C2C`. These are conditional
+no-consumption paths, not proof that an arbitrary registered control cannot
+have an earlier handler or pending wait.
+
+INFERRED. A sufficient narrow condition for no LogControl consumption is:
+the command reaches the container unhandled after `0x004D9DB9`, its registry
+is valid and empty, and no earlier route has consumed it. The loop does not
+set handled in that case. The measured document closure supplies no
+LogControl constructor requests of its own. Inferring an empty registry from
+that closure additionally requires those documents to be the entire current
+owner, no inherited or separately constructed controls, and unchanged resources
+and registrations. A shown Help, a hidden sibling, an empty message pool or
+an `IsEnableKeyWait` declaration alone does not establish those conditions.
+
+The current registry, focus commitment, live binding selection and the
+first draw remain unobserved. The earlier LogControl consumer is bypassed
+under the stated owner and empty-registry conditions.
+
 ## Form declaration
 
 The form is declared in `xivl-client-data:docs/boot-background-and-map-marker-templates.md`,
