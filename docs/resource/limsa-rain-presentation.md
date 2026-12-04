@@ -1077,6 +1077,77 @@ and any writes through returned aliases.
 The locators were checked against the pinned PE with LLVM x86-32 decoding,
 direct section reads and available Ghidra instruction-boundary comparisons.
 
+#### Fresh versioned MatrixLeaf source chain
+
+STATIC: the selected versioned construction has a concrete three-source
+ancestry. Let E be the VEFF-created Data::Leaf, L the selected LEAF value
+and I the VINS single. The LEAF bulk walk at `0x00BC9F03..0x00BC9F27`
+passes the resolved VEFF backend's `+0x84` as the parent argument to
+`0x00BC9BB0`. Its constructor call at `0x00BC9C88..0x00BC9C93`
+passes that E to `0x00BD7BC0`. The VINS builder passes the successful
+selected LEAF lookup result L to `0x00BDF810` at
+`0x00BBFC30..0x00BBFC3B`.
+
+Both constructors use `0x00BDF110`. Its parent slot-4 call at
+`0x00BDF14D` supplies the module context, while `0x00BDF15D` separately
+passes the parent itself to `0x00BDEEE0`. The stores at
+`0x00BDEEFA/0x00BDEF29/0x00BDEF2C` retain that parent at `+0x0C`
+and the supplied type/control headers at `+0x30/+0x34`.
+Thus the retained fresh chain is I -> L -> E on these successful paths.
+
+The VEFF builder's version test at `0x00BC2D18..0x00BC2D1C`
+admits the selected version 29. The call at `0x00BC2D63` constructs E
+through `0x00BD7B40 -> 0x00BDF0A0`. The latter passes parent zero
+at `0x00BDF0D7` to the shared setup. E therefore terminates this chain.
+The builder supplies VEFF root `+0x94` as the type header and the
+pointer in root `+0xCC` as its control header.
+
+MEASURED: the authenticated VEFF has type header file `0x0D74` and
+control-header pointer cell `0x0DAC`, selecting file `0x20C4`. The
+selected MatrixLeaf entry is at `0x2118`, signed key -1, declaration 0,
+with parameters at `0x2130`. Like the LEAF and VINS blocks above, its
+translation and angle vectors have four zero lanes, and its scale is
+`(1,1,1,0)`. The type headers at VEFF `0x0D74`, LEAF `0x1F0` and
+VINS `0x288` each name MatrixLeaf, ColorRGBALeaf and LeafLife in that
+order. All three selected control headers contain three entries and no
+second-list entries.
+
+STATIC: with these headers and the resolved descriptors retained,
+`0x00BDEA21..0x00BDEB24` processes E, L and I in that order. Each
+source has a nonnull type header, so none takes the module default-table
+return at `0x00BDEA0C..0x00BDEA1E`. Their nonnull control headers
+also select the authored lists at `0x00BDDE50..0x00BDDE7C`. The first
+stage supplies E's parameters. At each following stage, `0x00BDDFCD..0x00BDE04C` matches
+key -1 and invokes the current MatrixLeaf descriptor `+0xB8`.
+For retained T=`0x01300C58`, this is `0x00BA2860`. Equal parent/current
+T and T+`0x10/+0x14` values 0 and 12 admit its `0x00BCB890`
+composition. If M(a,b) denotes that native parameter composition, the
+initial effective block is M(M(P_E,P_L),P_I). Its angle field retains
+the native conversion and composition helpers.
+
+The matched list entry supplies the third argument at `0x00BDC7F4`.
+`0x00BA2907` consumes that argument as the initializer's parameters.
+At `0x00BA29DB`, the retained output has the initializer's composition
+from this effective block and fresh identity `+0x90/+0xD0` inputs.
+This is a constructive initial-input contract. An identity substitution or
+bit-exact merged angle result requires the native angle helper arithmetic.
+
+The restriction to the retained versioned branch matters.
+`0x00BC2D7B..0x00BC2DC7` can construct a default-backed E through
+`0x00BD7AD0` if the versioned result is null, including allocation failure.
+Success with a nonnull backend parent alone does not exclude that fallback.
+With equal retained descriptor arrays, `0x00BDF5C0` can also leave I+`0x24`
+null and inherit L's slot-7 result through `0x00BDF7F0`. That selects the
+root's control data separately from I's slot-22 parameter ancestry.
+
+INFERRED: this pins the fresh source chain and initialization operands under
+successful versioned construction, matching retained resources/descriptors,
+normal helper returns and no intervening mutation. Later notification,
+effect creation return, activation, reset and writes through setters or
+aliases can determine the current matrix. The native joins use direct pinned-PE section reads, LLVM
+x86-32 decoding and available Ghidra instruction comparisons. The selected
+DAT records use the same payload-relative pointer mapping described above.
+
 ### Selected local mode-4 child matrix output
 
 STATIC: the selected unit 1 MatrixLinkEx parameter bytes at file
