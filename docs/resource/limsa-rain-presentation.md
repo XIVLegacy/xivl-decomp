@@ -3010,7 +3010,10 @@ recycles. The selected range and base zero make the target zero.
 Smoothing retains zero current horizontal motion on this selected
 path. The final movement therefore preserves a retained record's
 downward speed and multiplies by the delivered step once, with a
-separate position add.
+separate position add. The step converts the signed delta to binary32
+at `0x00D76BF4`, promotes it to binary64 for division by the stored
+5000 at `0x00FA9598`, and narrows the quotient to binary32 at
+`0x00D76C04`.
 
 This supports a later Calc from the selected initialized record
 state, current inverse-camera center, retained refresh accumulator
@@ -3282,6 +3285,58 @@ the assembly windows
 `0x00D766CF..0x00D76731`, `0x00D769B8..0x00D769F2`,
 `0x00D87AD0..0x00D87CF0` and `0x00C10FCB..0x00C1118E`,
 and PE reads of both mapping tables and the embedded pixel program.
+
+### Ordinary line shader matrices
+
+STATIC. In the selected line draw the low three bits of state byte +0x14
+are cleared at `0x00D766D2`. The bit 1 test at `0x00D87C16`
+therefore selects the zero offset vector at `0x00D87C1B..0x00D87C68`.
+The call at `0x00D87C7E` supplies that vector and the fixed world
+matrix pointer Q to `0x00D82E90`.
+
+Let A and B be the current 64-byte blocks at `0x01308520` and
+`0x01308560`. The helper copies A and skips the offset branch for the
+zero vector. It calls `0x0042EDB0` at `0x00D82F73` with B in ECX
+and the copy of A as the left operand. If byte `0x0137A824` is zero, the
+second multiply at `0x00D82F9F` takes Q as its left operand and the
+first product as its right operand. With a nonzero byte the helper
+retains the first product.
+
+`0x00C134DC` passes the PE string `depthOffSetWVPMatrix` at
+`0x010D29B0` to the name lookup and `0x00C1350B` stores the resulting
+index at `0x0130868B`. The draw setup reads that index at `0x00D87C89`
+and calls `0x00BBB990` at `0x00D87C9F` to copy the 64-byte result
+into the selected parameter storage. The fixed matrix Q independently
+reaches the ordinary VfxShader call at `0x00D769ED` and the system
+producer at `0x00C1121B`. That call precedes the vertex parameter loop
+at `0x00C11223 -> 0x00C10E40 -> 0x00C1D3A0`. The parameter loop
+may forward the stored depth matrix on its reflected vertex path.
+In particular, the earlier system requests can include a dirty B
+submission at register 175. The reflected write is a separate request
+after that submission.
+
+| Embedded vertex CTAB entry | Float4 range | Selected source |
+| --- | --- | --- |
+| `worldMatrix` | 0..3 | Q |
+| `worldViewProjMatrix` | 8..11 | Q times (A times B) from the current product cache |
+| `worldViewMatrix` | 12..15 | Q times A |
+| `depthOffSetWVPMatrix` | 175..178 | Q times (A times B) if the byte is zero, otherwise A times B |
+
+The table assumes the system product cache represents the supplied A and
+B. Each product uses the native matrix helper order and its four Float4
+groups in memory order. The depth matrix comes from a fresh product of A
+and B. The installed shader's multiply-add sequence uses its depth groups
+to compute TEXCOORD7.xy, which the pixel shader divides for fragment
+depth. The live override byte, current matrices, shader parameter
+admission, cache equality and backend delivery remain conditional.
+
+Reproduce with the selected vertex CTAB and LLVM objdump 21.0.0 spans
+`0x00D82E90..0x00D82FB4`, `0x00D87BA8..0x00D87CA4`,
+`0x00C134DC..0x00C13510`, `0x00BBB990..0x00BBB9F5` and
+`0x00C1120D..0x00C11228`. Read the name at `0x010D29B0` from the PE.
+[Ordinary matrix sources and cache](vfx-model-material-values.md#matrix-and-system-producers).
+[Reflected values](vfx-model-material-values.md#current-value-records-handles-and-constant-counts).
+[Fixed Q matrix](vfx-root-matrix-mode-zero.md).
 
 ## Remaining boundary
 
