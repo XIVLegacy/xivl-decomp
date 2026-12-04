@@ -384,9 +384,9 @@ The installed `charactercreation/TribeStatus.form` is 10495 bytes,
 SHA-256 `975d364b9d01b27ae56727f275fcc1dcaae9a5a69b82863310f6d1ea8a88a7c9`.
 Its root `Window_CharacterStatus` declares top-left Margin
 `30,120,0,0` and `IsHitTestVisible=False`. The owner binds parameter
-and element-value TextBlocks at `0x00869DD0`.
+and element-value TextBlocks through its
+[text binding and update path](#observed-tribestatus-text-updates).
 `0x006A9645..0x006A964C` requests Hide for that embedded receiver.
-Its phase-specific Show and attachment remain open.
 
 The installed `charactercreation/Status.form` is a distinct 5381-byte
 carrier, SHA-256
@@ -399,6 +399,44 @@ inside the TribeStatus literal. This scan leaves constructed paths,
 attachment and live visibility open. The adjacent CharacterStatusWindow
 owner at BootupManager `+0xBC0` has a separate slot 9 target
 `0x00884940`, which loads `CharacterSelection.form`.
+
+### OBSERVED TribeStatus text updates
+
+The owner constructor writes table `0x0104C400` at `0x008631D0`.
+Its slot 4 cell `0x0104C410` selects `0x00869DD0` during shared
+form completion at `0x006A5077..0x006A507F`. The binder requests
+these names and clears two slots explicitly.
+
+| Owner offsets | Binding names in ascending offset order | Binder range |
+| --- | --- | --- |
+| `+0x1C4..+0x1D8` | `TextBlock_Parameter_` with suffixes STR, VIT, DEX, INT, MND, PIE | `0x00869DF8..0x00869F71` |
+| `+0x1DC` | Null slot | `0x00869F72` |
+| `+0x1E0..+0x1F4` | `TextBlock_ElementValue_` with suffixes FIRE, ICE, WIND, EARTH, THUNDER, WATER | `0x00869F7C..0x0086A0EF` |
+| `+0x1F8` | Null slot | `0x0086A0F0` |
+
+The manager wrapper at `0x006A9810` adjusts the receiver by `+0x9C0`
+and jumps to `0x00863280`. Ghidra xrefs and a direct call scan of
+`.text` identify these two callers.
+
+- Tribe preview `0x00863130` looks up the
+  [tribe record](../input/sqwt-creation-menu-pointer.md#standard-tribephase-row-captions)
+  from the current race key and row tag. At `0x00863179..0x00863182`,
+  it passes that record's dword `+0x00` to the wrapper.
+- Decision summary after-Show `0x008689D0` looks up its draft's tribe
+  key at `0x00868A19..0x00868A36` through `0x006A9940`. At
+  `0x00868D50..0x00868D5D`, it passes that record's dword `+0x00`
+  to the wrapper, before its own `MenuExpOpen` request.
+
+At `0x008632C4`, `0x006A97F0` returns `0x012BE318 + index * 0x3C`.
+Reading the pinned executable's file-backed data at that address yields
+fifteen consecutive records with indices 0 through 14 in dword `+0x00`.
+The update loop at `0x008632C9..0x0086333F` walks fourteen dwords
+starting at record `+0x04` and fourteen pointers at owner `+0x1C4`.
+It skips a null pointer. Otherwise it formats the dword with `%d`
+from `0x0104BAD8` and calls the text setter at `0x0086331D`.
+
+The binder and updater establish the bound fields and value source.
+Phase-specific Show, desktop attachment and live visibility remain open.
 
 ### OBSERVED indicator command sender and earlier phase requests
 
