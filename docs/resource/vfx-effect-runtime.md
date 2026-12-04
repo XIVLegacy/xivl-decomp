@@ -248,6 +248,35 @@ Reproduce with the named call and store windows and the complete
 field is an ordinary presentation gate. It supplies no Calc refusal
 on this path.
 
+### Selected LeafLife completion query
+
+STATIC, from LLVM objdump 21.0.0 x86-32 decoding and PE section reads.
+After the root Calc calls, `0x00BC6F79..0x00BC6F89` resolves signed
+key -3 through `0x00BCD2A0` on the root at S+`0x14`. The nonnull
+node reaches `0x00BDA470` at `0x00BC6FEA`. That helper builds
+message 0 with an initially clear result byte at message+`4` and
+calls `0x00BDA3E0`. Its admitted descriptor `+0xA8` dispatch at
+`0x00BDA465` takes the current node work and message.
+The helper returns the message byte loaded at `0x00BDA48A`.
+
+For the retained base LeafLife descriptor, cell
+`0x01300FB8 -> 0x00BA45A0` takes message-0 jump cell
+`0x00BA4740 -> 0x00BA45BB`. It compares the stored scalar at
+work+`0x10` against binary32 zero at `0x01086650`.
+An ordered zero writes false at `0x00BA45CD`. Binary32 1
+writes true at `0x00BA45D3`. Both branches return directly.
+For the [selected finite mode-1 scalar](limsa-rain-presentation.md#selected-base-leaflife-mode-1),
+a stored zero therefore admits the false-result completion arm at
+`0x00BC6FF2`. With stored unity that arm is skipped, and the
+separate flag and elapsed-limit checks still run.
+
+This query samples the stored value. The separate direct draw
+query can refresh that value while returning unity. The current
+key binding, retained mode, preceding Calc and later cleanup
+delivery remain conditions. Reproduce with the named PE cells and
+`0x00BDA470..0x00BDA491`, `0x00BDA457..0x00BDA46C`,
+`0x00BA45A0..0x00BA45D8`, and `0x00BC6FE9..0x00BC7044`.
+
 ## Direct world fire placement
 
 OBSERVED. The Limsa interior layout `data/29/D9/00/02.DAT` is 728976
