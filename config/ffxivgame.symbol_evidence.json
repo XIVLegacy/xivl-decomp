@@ -1657,10 +1657,10 @@
    "kind": "named",
    "evidence_class": "local-control-flow",
    "producer": "tools/ghidra_scripts/DecompileToText.java",
-   "observation": "The ninth fixed target in 0x00578970 reads one ring-backed entry when the count at 0x18 is nonzero. If 0x0076f040 succeeds, it removes that entry, selects 0x00762f00 or 0x0076fcf0 from entry-object byte 0x114, calls 0x00758c20, and frees the entry.",
+   "observation": "The ninth fixed target in 0x00578970 reads the ring head when the count at 0x18 is nonzero. If 0x0076f040 succeeds, it removes that entry, selects 0x00762f00 or 0x0076fcf0 from entry-object byte 0x114, calls 0x00758c20, and frees the entry. The count test and back edge at 0x00770ce0..0x00770ce3 repeat the head check while entries remain.",
    "supported_imported_fields": [],
    "confidence": "direct call order, ring arithmetic, helper result guard, byte dispatch, and release path",
-   "ambiguity": "The queue and flag meanings are not established; the body processes at most one entry per call and contains no 900-frame literal.",
+   "ambiguity": "The wall-time interval between scheduled drains is not established. The poll bound belongs to the helper 0x0076f040.",
    "retail_provenance": [{"binary_sha256": "9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9", "run_id": "apphierarchy-perframe", "addresses": ["0x00770c00"]}]
   },
   {

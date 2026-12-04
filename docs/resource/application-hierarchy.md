@@ -105,7 +105,7 @@ callees, are outside the bound. Source: observation
 | 6 | `FUN_00583440` | Processes a ring-backed pointer queue and stops after literal `0x20` completed entries; deferred entries do not increment that counter. |
 | 7 | `FUN_005836d0` | Performs the parallel ring-backed queue path with a distinct handler and the same literal `0x20` completed-entry limit. |
 | 8 | `FUN_007694d0` | Walks a list, resolves entries, dynamically casts from `LuaControl` to `CharaBase`, checks resolved-object byte `+0x5c`, and conditionally erases entries. |
-| 9 | `FUN_00770c00` | Removes at most one ring entry after a helper succeeds, selects a handler from object byte `+0x114`, releases the object, and frees the entry. |
+| 9 | `FUN_00770c00` | Drains the ready prefix of the logger ring. Each removed entry selects a handler through byte `+0x114` before release. [Drain loop and callers](logcontrol-pool-feed.md#drain-callers). |
 | 10 | `FUN_0076dab0` | Calls `0x0075cea0` and `0x0076a490` with the same argument. |
 | 11 | `FUN_00765340` | Walks a list and, when two helper checks succeed, invokes virtual slot 0 on the referenced object and erases the entry. |
 | 12 | `FUN_0075d120` | Reads binding ids `0xc0000024`, `0x7a121`, `0x7a122`, and `0x7a123`; changed values dispatch `(((value_7a121 & 3) << 5) | (value_7a123 & 0x1f)) * 2 | 1`, while a cleared `0x7a122` path can dispatch zero. |
