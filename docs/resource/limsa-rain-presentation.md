@@ -2699,6 +2699,39 @@ windows against the original PE, with 2561 matching instructions and eight
 selected control descriptors. These are static replay results, not runtime
 observations or a complete census of indirect writers.
 
+### Selected RainFilter unit repeat
+
+MEASURED. In the authenticated `0x898D0054` VEFF, unit 3 at file
+`0x152C` has duration 300000 at +0x28, repeat start zero at +0x2C,
+period 300000 at +0x30 and repeat count byte 0xFF at +0x34. Its
+instance 3 at file `0x1EB4` has byte 0x03 at +0x0F.
+
+STATIC. For an admitted unit U with those retained wrappers,
+`0x00BCE900` tests instance +0x0F bit 1 before the repeat path.
+At `0x00BCE928` it compares U+0x8C with start plus period.
+At or beyond that boundary, `0x00BCE935..0x00BCE94E` requires
+`u8(U+0xAD) + 1 + (elapsed - start - period) / period < 255`
+under valid nonnegative signed arithmetic and a positive period.
+The count-0xFF arm at `0x00BCE950..0x00BCE968` calls
+`0x00BB35D0(S,1)` on the retained owner S and requires its
++0x28 bit 0 clear. This arm bypasses the finite-count increment
+at `0x00BCE96C`.
+
+The admitted wrap at `0x00BCE972..0x00BCE9B1` stores the
+signed remainder plus start back to U+0x8C, with any current
+loop callbacks handled before that store. The RainFilter descriptor
+`0x013130B8` has zero at +0x80 and +0x84. Its control does not
+receive that loop callback. For the selected zero start and
+300000 period, the resulting age is below 300000 when the
+duration comparison at `0x00BCEA09` runs. The one-second duration
+then permits the retained unit to continue through the wrap.
+
+The checked branch requires current membership, valid timing inputs,
+stable bindings and the clear owner bit. The weather resource being
+queued establishes none of those native runtime conditions by itself.
+Reproduce with the VEFF identities and offsets above, the two
+descriptor cells in the original PE and LLVM objdump 21.0.0 at
+`0x00BCE890..0x00BCEA96` and `0x00BB35D0..0x00BB35E0`.
 
 ### Selected drawable registration and matrix copy
 
