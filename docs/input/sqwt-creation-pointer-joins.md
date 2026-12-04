@@ -734,8 +734,10 @@ Visibility value 2 through `0x0093C2A0` at `0x00925B17`.
 `0x0096DE30` reports success after the nonnull Window call even if D
 was null. Establishing actual Desktop membership and lasting visibility
 requires evidence beyond row fill. WorldSelection can subsequently
-request Show for its help phase at `0x0086D225`, or dispatch that
-phase's slot `+0x24` at `0x0086D232`. A physical hit on the world
+request Show for its
+[help object](../resource/world-select-help-phase.md#first-world-selection-show)
+at `0x0086D225`, or dispatch that object's slot `+0x24` at
+`0x0086D232`. A physical hit on the world
 list requires the current Desktop, retained Window and a query that
 reaches it.
 
@@ -809,6 +811,8 @@ DecisionPhase constructor `0x0085FD30` itself loads
 
 The [standard DecisionPhase confirmation and summary](sqwt-creation-menu-pointer.md#standard-decisionphase-confirmation-and-summary)
 join their constructor and completion paths to the conditional Show helpers.
+The [World Selection help](../resource/world-select-help-phase.md#first-world-selection-show)
+records its separate modal Show and dismissal paths.
 UNKNOWN: how the remaining windows in this section are shown and attached.
 These tables come from the traced constructors and from `E8` and `E9` callers
 of `0x006A52D0`. Other ways of loading a form were not exhausted.
