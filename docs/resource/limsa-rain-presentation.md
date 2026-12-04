@@ -3016,6 +3016,54 @@ Reproduce with LLVM objdump 21.0.0 on `0x00D76BD0..0x00D774BF`,
 the forwarding thunk at `0x00E3F230`, the bounded helper at
 `0x00E3F240..0x00E3F299`, and PE reads of the conversion constants.
 
+### Calc camera inverse center
+
+STATIC, from LLVM objdump 21.0.0 x86-32 disassembly of the identified PE.
+At `0x00D76C19`, the Calc calls `0x00D81B20`, a forwarding jump to
+`0x00E39FA0`. The [camera selector](#camera-matrix-selection) chooses
+the retained camera object. Its current virtual `+0x0C` result at
+`0x00D76C28` supplies matrix A. The caller copies all 16 dwords at
+`0x00D76C2A..0x00D76C9F`, then calls `0x00420200` at
+`0x00D76CA8`. Matrix selection and the value returned by the virtual
+call remain explicit inputs.
+
+The helper reads all 16 matrix lanes. The shuffle, multiply, add and
+subtract sequence at `0x004202D0..0x00420502` constructs a 4-by-4
+adjugate and determinant. With rounding omitted, the cofactor lanes
+form `adjugate(A)` and D is `determinant(A)`. The output scales those
+lanes by the refined reciprocal below. This is a full matrix inverse recipe.
+Its determinant reduction at `0x00420407..0x00420429` sums four
+products as `(t3+t2)+(t1+t0)`. `rcpps` at `0x0042042C` estimates the
+reciprocal of that replicated determinant D. With estimate q0, the
+separate packed operations at `0x0042042F..0x00420447` evaluate
+`q0 + (1 - q0*D)*q0`. The binary32 `1` comes from `0x00F54F70`.
+The cofactor lanes are multiplied by that refined reciprocal, then
+stored as the four output rows at `0x004205CB..0x0042061C`.
+
+The Calc copies output `+0x30/+0x38` at
+`0x00D76CB2..0x00D76CC8`. These are the full last row, including W,
+retained at stack `+0x30..+0x3C`. The volume tests consume center
+X, Z and Y at `0x00D76D75`, `0x00D76D80` and `0x00D76DA8`.
+Fresh position construction copies all four center lanes at
+`0x00D76EDE..0x00D76F6A` and adds the sampled offset carrier at
+`0x00D76F9E`. That carrier has W equal to binary32 `1`.
+The full four-lane sum is stored at record `+0x00..+0x0C` at
+`0x00D76FE5..0x00D76FF6`. No division by center W occurs on these
+paths. Initial record W is therefore the inverse last-row W plus 1.
+
+This establishes the center transformation for an explicit finite,
+invertible camera matrix whose native intermediate results stay finite
+and whose computed determinant is nonzero. It does not establish the
+selected camera's current contents, matrix sampling epoch or update delivery.
+The estimate, intermediate rounding and floating-point environment
+preclude a claim that a portable inverse is bit-identical. Singular
+and nonfinite inputs remain outside this qualified recipe.
+
+Reproduce with the original PE windows `0x00420200..0x00420624`,
+`0x00D76C08..0x00D76CC8`, `0x00D76D68..0x00D76E0B`,
+`0x00D76EDE..0x00D76FF6` and `0x00E39FA0..0x00E39FDD`.
+Resolve the scalar at VA `0x00F54F70` through the PE section table.
+
 ### Retained record ageing and refresh
 
 STATIC. With the selected refresh interval 6, the Calc adds the
@@ -3138,10 +3186,37 @@ velocity at +`0x10`, signed age and lifetime at +`0x20/0x24`,
 length at +`0x34` and head and tail alpha at +`0x38/0x3C`.
 `0x00D767A6` calls `0x0042EAD0` for the velocity. That helper
 writes XYZ after reciprocal-square-root estimation and refinement.
-It retains the fourth lane. Its result, rather than an externally
-inferred exact unit length, supplies the separate multiply and add
-at `0x00D767FC` and `0x00D768A7`. The position carrier ultimately
-stores only XYZ at each vertex.
+LLVM objdump 21.0.0 on the identified PE shows the squares at
+`0x0042EB0D` and the shuffles and additions at
+`0x0042EB13..0x0042EB1E`. For raw components x, y and z, the
+three binary32 squared-length lanes use these orders:
+
+| Output lane | Squared-length sum S |
+| --- | --- |
+| X | `(z*z+x*x)+y*y` |
+| Y | `(x*x+y*y)+z*z` |
+| Z | `(y*y+z*z)+x*x` |
+
+Each multiplication and addition above rounds separately.
+`rsqrtps` at `0x0042EB29` supplies an estimate r per lane.
+`0x0042EB30..0x0042EB4E` evaluates
+`r + (1 - ((r*S)*r))*(0.5*r)` with separate packed operations.
+PE scalar reads establish binary32 `1` at `0x00F54F70` and
+`0.5` at `0x00F62F60`. `0x0042EB51` multiplies each raw
+component by its refined estimate. `0x0042EB57/0x0042EB5A`
+restores the original fourth lane before the four-lane output stores.
+
+For the selected initialized raw XYZ `(0,-speed,0)`, all three S
+lanes reduce to the same rounded `speed*speed`. The resulting Y
+is `-speed` times the refined estimate. No exact unit-length claim
+or supplied normalized direction replaces this raw-record input.
+This qualification does not cover arbitrary velocity vectors, zero
+length or nonfinite records. Estimate rounding and the current
+floating-point environment remain outside bit-identical portability.
+
+The returned vector supplies the separate length multiply and position
+add at `0x00D767FC` and `0x00D768A7`. The position carrier
+ultimately stores only XYZ at each vertex.
 
 The draw multiplies the unsigned fade duration words by 5000 at
 `0x00D76632/0x00D7663C`. For each nonzero duration it converts the
@@ -3167,6 +3242,7 @@ normalization of an unqualified input and device submission open.
 Reproduce with the signed tick and float instruction windows
 `0x00D7662A..0x00D7669D`, `0x00D76773..0x00D769A3`,
 `0x00D92560..0x00D92650` and the cited normalize and pack helpers.
+The normalize helper is `0x0042EAD0..0x0042EB8F`.
 The double numerator is at `0x00F598A0`.
 
 ### Default material and vertex format
