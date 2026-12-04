@@ -91,7 +91,41 @@ OBSERVED. Module append 0x004CE760 serializes the category using %04X and combin
 
 OBSERVED. Record destruction clears the back-links of outstanding source-name and text listeners before destroying owned strings. This establishes those listener links' detachment, not complete asynchronous cancellation behavior.
 
-OBSERVED. The _clearLogPool registrar 0x00739090 binds callback 0x006E1AD0. That callback calls 0x0075BD10 and logger 0x0076E100. The latter sets pending records' +0x113 bytes, preserving their pointers in the logger queue. It does not make every record ready or synchronously free every record. Marked flag-0 records are suppressed by the ordinary later publication gate. The first clear helper and effects on previously retained module lines remain unknown.
+## Pool clear
+
+OBSERVED in LLVM objdump 21.0.0 over the identified `ffxivgame.exe`.
+The `_clearLogPool` registrar `0x00739090` binds callback `0x006E1AD0`.
+The callback calls `0x0075BD10` before calling `0x0076E100` on the
+logger at context `+0xF8` (`0x006E1AE2..0x006E1AEF`). The first helper
+dereferences its receiver and jumps to `0x004D6EE0`, which tail-calls
+slot 1 of the dispatcher `+0x660` module when present. For the
+`RaptureLogModule` table `0x00F91434`, slot 1 resolves to `0x00C9AE50`.
+
+OBSERVED. Slot 1 invokes `0x00C9ABC0`, then passes 20 and a null pointer
+to `0x00C9BA10` on module `+0x18`. The first routine destroys the
+non-null storage entries in the deque at `+0x18`, clears that deque
+and resets the line storage at `+0x2C`. It then zeros module dwords
+`+0x0C`, `+0x10` and `+0x14` (`0x00C9AC1E..0x00C9AC89`).
+The [module line reader](logcontrol-line-format.md#lf-01-property-indices-and-change-handler)
+rejects every prior nonnegative line ID when `+0x10` is zero. The next
+append returns line ID 0 from the same counter at `0x00C9AD59..0x00C9AD92`.
+
+OBSERVED. `0x0076E100` takes pending records from logger deque `+0x08`
+head first. It sets only record `+0x113` and appends each pointer to a
+temporary deque (`0x0076E18D..0x0076E1D7`). At `0x0076E1E5`,
+`0x00786130` assigns the temporary deque back to logger `+0x08`.
+The nonempty source and empty destination take `0x007861CD` and reach
+`0x00784980` through `0x00785D50`. The range insertion appends in source
+order at `0x00784C50..0x00784C78`. Records retain their order, ready
+bytes and poll counts. The text listener at `0x00777EE6..0x00777EF3`
+preserves a set suppression byte when text later resolves. The ordinary
+flag-0 publisher suppresses the marked records. The clear marks all
+records pending at the call, including ordinary records from the shared
+non-Lua producers.
+
+UNKNOWN. The active document's response to the module line-ID reset,
+category index lifetime and exceptional flag-1 rendering need separate
+traces.
 
 ## Head poll expiry
 
