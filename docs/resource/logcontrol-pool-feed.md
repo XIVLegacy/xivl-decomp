@@ -38,6 +38,30 @@ INFERRED. The integer source of _appendMessagePool and _appendLogPool is a displ
 
 UNKNOWN. The integer values that shipped scripts pass, the rendered source name for an integer of 0 or -1, and the source name of a record whose request never completes before the 900-poll fallback sets +0x114.
 
+### Owner key at name completion
+
+OBSERVED. Ghidra 12.1.4 and LLVM objdump 21.0.0 establish the call order.
+The integer sink `0x007721B0` and Chara sink `0x00772050` construct
+the source listener before starting the name lookup. The constructor
+copies the owner handle dword at `0x00789D1E..0x00789D20`. It then
+copies the row and parameters at `0x00789D28..0x00789D37`. Neither sink
+reads the owner's text key before entering its resolver. The Chara
+branch uses the same listener as the
+[integer sink](#integer-source-name).
+[Character name resolver](logcontrol-talker-name.md#source-name-of-an-npc-record).
+
+When the name completes, the listener passes the retained handle to
+`0x007722A0` at `0x00789F63..0x00789F6C`. On the ordinary branch,
+the callback resolves the owner at `0x0077233F` and reads its current
+key at `0x00772351`. An absent owner or an empty current key takes
+the branch at `0x00772376..0x007723A3` and copies the empty object
+`0x01266B10`. With that empty output, it marks suppression and
+readiness at `0x007723BC..0x007723C9`. A nonempty key takes the normal
+branch at `0x007723CF` and starts the body lookup at `0x007724B0`.
+The key-read decision occurs at name completion. No key value is
+retained by the source listener. The separate category `0x1B`
+branch can finish earlier inside the callback.
+
 ## Conditional four-explicit native frame
 
 The generic descriptor and marshalling rules remain canonical in
