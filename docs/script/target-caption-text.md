@@ -2,7 +2,8 @@
 
 `TargetParameterWidget` uses a fresh cursor lookup to test the localized name against the empty
 string. The WorldMaster route can format row 10104 with the actor passed into the widget. The
-numeric 208 route supplies no actor. Both request the form property `TextBlock_Name.Text`.
+numeric route can resolve row 208 of `xtx/_text_ui` through the deferred Sqwt lookup. Both request
+the form property `TextBlock_Name.Text`.
 
 ## Inputs and method
 
@@ -117,14 +118,60 @@ govern delivery through `0x00537F63`. The selected TextBlock callback calls `0x0
 `0x0095575B` for conditional string preprocessing or storage at control `+0x33C`.
 [SQWT property admission](../resource/sqwt-plain-text-reference-lookup.md#sqtp-03-conditional-native-textblock-route)
 
+## Numeric caption lookup and TextBlock delivery
+
+STATIC. `_setTextProperty` declares three Utf8String readers before the
+integer reader. In a valid native frame the present Nil item argument uses
+the declared Utf8String reader at `0x00CFAFA0`. The tag-6 construction
+and append at `0x00CFB009` and `0x00CFB021` retain Nil as the first
+internal cell. The next readers supply the control, property and row.
+[Declared Utf8String and present Nil](https://github.com/XIVLegacy/xivl-client-structs/blob/a4ab1843a64c5d5262dd6be1de20f55c1edcad55/docs/widget-native-call-contract.md#declared-utf8string-and-present-nil)
+
+The entry at `0x006F5024` calls `0x006F4910`. For row 208 the handler
+reads the integer at `0x006F4A46..0x006F4A4B`, appends it after `@` at
+`0x006F4A63..0x006F4A7A`, and receives no formatting operands. The
+pickup constructor at `0x006F4BB6` wraps `@208` and the call at
+`0x006F4BD8` passes it to `0x006E9AC0`. The leading tag-6 cell selects
+the direct named-control route. A valid loaded widget and named part,
+the visibility guard, property lookup and owner checks govern entry to
+`TextBlock.Text` preprocessing. The TLS context, property flags,
+constructor-selected interface and preliminary helper retain their
+documented admission conditions.
+[Native TextBlock route](../resource/sqwt-plain-text-reference-lookup.md#sqtp-03-conditional-native-textblock-route)
+
+On the admitted plain path, `0x004CE5A4` stores row 208 with no
+table override. The normal Sqwt update consumes the pending record in mode
+zero. The empty override test at `0x004CEE56..0x004CEE5F` selects the
+default `xtx/_text_ui` wrapper and `0x004CEEBE` calls the provider with
+that table, row 208 and the selected field. This route needs no actor text key.
+The constructor-selected TextModule is `0x01108F7C -> 0x00CA0930`.
+ExcelModule language value 1 selects logical field 1, and the installed
+English client definition maps it to physical string field 0.
+[Plain record selection and normal drain](../resource/sqwt-plain-text-reference-lookup.md#plain-record-selection-and-normal-drain)
+[Static English definition](../resource/sqwt-plain-text-reference-lookup.md#static-english-definition)
+
+A ready row with mapped type `10` reaches the plain string formatter.
+The record must still retain the TextBlock owner to write through the
+saved descriptor at `0x004CEFDB..0x004CEFED`. A missing table or row
+leaves the record pending.
+[Plain and empty output](../resource/sqwt-plain-text-reference-lookup.md#plain-and-empty-output)
+
 ## Row identities and limits
 
 | English client input | Definition bytes / SHA-256 | Enabled cell and data locators |
 | --- | --- | --- |
 | `worldMaster` 10104 | `0x03A20027`, 3489 / `a33911281966c41711fc272fdbf070ab03cae717d47ce0a45a0b72acc0e74917` | Logical 1, physical 0. Data `0x03A200B9` `[64,108)`, enable `0x03A200BA`, offsets `0x03A200BB`. Data SHA-256 `9a8dbe860799a8680cb69e95886395c35b64f2db5c4a3e9b2821406d23502436`. |
-| `xtx/_text_ui` 208 candidate | `0x0B450082`, 3099 / `27e50caf3d258e8eed2d9e70bc8355e2ab67f54f2dc8bf54e6cfcdf604e5e492` | Logical 1, physical 0. Data `0x0B4502B5` `[317,324)`, enable `0x0B4502B6`, offsets `0x0B4502B7`. Data SHA-256 `f99e738cf8762e0831f9675f37ddfea7b6072d475b3d4b0c9edeadb67bb013e0`. Three printable ASCII bytes with no macro frames. |
+| `xtx/_text_ui` 208 | `0x0B450082`, 3099 / `27e50caf3d258e8eed2d9e70bc8355e2ab67f54f2dc8bf54e6cfcdf604e5e492` | Logical 1, physical 0. Data `0x0B4502B5` `[317,324)`, enable `0x0B4502B6`, offsets `0x0B4502B7`. Data SHA-256 `f99e738cf8762e0831f9675f37ddfea7b6072d475b3d4b0c9edeadb67bb013e0`. Three ASCII question marks with no macro frames. |
 
-[Sheet decoder and token scanner](https://github.com/XIVLegacy/xivl-tools/blob/fd4c97d89eab3bbbf657021297e3d78156c63319/tools/research/census_sheet_stack.py). The candidate 208 cell and the
+[Sheet decoder and token scanner](https://github.com/XIVLegacy/xivl-tools/blob/fd4c97d89eab3bbbf657021297e3d78156c63319/tools/research/census_sheet_stack.py).
+For row 208, select the English client sheet at ordinal 1 and take the
+span from the little-endian row ends at indices 207 and 208. Check that
+the enable range covers 208 and that the span contains one complete string
+frame. Decode that frame using the
+[backing string contract](../resource/sqwt-plain-text-reference-lookup.md#uistr-01-selected-english-backing-strings).
+
+Table selection depends on the documented default reference context.
+The active actor and owner state at a particular selection, live lookup
+readiness, delivery timing, visibility and rendered captions remain
+unverified.
 [deferred plain reference default](../resource/sqwt-plain-text-reference-lookup.md#default-table-and-named-language-fields)
-leave the numeric route's runtime owner open. Live ordering between selections, property admission, visibility and
-rendered captions remain unverified.
