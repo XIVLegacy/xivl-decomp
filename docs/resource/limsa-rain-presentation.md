@@ -823,10 +823,98 @@ to `0x00BA7030`, which passes the local position pointer at work
 the mode-specific calculation. DrawResource's separate unit 1 link row 5
 references the MatrixLinkEx output.
 
-The joins identify the selected position input and the conditional path
-into the child transform. The current graph sample, camera matrix,
-MatrixRoot result, child completion, final draw matrix and submission
-remain unknown.
+The joins identify the selected position input and its conditional family
+provider. The current graph sample, camera matrix, MatrixRoot result,
+child completion and submission remain open.
+
+### Selected local mode-4 child matrix output
+
+STATIC: the selected unit 1 MatrixLinkEx parameter bytes at file
+`0x23A0/0x23A1` are `(4,4)`. Its first three static links select unit 1
+nodes 1, 2 and 3, respectively the generated local position, root angle
+and root scale. Their coordinate descriptors are `0x01301D90`,
+`0x01301E78` and `0x013025B8`. Descriptor `+0x58` is respectively
+2, 1 and 1. The fourth link retains the conditional family matrix above.
+
+The following joins use direct reads of the pinned PE and LLVM x86-32
+instruction decoding, with Ghidra decompilation as a lead. Addresses are
+VAs. `0x00BA7220..0x00BA7233` forwards work W and parameter P to
+`0x00BA7030`. The latter supplies output `W+0x10`, position `W+0x60`,
+angle `W+0x64`, scale `W+0x68` and family `W+0x6C` to `0x00BA9D30`
+at `0x00BA7070`. Getter `0x00E39F40(W)` supplies a separate matrix B
+at `0x00BA7065`. The selected calculation bypasses the prior bit at work
+`+0x50`. The wrapper clears that bit after the call.
+
+Let Q denote the current contents at pointer G returned by
+`0x00E3ACF0`. B and the family matrix arrive through separate operands. The
+[MatrixRoot pointer and product contract](vfx-root-matrix-mode-zero.md)
+defines G and the packed-float matrix product M(L,R). Each input below
+requires its current retained readable storage and successful getter calls.
+
+| Locator | Selected preparation |
+| --- | --- |
+| `0x00BA9D43..0x00BA9D67` | Copies all four position lanes p and prepares angle matrix A through `0x00BA9310`, with selector 4 and the linked angle vector. |
+| `0x00BA9D78..0x00BA9D8E` | Builds the scale diagonal from the linked scale vector and obtains coordinate IDs through `0x00E3A080`. That reader follows the value's metadata to descriptor `+0x58`. |
+| `0x00BA9DDD..0x00BA9F3E` | Scale coordinate 1 selects B. When B is nonnull, forms D_B from the XYZ lengths of its first three blocks, then S=M(D_B,diag(scale)). A null B leaves the initial scale diagonal. Each length uses SQRTSS after `(z*z+x*x)+y*y`. |
+| `0x00BA9F66..0x00BA9F81` | Angle coordinate 1 and mode 4 bypass inherited B or family basis processing. A remains the angle helper result. |
+| `0x00BAA176..0x00BAA1B7` | Position coordinate 2 with nonnull family F applies `0x0042EC50` to the full p vector and F, retaining all four resulting lanes V. A null F leaves V=p. |
+| `0x00BAA1CD..0x00BAA218` | Supplies G as the mode calculation's base. Getter `0x00E39FA0(W)`, followed by its returned object's virtual `+0x0C`, supplies camera matrix C. |
+| `0x00BAA285` | Calls `0x00BA8400` with the prepared descriptor. Its mode-4 table cell `0x00BA92E8` selects `0x00BA8742`. |
+
+For ordered-zero angle XYZ, `0x00BA938B..0x00BA939A` copies Q into A.
+Nonzero angles reach selector-4 entry `0x00BA9A68` through table
+`0x00BA9D0C`. That helper's trigonometric and vector construction remains
+open. Current angle and scale require the outputs of the linked nodes, which
+also carry expression links.
+
+STATIC: `0x00BA8742..0x00BA88A6` forms a fixed-up facing basis.
+Its helper call `0x00BA874F` obtains t through `0x0042F210`, applying
+V.xyz to Q with implicit translation coefficient 1. That helper's packed
+addition order is `((Q[1]*V.y + Q[0]*V.x) + Q[2]*V.z) + Q[3]`,
+with a translation coefficient of 1.
+
+At `0x00BA8762`, `0x0042EE50` obtains the affine inverse I of C.
+This helper uses a reciprocal estimate and refinement, so a portable inverse
+is not a bit-exact substitute. Call `0x00BA8778` subtracts t from I's
+final block through `0x0042E4C0`. Call `0x00BA8786` normalizes that
+vector through `0x0053B750`. Stores `0x00BA8796/0x00BA879C` clear
+its Y and W lanes. Call `0x00BA87E4` normalizes the projected vector
+again to obtain Z. The fixed up vector U is `(0,1,0,0)`.
+Call `0x00BA881B` uses `0x0042E930` to obtain X=U cross Z.
+The basis H uses that cross product directly and has blocks X,U,Z and
+`(0,0,0,1)`.
+
+The call at `0x00BA8898` supplies `(output,G,V,A,S,H)` to
+`0x00BA7C10`. That helper separately forms D_Q from the XYZ lengths
+of Q's first three blocks. Its calls have this order:
+
+| Locator | Result |
+| --- | --- |
+| `0x00BA7D4B` | Recomputes t with the same affine Q/V helper. |
+| `0x00BA7D7D` | Copies Q into output O. |
+| `0x00BA7D8F/0x00BA7D97` | Replaces O with M(O,S). |
+| `0x00BA7DA9/0x00BA7DB1` | Replaces O with M(O,A). |
+| `0x00BA7DE8/0x00BA7DFB` | Sets H's final block to `(0,0,0,1)`. |
+| `0x00BA7E0E/0x00BA7E18` | Constructs D_Q and computes M(H,D_Q). |
+| `0x00BA7E1F/0x00BA7E27` | Replaces O with M(O,M(H,D_Q)). |
+| `0x00BA7E46/0x00BA7E58` | Replaces only O's final block with `(t.x,t.y,t.z,1)`. |
+
+The S and A products have pointer-identity guards against G. Both operands
+are separate preparation storage on this selected call and take those
+products even if their contents equal Q. F supplies the earlier p transform.
+B supplies scale lengths, C supplies facing, and Q participates in both the
+matrix products and translation.
+
+INFERRED: these joins define a bounded explicit-input local mode-4 output
+for finite inputs and a nonsingular affine C. A zero-angle case can use the
+observed Q copy without a nonzero angle formatter. Admission still requires
+the selected registry/link ownership and actual current B, C, Q, p, angle
+and scale storage. The family transform takes all four position lanes.
+The [selected generated-position calc](vfx-generate-emitters.md#selected-generated-position-input)
+supplies a fourth lane of 1 on its null-expression path. Native reciprocal,
+normalization, exceptional values and floating-point mode remain separate
+numeric fidelity constraints. The live matrix, draw submission and weather
+presentation remain open.
 
 ### Selected rain shader and texture inputs
 
