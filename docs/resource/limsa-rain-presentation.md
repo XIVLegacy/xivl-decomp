@@ -1215,6 +1215,84 @@ aliases can determine the current matrix. The native joins use direct pinned-PE 
 x86-32 decoding and available Ghidra instruction comparisons. The selected
 DAT records use the same payload-relative pointer mapping described above.
 
+#### Fresh zero-input MatrixLeaf initialization
+
+STATIC: the three authenticated primary sources above admit a numerical
+initialization result under a narrower floating-point condition. Their
+translation and angle lanes are positive zero. Their scale is `(1,1,1,0)`.
+Require the successful versioned E -> L -> I ancestry, both ordinary merge
+callbacks returning true, unchanged retained descriptors, readable nonoverlapping
+scratch/output storage and normal helper completion. Require MXCSR rounding
+control bits 13..14 zero (round-to-nearest, ties-to-even), correctly initialized
+helper mask tables and masked x87 exceptions. This does not establish a live
+floating-point environment or a current matrix after later writes.
+
+The locators use the pinned executable's PE section mapping, LLVM x86-32
+instruction decoding and Ghidra decompilation for navigation. Direct PE reads
+checked referenced constants and call targets. A bounded symbolic evaluation
+rounded each packed arithmetic operation to binary32 and retained signed zero.
+It did not execute the original client or its callbacks.
+
+At `0x00BCB8F3/0x00BCB9A4`, merge helper `0x00BCB890` converts the
+parent/current angle triples through `0x0062DDC0`. Its call at `0x0062DE2F`
+uses the packed polynomial helper `0x00622FD0`. The selected instance
+fallback has its own helper at `0x00652200`. The child MatrixLinkEx
+preparation at `0x00BA9310` is separate from both.
+
+For either signed-zero lane, `0x00623153..0x00623195` obtains integer
+quotient zero and signed-zero residual. The two range-reduction constants at
+`0x010D3000/0x0113B500` have repeated words `0x3FC90FDA/0x33A22169`.
+The zero square reduces the cosine polynomial's result to the four exact
+`0x3F800000` lanes at `0x01065510`. The sine polynomial's final coefficient
+at `0x01095B60` has repeated word `0xBE2AAAA1`. Its last multiply and add
+at `0x006231E3..0x006231E9` produce positive zero under the stated rounding
+mode, including a negative-zero residual. The quotient-zero selections at
+`0x006231EC..0x0062326D` retain sine positive zero and cosine one.
+The cache stores at `0x00623060..0x0062314B` initialize the integer masks
+3, 1 and 2. These values must still hold when the cached branch uses them.
+
+With those sine/cosine lanes, the packed shuffles, products and sums at
+`0x0062DE34..0x0062DFB2` produce the exact identity matrix. The two
+angle matrices therefore multiply to identity at `0x00BCBA35`, using the
+[canonical packed product](vfx-root-matrix-mode-zero.md#conditional-equation-and-simd-boundary).
+The result is passed to extraction helper `0x00823740` at `0x00BCBAAC`.
+
+For identity input, `0x0082379E..0x008237F3` obtains exact square root
+one and positive sign factor one. The three calls at
+`0x0082380F/0x00823846/0x00823979` supply `(y,x)` pairs
+`(-0,1)`, `(+0,1)` and `(+0,1)` to `0x009DAEBA`. That shim names the
+`atan2` record at `0x012EBB80` and jumps to `0x009ECA10`.
+The classification path `0x009E6837..0x009E68C1` selects descriptor
+cell `0x012EBBA0`, target `0x009EC9D5`, for a positive normal x and
+signed-zero y. This branch discards both inputs and returns zero with y's
+sign at `0x009EC9E6..0x009EC9F0`. It does not execute `FPATAN`.
+The wrapper loads x87 control word `0x133F` at `0x009E684E..0x009E6859`
+and restores the caller's saved word at `0x009ECB32` on the ordinary return.
+
+The output stores at `0x00823989..0x0082399D` therefore return angle
+words `(0x00000000,0x80000000,0x00000000,0x00000000)`.
+The second merge reconstructs identity from this signed-zero triple through
+the same checked polynomial. Both completed merges retain translation
+`(+0,+0,+0,+0)` and scale `(1,1,1,0)` through the packed addition and
+multiplication at `0x00BCBB2B/0x00BCBBDC`.
+
+Initializer `0x00BA2900` passes scale XYZ to `0x00430350` at
+`0x00BA2924` and the effective angle block to `0x0062DDC0` at
+`0x00BA2943`. The diagonal scale and reconstructed angle matrices are
+identity. The product and copy at `0x00BA294D/0x00BA2955` put identity
+in payload `+0x50`, the fresh L operand. Translation XYZ are positive zero,
+and `0x00BA2969..0x00BA2987` explicitly replaces the translation W lane
+with one. All sixteen words of this L are therefore `0x3F800000` on the
+four diagonal lanes and `0x00000000` elsewhere.
+
+The two `0x0042FCF0` calls at `0x00BA2992/0x00BA29AD` separately
+construct the fresh payload `+0x90/+0xD0` inputs as identity. Their products
+and the copy at `0x00BA29CB..0x00BA29DB` also initialize payload `+0x10`
+to identity. The subsequent notification at `0x00BA29E1` and all later
+callbacks, setters, aliases, resets and placement offers remain separate
+operations. This proves the fresh stored values at the stated copies. It does
+not authorize replacing a current retained L, D or provider matrix with identity.
+
 ### Selected local mode-4 child matrix output
 
 STATIC: the selected unit 1 MatrixLinkEx parameter bytes at file
