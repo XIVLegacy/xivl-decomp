@@ -862,10 +862,7 @@ requires its current retained readable storage and successful getter calls.
 | `0x00BAA285` | Calls `0x00BA8400` with the prepared descriptor. Its mode-4 table cell `0x00BA92E8` selects `0x00BA8742`. |
 
 For ordered-zero angle XYZ, `0x00BA938B..0x00BA939A` copies Q into A.
-Nonzero angles reach selector-4 entry `0x00BA9A68` through table
-`0x00BA9D0C`. That helper's trigonometric and vector construction remains
-open. Current angle and scale require the outputs of the linked nodes, which
-also carry expression links.
+The selected nonzero X-only branch is joined below.
 
 STATIC: `0x00BA8742..0x00BA88A6` forms a fixed-up facing basis.
 Its helper call `0x00BA874F` obtains t through `0x0042F210`, applying
@@ -915,6 +912,82 @@ supplies a fourth lane of 1 on its null-expression path. Native reciprocal,
 normalization, exceptional values and floating-point mode remain separate
 numeric fidelity constraints. The live matrix, draw submission and weather
 presentation remain open.
+
+### Selected child angle and scale slot outputs
+
+STATIC. The selected VEFF has unit 1 Angle3D:CoordRoot control 6
+and Scale3D:CoordRoot control 7 at file `0x0EF4/0x0F18`. Each has one
+slot. Their 16-byte slot records at file `0x10D0/0x10E0` select standard
+graph A2 binding 0 and A1 binding 1. Both random selector bytes are
+`0xFF`. The graph records at `0x15BC/0x15B0` select module 51,
+StandardPolynomialFloat32X3, with overflow IDs 1 and 0, respectively.
+These IDs and the current graph age remain inputs to the
+[graph time and polynomial contract](vfx-generate-emitters.md#graph-time-and-the-frame-stage).
+
+The angle binding record is at `0x16B8`. Its segment-pointer cell is
+`0x1C20`, start array `0x1930`, and first segment `0x1C24`.
+It has three degree-2 XYZ segments starting at ticks 0, 340000 and
+710000. Every Y and Z coefficient is ordered-zero, including serialized
+negative zero. The X constant terms are respectively
+`0.3904372751712799`, `0.15186743438243866` and
+`0.02633216418325901`. The current X output uses the active segment's
+polynomial and its retained carry.
+
+The scale binding record is at `0x167C`. Its segment-pointer cell is
+`0x1B54`, start array `0x1914`, and first segment `0x1B58`.
+Its three degree-2 XYZ segments start at ticks 0, 225000 and 750000.
+The first segment constants are
+`(1.8582894802093506,3.4491779804229736,3.9170305728912354)`.
+The user-supplied file carries the remaining coefficients.
+[`vfx_emitter_body.py`](../../tools/vfx_emitter_body.py) `unit_graphs`
+recovers these records through unit 1's standard graph directory, whose
+first record is at file `0x15A4`. The payload begins at file `0x30`.
+These records describe the installed resource.
+
+The angle and scale link expression words at file `0x1428/0x142C` are
+both `0x10000000`. Under the
+[selected null-expression and slot-pointer contract](vfx-effect-data-body.md#link-codes),
+these resolve to null expression pointers. Calc entries
+`0x00BA5550..0x00BA5591` and `0x00BA5E40..0x00BA5E81` each read
+its own work `+0x20` slot pointer, copy its first three floats into work
+`+0x10/+0x14/+0x18`, and write float 1 into `+0x1C`.
+Their work `+0x24` checks at `0x00BA5583/0x00BA5E73` bypass the
+expression helpers on null. The selected output therefore uses its own
+current graph XYZ without a post-expression alteration. This remains
+conditional on successful graph construction and the current node update.
+
+STATIC. `0x00BA9310` checks angle XYZ against ordered zero before its
+nonzero construction. For finite X different from zero and ordered-zero Y/Z,
+`0x00BA93BC/0x00BA93D1` pass X directly to `0x009D63B0/0x009D6280`.
+The calls receive the slot's angle unchanged and narrow their results
+through `FSTP` to binary32. The wrappers select an
+optimized path through `0x009E6B90/0x009E6620` when their global and
+floating-point control predicates admit it. Their alternate paths reach
+`FSIN` at `0x009D641D` and `FCOS` at `0x009D62ED`, giving the radian
+interpretation. Exact CRT path selection and trigonometric bit fidelity
+remain current-state dependencies.
+
+The ordered-zero Y/Z branches at `0x00BA941B/0x00BA9480` skip their
+trigonometric calls and retain sine 0 and cosine 1. Selector 4 reaches
+`0x00BA9A68` through table `0x00BA9D0C`. The vector products and sums
+at `0x00BA9B3E..0x00BA9BAB` and shared tail
+`0x00BA9901..0x00BA991B` construct A through `0x004201A0`.
+That constructor copies the four supplied blocks in argument order.
+Writing s and c for the narrowed sine and cosine results, ordinary finite
+algebra gives consecutive blocks
+`(1,0,0,0)`, `(0,c,s,0)`, `(0,-s,c,0)`, `(0,0,0,1)`.
+The native construction retains its scalar products, sums, conversions
+and signed-zero distinctions. For nonzero X it constructs these blocks.
+Ordered-zero XYZ selects the separate Q copy.
+
+INFERRED. A bounded consumer can evaluate the selected polynomial inputs,
+retain their ordinary graph timing/carry behavior, and use this X-only angle
+matrix in the mode-4 product above. Other angle axes and selectors are outside
+this join. Current B/C/Q, emitter ownership, linked position and family
+matrix remain the explicit inputs already identified. Live activation, the
+instance's current age and visible output remain open. The native joins were checked through
+LLVM x86-32 decoding and direct PE data reads, with Ghidra decompilation as
+a lead.
 
 ### Selected rain shader and texture inputs
 
