@@ -230,6 +230,40 @@ That result requires the current Style and its children, a matching name,
 and delivery to the Setter action. The first actual match, notification
 ordering and animation start remain unobserved.
 
+### OBSERVED changed endpoint notification
+
+The named Setter's flag-0 request reaches the `To` arm at
+`0x009B510F..0x009B5136` after property resolution. That arm supplies
+descriptor `0x01362180`, callback `0x009B4E40`, zero receiver adjustment
+and a final notification byte of one. Textual scalar setter `0x0098A8B0`
+preprocesses and converts the text, then forwards the scalar and these
+arguments to `0x009B9320` at `0x0098A927`.
+
+After the holder admission branches, the comparison at
+`0x009B9373..0x009B9384` takes the equal ordered branch to
+`0x009B93B1`. This branch skips both the store and callback. A changed
+finite value takes the store at `0x009B938A` before the final-byte check
+and notification call `0x009B93A4 -> 0x00953BA0`. The notification helper
+constructs the descriptor event at `0x00953C18`. Its constructor puts
+`To` at event `+0x70` and the notification argument in event `+0x78`
+mask `0x02` at `0x005903F8..0x00590413`.
+
+The helper invokes the supplied callback at `0x00953C36`.
+`0x009B4E40` first calls the current animation's virtual `+0x18` at
+`0x009B4E4E`. Cell `0x0107DCEC` selects `0x009AC500`. The `To`
+descriptor bypasses its two specialized arms and takes the generic event
+handler at `0x009AC613`. The notification mask admits listener dispatch
+at `0x00912B69`. A retained matching mode-3 entry then reads the already
+stored endpoint and requests the owner's integer property write through
+the reverse transfer described above.
+
+The animation setter and the destination integer setter each have
+their own equal-value gate. A changed float can reach the reverse
+transfer without changing the destination integer after text conversion.
+This is the direct notification route, conditional on the admitted
+setter and retained binding. The first Progress activation and
+BeginStoryboard delivery remain unobserved.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
