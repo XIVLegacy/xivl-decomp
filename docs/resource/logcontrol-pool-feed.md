@@ -182,31 +182,141 @@ this control, event `+0x1C` to be zero and control `+0x19E3` to
 have mask `0x20` (`0x005941BE..0x005941D4`). That mask is the
 [IsDisplayLastOne flag](logcontrol-key-wait.md#boolean-property-storage).
 
-With a nonnull retained module at control `+0x1B0C`,
-`0x00594150` calls `0x00592160(1)` on the control's document at
-`0x00594180`. The reset reads the document's module slot 3 at
-`0x00592250` and stores its highest line ID at document `+0x17C`
-at `0x00592252`. The
-[Categories change path](logcontrol-line-format.md#lf-01-property-indices-and-change-handler)
-uses a separate reset.
+With a nonnull retained module at control `+0x1B0C`, `0x00594150`
+reads that module's highest line ID through slot 3 at `0x00594167`.
+It adds one and calls `0x00591C00` on the control's document at
+`0x00594173`. The document writes that cutoff at `+0x190`
+(`0x00591C15`). Its loop compares the leading stored ID against
+the cutoff with a signed branch at `0x00591CA6..0x00591CA9`.
+It stops at the first ID greater than or equal to the cutoff,
+or erases the leading entry through `0x005985A0` at `0x00591CDB`
+and continues through `0x00591CEF`.
+
+The control then calls `0x00592160(1)` at `0x00594180`. This reset
+reads the document's module slot 3 at `0x00592250` and saves the
+result at document `+0x17C` at `0x00592252`. If the document module
+is null, it saves -1. This read follows the cutoff and erase loop.
+The caller stores 1 at document `+0x198` at `0x0059418B`, calls
+`0x005933E0` and tail-calls `0x005910F0` to submit TextChanged, then
+LogChanged.
+The [Categories change path](logcontrol-line-format.md#lf-01-property-indices-and-change-handler)
+uses a separate reset. [LogControl event submissions](logcontrol-key-wait.md#events-raised).
+
+### NpcSay visibility inherited from its containing Window
+
+MEASURED. The installed `NpcSayWidget.form` nests the named
+`LogControl_NpcSay` inside a body Label under `Grid_Main` in
+`Window_NpcSayWidget`. The Label declares neither a Template nor a Style.
+The Window selects `ControlTemplate_Window_NpcSay`, with a sole root
+`ContentPresenter` whose ContentSource is omitted. The Hiding trigger
+selects `ApplicationCommands.InvisibleWindow` as the storyboard's
+completion command. The identified form and template were decoded and
+re-encrypted byte for byte using the recorded basename-key recipe.
+[NpcSay carrier identities and reproduction](https://github.com/XIVLegacy/xivl-client-data/blob/82538ccb94d3b582a7d283c67be6754a27e41916/docs/sqwt-npc-dialogue-structure.md).
+[Installed NpcSay control properties](logcontrol-key-wait.md#control-properties-of-the-npcsay-and-chat-logs).
+
+STATIC. The ordinary attach paths give the Window and body Label
+their template roots at `0x00936ED7`. A matching presenter's
+Content callback attaches the content logically at `0x0099D110`.
+The constructed ContentSource is `Content`. The Grid child-add
+path attaches its Label at `0x00995676`. These calls reach
+`0x009313C0`, which appends the child at `0x00931482` to the parent
+vector rooted at `+0x260`. `0x0092C2F0` and `0x0092D680` enumerate
+that vector. This supplies a conditional logical chain from Window
+through its presenter, `Grid_Main`, the body Label and its default
+presenter to `LogControl_NpcSay`. The Window and Label dependency
+child accessors `0x00937140` and `0x00937170` enumerate their ordinary
+children and can also expose their retained template.
+[Content and panel attachment](../input/sqwt-press-focus-script-query.md#attach-rules-by-child-kind).
+
+STATIC. The executed `InvisibleWindow` arm requests Visibility
+`Hidden` at `0x0092675C..0x00926788`. The `Hide` routine requests
+the same value at `0x00921FD4` if Hiding returns without cancellation.
+On an admitted changed Visibility write, the callback at
+`0x0093B7E0..0x0093B7F8` requests local IsVisible false through
+`0x0093A3B0`. A storyboard opacity change alone does not take
+this Visibility arm. [Window show and hide](sqwt-anime-property.md#show-and-hide-routines).
+
+STATIC. The IsVisible initializer `0x00F22A00..0x00F22A23` assigns
+ordinal 7 and metadata `0x30` to descriptor `0x013593D8`. Its
+callback `0x0093B700` calls the current receiver's primary `+0x18`
+at `0x0093B732` before testing the effective-change bit at
+`0x0093B739`. The Window and Label `+0x18` at `0x0106A0BC` and
+`0x010738B4` select `0x00934B60`. The Grid and ContentPresenter
+tables `0x01074554` and `0x0107A9B4` select `0x0092DF20`. The
+LogControl table `0x00FA935C` selects `0x009580A0`. These paths
+reach `0x00912AC0` through `0x0092DF20 -> 0x0093BD80`. When
+metadata mask `0x10` admits the walk at `0x00912B6E`, it reads the
+current owner property at `0x00912B95` and submits its value to
+each enumerated dependency child with mode 1 at `0x00912BC8`.
+The IsVisible getter cell `0x0093A36C` selects
+`0x0093A285 -> 0x0093E100`, which reads receiver `+0x135` bit 0.
+
+STATIC. The mode-1 property engine checks metadata mask `0x20`
+at `0x0091294E`. IsVisible's setter cell `0x0093D33C` selects
+`0x0093D1A3 -> 0x0093E350 -> 0x0093E120`. With an admitted mode-1
+false update, the setter clears bit `0x40` at `+0x135`. When the
+prior effective bit was true, it clears bit 0 and reports the
+effective change (`0x0093E18F..0x0093E1EB`). An admitted repeat
+with an already false effective value can still traverse the
+generic prelude, but skips the visibility-specific event arm
+at `0x0093B739`.
+
+STATIC. In the changed arm `0x0093BA2D..0x0093BA4C`, the
+constructor receives the current child owner and its current
+Boolean. It stores that complete owner in both event `+0x08`
+and `+0x0C` at `0x0093DCCF..0x0093DCD2`. The caller then submits
+from the same child's `+0xB4` interface at `0x0093BA51..0x0093BA65`.
+Registration gives this event route mode 0 (`0x00F22853`,
+`0x0097F70A`). With the input's `+0x64` pointer nonnull
+(`0x0091E1FC..0x0091E201`), the route preserves the source at
+`0x0091E20F..0x0091E217`, appends the initial input before its
+ancestors (`0x0091E293..0x0091E2A6`) and visits that input first
+when walking the reversed list backward (`0x0091E31D..0x0091E32C`,
+`0x0091D289..0x0091D2AC`). The exact LogControl input cell
+`0x00FA9268` selects `0x00979E20`, which dispatches ID `0x2D`
+through `0x00938BA0 -> 0x0092D060 -> 0x00939800`. Its slot 29
+therefore receives the LogControl as both complete receiver and
+event source on this admitted path.
+
+INFERRED. When the installed logical chain remains attached,
+the descendant starts effectively visible and the writes and
+callbacks are admitted, the Window's Hidden transition supplies
+the LogControl with its own false event during the synchronous
+property walk, before the Window submits its own ordinary event.
+The installed `IsDisplayLastOne=True` selects the cutoff and reset
+when the control has retained its module. For a stable nonempty
+module whose highest ID includes the document's old rows, the
+cutoff retires those rows. A control without a bound module skips
+the cutoff and reset at `0x00594153..0x0059415A`. Live attachment,
+the timing of Hiding cancellation or completion, callback reentry,
+module changes during delivery and displayed pixels remain unobserved.
+[NpcSay script and Hiding flow](../event/npcsay-window-chain.md).
+
+Reproduce the selected join with LLVM objdump 21.0.0 on the
+identified PE and direct section reads of the cited tables. Read
+`0x0093B700..0x0093B758`, `0x00912B6E..0x00912BD4`,
+`0x0093D1A3..0x0093D1CD`, `0x0091D289..0x0091D2B2`,
+`0x00594150..0x005941E5` and `0x00591C00..0x00591D14` for the
+changed callback, child walk, child setter, delivery and cutoff.
+
+### Relation to a shared pool clear
 
 The checked `_clearLogPool` entry, module slot-1 reset and pending
 record marking and requeue branches contain no direct call to the
-visibility event producer or the document reset. The
-[installed NpcSay declaration](logcontrol-key-wait.md#control-properties-of-the-npcsay-and-chat-logs)
-sets IsDisplayLastOne true on `LogControl_NpcSay`. It establishes
-that authored property input.
+visibility event producer or the document reset.
 
 INFERRED. If the document still points to the cleared module and a
 qualifying self-sourced false visibility event arrives while the
-module is empty, the reset stores -1. If new lines are already stored,
-the reset instead saves the highest ID at delivery.
+module is empty, the cutoff is 0 and the reset stores -1. The cutoff
+alone preserves a leading nonnegative document ID in that case.
+If new lines already exist, each call samples the highest ID at its
+own read.
 
-UNKNOWN. A reachable clear caller that also causes the required
-LogControl visibility event, including whether hiding its containing
-Window delivers the event from that control, remains unverified.
-The displayed rows after clear, category index lifetime and
-exceptional flag-1 rendering remain open.
+UNKNOWN. A reachable clear caller and its ordering relative to the
+selected visibility callback remain unverified. The displayed rows
+after clear, category index lifetime and exceptional flag-1 rendering
+remain open.
 
 Reproduce against the identified PE with LLVM objdump x86-32 ranges
 `0x00F22840..0x00F22866`, `0x00939800..0x0093987B`,
