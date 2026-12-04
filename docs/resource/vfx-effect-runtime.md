@@ -72,8 +72,55 @@ The pinned image holds the doubles 5000.0 at `0x00fa9598` and 300000.0 at
 `0x00f67020`. STATIC. The flipbook code divides a tick word by 5000.0 to get a
 frame index and the resource kind 7 code divides a tick delta by 300000.0 to get
 seconds. With one tick equal to 1/300000 second, 5000 ticks are one 60 Hz frame
-and a lifetime word of 600000 is two seconds. INFERRED. The upstream source
-of the supplied frame delta remains unresolved.
+and a lifetime word of 600000 is two seconds. INFERRED.
+
+### Measured scene count at the VFX root
+
+STATIC, from the identified PE32 and LLVM objdump 21.0.0 x86-32 decoding.
+On the successful, nondecreasing counter path with positive frequency
+and representable intermediate products, `0x00A4FDD0` divides the
+counter difference times 1000000 by the frequency using unsigned integer
+division. It advances the baseline, caps that whole-microsecond result
+at 1000000 and converts it to whole units at 300000 per second by a second
+integer division through `0x009D5880`. Both truncations matter.
+The [scene clock](../actor/character-movement-displacement.md#selected-scene-clock-input)
+owns the remaining scheduler configuration branches.
+
+At `0x00A49EE1..0x00A49F23`, the scheduler adds the measured count to
+its signed 64-bit carry. A negative total emits zero. A nonnegative
+total emits the first multiple of 1000 strictly above the total.
+The next carry is the total minus the emitted count. This write
+precedes the optional cap, fixed-count selection, zero gate, addend
+and scale that can change the outgoing count.
+
+For VFX root R, constructor `0x00A4BAE0` builds callback record
+B=R+`0x130` at `0x00A4BBAF..0x00A4BBF3`. Its adapter at B+`8` is
+`0x00A68EF0`. B+`0x0C` holds R, B+`0x10` holds `0x00A4B5A0` and
+the receiver adjustment at B+`0x14` is zero. Cells
+`0x01093640/0x01093644` supply group 424 and the name
+`UPDATE_VFX_QIX_ROOT`. The zero shift at B+`0x1C` gives index
+`2 * 424` at insertion `0x00A4BEFB..0x00A4BF21`.
+
+Group 424 is inside the normal inclusive 100..499
+[framework callback walk](action-queue-scheduler-handoff.md#framework-callback-entry).
+The `0x00A4A118` call supplies a pointer X to the processed count.
+The shared pointer reaches the adapter, so prior callbacks may alter
+its value. `0x00A4B5A0` takes a private copy of the current dword and
+calls `0x00BAB260`, which stores that copy at R+`0x74`. With a
+nonnull R+`0x6C`, slot 2 at `0x00BAB2DD` receives the count. An
+ordered positive rate at `0x01367F48` substitutes 300000.0 divided
+by that rate and converted by signed `CVTTSD2SI`. A finite quotient
+with a representable truncated result gives that signed integer.
+The rate override leaves R+`0x74` holding the copy from the callback.
+Module cell `0x010B78DC` selects `0x00BAF8F0`.
+Current counter values, configuration, earlier callback writes, root
+membership and downstream effect scaling remain runtime conditions.
+
+Reproduce with `0x00A4FE36..0x00A4FEF4`,
+`0x00A49EE1..0x00A49F26`, the constructor and insertion windows,
+`0x00A4A0FD..0x00A4A11D`, `0x00A4B5A0..0x00A4B5B6`, and
+`0x00BAB295..0x00BAB2DF`. Read the group, module and scale cells
+through the file-backed PE sections.
 
 ## Group child admission to context updates
 
@@ -134,12 +181,9 @@ S+`0x3C` at `0x00BAF0F6` in category 2, whose head is M+`0x44`.
 With the same unscaled delta, the compensated first calc can leave
 elapsed zero even when the supplied delta is positive.
 
-The scene phase callback `0x00A4B5A0 -> 0x00BAB260` forwards a
-supplied dword to current root+`0x6C` slot 2 at `0x00BAB2DD`.
-The constructed module table `0x010B78D4` selects `0x00BAF8F0`.
-An ordered positive float at `0x01367F48` substitutes the truncated
-quotient of 300000.0 divided by that float. A zero delta can reach
-the bit-12-gated root calls at `0x00BAF9E3/0x00BAFA15`. With
+The module receives the [scene count](#measured-scene-count-at-the-vfx-root).
+A zero delta can reach the bit-12-gated root calls at
+`0x00BAF9E3/0x00BAFA15`. With
 the current worker object at M+`0xCC` and its `+0x3A` bit 0 clear,
 `0x00BAFA4F` calls `0x00BAF3B0`. Successful initialization at
 `0x00BAF3F7` copies the category-2 head to the work pointer at
@@ -164,8 +208,8 @@ at `0x00BB4986`.
 
 These VAs and table cells were checked in the identified PE32 with
 Apple LLVM `llvm-objdump` 21.0.0 and little-endian PE table reads.
-The earlier scene delta producer, worker-mode delivery, retained
-live children and flags, and actual phase delivery remain open.
+Worker-mode delivery, retained live children and flags, and actual phase
+delivery remain open.
 The selected unit also has a [separate conditional draw dispatch](limsa-rain-presentation.md#selected-drawresource-dispatch) through the renderer.
 
 ### Calc after the selected group stop
