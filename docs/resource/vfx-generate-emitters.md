@@ -364,9 +364,47 @@ on graph time.
 of the manager (`0x00e3a100`), then the camera gate, creates the child and sends a
 zero payload to group 0 after the transform of the spawner matrix. The child starts
 at the spawner position with zero speed and acceleration. STATIC. The density
-factor is the float at manager `+0x2c`. It keeps a spawn when it is 1.0 or more and
-otherwise with that chance. Its default and its writers are UNKNOWN.
+factor is the current global Qix manager's binary32 at `+0x2C`. It keeps a
+spawn when it is 1.0 or more and otherwise with that chance.
 `GenerateMaster` does not test it.
+
+### Density owner and constructed value
+
+STATIC. `GenerateTimeArea` passes its work pointer at `0x00D6B597`
+to the call at `0x00D6B5A1`. The checked `0x00E3A100` body does not
+read that argument. Calls at `0x00E3A103/0x00E3A10A/0x00E3A111`
+reach `0x00BAAEA0`, `0x00BAAF30` and `0x00E3AF80`.
+They read global `0x01367F44`, return root `+0x20`, then read the
+binary32 at that object's `+0x0C`. The effective input is therefore
+root `+0x2C`, independent of the supplied work pointer. The reader
+contains no null-root guard. The adjacent predicate `0x00E3A170`
+uses the same settings object but reads `+0x10` through `0x00E3AF90`.
+Those are distinct inputs.
+
+The constructed root route is
+`0x00A4C0B0 -> 0x00A4BAE0 -> 0x00B947E0 -> 0x00BABE70`.
+The latter passes root `+0x20` at `0x00BABE90` to initializer
+`0x00E3AF20` at `0x00BABE9D`. The initializer loads binary32 1.0
+from `0x00F54F70` and writes settings `+0x08/+0x0C/+0x10/+0x14`
+at `0x00E3AF37..0x00E3AF46`. The store at `0x00E3AF3C` therefore
+initializes root `+0x2C` to 1.0. After successful allocation and normal
+constructor return, `0x00A4C140` publishes that root at `0x01367F44`.
+The allocation-failure branch instead writes zero at `0x00A4C15A`.
+
+With that root retained and its constructed density unchanged at the
+reader, the 1.0 comparison at `0x00E3A119..0x00E3A129` passes without
+consuming a random word. That result applies while the constructor's
+value remains current. The selected
+[Limsa rain](limsa-rain-presentation.md#selected-rain-camera-placement)
+uses this shared reader, without a separate weather-ID argument here.
+The current root, any intervening settings write and retention between
+publication and the emitter callback remain UNKNOWN. The constructor
+constant does not establish an immutable runtime setting.
+
+Ghidra CLI located the calls and constructor chain. LLVM objdump 21.0.0
+and section-mapped reads of the pinned PE checked the call operands,
+getter bodies, initializer stores, constant and global publication.
+The evidence is static.
 
 ### GenerateTimeArea shell
 
@@ -565,8 +603,8 @@ with literal values.
 * The calc of `ContinualPolygonNormal`, the matrix controls that compose the
   generated position, angle and scale and the draw side of the ManyGenerate family
   are not read.
-* The plain event buffer capacity and the density factor defaults are UNKNOWN and
-  a value for them needs a CALIBRATION ruling.
+* The plain event buffer capacity is UNKNOWN. The density owner has the
+  constructed value above. Its current value and intervening writes remain open.
 * The census describes one 1.23b installation. It does not show which effects the
   client plays.
 
