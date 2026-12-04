@@ -2489,13 +2489,10 @@ other virtual paths to the queue. The ordinary Play body reads current
 S+`0xB8` at `0x00BB431C` and calls each current tag receiver's slot 5
 at `0x00BB432E`. It contains no direct own-tag append.
 
-The remaining constructor handoff is `0x00BB7219 -> 0x00BCE770`.
-Its initial unit-generation walk requires a nonnegative signed root+`0xA6`
-index, an in-range row, current time reaching that row and UnitData+`0x35`
-bit 0 set. The admitted branch calls `0x00BCDDA0` at `0x00BCE843`.
-That unit/control initialization and its retained-owner callbacks remain
-separate from Make's insertion into K. This finding does not establish
-that the child's own tag head remains empty through that handoff.
+The constructor handoff `0x00BB7219 -> 0x00BCE770` has a
+[selected initial-generation contract](#selected-initial-unit-generation).
+Its synthetic root schedule and local callbacks remain separate from
+Make's insertion into K and from a complete current own-tag census.
 
 To reproduce, read the PE section table, search the complete input for the
 encoded cell and wrapper addresses, compare the hook xrefs with LLVM
@@ -2505,6 +2502,102 @@ Play and initial generation ranges were decoded from the original mapped
 PE bytes. Ghidra instruction comparisons cover the existing analyzed
 ranges. These static checks do not observe runtime execution or exclude
 all indirect writers before the first update or draw.
+
+
+### Selected initial unit generation
+
+STATIC: the [synthetic leaf-control root](#selected-child-matrix-provider)
+R at S+`0x14` retains a copied child schedule. It is distinct from the raw
+VEFF unit-0 node. Require the successful versioned source effect, current
+slot-7 source identity, matching descriptors, normal helper returns and
+nonoverlapping fresh allocations. A cached result requires its own retained
+identity check. Fresh construction uses
+`0x00BD7A50 -> 0x00BDDE10 -> 0x00BD3010 -> 0x00BD2F00`.
+The cache-miss call at `0x00BD2F8E` reaches
+`0x00BD1C20 -> 0x00BD13B0`.
+
+`0x00BD1406/0x00BD1416` obtain the source DataEffect's first UnitData
+and Instance wrappers through the `+0x20/+0x24` getters.
+`0x00BD1635` copies the `0x38`-byte unit header, then
+`0x00BD1653/0x00BD1655` replace its control list and count with the
+synthetic leaf controls. `0x00BD1660..0x00BD1675` copies the child
+instance indices. `0x00BD1685..0x00BD16A5` copies each schedule row's
+tick DWORD and child-index WORD. These stores do not copy its padding WORD,
+which `0x00BCE770` does not read. The synthetic root can therefore retain
+MatrixLeaf and the authored unit-0 child schedule together.
+
+MEASURED: the [authenticated VEFF](#selected-rain-camera-placement)
+has four unit records beginning at file `0x1484` and four instance records
+beginning at `0x1DDC`. The instance unit indices are 0, 2, 1 and 3.
+Unit 0's child list is `[1,2,3]`. Its schedule selects these records:
+
+| Schedule row file | Start tick | Child-list index | Instance / unit | Unit byte `+0x35` |
+| --- | --- | --- | --- | --- |
+| `0x158C` | 0 | 0 | Instance 1 at `0x1E24`, unit 2 at `0x14F4` | `0x03` at `0x1529` |
+| `0x1594` | 0 | 1 | Instance 2 at `0x1E6C`, unit 1 at `0x14BC` | `0x02` at `0x14F1` |
+| `0x159C` | 0 | 2 | Instance 3 at `0x1EB4`, unit 3 at `0x152C` | `0x03` at `0x1561` |
+
+Successful root construction writes R+`0x8C` time zero at `0x00BCE503`.
+`0x00BCDAEC..0x00BCDAFA` initializes its signed R+`0xA6` index
+to zero for a positive schedule count, otherwise -1. The copied count is 3.
+Require those values to survive the intervening leaf initialization before
+`0x00BB7219`. `0x00BCE770` checks the signed index, current count,
+current time against the row tick and the selected unit's `+0x35` bit 0.
+With retained fresh time/index zero, units 2 and 3 pass. Unit 1, the emitted
+particle, fails that flag gate and is not allocated by this scheduled call.
+
+`0x00BCE843` calls `0x00BCDDA0` with S, parent R, the resolved child
+Instance, current time minus row tick, and zero. Literal 1 from
+`0x00BB7217` suppresses the later S flag-mask-`0x1000` stores.
+The index advances at `0x00BCE867` and becomes -1 at `0x00BCE878`
+on exhaustion. Allocation/control error global `0x01368578` can stop the
+walk. Both admitted units have no child schedules of their own.
+
+For the nonnull parent, `0x00BCE0EE` skips a control whose raw link's
+signed word `+0x16` is positive. The selected unit-2/3 links, at files
+`0x12EC..0x1404`, have zero there. `0x00BCE11E -> 0x00BDC690`
+therefore admits each nonnull descriptor `+0x68` constructor. The wrapper
+exposes the ControlNode at `0x0136B68C` during its call at
+`0x00BDC734` and clears that global at `0x00BDC736`.
+
+| Selected controls | Constructor | Bounded result |
+| --- | --- | --- |
+| Unit 2 CameraBind 0 | `0x00D7DF20` | Initializes its own zero XYZ, W=1 output |
+| Units 2/3 Angle 1/15, Scale 2/16, unit 3 Position 14 | `0x00BA5500`, `0x00BA5DF0`, `0x00BA4C10` | Initialize their own coordinate outputs |
+| Units 2/3 MatrixRoot 3/13 | `0x00BA6820 -> 0x00BA7A80` | Sets own work flags. Selected parameter bytes at files `0x2390/0x2580` are zero, excluding the helper's mode-5 call |
+| Unit 2 GenerateTimeArea 10 | `0x00D6B500` | Zeros own accumulator/count. It makes no child-create call |
+| Unit 3 Color 12 | `0x00BA6460` | Returns true without a write |
+| Unit 3 RainFilter 11 | `0x00D76A90` | Initializes an owned buffer, then calls the cull-disable helper |
+
+RainFilter's `0x00D76BB4 -> 0x00E3AC00 -> 0x00BDB620`
+reaches `0x00BCC9A0`. It sets U+`0x98` mask `0x1000`, but its
+drawable dispatch requires current bit 4 or 5. The fresh unit seed
+`0x0802` at `0x00BCD993` and pre-construction mask `0x0180` at
+`0x00BCE0B7` leave both clear. Under that fresh guard, the initial call
+has no drawable dispatch. Later concrete drawable table `0x010CE79C`
+cells `0x010CE7F8/0x010CE7FC` select `0x00BE5BF0/0x00BE5C20`.
+Those cull setters change Q+`0xA0` flags without calling the effect owner.
+
+The parent admission at `0x00BCE491` targets R's `+0x48` unit queue.
+The process admissions at `0x00BCE4A1/0x00BCE4AF` use
+`0x00BB65A0`, S+`0x100+12*p` and U+`0x18+4*p`. These are separate
+from S's own-tag queue at `+0xB4/+0xB8`. The checked local constructors
+and named admissions contain no direct own-tag append or MatrixLeaf setter.
+They do not establish the absence of writes through other current aliases.
+
+The drawable registration at `0x00BCE3BA -> 0x00C27A10` and its
+current renderer/spatial admission remain outside that local callback
+conclusion. The [real update route](vfx-effect-runtime.md#per-frame-update)
+still requires its supplied delta, current listeners/tags and control-stage
+admission. Initial unit generation does not establish the emitted particle's
+sample age, retained B through every helper, or B at the first visible frame.
+
+Reproduction uses the typed [VEFF reader](../../tools/vfx_effect_body.py),
+payload-relative unit/instance fields and direct pinned-PE descriptor reads.
+LLVM x86-32 decoding and Ghidra instruction comparisons checked 38 bounded
+windows against the original PE, with 2561 matching instructions and eight
+selected control descriptors. These are static replay results, not runtime
+observations or a complete census of indirect writers.
 
 
 ### Selected DrawResource dispatch
