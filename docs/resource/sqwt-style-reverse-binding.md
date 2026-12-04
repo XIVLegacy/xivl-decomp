@@ -359,6 +359,56 @@ The records determine requested values once the selector reaches the
 updater. Completion timing and actual draw remain conditional on the
 current loaded form and the admitted Show and storyboard paths.
 
+### OBSERVED Progress caption completion
+
+The decoded `Progress.tpl` and `Progress.sd.tpl` inputs identified above
+both declare a `Text_FadeIn` and `Text_FadeOut` storyboard on the
+TextBlock template. Their opacity animations declare a duration of 0.2 s.
+Each storyboard names its corresponding
+`Progress.Text_FadeIn_Completed` or `Progress.Text_FadeOut_Completed`
+command. The separate `MoveAnime` DoubleAnimation on the indicator
+Label declares a duration of 0.6 s and its Storyboard omits a completion
+command. In both forms its Style owner is `Label_ProgressTitle`.
+The animation writes that Label's `Canvas.Left`. `Label_ProgressIcon`
+owns the separate indicator row. Enumerate the decoded elements with
+the same procedure as the template ownership observation.
+
+Ghidra cross-references and LLVM disassembly of `ffxivgame.exe` locate
+the two caption command comparisons in the function at `0x00883350`.
+It passes literals at `0x010518B0` and `0x010518D0` to the command-name
+comparison at `0x0088335F` and `0x0088336F`. Either match enters the same
+branch. Other names return at `0x008833A5`. The matching branch advances
+owner `+0x1F4` from 0 to 1 or from 2 to 3 at
+`0x00883378..0x0088339E`, then calls the caption update at `0x008833A0`.
+The `Application::Main::Menu::Bootup::Progress` vtable at VA
+`0x010519A0` stores this entry in slot 8 at `0x010519C0`.
+The constructor at `0x00882DC0` assigns that table at `0x00882DF8`.
+
+In the caption updater `0x00883050`, owner `+0x1F4` equal to 1 and
+request `+0x1F0` equal to 2 sends `Text_FadeOut` to the retained
+TextBlock at `+0x1C0` through `0x006A4ED0` at `0x008830F5`. It then
+clears the request and stores 2 to `+0x1F4`. State 3 with request 1
+sends `Text_FadeIn` at `0x0088308E`. It then clears `+0x1F4` and
+requests the retained caption reference through `0x006A4760` at
+`0x00883143`. That path clears the request at `0x00883148`.
+
+Progress loads through the shared XamlMenuBase path. The slot 9 method
+at `0x00882ED0` supplies the Progress form to `0x006A52D0`, whose load
+delegate uses callback `0x006A5000`. That callback subscribes the
+retained Window to the Executed descriptor `0x01358738` using the
+owner's handler at `+0x38` at `0x006A505A..0x006A5075`. The handler
+constructed at `0x006A526C..0x006A5283` extracts the command at event
+`+0x1C` and calls owner virtual `+0x20` at `0x006A4D4A`. On
+Progress this is the comparison entry above. See the
+[shared XamlMenuBase registration](../input/sqwt-creation-menu-pointer.md#previous-and-exit-close).
+
+The generic
+[storyboard completion hook](sqwt-double-animation-clock.md#bounded-nonrepeat-samples-and-completion)
+supplies the final sample before dispatching the retained command. If
+the admitted command route reaches the subscribed Window, the owner
+can receive it through the Executed handler. Its live delivery and the
+timing of the rendered result remain unobserved.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
