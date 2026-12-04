@@ -3080,6 +3080,36 @@ Reproduce with LLVM objdump 21.0.0 on `0x00D76BD0..0x00D774BF`,
 the forwarding thunk at `0x00E3F230`, the bounded helper at
 `0x00E3F240..0x00E3F299`, and PE reads of the conversion constants.
 
+### Fresh Calc at the refresh threshold
+
+STATIC, from LLVM objdump 21.0.0 x86-32 decoding of the identified PE.
+The allocation constructor clears header A+`0x18` at `0x00D76B33`.
+It writes age 1 and lifetime 0 to each record at
+`0x00D76BA0/0x00D76BA3`. For a delivered signed delta in
+`30000..2147483646`, the age addition at `0x00D76D6E` leaves a
+positive signed result. The signed lifetime comparison at `0x00D76D7D`
+takes the branch at `0x00D76DA1` to recycle at `0x00D76E11`.
+Intervening X/Z reads and floating-point operations preserve the
+integer comparison flags. The qualification requires those operations
+to complete normally despite the constructor's unspecified positions.
+
+With round-to-nearest floating-point conversion, the refresh test
+crosses 1 at 30000 and stays admitted for the stated range.
+`0x00D76D14/0x00D76D1B` reset A+`0x18` and set one refresh byte
+for the whole call. After each record's ordinary recycle draws,
+`0x00D77153` consumes exactly one additional signed word from the
+same RNG. The selected zero range and base still yield zero current
+and target horizontal motion. The final displacement uses the
+recycled downward speed and the delivered step once. Age stays zero
+from its reset at `0x00D76E3B` through the next-record branch.
+
+Reproduce with `0x00D76B17..0x00D76BAA`,
+`0x00D76CD0..0x00D76E74` and `0x00D770F1..0x00D774BF`.
+These are conditional Calc results for an explicit delta and shared
+stream. Delivery of a long frame from the
+[scene clock](vfx-effect-runtime.md#measured-scene-count-at-the-vfx-root)
+and the next visible sample remain separate.
+
 ### Calc camera inverse center
 
 STATIC, from LLVM objdump 21.0.0 x86-32 disassembly of the identified PE.
