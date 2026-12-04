@@ -104,6 +104,7 @@ the Label-targeted Style at node 48 of its template file. The Style's
 `IntData.Value3` Trigger holds the DoubleAnimation at node 53. It declares
 `Canvas.Left` as the animation target property and binds `To` in
 `OneWayToSource` mode to the templated parent's `IntData.Value3`.
+The Trigger declares `Property` with no `Value` attribute or child.
 
 Original PE reads identify the animation's `To` literal at
 `0x0107DC10` and its descriptor `0x01362180` at
@@ -119,8 +120,35 @@ requests the Label's `IntData.Value3` write from the animation's `To`
 when its target getter returns a value. The selected TextBlock's
 [measure and draw slots](sqwt-textblock-padding.md#textblock-measure-and-draw)
 carry its own text-run work. The actual assignment and visual traversal
-of the selected Progress template, the `To` getter outcome during
-activation, and subsequent setter and trigger ordering remain open.
+of the selected Progress template remain open.
+
+### OBSERVED endpoint read and integer write request
+
+`To` has descriptor index 1 at `0x00F298BF`. Getter registration at
+`0x00F299C7..0x00F299E2` stores `0x009B4CE0` in metadata
+`0x013622A0 + 0x20`. The metadata table's cell `0x0107DD40` selects
+`0x009A71C0`, which calls that getter through `+0x20`. The getter's
+index-1 cell at `0x009B4DE0` selects `0x009B4D0D`. The arm formats
+animation `+0x138` with `0x00988D50` and reports success.
+
+The constructor passes `10000000.0` from `0x0107DAD0` to that slot's
+initializer at `0x009B54A9..0x009B54C9`. Reading the endpoint while that
+value is retained yields the text `PositiveInfinity`.
+[Special float values](sqwt-binding-converter-parameter.md#special-float-values).
+
+With the source descriptor resolved and no converter, the reverse transfer
+passes the successful getter's text to the source setter. The
+`IntData.Value3` metadata initializer at `0x00F26DC0..0x00F26DD4` assigns
+`0x0095EAC0` as the writer at `0x0135FA24`. That writer reaches the same
+preprocessing, integer converter and changed-value gate as
+[`IntData.Value1`](sqwt-qualified-property-lookup.md#a-concrete-attached-provider).
+On an unchanged-wrapper pass, `PositiveInfinity` supplies no digit to the
+signed converter, which returns zero.
+[Signed numeric conversion](sqwt-markup-font-numeric-properties.md#fm-03-preprocessing-and-signed-numeric-conversion).
+
+Actual activation and attachment of the qualified source, the property state
+at the write, and the order of the property-only trigger relative to that
+request remain open.
 
 ## TimerIcon property join and limits
 
