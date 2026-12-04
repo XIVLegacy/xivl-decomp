@@ -136,10 +136,11 @@ and `root_record` of
 
 ## Open
 
-Modes 2 and 4 to 10 are not described here. Neither are the live contents of W,
-B and G, any later change to the matrix on the draw path, or the rendered
-orientation of a particular effect. SIMD rounding and nonfinite or degenerate
-inputs are not established.
+The [selected Limsa child](limsa-rain-presentation.md#selected-local-mode-4-child-matrix-output)
+records the bounded mode-4 arm and its concrete inputs. Mode 2, modes 5
+through 10, the live contents of W, B and G, downstream draw transforms and
+rendered orientations remain open. SIMD rounding and nonfinite or degenerate
+inputs also remain open.
 
 ## Reproduction
 
