@@ -1650,9 +1650,102 @@ Float4 registers starting at `c187`. The matrix branch
 blocks through the live handle. The selected UV calculation reads
 `c187.xy`, `c188.xy` and `c190.xy`.
 
-The authored selectors establish the graph inputs. Current random and
-time-dependent values, callback and shared-store ordering, valid
+The authored selectors establish the graph inputs. The selected B0
+producer is described below. Callback and shared-store ordering, valid
 reflection handles and successful upload remain conditions.
+
+#### Selected B0 random graph
+
+MEASURED. In the identified VEFF, the unit 1 graph B0 at file
+`0x15EC` uses module 50, `RandomPolynomialFloat32X2`.
+Its single binding at `0x16F4` references a degree-zero,
+two-component segment at `0x1D5C` with coefficient words
+`0x3E2FF547` and `0x00000000`. DrawResource control 9 at
+`0xF60` supplies the generator slot at `0x1130`. The slot's
+graph selectors pair A3 binding 0 with B0 binding 0. Its mode
+byte at +4 is 2. Its first pointer is relative to payload file
+`0x30` and selects the generator parameter at file `0x1224`.
+The parameter's first signed dword is 150000.
+
+STATIC. Construction at `0x00BCE060 -> 0x00BDB9D0` sets up the
+B0 module and the call at `0x00BDBBA3` selects the mode-2
+generator descriptor at VA `0x01305E80` through `0x00BF6BA0`.
+During initialization, `0x00BDBC42 -> 0x00BF3A20` dispatches
+the generator initializer at `0x00BF4BD0`. Given valid work, it
+writes both output lanes as zero, both clocks at work +8 and +0xC
+as zero, and the two pairs at +0x10 and +0x20 as `(0.5, 0.5)`.
+It sets phase `0x0800` at +0x18 and sets bit 0 at +0x1A.
+This initializer uses zero random words.
+
+The graph update at `0x00BCC101 -> 0x00BE4550` can dispatch
+module descriptor VA `0x013058B0` +0x20 to `0x00BF3A70`.
+Its generator call at `0x00BF3A9A` reaches
+`0x00BF4FC0 -> 0x00BF4C80`. The selected graph B evaluator call at
+`0x00BE4F42` passes the signed difference of unit tick and
+segment start through binary32, divides by the binary64 constant
+5000 at VA `0x00FA9598` and rounds the result to binary32
+at `0x00BE4F0B`. This is the segment-local time sample.
+
+For an ordered finite sample,
+`0x00BF4C80` saves the old value at work +0xC, writes work +8
+plus the sample to +0xC, and forms the ratio between the
+difference and the parameter period divided by the binary64
+constant 5000 at VA `0x00FA9598`, rounding through binary32 at
+the stores and conversions. The selected denominator is 30.
+Given both clocks zero at the call, the ratio reaches 0.5 at a
+sample of 15. The descriptor +8 call
+`0x00BF3AC0 -> 0x00BF4C20` adds the segment transition span to
+work +8 when that field is nonnegative. B0 has one segment
+starting at zero. The loop callback at
+`0x00BE5254 -> 0x00BF2EC0 -> 0x00BF4C50` sets work +8 to -1
+and work +0xC to the loop-start local sample. The wrapper at
+`0x00BF4FC0` clamps negative work +8 to zero before the next
+evaluation.
+
+For a ratio of at least 0.5, `0x00BF4CEE` branches to
+`0x00BF4DD2`, sets phase `0x0800` and bit 0 at work +0x1A,
+and consumes two shared random words at `0x00BF4DF6` followed
+by two at `0x00BF4E52`. This includes the Y lane although its
+selected polynomial coefficient is zero. For a smaller ratio
+whose product with -4096 fits a signed dword, the phase word
+subtracts the truncated product. The phase is masked with `0x0FFF` for the branch
+and blend. A change in its bit `0x0800` relative to the
+stored flag consumes two words at `0x00BF4E52`. A matching
+flag uses the retained pairs without drawing words. Both
+call sites convert an unsigned word into a binary32 sample
+using the binary64 constant at VA `0x010C6268`. On the
+short branch the intermediate pair is the old +0x20 minus
++0x10 when entering the high phase and their sum when
+entering the low phase. On the long branch the pair is the
+two first random samples. For each lane, let `p` be this
+pair's entry and `r` the next random sample. The update at
+`0x00BF4E85..0x00BF4ECC` forms `a = (r - p) * 0.5` and stores
+`p + a` at work +0x20. Work +0x10 receives `a` for the
+high phase or `-0.0 - a` for the low phase.
+
+The blend at `0x00BF4EE0..0x00BF4F65` uses the phase and
+the cosine helper at `0x009D6280`. It passes the masked
+phase multiplied by the binary64 values 0.00048828125 and
+3.141592025756836, rounded to binary32. The helper has an
+SSE branch at `0x009E6620` and an x87 FCOS branch at
+`0x009D62ED` under separate capability and control-word
+conditions. The caller rounds the result to binary32.
+It forms the cosine times work +0x10 plus work +0x20.
+Slot byte +5 is zero, so `0x00BF4F82..0x00BF4F92` subtracts
+0.5 from this blend and multiplies it by 2 before storing
+the output. Slot bytes +7 and +8 are also zero. The
+combine at `0x00BF3410`, specifically
+`0x00BF35B8..0x00BF35DD`, adds the current A3 component to
+the B0 coefficient multiplied by the corresponding generator
+output. The texture parameter reads the current bank through
+`0x00E3A0A0`.
+
+Checks use the identified PE with LLVM objdump 21.0.0 x86-32
+at the cited call sites, descriptors and generator body, and
+payload-relative reads in the identified VEFF. The captured-image
+comparison, native FP path and masks, and the shared RNG seed and
+interleaving with other producers remain conditions for a frame
+replay.
 
 #### Sampler state
 
