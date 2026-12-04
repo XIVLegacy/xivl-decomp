@@ -1875,6 +1875,89 @@ establish B at the first update, draw or live frame. The new native joins use
 LLVM x86-32 and Ghidra instruction comparisons against direct pinned-PE
 section reads, plus the selected layout DAT fields above.
 
+### Activation and placement-completion matrix offer
+
+STATIC: the [group activation route](vfx-effect-runtime.md#group-child-admission-to-context-updates)
+has distinct Play and restart branches. With nonnull E+`0x0C`, false J
+slot 42 and E+`0x1C != 3`, `0x00A87696` tests J slot 11. Its
+`0x00BC7470` predicate requires every current nonnull child's slot 13
+true. Both single-child tables use `0x00BB3650`, reading S+`0x18`
+bit 7. A false result selects J slot 3 at `0x00A876B2`, reaching the
+current-child Play fanout `0x00BC7270`. The child method
+`0x00BB42D0` requires S+`0x1C` bit 0, false slot 13 and S+`0x18`
+bits 26 and 3 clear. Its unit helper `0x00BCC550` returns directly.
+It sets bit 3 in both flag dwords, then can call each current S+`0xB8`
+list receiver's slot 5 at `0x00BB432E`. This body does not itself repeat
+leaf initialization. Those current receivers remain separate callback inputs.
+
+A true J slot-11 result instead calls J slot 5 at `0x00A876A4`.
+The constructed group cell `0x010B8CA0` selects `0x00B9E590`, whose
+receiver adjustment reaches `0x00BC72F0`. With G+8 bit 0 set, it
+clears G+8 bit 20, zeros WORD G+`0x0E` and calls slot 7 on each
+current nonnull child. Both selected single-child tables reach
+`0x00BB3600`. With current S+`0x1C` bit 0 set, it calls primary
+`+0x140`, `0x00BB4150`, with zero.
+The latter calls `0x00BB3EF0`, whose leaf-initialization walk at
+`0x00BB3F8A` can replace B with newly initialized output. Play and
+restart therefore do not have one unconditional retained-matrix result.
+
+The placement helper makes a later offer in the same call.
+After base setup and activation return, `0x007FF7DB..0x007FF7E6`
+again calls the instance R's slot 64 with the original C_setup pointer.
+Only afterwards does `0x007FF7E8` set the complete instance's setup bit.
+Constructed instance cell `0x00FF289C` selects `0x00A9AA60`.
+Its nonnull R+`0x14` branch calls P slot 21 at `0x00A9AA8C`, with
+C_setup and R. Property cell `0x00FF2ED8` selects `0x007FF020`,
+which calls `0x00AA43C0` at `0x007FF02F` before its bounds helper.
+
+`0x00AA43C0` copies C_setup's packed XYZ fields, then requires
+nonnull P+`0x3C` for propagation. Calls `0x00AA442C/0x00AA443A`
+obtain the current owner R and its current slot-31 matrix N_after.
+`0x00AA444B` recomputes O_after through `0x0061D050`, and
+`0x00AA4462` forwards it through P slot 38 to the current effect.
+For H(A,B) naming that helper's ECX basis A and stack coefficient B,
+H(A,B)[j] is `((A[1]*B[j].y + A[0]*B[j].x) + A[2]*B[j].z)
++ A[3]*B[j].w`, retaining packed binary32 order.
+The same group, child and MatrixLeaf type-0 guards still apply.
+Under them, O_after=H(C_setup,N_after) replaces payload+`0x90` and
+the provider copy at `0x00BA2701` yields B_after=M(D_after,M(L_after,O_after)).
+M is the [canonical MatrixLeaf product](vfx-root-matrix-mode-zero.md#conditional-equation-and-simd-boundary).
+L_after and D_after denote the current payload+`0x50/+0xD0` contents,
+including any initialization caused by the preceding restart branch.
+The wrapper subsequently calls bounds helper `0x007FE380` at
+`0x007FF037`. This finding does not establish a complete lifetime or
+no-alias-write invariant through that continuation.
+
+The [first-update route](vfx-effect-runtime.md#per-frame-update) has a
+concrete selected state-query owner. CDevEffect state getter
+`0x00B9D430` visits its current `+0x224..+0x228` callback vector before
+`0x00BB6320`. The base getter visits S's `+0xDC..+0xE0` vector.
+The group's registered G+4 receiver reaches `0x00BC7190`, then group
+primary `+0xE4`, `0x00B9E220`. Its current `+0xCC..+0xD0` vector
+can reach the registered E+4 receiver's `0x00A87A30`. That method's
+nonnull property branch calls P slots 42 and 40. Selected cells
+`0x00FF2F2C/0x00FF2F24` choose `0x00800920/0x0061FF10`, which
+read P+`0x44/+0x40`. These selected getters do not write B. Additional
+current vector entries, and the group's base vector at `+0x24..+0x28`,
+are qualified independently of the two registered receiver identities.
+
+The type-4 control dispatch checks descriptor `+0x78` at
+`0x00BCD73C` before its Calc call. Retained MatrixLeaf descriptor
+`0x01300C58` has zero at `+0x78/+0x88/+0x8C`. This excludes that
+record's own ordinary Calc, event and post-Calc query callbacks on those
+slots. It does not exclude writes through aliases or calls to initialization
+and the separate `+0xA8` value callback.
+
+INFERRED: a consumer can model the activation branch and then recompute
+the guarded placement-completion offer from current N_after, L_after and
+D_after. It must not retain only the pre-activation snapshot or substitute
+identity. This finding does not establish the current optional hook at
+`0x01365780`, arbitrary populated tag/callback vectors, later owner lifetime,
+reset, matrix setter delivery or B at a live draw. Numeric zero-angle
+shortcuts remain separate from this same-call ordering contract. The native
+joins use LLVM x86-32 decoding, Ghidra instruction comparisons and direct
+reads of the pinned PE sections and table cells.
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
