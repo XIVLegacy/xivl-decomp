@@ -3620,8 +3620,7 @@ branch. It clears material field R+0x30 bit 7 if set and skips
 `0x00BD8380` and `0x00BE32B0`. Those skipped calls would write
 the registered fogColor and fogParam slots with the corresponding
 nonnull override. Their omission preserves the incoming fog parameter
-storage on this branch. Its current values and subsequent reflected
-application still depend on the shared value table.
+storage on this branch. The reflected path below reads that storage.
 
 Reproduce with the selected vertex program CTAB and instructions,
 the descriptor manifest's CDev ColorRGBALeaf row, and LLVM objdump
@@ -3630,6 +3629,65 @@ the descriptor manifest's CDev ColorRGBALeaf row, and LLVM objdump
 `0x00BA23A0..0x00BA2411`. Read the two jump-table cells from the
 PE before decoding message 5. The linked node's evaluated RGBA and
 the current root receiver remain conditional.
+
+#### Initial fog values and reflected application
+
+STATIC. The CDevResourceManager constructor calls `0x00C13C20`
+at `0x00BBB80F`. At `0x00C13C76` the predefined initializer
+admits the registration loop when DataTableMap D+0x0C is zero.
+See the [predefined value-area conditions](vfx-model-material-values.md#value-area-construction-reset-and-predefined-conditions).
+Rows 8 and 9 of the table are:
+
+| Row VA | Name VA | Name | Declared bytes | Binary32 words |
+| --- | --- | --- | ---: | --- |
+| `0x013087A0` | `0x010D2914` | `fogParam` | 12 | `(0, 100, 1, 1)` |
+| `0x013087C0` | `0x010D2908` | `fogColor` | 16 | `(1, 1, 1, 1)` |
+
+With valid registration output, the small-row path at
+`0x00C13D1D..0x00C13D31` copies all four words of each row.
+The DataTableMap metadata lookup at `0x00C133E0 -> 0x00C12860`
+stores the resolved `fogParam` byte at `0x01308694` through
+`0x00C1364B` and the `fogColor` byte at `0x01308695` through
+`0x00C13673`. These bytes identify metadata entries.
+Shader register selection occurs during separate reflection.
+
+The default material construction at `0x00BBB446 -> 0x00C13E50`
+uses a material parameter list at R+0x40 that includes canonical
+ordinals 0 through 20 on the initialized path. With a nonzero
+vertex handle returned at `0x00C11564`, the reflection branch at
+`0x00C1156A..0x00C115A6` builds an 8-byte record with a handle
+at +0, a value start block at +4, a material ordinal at +5 and
+vector kind 0 at +6. The finalize path at
+`0x00C11CED..0x00C11DB5` retains the vertex records at S+0x8C.
+
+The ordinary vertex parameter loop at `0x00C10E60..0x00C10E7E`
+passes each record to `0x00C1D3A0`. The vector branch reads the
+current 16 bytes starting at D+0x1C's value pointer plus 16 times
+the record's start block. The typed vertex interface slot +0x2C
+uses cell `0x010B5C80 -> 0x00B95910 -> 0x0041A7D0`. The latter
+looks up a register using the reflected handle and requests one
+vector at `0x0041A829..0x0041A82D -> 0x00422F90`. The selected
+embedded vertex CTAB maps `fogParam` to c179, count one, with
+three shader components, and `fogColor` to c180, count one,
+with four.
+
+With the checked initial values, valid storage, matching reflection,
+successful setup and no intervening writer, those rows supply the
+ordinary draw's requested fog vectors. An already populated table
+skips the initializer. The reset at `0x00BBAEA0` clears other
+material slots without reseeding these rows. A separate Qix model
+writer at `0x00BE2000` can write fogColor and fogParam from its
+DrawEnv path. Delivery of that writer to this draw is unresolved.
+Current fog values and backend cache state remain unobserved.
+
+Reproduce with LLVM objdump 21.0.0 x86-32 disassembly of
+`0x00BBB7E2..0x00BBB818`, `0x00C13C20..0x00C13D6B`,
+`0x00C13614..0x00C13674`, `0x00BBB390..0x00BBB4AF`,
+`0x00C13E50`, the reflection and application spans above,
+`0x00C1D3A0`, `0x00B95910..0x00B95928`, and
+`0x0041A7D0..0x0041A837`. Read the original PE rows, names
+and interface cell, and read the CTAB of the authenticated
+[embedded vertex program](#selected-rainfilter-callbacks-and-vertex-recipe).
 
 ### Selected leaf tint and life inputs
 

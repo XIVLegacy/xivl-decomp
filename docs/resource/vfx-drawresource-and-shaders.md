@@ -326,13 +326,14 @@ the defaults. Larger rows are initialized by `0x00bbb990` from the value that
 | `vfxSoftParticleParam` | 16 | 1.8, 1, 1, 1 |
 | `depthOffSetWVPMatrix`, `distortionRotMatrix`, `textureMatrix0` to `textureMatrix3` | 64 | not used |
 
-The routine `0x00c133e0` looks up the slots of these names and of `vfogRange`,
-`vfogTopColor` and `vfogBottomColor` in the loaded shader's constant table and
-keeps the slot indices. The
+The routine `0x00c133e0` retains DataTableMap metadata indices for
+these names and for `vfogRange`, `vfogTopColor` and `vfogBottomColor`.
+Reflection resolves the matching shader handles separately. The
 [selected model material-value contract](vfx-model-material-values.md) records
 normal source copies, current-value pointers, constant request counts and
-sampler/texture forwarding. Per-instance matrix, light, fog and latitude values,
-current renderer state and actual draw execution remain unobserved.
+sampler/texture forwarding. The [RainFilter fog contract](limsa-rain-presentation.md#initial-fog-values-and-reflected-application)
+follows the predefined values through the selected shader's reflection.
+Current renderer state and actual draw execution remain unobserved.
 
 ## What a renderer needs for this family
 
