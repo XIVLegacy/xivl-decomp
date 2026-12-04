@@ -127,8 +127,9 @@ from the install, STATIC for the reads.
 
 ## Link codes
 
-A link code is a u32 in a link entry list. ControlNode::ResolveStaticLink at
-`0x00bdbf10` resolves it by the top nibble. STATIC.
+A link code is a u32 in a link entry list. For the static list,
+ControlNode::ResolveStaticLink at `0x00bdbf10` resolves the top nibble as
+follows. STATIC.
 
 | Top nibble | Meaning |
 |---|---|
@@ -140,6 +141,13 @@ A link code is a u32 in a link entry list. ControlNode::ResolveStaticLink at
 At most seven static links are accepted per control (`static-link max over`).
 Descriptor `+0x34` gives the storage offset of the static link results in the
 work buffer and `+0x3c` the storage offset of the expression link results.
+
+The expression-list pass at `0x00BDC307..0x00BDC3EB` reads the pointer
+and count from link entry `+0x08/+0x0C`. It has its own decoder.
+The mask at `0x00BDC324` selects the top nibble. If it is 1,
+`0x00BDC336` writes a null pointer to that expression slot and then
+advances to the next cell. STATIC. The family-provider search above
+belongs to the static list.
 
 ## Unit tree
 

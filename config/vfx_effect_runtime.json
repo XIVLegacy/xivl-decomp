@@ -131,7 +131,7 @@
    "field": "expression link storage offset",
    "tier": "STATIC",
    "check": "expression link storage offset read",
-   "meaning": "Same routine, second link list."
+   "meaning": "The second link list has its own decoder. A top nibble of 1 stores a null expression pointer."
   },
   {
    "offset": "0x5c",
@@ -7705,6 +7705,47 @@
    "mask": "ff ff ff ff ff ff"
   },
   {
+   "name": "local generated position descriptor storage",
+   "kind": "dwords",
+   "va": "0x01301dbc",
+   "values": [
+    "0x00000060",
+    "0x00000001",
+    "0x00000064",
+    "0x00000000",
+    "0x00000064",
+    "0x00000001"
+   ]
+  },
+  {
+   "name": "expression top nibble one clears pointer",
+   "kind": "signature",
+   "va": "0x00bdc324",
+   "pattern": "25 00 00 00 f0 74 16 3d 00 00 00 10 0f 85 a7 00 00 00 c7 03 00 00 00 00",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "standard graph value pointer store",
+   "kind": "signature",
+   "va": "0x00bdbb05",
+   "pattern": "8b 44 24 40 8b 54 24 44 89 10",
+   "mask": "ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "generated position graph addition",
+   "kind": "signature",
+   "va": "0x00ba5478",
+   "pattern": "f3 0f 10 4a 04 f3 0f 5a db 0f 5a c9 f2 0f 58 cb f3 0f 10 5a 08 0f 5a db f3 0f 5a c0 f2 0f 58 d8 66 0f 5a c3 f3 0f 10 1a f3 0f 5a d2 0f 5a db f3 0f 11 41 08 f3 0f 10 05 70 4f f5 00 f2 0f 58 da 66 0f 5a c9 66 0f 5a d3 f3 0f 11 11 f3 0f 11 49 04 f3 0f 11 41 0c",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "generated position optional expression",
+   "kind": "signature",
+   "va": "0x00ba54ce",
+   "pattern": "8b 40 64 85 c0 74 0a 51 50 e8 74 f6 ff ff 83 c4 08 c3",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
    "name": "slot pointer array start",
    "kind": "signature",
    "va": "0x00bdba22",
@@ -9363,7 +9404,7 @@
   {
    "id": "link-code-resolution",
    "tier": "STATIC",
-   "claim": "ControlNode::ResolveStaticLink 0x00bdbf10 resolves each u32 link code by its top nibble. 0 is unit local, 1 is a family search, 2 is a fixed search with a family fallback and 3 is rejected. Resolved targets are stored at the work base plus descriptor +0x34 for static links and plus +0x3c for expression links."
+   "claim": "The static list at 0x00bdbf10 resolves codes by top nibble. 0 is unit local, 1 is a family search, 2 is a fixed search with a family fallback and 3 is rejected. It stores targets at work plus descriptor +0x34. The expression pass at 0x00bdc307 stores at work plus descriptor +0x3c and writes null for top nibble 1."
   },
   {
    "id": "control-phase-slots",
