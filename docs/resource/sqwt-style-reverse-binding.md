@@ -264,6 +264,37 @@ This is the direct notification route, conditional on the admitted
 setter and retained binding. The first Progress activation and
 BeginStoryboard delivery remain unobserved.
 
+### OBSERVED phase presentation requests
+
+A selected phase record with positive third dword takes the presentation
+branch at `0x00883464`. If owner `+0x200` differs from one, the branch
+stores one and calls `0x006A4D60(1, 1, 0)` at `0x00883483`. That
+helper sets owner byte `+0x35` and checks its retained pointer
+`+0x1B4` and that object's `+0x2C`. On the admitted path it calls
+`0x0096DE30` with the last two arguments. A nonzero returned byte
+selects the owner's virtual `+0x18` at `0x006A4D94`.
+
+If the selected third dword differs from the previous record's, the
+phase updater copies it to owner `+0x1F8`. It sets owner `+0x1F0` to
+two and calls `0x00883050` at `0x008834A2`, then sets the field to one
+and calls again at `0x008834B3`. These calls precede the ordinal
+writer call at `0x008834BB`.
+
+Initialization at `0x00883558..0x00883596` finds `TextBlock_Title`
+for owner `+0x1C0`. When `+0x1F4` is zero and `+0x1F0` is one,
+`0x00883119..0x00883143` passes that retained TextBlock and
+`Text_FadeIn` from `0x0105192C` to `0x006A4ED0`, then sends
+`+0x1F8` and the TextBlock to `0x006A4760`. The latter formats the
+decimal reference with `@%d` from `0x00FCFC94` and passes the result
+to the TextBlock setter at `0x006A47D6`. On the separate positive
+ordinal branch, the transition of owner `+0x204` to one can send
+`CreateNewChara` from `0x01051908` to the retained Label before the
+ordinal property write.
+
+These are the bounded requests and call order for the selected branches.
+Their first live execution, successful window activation and draw
+remain unobserved.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
