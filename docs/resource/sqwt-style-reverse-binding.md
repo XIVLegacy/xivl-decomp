@@ -400,6 +400,61 @@ attachment and live visibility open. The adjacent CharacterStatusWindow
 owner at BootupManager `+0xBC0` has a separate slot 9 target
 `0x00884940`, which loads `CharacterSelection.form`.
 
+### OBSERVED indicator command sender and earlier phase requests
+
+The authenticated standard and SD templates identified above supply the
+indicator commands through `ControlTemplate_Progress`, selected by the form's
+`Label_ProgressTitle`. In each template, zero-based preorder node 27 is the
+`CreateNewChara` CommandTrigger. Its first action is BeginStoryboard at node 28.
+Its second action, node 33, is ExecuteCommandAction with command `FadeIn_Icon`
+and CommandTarget `{Binding ElementName=Label_ProgressIcon}`. The action is a
+sibling of BeginStoryboard. It declares no completion or delayed dispatch.
+The `CreateNewChara_Cancel` trigger at node 34 has the same action order,
+with `FadeOut_Icon` at node 40 and the same target binding.
+
+The receiving `ControlTemplate_ProgressIcon` owns the `FadeIn_Icon` and
+`FadeOut_Icon` triggers at nodes 14 and 19. Each begins one Storyboard with
+two DoubleAnimations and no completion command. The incoming animation moves
+Canvas.Top from -5 to 0 and VisualOpacity from 0 to 1 in 0.2 s. The outgoing
+animation reverses those endpoints in 0.2 s. The Canvas.Top lanes declare
+SlowDown for both acceleration types. The native sentinel limits of the
+[DoubleAnimation clock](sqwt-double-animation-clock.md#default-timericon-percent-evaluation)
+remain applicable. The command does not change the SD title's Collapsed
+Visibility declaration.
+
+LLVM disassembly corroborates the native parent-command sender in
+`0x00883160`. With record ordinal at `+4` positive and owner `+0x204` unequal
+to one, `0x008831CC..0x008831DE` stores one and requests `CreateNewChara`
+(literal `0x01051908`) on the retained Label at owner `+0x1C4`. With a
+nonpositive ordinal and a nonzero `+0x204`, `0x008831A0..0x008831B2` clears
+that state and requests `CreateNewChara_Cancel` (`0x010518F0`) on the same
+Label. On the positive branch, `+0x204` equal to one skips
+`CreateNewChara`. For example, selector 5's record at `0x01051650` has ordinal -1 and caption
+100501. Its admitted updater path can therefore select the cancel branch.
+A nonpositive caption instead reaches the separate root Hide branch at
+`0x0088343D..0x00883458`. That branch does not call the ordinal writer.
+
+RacePhase table cell `0x0104C29C` selects the after-Show override
+`0x00860950`. It calls the common menu opener at `0x00860954`, reads its
+manager at phase `+0x224`, obtains the current selector through
+`0x006A9BE0` at `0x0086095F`, and excludes selector `0x19`. The remaining
+branch calls `0x006A9C20` at `0x00860972`. BirthdayPhase reaches the same
+join at `0x008687C5`, `0x008687D0` and `0x008687E3`, after restoring its
+birth choices. The getter reads manager `+0x1C98`. The wrapper adds `+0x238`
+and tail-calls the Progress updater. That embedded Progress is constructed
+at `0x006B32DA..0x006B32F0`. Race and Birthday records are respectively
+`0x010516A4` with selector `0x0C`, ordinal 1, caption 100502, and
+`0x010516F8` with selector `0x13`, ordinal 6, caption 100505.
+
+These instructions and declarations join the earlier phase requests to the
+resource-owned indicator sender. Successful command resolution, the current
+CommandTarget binding and an unhandled routed event remain conditions of the
+[ExecuteCommandAction target route](sqwt-command-parameter-consumer.md#target-and-route).
+The concrete binding-to-holder join retains the limitation recorded in
+[binding source arms](sqwt-binding-source-arms.md#call-path). Static analysis
+establishes neither a live command delivery nor a rendered icon frame.
+An on-form clock and draw observation is required for that separate claim.
+
 ### OBSERVED Progress caption completion
 
 The decoded `Progress.tpl` and `Progress.sd.tpl` inputs identified above
