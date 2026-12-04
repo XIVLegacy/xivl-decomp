@@ -439,6 +439,84 @@ pad release delivery or an OS input mapping. The native instructions,
 vtables and key table were checked with LLVM disassembly and file-backed
 PE reads, independently of the installed binding and style measurements.
 
+### Pad release into the Sound preview binding
+
+The selected [release declarations](#sound-preview-release-declarations)
+use PadBinding `LLeft` and `LRight` with `IsReleased=True` on
+`Slider_SystemSE`, `Slider_SE` and `Slider_Voice`. They omit repeat,
+handled-event, target and parameter overrides. Native reader
+`0x00948936..0x0094895D` associates the names at `0x0106D210` and
+`0x0106D208` with masks 4 and 8. The trailing spaces in the measured
+form retain the [named-mask match](#sound-preview-release-declarations).
+`0x009477A5 -> 0x0068C730` constructs the selected gesture with axis
+index zero, release byte 1 and repeat byte zero. The retained argument
+starts at kind 0 and the target is null. STATIC and MEASURED.
+
+The [configured logical-state producer](../input/controller-mapping.md#game-normalization-and-logical-output)
+constructs the button mask before `0x00D32D00..0x00D32D38` compares it
+with the previous mask. At `0x00D32D0F` it publishes newly cleared bits
+as `(previous XOR current) AND previous` in record `+0x18`, then stores
+the current mask at `0x00D32D31`. This is a logical release transition,
+not a key-up descriptor or proof of a physical device mapping.
+
+For an admitted pending adapter update, `0x0054827B..0x00548284`
+copies the low 16 bits of record `+0x18` to adapter `P+0x40`.
+The [adapter dispatch](../input/player-movement-command-origin.md#pad-record-to-routed-event)
+requires its current event root, a changed-record admission and pending
+byte `P+0x5D=1`. Constructor `0x009824B0` reads `P` slot 9, whose
+`0x005483A0` returns `P+0x40`. It writes the result to event `A+0x40`
+and its separate mutable copy `A+0x54` at `0x0098258A..0x0098258D`.
+The same constructor initializes fresh-down bits `A+0x48` and available
+held/repeat masks independently. These are not keyboard phase bytes.
+
+The root routes the same event through PreviewPadChange and PadChange
+at `0x0091AD15` and `0x0091AD24`. The current focus, route-entry,
+recipient, attachment and stop conditions remain those of the
+[pad route](sqwt-command-parameter-consumer.md#routed-padchange-and-repeat-match).
+The float Slider input table `0x010790C4` supplies PadChange cell
+`0x01079130 -> 0x0091F200`. That worker visits command-associated
+matchers, optional provider bindings and its own bindings, in that order
+(`0x0091F22A`, `0x0091F259`, `0x0091F265`). Earlier consumers can
+change the event's available bits or handled state.
+
+For the selected zero axis index and release byte 1, PadGesture slot 3
+at `0x0099A340` takes `0x0099A350..0x0099A380`. It requires nonzero
+raw released mask `A+0x40` and all selected mask bits in that raw mask.
+With the stock false HandledEventsToo option, it also requires a nonzero
+intersection of the selected mask and mutable available-release mask
+`A+0x54`. For the single masks 4 and 8 this requires the corresponding
+bit in both masks. The alternate true option uses the raw mask for the
+intersection instead. The selected release branch reads no repeat byte,
+modifier field, keyboard modifier global, retained press owner or Slider
+Value. It returns without replacing the retained argument or writing its
+repeat flag. In particular, the keyboard preview's exact-modifier and
+nonrepeat tests do not apply to this pad matcher branch.
+
+The explicit loop `0x00920340` first skips a handled event unless the
+binding allows handled events. Its admitted matcher call at `0x0092042A`
+is followed by command CanExecute at `0x00920440` and Execute at
+`0x00920463`, with the retained argument, null target and null source
+event. Current command routing and exact style-trigger admission lead to
+the same [SoundPlayerAction requests](#primary-release-into-the-sound-preview-binding),
+file numbers 20, 57 and 69. These retain their interface and pending-request
+guards. No direct playback or guaranteed Lua value-consumer ordering follows.
+
+On execution result 1 and an unchanged collection stamp, the loop calls
+gesture slot 7 at `0x0092049D`. PadGesture `0x0099A440` passes its mask
+and release byte to `0x009825D0`. For release 1, `0x009825EB` clears
+only the selected bits in `A+0x54`. It sets handled byte `A+0x19`
+only when fresh-down `A+0x48` and remaining release `A+0x54` are both
+zero. The raw released mask remains available separately.
+
+An admitted logical release can request a cue when Value is unchanged.
+The transition requires prior logical state, but the matcher records no
+UI recipient from that earlier state. Current focus and command ownership
+at release remain necessary conditions. Initial focus, hardware mapping,
+repeat cadence, live delivery, actual playback and completion of the Lua
+ValueChanged consumer remain unobserved. LLVM disassembly and direct PE
+instruction, vtable and string reads checked this path. Authenticated
+installed markup supplies the selected masks, defaults and cue identities.
+
 ### Horizontal style parts and construction
 
 The `SLD_basis` parts at style lines 5649-5652 refer to
