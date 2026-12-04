@@ -3547,6 +3547,78 @@ Decode `0x00BA2070..0x00BA2156`, `0x00BA2250..0x00BA2326`,
 `0x00BA64D0..0x00BA65DF` and `0x00BD9D50..0x00BD9D71`.
 Check the message-4 jump-table cell before reading its return.
 
+### Ordinary pixel latitude inputs
+
+STATIC, from LLVM objdump 21.0.0 x86-32 disassembly and section reads
+of the identified PE. The selected embedded pixel program's CTAB joins
+the parameter names to these registers. Shader initialization
+`0x00C11230` resolves each name against S+`0x88` through the pixel
+parameter manager and retains the returned handle.
+
+| Parameter | Pixel register | Name VA | Handle store |
+| --- | --- | --- | --- |
+| `latitudeParam` | c171 | `0x010D26BC` | S+`0x54` at `0x00C11274`, lookup name supplied at `0x00C11256` |
+| `latitudeMax` | c200 | `0x010D2668` | S+`0x68` at `0x00C1132D`, lookup name supplied at `0x00C11311` |
+
+On the [ordinary shader branch](#ordinary-shader-selection-and-fallback-texture),
+`0x00C1118E..0x00C111C2` requires a nonzero S+`0x68` handle,
+reads the float at `0x0130847C` and submits `(value,0,0,0)`.
+The later `0x00C11223 -> 0x00C10E40 -> 0x00C10F0B` reaches
+`0x00C10BA0`. With nonzero S+`0x54`, `0x00C10C09/0x00C10C10`
+submits the four floats at `0x0136E600`. Both requests pass S+`0x88`
+and the retained handle to `0x00C10600`, which forwards the value
+pointer through pixel parameter-manager virtual `+0x2C`.
+These are submission inputs, not observed final device registers.
+
+The admitted [control draw renderer](#draw-list-and-renderer-admission)
+`0x00BF7530` receives draw context C as its first argument, retained
+in EDI at `0x00BF75E2`. `0x00BF77B2..0x00BF7819` builds the
+[latitudeParam formula](screen-env-glare-latitude.md#pixel-driver-constants-v)
+from C+`0x1B8`, C+`0x1BC` and C+`0x1B4`, preserving its binary64
+operations and binary32 narrowing. This path has no C+`0x77C` clamp.
+It writes the quad at `0x0136E600/0x0136E608` through
+`0x00BF7825/0x00BF7833`, before reading U+`0x84` and invoking
+the control draw wrapper at `0x00BF78B6`. Thus an admitted RainFilter
+control on that walk can consume the quad prepared from that draw
+context. Current context values, valid range and intervening writes
+remain conditions of this join.
+
+The scalar snapshot has a separate producer. Construction at
+`0x00B9A62A` installs M's primary context table `0x010B78D4`.
+Its slot 4 cell `0x010B78E4` selects `0x00B9A3B0`.
+That method reads M+`0x13C` as the world receiver, calls its virtual
+`+0x18` at `0x00B9A3BE`, reads returned renderer R+`0x1EC` at
+`0x00B9A3C0`, and writes `0x0130847C` at `0x00B9A3CA` before
+tail-calling `0x00BADB90`. The world binding is stored at
+`0x00B9A82E`. With retained RaptureWorld table `0x00FB6F44`,
+cell `0x00FB6F5C` supplies `0x0060D4C0` and the
+[published renderer chain](floor-shadow-context.md#policy-receiver-and-value-producers).
+The [render-state field](screen-env-glare-latitude.md#render-state-writes-v)
+R+`0x1EC` is C+`0x1BC` in that renderer's inline context.
+
+The adjacent interface I=M+`0x140` has table `0x010B78C4`,
+installed at `0x00B9A634`. Binding stores M at I+4 at
+`0x00B9A8DA`. Its slots 1 and 2 test I+4 for null at
+`0x00B9A393/0x00B9A3A3` before forwarding on M. Those are
+separate adapter entries. The scalar writer uses M's primary table
+and has no local null guard for its world or returned renderer.
+Their current identity and lifetime must support those accesses.
+
+The c200 request samples the retained scalar global. The c171 request
+samples the quad prepared during the admitted draw walk. The static
+joins do not establish a shared renderer, sampling epoch or unchanged
+value between these callbacks. Handle retention, ordinary shader
+selection and later reflected parameter writes remain draw conditions.
+No constructor value fixes either current input.
+
+Reproduce with the selected embedded pixel CTAB and original PE windows
+`0x00C11250..0x00C1132D`, `0x00C1118E..0x00C11223`,
+`0x00C10E40..0x00C10F30`, `0x00C10BFC..0x00C10C15`,
+`0x00C10646..0x00C10662`, `0x00BF77B2..0x00BF78B6`,
+`0x00B9A390..0x00B9A3D7`, `0x00B9A62A..0x00B9A663`
+and `0x00B9A8AD..0x00B9A900`. Resolve both context tables,
+the name strings and the RaptureWorld slot through the PE section map.
+
 ### Visible arithmetic of the ordinary line programs
 
 STATIC. This is the selected default pair with vertex Bool register 0
@@ -3592,9 +3664,9 @@ by interpolated TEXCOORD7.x to write its own depth.
 The selected pixel program reads no other varying. A qualified
 visible-line evaluator can use the listed values with explicit
 current registers, without implementing the inactive skinning or
-unused varying terms. The current fog, bbox, linked color, pixel
-latitude and depth inputs, and numerical precision of the original
-backend, remain separate conditions.
+unused varying terms. Current fog, bbox, linked color,
+[pixel latitude](#ordinary-pixel-latitude-inputs), depth inputs and
+the original backend's numerical precision remain separate conditions.
 
 Reproduce with the two byte ranges and digests in
 [Default material and vertex format](#default-material-and-vertex-format).

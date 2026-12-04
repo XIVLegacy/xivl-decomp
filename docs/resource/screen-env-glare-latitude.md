@@ -304,8 +304,9 @@ functions were not traced.
 
 A second function, `0x00BF7530`, builds the same four floats from
 `C+0x1B4..0x1BC` with the same double arithmetic and constants and stores them
-as two 8-byte writes to the globals `0x0136E600` and `0x0136E608`. It has no
-`C+0x77C` test. Its consumers are U.
+as two 8-byte writes to the globals `0x0136E600` and `0x0136E608`. This path
+has no `C+0x77C` test. The [ordinary RainFilter pixel path](limsa-rain-presentation.md#ordinary-pixel-latitude-inputs)
+can consume this quad. Other callers remain unresolved.
 
 ## Pixel tail (V, from the neighboring pages)
 
@@ -320,9 +321,9 @@ the lit colour:
 The sky sphere program ends the same way without the fog mix, see the sky
 census page. The sky programs declare the same two constants, and the only
 driver found that resolves `glareLdrScale` is `PixelLightShaderDriver` Init.
-Which draw kinds attach that driver to the sky programs is U, and two further
-`latitudeParam` string uses at `0x010D26BC` (`0x00C11230`, `0x00C195D0`,
-`0x00C1A100`) were not traced.
+Which draw kinds attach that driver to the sky programs is U. Of the
+`latitudeParam` string uses at `0x010D26BC`, the RainFilter finding traces
+`0x00C11230`. The uses in `0x00C195D0` and `0x00C1A100` remain unresolved.
 
 ## Post-effect composite
 
