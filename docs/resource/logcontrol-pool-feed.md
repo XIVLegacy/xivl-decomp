@@ -142,6 +142,36 @@ OBSERVED. The drain calls the release helper and free at
 `0x00770CE0`. A nonzero count jumps to the next head at
 `0x00770CE3`. Each call can retire the entire ready prefix.
 
+## Shared ordinary queue receiver
+
+OBSERVED in Ghidra and LLVM objdump 21.0.0 over the identified
+`ffxivgame.exe`. The application initializer at `0x0057A3C0`
+stores the queue at its state object's `+0x28` at `0x0057A887`.
+It passes that same pointer as the tenth stack argument of the
+context constructor `0x00773270` (`0x0057A98A..0x0057A98D`,
+call `0x0057A9E9`). The constructor reads that argument at
+`0x007733BA` and stores it at context `+0xF8` at `0x007733D4`.
+The initializer stores the constructed context at state `+0x04`
+at `0x0057AA1A` and passes it into Lua initialization at
+`0x0057AA9E..0x0057AAB1`.
+
+OBSERVED. The script pool worker obtains the context through
+`0x00CC7510` and loads the queue at context `+0xF8`
+(`0x006E8462..0x006E846C`). It uses that pointer as the receiver
+of the sinks at `0x006E84E1`, `0x006E8512` and `0x006E855F`.
+The SendLog apply method reads the context through the same accessor
+chain (`0x0089FC41..0x0089FC48`), then loads `+0xF8` at
+`0x0089FE01` for its sink calls. The [battle log caller](battle-log-line-path.md#bl-06-sink-resolver-and-the-parameter-record)
+uses the application's state `+0x28` at `0x00575C0D`.
+In the matching initialized context the three paths therefore reach
+the same queue. A waiting head holds later ordinary records from any
+of those callers.
+
+The [direct print callbacks](https://github.com/XIVLegacy/xivl-client-structs/blob/262fa49fa3b9e8d016ff7e8cf5f50e1d76a36410/docs/scheduler-item-native-contract.md#log-output)
+send their zero-flag text through `0x0075D4C0` to the published-line
+dispatcher as an immediate append.
+The ordering of separate events within a live update remains unknown.
+
 ## Reproduction and limits
 
 Use the identified executable in Ghidra. Inspect instructions at 0x00595A20, 0x00592300, 0x005954D0, 0x00593950, 0x006E8360, the four sinks, 0x00776690, 0x00789CD0, 0x00789F40, 0x00770F10, 0x0076FD80, 0x0076FB10, 0x00769AE0, 0x00758F30, 0x007722A0, 0x00771C20, 0x00777EC0, 0x00770C00, 0x0076F040, 0x00762F00, 0x004D6D90, 0x004CE760, 0x00C9AD40, 0x00C9BAE0, 0x004C3F10, and 0x0076E100. Read vtables 0x00FA9504, 0x00F91434 and 0x00FE046C, the global initializer 0x00F185B0, and RTTI 0x01149288/0x012713A8. Account for the document interface receiver adjustment of 0x28. No instruction body, byte dump, or decompiled body is needed in a published artifact.
