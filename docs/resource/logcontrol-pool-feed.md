@@ -123,9 +123,31 @@ flag-0 publisher suppresses the marked records. The clear marks all
 records pending at the call, including ordinary records from the shared
 non-Lua producers.
 
-UNKNOWN. The active document's response to the module line-ID reset,
-category index lifetime and exceptional flag-1 rendering need separate
-traces.
+### Document cursor after a module reset
+
+OBSERVED in LLVM objdump 21.0.0. The update path at `0x00594E70`
+calls the document filter `0x00591F80`. That filter loads the last-read
+ID from document `+0x17C` and compares it with the current highest ID
+from module slot 3 (`0x00591FBD..0x00591FEC`). When the highest ID is
+less than or equal to the saved ID, it skips the new-line loop and
+returns from `0x00592121` using the existing document fields `+0x178`
+and `+0x4C`. This branch leaves the saved ID and document list intact.
+The module returns highest ID -1 immediately after its count is zeroed.
+An unchanged document with a prior nonnegative ID therefore takes this
+branch after a module reset and while new IDs still fall at or below
+its saved ID.
+
+OBSERVED. Control slot 29 (`0x005941B0`, table `0x00FA935C`) can call
+`0x00594150` when the event's `+0x08` source matches the control,
+its `+0x1C` byte is zero, and control `+0x19E3` has mask `0x20`.
+With a module present, that route calls `0x00592160(1)` at `0x00594180`.
+This explicitly replaces the saved document ID with the module's highest
+ID at `0x00592250..0x00592252`. [The Categories change path](logcontrol-line-format.md#lf-01-property-indices-and-change-handler)
+uses a separate cursor reset.
+
+UNKNOWN. Whether pool clear reaches the slot-29 route, displayed rows
+after the clear, category index lifetime and exceptional flag-1
+rendering need separate traces.
 
 ## Head poll expiry
 
