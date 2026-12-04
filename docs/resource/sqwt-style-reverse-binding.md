@@ -368,8 +368,10 @@ Each storyboard names its corresponding
 `Progress.Text_FadeIn_Completed` or `Progress.Text_FadeOut_Completed`
 command. The separate `MoveAnime` DoubleAnimation on the indicator
 Label declares a duration of 0.6 s and its Storyboard omits a completion
-command. Enumerate the decoded elements with the same procedure as the
-template ownership observation.
+command. In both forms its Style owner is `Label_ProgressTitle`.
+The animation writes that Label's `Canvas.Left`. `Label_ProgressIcon`
+owns the separate indicator row. Enumerate the decoded elements with
+the same procedure as the template ownership observation.
 
 Ghidra cross-references and LLVM disassembly of `ffxivgame.exe` locate
 the two caption command comparisons in the function at `0x00883350`.
