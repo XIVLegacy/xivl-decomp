@@ -2975,8 +2975,8 @@ LeafLife through `0x00E39F80` and `0x00E3A770`.
 
 Let V be `[0x01367F44]` and X be `[[V+0x6C]+0xC8]`.
 The draw body reads X+`0x13C` for its material/state receiver R and
-X+`0x5C` for its format argument. These current pointers and their
-construction remain unqualified. `0x00D87AD0` skips its own setup on
+X+`0x5C` for its format argument. The constructed sources are
+[below](#default-material-and-vertex-format). `0x00D87AD0` skips its own setup on
 null R, but the caller subsequently reads R+`0x48` and R+`0x2C`.
 A null R is not a safe supported rendering case. Selected P+`0x68`
 passes through `0x00D815D0` as code 3 to R+`0x46`.
@@ -3004,6 +3004,68 @@ with the types above. Check descriptor cells and the bounded PE windows
 `0x00D91590`, `0x00D92560`, `0x00E3F1B0..0x00E3F298`,
 and the cited phase/Core wrappers. Compare decoded instruction bytes to
 the file-backed PE mapping, not to a function-size extent alone.
+
+
+### Default material and vertex format
+
+STATIC. On the [constructed manager branch](ambient-garlean-fleet.md#parent-factory-effect-creation),
+`0x00B9A683..0x00B9A6B6` allocates `0x2C8` bytes, constructs X
+through `0x00B9F420 -> 0x00BCB430 -> 0x00BBB610`, and saves the
+returned pointer at M+`0xC8`. A null allocation supplies zero before
+later field accesses. The constructor chain installs the offset-zero
+tables `0x010C0724`, `0x010C6134` and `0x010B968C`. Their RTTI
+identifies ShaderManager, the Qix Resource Manager and its derived
+CDevResourceManager respectively. This qualifies the initialized owner
+when allocations and intervening initialization succeed.
+
+`0x00BBB636/0x00BBB643` select an inline format record at X+`8` and
+clear its object slot at record+`0x54`. The first call to
+`0x00BBB4C0` at `0x00BBB6AB` passes the two element triples
+`(1,3,0)` and `(3,4,3)`. The format helper generates elements at
+offsets 0 and 12 and terminates the list with stream `0xFF`. It
+requests Core slot `+0xC0` at `0x00BBB5D9`, stores the returned
+format at X+`0x5C` and saves stride 16 at X+`0x60`.
+For the retained Core table, cell `0x010B59CC` selects
+`0x00B9FCE0 -> 0x004188B0 -> 0x00419A20`.
+The type table `0x00F57D8F` and usage table `0x00F57DB4` yield
+stream 0, offset 0, FLOAT3 with POSITION0 and stream 0,
+offset 12, UBYTE4N with COLOR0. The method byte is zero for both.
+The backend declaration call uses device slot `+0x158`.
+
+`0x00BBB760..0x00BBB7A5` allocates `0x264` bytes, writes an
+eight-entry count, constructs eight `0x4C`-byte material records
+through `0x00C13B60` and publishes the first at X+`0x13C`.
+The initial table `0x010D28D8` identifies the offset-zero
+VfxMaterialResource. `0x00BBB82A..0x00BBB879` passes that first
+record to `0x00BBB390` with the two constant-storage addresses
+`0x01368038` and `0x01368078`. The helper writes R+`0x28`,
+R+`0x48` = 2 and R+`0x2C` before its material setup calls.
+
+The next call at `0x00BBB8AA` passes the same R and two embedded
+programs to `0x00BBAC00 -> 0x00C138A0`. The second material call
+at `0x00BBB901` uses the record at R+`0x214` and a different
+program pair. RainFilter reads the first record at
+`0x00D7673F`, calls its constant reset with that R and keeps the
+first format from X+`0x5C` for Core slot `+0x70`.
+
+| Program supplied to the first material | PE address | Supplied span | Bytes through END | SHA-256 through END |
+| --- | --- | ---: | ---: | --- |
+| Vertex shader model 3 | `0x010BEFD8` | `0x9D0` | `0x9C8` | `20456c1f058e604869ae804e23a9dd7e8305ed234ba02273d353a8d0ff8d6756` |
+| Pixel shader model 3 | `0x010BF9A8` | `0x1D0` | `0x1C4` | `adb6e9ef6d11d784bc5e5b3efe20b2983df1b825b87db3a20b535b6cde116165` |
+
+MEASURED. The supplied spans end with zero padding after each END
+token. Only the program identities and declaration joins are
+established here. The vertex program declares additional input
+semantics. Active shader lanes, parameter writes, texture use,
+current render context and actual device creation remain separate.
+The randomness comes from the already identified DefaultContext
+generator seeded from the clock. Its current consumed state is still
+an input. [Random source](vfx-generate-emitters.md#random-source).
+
+Reproduce with PE section reads for the four offset-zero RTTI
+tables, the declaration mapping bytes at `0x00F57D8F/0x00F57DB4`
+and both shader spans. Decode the cited constructor, allocation
+and device wrapper instructions with LLVM objdump 21.0.0.
 
 ## Remaining boundary
 
