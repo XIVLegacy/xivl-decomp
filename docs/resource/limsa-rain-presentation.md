@@ -3249,8 +3249,8 @@ STATIC. The RainFilter draw allocates a local state package at stack
 0 to 2 of byte `+0x14` at `0x00D766D2`. It writes bytes
 `1,0,3,0` at package `+0x10..+0x13` at `0x00D7670B..0x00D7672B`.
 The setup call at `0x00D769CD` passes that package, the fixed
-matrix, null optional object and color pointers, the authored draw
-selector and an explicit zero cull argument.
+matrix, a null optional matrix pointer, the linked Color pointer,
+the authored draw selector and an explicit zero cull argument.
 
 The selected draw selector 3 maps to blend mode 3 through
 `0x00D815D0`. Setup writes mode 3 to R+`0x46`, cull index 0 to
@@ -3337,6 +3337,47 @@ Reproduce with the selected vertex CTAB and LLVM objdump 21.0.0 spans
 [Ordinary matrix sources and cache](vfx-model-material-values.md#matrix-and-system-producers).
 [Reflected values](vfx-model-material-values.md#current-value-records-handles-and-constant-counts).
 [Fixed Q matrix](vfx-root-matrix-mode-zero.md).
+
+### Linked line color and ordinary fog branch
+
+STATIC. The RainFilter loads its linked ColorRGBARoot pointer from
+W+`0x28` at `0x00D76603`. The alpha at pointer+`0x0C` drives the
+ordered positive-alpha test at `0x00D76606..0x00D76621`. A finite
+alpha at or below zero takes the no-draw branch. The same pointer
+saved at `0x00D7661D` is loaded at `0x00D769B0` and pushed at
+`0x00D769BF` as argument six of shader setup.
+
+Setup at `0x00D87B01..0x00D87B30` reads that pointer and copies four
+Float32 values to the parameter storage selected by byte `0x01308689`.
+The lookup at `0x00C13497` takes `controlColor` from `0x010D29D8`.
+The store at `0x00C134BB` assigns the resulting index.
+The selected embedded vertex CTAB assigns the vector to c181. The
+shader multiplies vertex color by c181 before its fog color mix and
+retains the multiplied alpha. The alpha gate and the uniform take the
+same linked output. The per-record vertex alpha and the linked alpha
+remain separate inputs.
+
+The setup also queries the root's signed key -2 at
+`0x00D87B59 -> 0x00E39F80 -> 0x00BB37C0`. Message 5 is sent through
+`0x00BD9D80 -> 0x00BD9C60` to descriptor slot +0xA8. When that
+root retains the selected base ColorRGBALeaf descriptor, slot +0xA8
+is `0x00BA23A0`. Its message 5 entry in the tables at
+`0x00BA2430/0x00BA2414` selects `0x00BA23F0` and clears both
+output pointer fields. The setup then takes the null return
+branch. It clears material field R+0x30 bit 7 if set and skips
+`0x00BD8380` and `0x00BE32B0`. Those skipped calls would write
+the registered fogColor and fogParam slots with the corresponding
+nonnull override. Their omission preserves the incoming fog parameter
+storage on this branch. Its current values and subsequent reflected
+application still depend on the shared value table.
+
+Reproduce with the selected vertex program CTAB and instructions,
+the descriptor manifest's CDev ColorRGBALeaf row, and LLVM objdump
+21.0.0 at `0x00D76600..0x00D76627`, `0x00D769AC..0x00D769D2`,
+`0x00D87AFE..0x00D87BA8`, `0x00BD9D80..0x00BD9DB5` and
+`0x00BA23A0..0x00BA2411`. Read the two jump-table cells from the
+PE before decoding message 5. The linked node's evaluated RGBA and
+the current root receiver remain conditional.
 
 ## Remaining boundary
 
