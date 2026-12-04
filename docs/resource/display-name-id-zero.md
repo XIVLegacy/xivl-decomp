@@ -282,8 +282,10 @@ row operand is also `E9 08`.
 | 3 | `2B` | `28`, column literal 13 | `EB 03` |
 | 4 | none | `28`, column literal 19 | `2C` with `29` around `EB 03`, a space and literal 1 |
 
-The wrapper and code `32`, `2C` and `29` meanings are UNKNOWN. The exporter
-names `2D` and `2B` `head-all` and `head`.
+The `2D` and `2B` wrappers apply the
+[case handlers](rich-text-sheet-and-case-handlers.md#rt-04-handlers-0x2b-and-0x2d-capitalization)
+to the formatted expression. The exporter names them `head-all` and
+`head`. The selected meanings of `32`, `2C` and `29` here remain UNKNOWN.
 
 ### English field selection and null row
 
@@ -308,9 +310,12 @@ definitions admitted and retained, that selects logical 1 of
 `xtx/_text_ui`. The published row's nonzero context branch explicitly
 requests logical 1 of `xtx/displayName`. The link from the supplied
 context to the decoder vector remains INFERRED. The nested request does not use that sheet's
-default column. The result still passes through the selected
-wrappers. Active language, loaded sheet instances, and row readiness
-remain runtime conditions.
+default column. For this English path `0x00C9FD50` decodes the nested
+result at `0x00C9FDB5`, applies the `2D` whole-word case handler at
+`0x00C9FDEF` with the English exception list `0x01108EA4`, and appends
+the transformed string at `0x00C9FDF7` (LLVM objdump 21.0.0 over the
+identified PE). Active language, loaded sheet instances, and row
+readiness remain runtime conditions.
 
 OBSERVED. If the nested row lookup returns null at `0x00CA0995`,
 the `0x28` handler rejects the result at `0x00CA0F4E`. For this
