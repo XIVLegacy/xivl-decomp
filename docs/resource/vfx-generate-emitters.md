@@ -333,17 +333,52 @@ construction. With `t = ticks / 5000`:
 
 | Receiver | Output |
 |---|---|
-| `Position3DGenerated` | `parent + origin + dir * speed * t + dir * accel * t^2 / 2` |
+| `Position3DGenerated` | `base + origin + dir * speed * t + dir * accel * t^2 / 2` before any expression |
 | `Angle3DGenerated` | `parent + origin + speed * t + accel * t^2 / 2` |
 | `Scale3DGenerated` | `parent * (origin + speed * t + accel * t^2 / 2)` |
 
-The parent is the vector that the static link at work `+0x60` gives. The position
-output has a fourth value of 1.0. STATIC at `0x00ba5260`, `0x00ba5cb0` and
-`0x00ba6320`. In the drag mode the position receiver keeps the line
+The position calc reads its base pointer from work `+0x60` at
+`0x00BA5264`. See the [selected standard slot](#selected-generated-position-input)
+for the graph and expression join. The position output has a fourth
+value of 1.0. STATIC at `0x00BA5260`, `0x00BA5CB0` and
+`0x00BA6320`. In the drag mode the position receiver keeps the line
 `L = origin + dir * speed * t`, a running sum and a factor that starts at 1.0. Each
 update adds `(L - previous L) * factor` to the sum, then multiplies the factor by
-the drag value and the output is `parent + sum`. The damping therefore applies once
+the drag value and the output before any expression is `base + sum`. The damping therefore applies once
 per update and not per tick. STATIC at `0x00ba52a2` and INFERRED for the reading.
+
+### Selected generated position input
+
+The Limsa child uses `Position3DGenerated:GendNormal:CoordLocal` at
+descriptor `0x01301D90`. Descriptor fields `+0x2C/+0x30` hold
+`0x60/1`, static link count `+0x38` is zero and expression fields
+`+0x3C/+0x40` hold `0x64/1`. Calc slot `+0x78` is
+`0x00BA5260`. STATIC.
+
+The selected control's one slot at file `0x10C0` has graph bytes
+`(1, 0, 0xFF)` at `+0x09..+0x0B`. The builder reads graph A index
+at `0x00BDBA70` and binding index at `0x00BDBA99` on the
+`0xFF` random-index branch. The store at `0x00BDBB05..0x00BDBB0D`
+puts the selected value pointer at work `+0x60` for this descriptor.
+The selected standard polynomial XYZ binding starts with
+`(0, 7.556225776672363, 0)` at tick zero. STATIC for the field and
+pointer reads, INFERRED for the decoded graph components.
+
+At `0x00BA5478..0x00BA54C9` calc adds the pointed-to XYZ to the
+generated motion and writes the resulting XYZ and a fourth lane of
+1.0. The selected expression word at file `0x1424` is
+`0x10000000`. The [expression decoder](vfx-effect-data-body.md#link-codes)
+therefore leaves work `+0x64` null, and `0x00BA54CE..0x00BA54DF`
+skips the expression helper. STATIC. The installed XYZ curve remains
+an input to the local result. The child's downstream
+[parent matrix](limsa-rain-presentation.md#position-calculation-and-child-link)
+is a separate dependency.
+
+Reproduce the PE loads and branches with LLVM x86-32 disassembly at
+`0x00BDBA22..0x00BDBB12`, `0x00BDC307..0x00BDC3EB`,
+`0x00BA5260..0x00BA529C` and `0x00BA5478..0x00BA54DF`.
+Read the descriptor words from the PE section map and the selected
+slot and expression from the identified DAT below.
 
 ## Child units
 

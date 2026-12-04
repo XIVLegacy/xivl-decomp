@@ -155,6 +155,11 @@ control link storage offsets
 link provider slot read
 default link target read
 expression link storage offset read
+expression top nibble one clears pointer
+local generated position descriptor storage
+standard graph value pointer store
+generated position graph addition
+generated position optional expression
 blend mode 0 body
 blend mode 1 body
 blend mode 2 body
