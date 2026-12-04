@@ -359,6 +359,41 @@ The records determine requested values once the selector reaches the
 updater. Completion timing and actual draw remain conditional on the
 current loaded form and the admitted Show and storyboard paths.
 
+### OBSERVED Progress caption completion
+
+The decoded `Progress.tpl` and `Progress.sd.tpl` inputs identified above
+both declare a `Text_FadeIn` and `Text_FadeOut` storyboard on the
+TextBlock template. Their opacity animations declare a duration of 0.2 s.
+Each storyboard names its corresponding
+`Progress.Text_FadeIn_Completed` or `Progress.Text_FadeOut_Completed`
+command. The separate `MoveAnime` DoubleAnimation on the indicator
+Label declares a duration of 0.6 s and its Storyboard omits a completion
+command. Enumerate the decoded elements with the same procedure as the
+template ownership observation.
+
+Ghidra cross-references and LLVM disassembly of `ffxivgame.exe` locate
+the two caption command comparisons in the function at `0x00883350`.
+It passes literals at `0x010518B0` and `0x010518D0` to the command-name
+comparison at `0x0088335F` and `0x0088336F`. Either match enters the same
+branch. Other names return at `0x008833A5`. The matching branch advances
+owner `+0x1F4` from 0 to 1 or from 2 to 3 at
+`0x00883378..0x0088339E`, then calls the caption update at `0x008833A0`.
+The pointer at `0x010519C0` names this entry.
+
+In the caption updater `0x00883050`, owner `+0x1F4` equal to 1 and
+request `+0x1F0` equal to 2 sends `Text_FadeOut` to the retained
+TextBlock at `+0x1C0` through `0x006A4ED0` at `0x008830F5`. It then
+clears the request and stores 2 to `+0x1F4`. State 3 with request 1
+sends `Text_FadeIn` at `0x0088308E`. It then clears `+0x1F4` and
+requests the retained caption reference through `0x006A4760` at
+`0x00883143`. That path clears the request at `0x00883148`.
+
+These branches describe how a delivered command changes the caption
+state. The live dispatch route from the storyboard to this owner and
+the timing of its rendered output remain unobserved. The generic
+[storyboard completion hook](sqwt-double-animation-clock.md#bounded-nonrepeat-samples-and-completion)
+supplies the final sample before its retained command dispatch.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
