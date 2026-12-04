@@ -771,6 +771,73 @@ the file-backed sections. Ghidra decompilation supplies the callgraph
 leads, with the field, branch and matrix-copy claims checked against
 those instructions.
 
+#### Ordinary CameraActor view carrier
+
+STATIC. The constructed RaptureWorld CameraContainer can create a concrete
+MatrixCamera. Container table `0x0109C8AC` slot 1 selects `0x00A5EA70`,
+which allocates `0xB4` bytes and calls `0x00A6B860`. That constructor
+installs table `0x0109DCE8` at `0x00A6B88C`, stores its container at
+`Q+0xA4`, its supplied screen ID at `Q+0xA8` and initial priority byte
+zero at `Q+0xAC`. With a nonnull container it calls container `+0x3C`
+at `0x00A6B8F9`. Cell `0x0109C8E8 -> 0x00A5EED0` appends Q to the
+same vector at container `+0x0C..+0x10` used by the screen-ID selection.
+
+CameraActor constructor `0x0061B5A0` retains its fourth pointer argument
+at `0x0061B5D7..0x0061B5DE`. At `0x0061B8C1..0x0061B900` it calls
+that object's virtual `+0x0C`, then the returned container's virtual `+4`,
+twice with screen ID zero. The first result, the named cut camera, goes
+to actor `+0x13C`. The second goes to actor `+0x138`. When the supplied
+object and returned container are the constructed RaptureWorld path above,
+both are MatrixCamera objects, appended in that order. With their initial
+equal priorities and no other winning entry, the later normal camera wins
+screen-zero selection. Other entries and later priorities remain current
+selection inputs, not constructor invariants.
+
+| MatrixCamera virtual | Cell | Target and storage |
+| --- | --- | --- |
+| `+0x0C` | `0x0109DCF4` | `0x00A6B710` reads priority byte `Q+0xAC` |
+| `+0x14` | `0x0109DCFC` | `0x00A6B730` returns `Q+8` |
+| `+0x18` | `0x0109DD00` | `0x00A6B740` returns `Q+0x48` |
+| `+0x1C` | `0x0109DD04` | `0x00A6B760` copies a supplied 64-byte matrix to `Q+8` |
+| `+0x24` | `0x0109DD0C` | `0x00A6B750` reads screen ID `Q+0xA8` |
+
+The [CameraActor view builder](../actor/camera-input-chain.md#combined-view-and-projection)
+finishes its adjusted view at actor `+0x250`. `0x00618085` copies that
+matrix to temporary storage, then `0x0061808A..0x0061809D` publishes it
+through the normal camera's `+0x1C`. The unadjusted basis branch negates
+the normalized target-minus-eye direction at `0x00617E2E..0x00617E41`
+and forms its perpendicular axes at `0x00617E49..0x00617ED1`.
+The finished matrix, including the builder's subsequent composition,
+is the view operand used by the documented row-vector `V * projection`.
+This finding transfers that finished matrix rather than replacing its
+upstream basis, degeneracy or adjustment rules.
+
+For this selected Q, the normal screen refresh at `0x00BB9CCF` receives
+its `Q+8` view. Helpers `0x00545670`, `0x0061F0F0` and the BaseCamera
+setter preserve the 16 dwords. This transfer adds no transpose or inverse.
+The setter copies it to `K+4` and sets word `K+0x14E` bit `0x1000`.
+BaseCamera update `0x00E3D180` tests that bit at `0x00E3D18D` and
+skips rebuilding `K+4` through `0x00E3D192`. The later `0x00E3D1E0`
+copies it to effective `K+0x84` before its optional adjustment branch. Screen construction
+`0x00BB9AD2` uses `0x00E3D4F0` with 16 adjustment entries. Initialization
+clears byte `K+0x151` at `0x00E3CD41`. This is mutable: `0x00E3C660`
+can set it and `0x00E3C6B0` recomputes it from entry state. Current
+`K+0x151==0`, tested at `0x00E3D206`, bounds the direct view equality.
+Its initial zero does not establish that condition for every frame.
+
+INFERRED. A completed normal screen refresh with the selected normal
+MatrixCamera, valid retained pointers, current adjustment byte zero and
+the existing screen/provider guards gives the rain getter the retained
+CameraActor view, in the same native matrix order. The root calculation
+precedes that driver's later screen refresh. This join establishes the
+sample carrier and copy order, not a fixed age of one frame or proof that
+the first root calculation has already received a world-camera update.
+Actual selected screen, override state, camera winner and update ordering
+against CameraActor remain runtime inputs. It does not authorize replacing
+an unqualified root camera with an arbitrary current view matrix.
+The original PE instructions, relative calls, RTTI catalog identities and
+vtable cells above were checked with LLVM and direct PE reads.
+
 #### Position calculation and child link
 
 Let `A` be the matrix returned by the camera getter and `p` the sampled
