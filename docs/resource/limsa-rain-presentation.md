@@ -1785,6 +1785,96 @@ the group request above. The authored group key and dependency matches
 establish the selected inputs to these guarded routes. Actual dependency
 retention and cache fill before the spawn lookup remain unobserved.
 
+### State-5 matrix offer to the selected child
+
+STATIC: state 5 supplies a concrete placement matrix C_setup, separate
+from the camera matrix C above. At `0x0064D631`, Weather interface slot
+91 supplies w. Its constructed method `0x00A8BD40` reads XYZ from
+`u32(Weather+0x7C)+0x40/+0x44/+0x48` and supplies W=1.
+`0x0064D633..0x0064D67B` builds C_setup with identity first three
+blocks and final block `(w.x,w.y,w.z,1)`. The call at `0x0064D6A9`
+passes that matrix to `0x007FF6D0`, whose kind-`0x0F` setup call at
+`0x007FF776` forwards the same pointer. Actual w remains current state.
+
+The [property construction](ambient-garlean-fleet.md#conditional-vfx-property-and-backend-production)
+selects P table `0x00FF2E84`. The complete-instance property setter
+`0x00A99EB0`, cell `0x00FF28DC`, calls nonnull P slot 2 with the
+instance interface R, complete+4. Cell `0x00FF2E8C` selects
+`0x00800830`, which forwards to P+4 slot 1. Its constructed table
+`0x010A899C` selects `0x00ABA630`, storing R at P+8. P slot 4,
+cell `0x00FF2E94`, uses `0x008006E0` and P+4 slot 3,
+cell `0x010A89A8`, `0x008D5570`, to return that retained R.
+The property and instance must retain these tables and ownership fields.
+
+After a successful manipulator setup, `0x00AA4854` supplies P to E
+slot 27, cell `0x010A1B28`, `0x008004C0`, retaining it at E+`0x20`.
+After effect creation, `0x00A875D6` calls that P's slot 39 with C_setup,
+before the activation call at `0x00A875FD`. Property cell `0x00FF2F20`
+selects `0x00AA4240`. Its `0x0062E420` call copies XYZ from each
+of C_setup's four blocks into P+`0x0C..0x38`. This is a packed-field
+copy, not a decomposition or a replacement of the matrix pointer used below.
+The forwarding branch additionally requires nonnull P+`0x3C`.
+
+At `0x00AA42AC..0x00AA42BA`, P slot 4 supplies R, then R slot 31
+supplies matrix N. The constructed Rapture instance table `0x00FF279C`
+and engine table `0x010A4024` both select `0x00A9B0A0` in slot 31.
+That method obtains scale s, angle a and position p through R offsets
+`+0x70/+0x64/+0x58`. It forms the XYZ scale diagonal with final
+block `(0,0,0,1)`, passes a to `0x00652200`, and builds translation
+T(p). The calls at `0x00A9B1D9/0x00A9B1E0` produce
+N=H(H(T(p),Rot(a)),diag(s.x,s.y,s.z,1)), using H defined below.
+Rot denotes the native angle
+helper, including its numeric behavior.
+
+The current signed indices at R+`0x24/+0x26/+0x28` control these
+three vector getters. `0x008003D0` tests each for nonnegative values.
+Those branches use the current manager's indexed values. Negative indices
+select the serialized-instance or member-record fallbacks through
+`0x00A9ACC0/0x00A9AE30/0x00A9AFB0`. Construction initializes the
+three indices to -1 at `0x00A9B530..0x00A9B538`, but later writers
+can replace them. The selected installed instance at file `0x6390` has
+p=`(0,0,0)` at `0x63B0`. Its angle and scale pointer cells at
+`0x63BC/0x63C0` select file `0x4320/0x4720`, giving a=`(0,0,0)`
+and s=`(1,1,1)`. These supply the serialized fallback, not every current N.
+
+`0x00AA42CB` calls `0x0061D050` with C_setup as its left operand,
+N as its right operand and separate output storage. Define its result as O=H(C_setup,N), where
+H(A,B)[j] is `((A[1]*B[j].y + A[0]*B[j].x) + A[2]*B[j].z)
++ A[3]*B[j].w`, with packed binary32 operations in that order. H names
+the actual helper operands. It is distinct from the canonical M(L,R) in
+the [MatrixRoot product contract](vfx-root-matrix-mode-zero.md), whose
+`0x0042EDB0` wrapper takes L on the stack and R in ECX and accumulates
+coefficients in X,Y,Z,W order.
+The call at `0x00AA42E2` passes O through P slot 38, `0x00AA4040`,
+to E slot 12, `0x00A87C50`. It copies the full matrix through
+`0x0061F0F0` and calls the retained effect J slot 22.
+
+The constructed group J cell `0x010B8CE4` selects `0x00B9E6E0`.
+Its `-0xC4` receiver adjustment reaches `0x00B9DB40 -> 0x00BC7660`.
+The latter requires current G+8 bit 0 and nonzero WORD count G+`0x0C`,
+then calls slot 22 on each current nonnull child in G+`0x18`.
+Group construction writes G+8=1 at `0x00BC8578`. Thus activation is not
+needed to set that initial guard bit. Its current value, child membership
+and each child's own guards still control actual delivery.
+
+For the selected single-child tables, slot 22 reaches `0x00BB53B0`.
+Current S+`0x1C` bit 0 admits key -1 lookup and MatrixLeaf callback type 0.
+At `0x00BA2A31`, O is copied to payload+`0x90`. Recalculation
+`0x00BA26F1/0x00BA26F8` forms M(D,M(L,O)), where L and D are the
+current payload+`0x50/+0xD0` matrices. The copy at `0x00BA2701`
+replaces B at payload+`0x10`. Neither the offered O nor B is forced to
+identity by the selected serialized vectors.
+
+INFERRED: under the retained setup, ownership, group and child guards, this
+is a concrete post-create offer and conditional MatrixLeaf overwrite before
+activation. Its conservative provider formula is B=M(D,M(L,H(C_setup,N))).
+Current Weather w, vector indices/manager values, numeric angle helpers,
+retained L/D, intervening callbacks and actual delivery remain inputs.
+Activation, reset or later setters can change the result again. This does not
+establish B at the first update, draw or live frame. The new native joins use
+LLVM x86-32 and Ghidra instruction comparisons against direct pinned-PE
+section reads, plus the selected layout DAT fields above.
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
