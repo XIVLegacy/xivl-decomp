@@ -178,6 +178,31 @@ comparison wrapper skips the value comparison in the
 This establishes a conditional attachment and notification result. The
 concrete startup write order and subsequent trigger actions remain open.
 
+### OBSERVED phase writer and endpoint setters
+
+The Progress owner table at `0x010519A0` has complete-object locator
+`0x011711DC` and type descriptor `0x012D6838`, with RTTI
+`.?AVProgress@Bootup@Menu@Main@Application@@`. Its `+0x24` cell
+`0x010519C4` selects `0x00882ED0`, which passes the Progress form path
+to the loader at `0x00882F19`. Its `+0x10` cell selects `0x008834D0`.
+That path looks up `Label_ProgressTitle` with output at owner `+0x1C4`
+through `0x0088351E..0x00883543`. The name matches the Label at node 31
+in both form carriers.
+
+Phase update `0x008833B0` selects a record from the 23 triples at
+`0x01051638..0x0105174B`. A selected record with a positive third dword
+can reach `0x00883160` at `0x008834BB`. The writer's positive ordinal
+branch formats record `+4` as decimal at `0x0088325E..0x0088326E`.
+At `0x008832BB..0x008832CD` it requests a flag-0 `IntData.Value2` write
+on the Label retained at owner `+0x1C4`. The selected records with positive
+ordinals cover 1 through 10.
+
+Both style carriers have ten `IntData.Value2` equality triggers at even
+ordinals 54 through 72. Their child Setters target the named animation's
+`To` property. This identifies a phase-driven producer of endpoint write
+requests after form construction. Admitted setter target lookup, notification
+ordering and animation start remain conditions.
+
 ## TimerIcon property join and limits
 
 The `AnimeTime` declaration supplies no converter. With the checked owner
