@@ -98,6 +98,30 @@ UTF-8 object pointer. It forwards that object with P and O to TextModule slot
 +8, then releases the row wrapper. Missing sheet or row returns zero.
 Unsupported type returns -1. No bounds guard for malformed metadata is inferred.
 
+### Signed integer cells
+
+OBSERVED. LLVM objdump 21.0.0 and the identified PE's branch table at
+`0x00CA0DF8` establish the signed integer arms. The parser initializes
+the `s8`, `s16` and `s32` type names at `0x00CAF404..0x00CAF413`,
+`0x00CAF439..0x00CAF448` and `0x00CAF46E..0x00CAF47D`. Its comparison
+loop at `0x00CAF521..0x00CAF555` advances in strides of `0x54` and
+returns the matching indices 2, 4 and 6.
+
+| Type | Table target | Cell load | Format call | Output assignment |
+| --- | --- | --- | --- | --- |
+| `s8` | `0x00CA0A25` | `0x00CA0A4F` sign-extends byte | `0x00CA0A60` | `0x00CA0A78` |
+| `s16` | `0x00CA0AAE` | `0x00CA0AD8` sign-extends word | `0x00CA0AE9` | `0x00CA0B01` |
+| `s32` | `0x00CA0B37` | `0x00CA0B5E` reads dword | `0x00CA0B6E` | `0x00CA0B86` |
+
+Each arm locates the selected cell with `0x00C9A480` and passes its
+value, base 10 and mode 0 to `0x00454ED0`. The base and mode checks
+at `0x00454EF6..0x00454F38` select `0x004552A6`, which supplies the
+`%d` format at `0x00F677E0`. Each arm copies the resulting decimal
+text to O via `0x00447450` and produces result 1. Common cleanup at
+`0x00CA0DCF` releases the row wrapper. These arms complete the selected
+lookup without reading the supplied parameter set. Actual use of a signed
+default cell by a particular log owner remains unobserved.
+
 ## Default column configuration
 
 OBSERVED. LLVM objdump 21.0.0 and original PE table reads establish the
@@ -208,7 +232,9 @@ callback 0x006E7500, checker constructor 0x00712C80 and retry 0x00718640.
 Follow 0x00771C20 into 0x00CA0930, named lookup 0x00C981D0 and registration
 0x00C98580. Read ExcelSheet table 0x0110C6D4, row paths 0x00CAF760 and
 0x00CAF6B0, readiness 0x00C9A5F0, default 0x00CAF300, type mapping 0x00CAF330,
-type parser 0x00CAF390 and branch table 0x00CA0DF8. Follow 0x00C9A480,
+type parser 0x00CAF390 and branch table 0x00CA0DF8. Compare the three signed
+loads, format arguments and assignments with disassembly. Read the mode 0
+dispatch and its format literal in the same PE. Follow 0x00C9A480,
 0x00CA1D60, 0x00CA1D40 and 0x00CB2760, including ordinary-path continuation
 0x00CB2951..0x00CB297C and append tail 0x00447D27..0x00447D36.
 Compare instructions and referenced data with the identified PE. Static
