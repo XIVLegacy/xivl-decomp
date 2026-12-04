@@ -57,6 +57,37 @@ path only under retained prototype/registry identity, the inferred table/self
 relationship, selected method/callback, completed named loading, stable globals
 and key, and valid lifetime. It selects no current instance or actual K.
 
+## Deferred owner lookup
+
+OBSERVED. LLVM objdump 21.0.0 over the identified PE traces the
+deferred arm of `0x00771C20`. At `0x00771E97..0x00771EE8`
+it constructs the record with the owner handle, unchanged row, parameter
+record pointer and listener. Constructor `0x00778490` allocates 0x18
+bytes and passes its `+0x08` destination to `0x006CE8E0`.
+That helper copies 16 bytes. The four fields occupy node offsets
+`+0x08`, `+0x0C`, `+0x10` and `+0x14` respectively.
+The adapter links the node into its pending list at `+0x0C`.
+
+OBSERVED. Retry `0x0076F6F0` reads that list. Parameter record byte
+`+0x140` gates readiness at `0x0076F795..0x0076F79F`.
+When `+0x141` is zero, the listener receives the empty wrapper at
+`0x0076F7C5..0x0076F7D4`. An admitted record's owner handle at
+node `+0x08` goes to `0x00CC7A50` at `0x0076F7E3..0x0076F7EB`.
+If it resolves, `0x00758860` copies the current key at `0x0076F800`.
+An absent owner or empty key sends the empty wrapper at
+`0x0076F849..0x0076F869`.
+
+OBSERVED. The retry writes the retained parameter context via
+`0x00785120` at `0x0076F884` and copies the resolved owner's key again
+at `0x0076F8A7`. It passes that key, row from node `+0x0C`, selector
+`0xFF`, retained parameters and output to TextModule slot `+0x0C` at
+`0x0076F8D1..0x0076F8F3`. A positive result reaches the listener
+at `0x0076F929`. A nonpositive result takes the keep arm at
+`0x0076F92F..0x0076F950`. This uses the current key for the retained
+owner handle. The adapter list is the pending text lookup list. Log
+record readiness and publication follow the
+[ordinary FIFO](logcontrol-pool-feed.md#fifo-flags-publication-and-lifetime).
+
 ## Sheet, row and column
 
 OBSERVED. 0x00CA0930 receives TextModule in ECX and five stack arguments:
@@ -229,7 +260,10 @@ adapter, CoreWork and holder stores and their reverse reader at the locators
 above. Read TextModule table 0x01108F70, holder table 0x00FDFFD0 and their RTTI.
 Inspect ActorBase 0x006DBB70, getter 0x00758860, registrar 0x0072E350,
 callback 0x006E7500, checker constructor 0x00712C80 and retry 0x00718640.
-Follow 0x00771C20 into 0x00CA0930, named lookup 0x00C981D0 and registration
+Follow the deferred arm of 0x00771C20 through 0x00778490 and 0x006CE8E0.
+In 0x0076F6F0 match the held owner and row to the current key reads, call
+arguments and listener outcomes. Follow the TextModule path through
+0x00CA0930, named lookup 0x00C981D0 and registration
 0x00C98580. Read ExcelSheet table 0x0110C6D4, row paths 0x00CAF760 and
 0x00CAF6B0, readiness 0x00C9A5F0, default 0x00CAF300, type mapping 0x00CAF330,
 type parser 0x00CAF390 and branch table 0x00CA0DF8. Compare the three signed
