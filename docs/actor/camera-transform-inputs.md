@@ -100,6 +100,61 @@ the `ECX` input rows at `0x0061D05F`, `0x0061D063`, `0x0061D066`, and
 copies to `+0x210`, `+0x220`, `+0x230`, and `+0x240` at `0x0061819F`,
 `0x006181AA`, `0x006181B5`, and `0x006181C0`.
 
+### View basis and packed matrix
+
+STATIC. In `0x00617A80`, let E be the working eye at camera `+0x310`
+and T the working target at `+0x320`. The subtraction at `0x00617AB1`
+forms T-E. For a finite retained direction, `0x00617BD4..0x00617BED`
+keeps standard up `(0,1,0,0)` when either absolute normalized X or Z
+is at least float bits `0x00800000` from `0x00FB9034`. This is the
+smallest positive normal binary32 value. On the nondegenerate normal-input
+branch retaining that direction and standard up, the normalization call at
+`0x00617E2E` and negation at `0x00617E41` give backward axis
+`b = normalize(E-T)`. The products and subtraction at
+`0x00617E49..0x00617E7A`, followed by `0x00617E95`, give
+`r = normalize(up cross b)`. The second shuffled product at
+`0x00617E9A..0x00617EB4` and call at `0x00617ED1` give
+`u = normalize(b cross r)`.
+
+The native matrix is stored as four consecutive rows:
+
+| Camera offset | Four float lanes before local adjustment |
+| --- | --- |
+| `+0x250` | `(r.x, u.x, b.x, 0)` |
+| `+0x260` | `(r.y, u.y, b.y, 0)` |
+| `+0x270` | `(r.z, u.z, b.z, 0)` |
+| `+0x280` | `(-dot(E,r), -dot(E,u), -dot(E,b), 1)` |
+
+The first three stores are `0x00617F0F`, `0x00617F4B` and
+`0x00617F81`. The multiply, lane-sum and subtract sequences at
+`0x00617F88..0x00617FFE` form the negative eye dot products.
+`0x00618007..0x00618051` arranges them in the fourth row and supplies
+its final lane 1. This is a right-handed row-vector world-to-view
+transform. It maps E to the origin and the retained target direction
+toward negative view Z under the stated branch conditions.
+
+`0x00617CF1..0x00617D25` starts the local adjustment matrix A as
+identity, using the four vectors at `0x00FB7A60`, `0x00FB6D80`,
+`0x00FB7A70` and `0x00FBF760`. For finite camera field `+0x46C <= 0`,
+`0x00617D38` bypasses its replacement. Helper `0x0061D050` returns
+its second matrix operand times the ECX matrix operand, as seen in
+`0x0061D059..0x0061D0BC`. At `0x00618058` the completed view is
+therefore the base view times A. With A unchanged it is exactly the
+algebraic view above. The resulting four rows remain at camera `+0x250`
+before the combined projection product.
+
+For column-vector notation the equivalent mathematical matrix is the
+transpose of these native rows. Its four stored columns have the same
+lane sequence as the four native rows. Storage conversion and a
+mathematical transpose are therefore distinct operations.
+The shared builder uses the current working endpoints supplied by its
+context. This convention does not equate follow, first-person, creation
+or cut-camera endpoint sources. Direction/up fallback branches, active
+local adjustment, nonfinite or degenerate inputs and bit-exact SIMD
+normalization remain outside this equation. LLVM x86-32 disassembly,
+original PE instruction comparisons and direct constant reads verified
+the native operations and storage order.
+
 ## Retail endpoint writers
 
 These are the exact context methods reached by the catalog dispatch. The
