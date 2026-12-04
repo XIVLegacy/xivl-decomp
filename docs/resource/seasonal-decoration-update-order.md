@@ -186,10 +186,12 @@ entry's adjusted payload as an argument to a separate receiver's slot 12.
 Specifically, `0x00623C60 -> 0x00623C70` supplied G; at
 `0x00645C45..0x00645C4F`, ECX was G+4 and the argument was nonnull
 list-payload+4 or zero. This did not call the payload's own vtable.
-It then released `+0x3C` through `0x00611420` and
-cleared the list storage through `0x0062F4B0`. These bodies did not
-directly clear B+`0x78` or the retained X fields; effects of that separate
-receiver's indirect operation remain unbound.
+It then released `+0x3C` through `0x00611420` and cleared the list storage
+through `0x0062F4B0`. On the constructed layout-world interface, the
+[slot-12 removal contract](../net/weather-transition-runtime.md#queue-retirement-and-weather-cleanup)
+requires a matching retained interface. The membership and cleanup of the
+seasonal products remain conditional. These local bodies do not clear
+B+`0x78` or the retained X fields directly.
 
 MapLayoutActor destruction had a different boundary. `0x0062DA70`
 called A+`0x160`'s slot 0 at `0x0062DAFC` and cleared that field at

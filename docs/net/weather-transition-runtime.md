@@ -358,6 +358,76 @@ for both inputs, sets the fraction to zero and queries readiness again.
 These are resource guards and local update order, rather than selected
 actor/model readiness.
 
+### Queue retirement and Weather cleanup
+
+STATIC, from LLVM objdump 21.0.0 x86-32 decoding and section reads of
+the identified executable. With more than one queue entry,
+`0x007E7967..0x007E797D` admits removal only when the supplied
+binary32 fraction is ordered equal to 1. `0x007E798B` calls
+`0x007E7770` for the oldest record. Clear `0x007E82E0` calls the
+same helper at `0x007E831D` for each remaining record.
+
+Let W be the complete Weather pointer at that record's `+8`.
+`0x007E7796..0x007E77BF` forms W+4 for a nonnull W, obtains the
+current layout world L through `0x00623C70`, and calls virtual
+`+0x30` on L+4 with that Weather interface. The
+[provider chain](#layout-providers-and-environment-receivers) supplies
+the complete L, not its primary table as this call's receiver.
+L's `+4` table is `0x00FBFAC4`, whose locator at `0x01157D7C`
+records offset 4. Cell `0x00FBFAF4` selects `0x00644DA0`.
+
+That method returns false when interface byte `+0x3C` bit 1 is set,
+or when the supplied pointer is absent from interface `+0x20`'s
+array over the low 24-bit count at `+0x24`. A matching pointer is
+removed by decrementing that count and copying the tail pointer
+into its slot at `0x00644DE7..0x00644E01`. The method then calls
+`0x00A92690` at `0x00644E08` with the same Weather interface.
+That helper offers it to current listener virtual `+0x14` entries.
+After those callbacks, `0x00644E14` invokes Weather interface
+virtual `+0x3C`. The constructed Weather table `0x0103CEC4`
+has cell `0x0103CF00 -> 0x0064BE90`, which subtracts four from
+ECX and jumps to complete-object cleanup `0x0064A280`.
+The manager subsequently offers the same interface to global factory
+`0x01365788` virtual `+0x48` at `0x00644E22`.
+
+The queue helper does not test the manager's return value. After the
+call it erases the selected 12-byte record through `0x0052D780`
+at `0x007E77DD` and subtracts 12 from O+`0x74` at
+`0x007E77E2`. Queue removal therefore does not acknowledge that
+the membership guard admitted Weather cleanup.
+
+The complete cleanup returns immediately when W+`0xD8` bit 4 is
+already set. Otherwise `0x0064A2CC` reaches `0x006448D0`, which
+sets that bit and calls the block-manager interface retained at
+W+`0x24` through virtual `+0x1C` at `0x0064490C`.
+For the [constructed block manager](../resource/layout-block-activation.md#concrete-manager-and-block-interfaces),
+table cell `0x00FBFC78` selects `0x0064DD20 -> 0x0064BC50`.
+This body requires its full object's byte `+0x3C` clear, sets it
+during the walk, and removes current block membership and lookup
+entries. It supplies each retained block's `+4` interface to the
+current global factory's virtual `+0x38` at `0x0064BE6D`.
+This is an owned-block release request on the selected W, conditional
+on those current receivers and guards.
+
+The same ordinary Weather cleanup separately calls `0x0062ACA0`
+at `0x0064A332` to remove W from its registered manager vector.
+[Manager removal](../event/airship-scene-sequence.md#enumerated-layout-manager-states)
+and [owner destruction](../resource/seasonal-decoration-update-order.md#owner-release-and-map-object-destruction)
+have their own membership and lifetime boundaries.
+The checked path does not establish the deeper factory release,
+the selected rain instance's destructor, its Qix manipulator stop
+or immediate effect death. Current W/L identity, listener callbacks,
+factory tables and actual delivery remain conditions. A numeric
+resource key alone cannot substitute for the retained W pointer.
+
+Reproduce with original PE windows `0x007E78D0..0x007E7990`,
+`0x007E82E0..0x007E8328`, `0x007E7770..0x007E77E2`,
+`0x00623C70..0x00623C99`, `0x00644DA0..0x00644E28`,
+`0x00A92690..0x00A926CB`, `0x0064BE90..0x0064BE97`,
+`0x0064A280..0x0064A3A1`, `0x006448D0..0x0064491B`
+and `0x0064BC50..0x0064BE83`. Resolve the three interface cells
+and the layout-world locator through the PE section table.
+
 ### Mode-one ID and wrapper ordering
 
 The retained mode-one callers supply different ID inputs.
