@@ -2124,6 +2124,64 @@ This does not close the earlier block-tree path, a populated auxiliary
 receiver, other current update callbacks, child generation or retirement.
 
 
+### State-5 bucket registration family
+
+STATIC: the completion call `0x0064D731 -> 0x0064B9D0` visits the
+complete block's current tree at +`0x1F4`, whose head is at +`0x1F8`.
+Each node's +`0x60` bucket reaches `0x00649D30` at `0x0064BA25`.
+The checked appender `0x0064DA20` looks up its caller-supplied name
+through `0x00654480`. A miss allocates a bucket, initializes its vector
+pointers through `0x00656940` and inserts it into receiver+`0x1F4` at
+`0x0064DAEA`. Node construction retains the bucket at node+`0x60`.
+For an existing bucket, `0x00649C90` returns a matching instance's index.
+Otherwise `0x0064DC07` appends the complete instance through
+`0x0079EE80`. Index zero can be the first successful append.
+
+The checked direct setup callers are `0x008D4013/0x008D4022` in
+`0x008D3FD0`, and `0x00628CB3` in the
+[display wrapper](bgchip-instance-resource-setup.md#display-factory-and-background-actor).
+The former is BGParts base slot 18, cell `0x010613C4`. It requires
+the instance admission bit and `0x007FF500` before its bucket branch.
+Its nonnull block result selects block full-object storage. Both setup
+bodies obtain the bucket name through `0x007FBBA0`.
+
+At `0x007FBBAD..0x007FBBB5`, that helper returns null for base kind 1
+and for every base kind other than 2. On the kind-2 path it expects a
+kind-2 property at complete instance+`0x18`, which is R+`0x14`, then
+requires a nonnull, nonempty name returned by property virtual+`0xB4`.
+This property is separate from the optional R+`0x18` auxiliary pointer.
+
+The selected VFX base table `0x010622B4` has kind method
+`0x005F0660`, returning `0x0F`, and slot-18 cell `0x010622FC`
+selects `0x008D4FA0`. That setup body does not call the appender.
+The display wrapper's explicit null-name test at `0x00628CA6/0x00628CA8`
+also skips its appender call for this kind. Thus the checked ordinary
+setup routes do not enroll the selected rain instance in this bucket.
+This does not establish that the block tree is empty.
+
+For a retained BGParts property table `0x00FF2534`, the predicate in
+`0x00649D30` uses cell `0x00FF2548`, `0x00A97C00`. It tests the
+display pointer returned by property+`0xC0`. Property+`0xC4` returns
+that same P+`0x0C` pointer through `0x00CB1C80`. The admitted update
+can write the separate display object's +`0x30` index and +`0x68` bit 0
+at `0x00649FCA..0x00649FDE`, and call the current renderer helpers.
+These stores do not identify the selected MatrixLeaf payload.
+
+The separate auxiliary creator is R slot 56, cell `0x00FF287C`,
+`0x00A99F30`. It obtains a product through global factory `0x01365788`
+slot 5 and stores it at R+`0x18` at `0x00A99F4A`. Slot 57,
+`0x00A99F60`, releases and clears that field. The descriptor setup call
+at `0x007FEA5F` is inside the base-kind-`0x12` arm, skipped by kind
+`0x0F`. Construction clears R+`0x18`. Current null still requires its
+retention, since the later completion branch can call a nonnull auxiliary.
+
+INFERRED: this closes the selected instance's ordinary bucket-admission
+branch. It is not a whole-process no-write proof. Other current bucket
+members, indirect admissions, replaced tables, auxiliary writers and
+callbacks through aliases remain independently qualified before retaining B
+through the first update or a draw.
+
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
