@@ -2084,6 +2084,46 @@ product order, simplify exceptional inputs, or fix current Weather w,
 L, D or B at a draw.
 
 
+### State-5 block completion boundary
+
+STATIC: on completion of the direct-instance loop, `0x0064D731` calls
+`0x0064B9D0` with the complete block. It walks the current tree whose
+head is at block+`0x1F8`. Each non-sentinel node supplies its +`0x60`
+bucket to `0x00649D30` at `0x0064BA25`, with mode zero. The bucket's
+first complete instance supplies its property through interface+`0xBC`.
+Its property predicate at virtual+`0x14` gates further calls.
+The admitted path at `0x00649D87` obtains a separate object through
+`0x006406B0`, including a property virtual+`0xC4` call, then uses its
++`0x34` receiver. Selected VFX membership and the concrete property for
+this tree path remain unjoined. It cannot be treated as a VFX no-op.
+
+The following block-interface slot-1 call at `0x0064D751` is concrete.
+Cell `0x00FBFB98` selects `0x00644360`. Its receiver is block+4,
+and it walks the direct-instance pointers at full+`0x20`, using a saved
+low-24-bit count from full+`0x24`. Each call uses instance slot 3.
+For retained R table `0x00FF279C`, cell `0x00FF27A8` selects
+`0x007FB850`. Nonnull R slot 47 supplies P, then P slot 20 selects
+`0x007FEFE0` through cell `0x00FF2ED4`.
+
+Its `0x00AA40D0` call forwards to P+4 slot 4. The constructed
+cell `0x010A89AC` selects `0x00ABA640`, which returns directly.
+`0x007FF000` then calls the retained-owner getter P slot 4.
+`0x007FF005` writes P+`0x9C`=1 and `0x007FF00C` repeats the
+[static bounds continuation](#bounds-continuation-after-placement).
+The separate R slot-58 branch returns R+`0x18` through `0x00410780`.
+If nonnull, `0x007FB89E` calls that receiver's virtual+`0xFC`.
+Construction clears R+`0x18`, but this is not a claim of current null.
+
+The [root update](vfx-effect-runtime.md#per-frame-update) also has a
+separate loop callback gate. In `0x00BCE890`, the admitted loop walk
+checks control descriptor+`0x80` at `0x00BCE98F` before calling
+`0x00BDB640` at `0x00BCE99C`. MatrixLeaf descriptor `0x01300C58`
+has zero at +`0x80/+0x84`, cells `0x01300CD8/0x01300CDC`.
+Its own loop callback therefore cannot supply a B overwrite there.
+This does not close the earlier block-tree path, a populated auxiliary
+receiver, other current update callbacks, child generation or retirement.
+
+
 ### Selected DrawResource dispatch
 
 The [Qix context update](vfx-effect-runtime.md#group-child-admission-to-context-updates)
