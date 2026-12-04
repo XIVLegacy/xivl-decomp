@@ -159,6 +159,38 @@ plain-reference consumer must obtain its loaded schema and validate the mapped
 field as `str`/type `10` before treating its bytes as the string path. A fixed type
 vector, replacement dictionary or default locale is not supplied here.
 
+### Plain record selection and normal drain
+
+STATIC. For an admitted digits-only `@N`, `0x004CEA29..0x004CEA2F`
+constructs the record's table wrapper at `+0xD4` through `0x00445CF0`.
+The constructor writes a NUL at its initial string pointer at
+`0x00445D13`. The final segment call `0x004CEB53` takes the
+initial-segment branch of `0x004CE530`. The decimal call at `0x004CE59F`
+and the store at `0x004CE5A4` put the row in record `+0x00`. The
+table override write at `0x004CEB78..0x004CEB82` requires a slash
+followed by `@`, so the plain record's wrapper stays empty.
+
+The record copy calls the string copy at `0x004CECF2..0x004CECFF`,
+preserving that empty wrapper. The [node copy](#sqtp-02-pending-node-argument-identity)
+puts record `+0xD4` at node `+0xE4`. In mode zero, the first-byte test
+at `0x004CEE56..0x004CEE5F` finds NUL and selects the constructor's
+default wrapper at `S+4` through `0x004CEE61..0x004CEE6C`. At
+`0x004CEEBE` the lookup receives that wrapper, the copied row and the
+field at `S+0x288`.
+
+The reference entry retains the queue pointer `S+0x270` at
+`0x004CF68D..0x004CF6A7`. The plain branch inserts the record through
+`0x004CF834..0x004CF845`. On the normal
+[Sqwt update](sqwt-double-animation-clock.md#timer-dispatch-order-and-lifetime),
+`0x0093D6E7` obtains the current interface and
+`0x0093D735..0x0093D740` calls virtual `+0x40` on the nonnull
+interface. The RaptureSqwtInterface table cell `0x00FA2DCC` selects
+`0x00548430`, which adds `0x3C` to the receiver and jumps to
+`0x004CF060`. At `0x004CF063..0x004CF075`, that receiver brings the
+same `S+0x270` queue to `0x004CED30` with mode zero. The
+constructor-selected interface, normal update and record admission remain
+conditions.
+
 ## Plain and empty output
 
 For NUL-terminated string input without byte `0x02`,
@@ -770,6 +802,7 @@ function bodies outside published artifacts.
 | Purpose | Instruction ranges or exact data reads |
 | --- | --- |
 | Admission and initial decimal parse | `0x004CF7B8..0x004CF7E2`, `0x004CEA5E..0x004CEB58`, `0x004CE582..0x004CE5B6`, `0x004B5850..0x004B58AF` |
+| Plain table override and ordinary drain | `0x00445CF0..0x00445D16`, `0x004CEA29..0x004CEA2F`, `0x004CEB78..0x004CEB82`, `0x004CECF2..0x004CECFF`, `0x004CF68D..0x004CF6A7`, `0x004CF834..0x004CF845`, `0x0093D6E7`, `0x0093D735..0x0093D740`, `0x00FA2DCC` plus 4 bytes, `0x00548430..0x00548437`, `0x004CF063..0x004CF075` |
 | Table/provider construction | `0x004CF350..0x004CF44C`, `0x0054E190..0x0054E238`, `0x004DC574..0x004DC5A0`, `0x004DC058..0x004DC074`, `0x00CA03DF..0x00CA03EE` |
 | ExcelModule and language | `0x004B33E6..0x004B33FF`, `0x004B367E..0x004B369C`, `0x004DC3A0..0x004DC419`, `0x00C98150..0x00C98154`, `0x00D34D20..0x00D34DB9`, `0x00C98674..0x00C986A7` |
 | Language initializers | `0x00F2D560..0x00F2D581`, `0x00F2D590..0x00F2D5B1`, `0x00F2D5C0..0x00F2D5E1`, `0x00F2D5F0..0x00F2D611`, `0x00F2D620..0x00F2D641`, `0x00F2D650..0x00F2D671`, `0x00F2C6D0..0x00F2C6E5` |
