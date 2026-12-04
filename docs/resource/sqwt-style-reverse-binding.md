@@ -455,6 +455,35 @@ The concrete binding-to-holder join retains the limitation recorded in
 establishes neither a live command delivery nor a rendered icon frame.
 An on-form clock and draw observation is required for that separate claim.
 
+### OBSERVED Tribe, Template and Appearance requests
+
+The three retained phase tables select these after-Show overrides. Each
+calls the shared opener, reads the manager at phase `+0x224`, and asks
+`0x006A9BE0` for that manager's active selector. Selector `0x19` skips the
+Progress request. Otherwise the method passes the selector to the common
+wrapper `0x006A9C20`. STATIC on the pinned executable.
+
+| Phase | After-Show cell and method | Opener, selector read and Progress call | Record | Selector, ordinal, caption |
+| --- | --- | --- | --- | --- |
+| Tribe | `0x0104C3BC -> 0x00863050` | `0x008630DD`, `0x008630E8`, `0x008630FB` | `0x010516B0` | `0x0D`, 2, 100503 |
+| Template | `0x0104C354 -> 0x00862E80` | `0x00862E8C`, `0x00862E97`, `0x00862EAA` | `0x010516BC` | `0x0E`, 3, 100515 |
+| Appearance | `0x0104C584 -> 0x00863E20` | `0x00863F1C`, `0x00863F27`, `0x00863F3A` | `0x010516C8` | `0x0F`, 4, 100504 |
+
+Each method then calls `0x006A9BF0` for a phase record and passes its
+second dword to `0x008D6050`. Those calls are separate from the embedded
+Progress request. Template also updates its four row controls after the
+selector branch. The Tribe and Template methods and their menu owners
+are traced in [creation pointer joins](../input/sqwt-creation-pointer-joins.md).
+The Appearance method is the override reached by the
+[standard footer opener](../input/sqwt-creation-menu-pointer.md#menu-open-names).
+
+Read the table cells and records as little-endian dwords in the pinned PE
+file. Disassemble `0x00863050..0x0086311B`, `0x00862E80..0x00862EF0` and
+`0x00863E20..0x00863F56` with LLVM objdump 21.0.0 for the calls and
+selector branches. These observations settle the requests for the three
+standard selectors. Timing, alternate Show paths and live drawing remain
+open.
+
 ### OBSERVED class, Location and Decision requests
 
 The checked phase after-Show methods call the common opener `0x008D6170`,
