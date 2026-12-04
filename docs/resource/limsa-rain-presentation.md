@@ -3400,6 +3400,52 @@ tables, the declaration mapping bytes at `0x00F57D8F/0x00F57DB4`
 and both shader spans. Decode the cited constructor, allocation
 and device wrapper instructions with LLVM objdump 21.0.0.
 
+### Ordinary model pass before the post effect
+
+STATIC, from LLVM objdump 21.0.0 x86-32 decoding and PE section reads.
+The [normal draw walk](footstep-detector-and-ground-material.md#model-phase-and-the-selected-screenmap-input)
+visits groups 20 through 59 in ascending order on each admitted
+iteration. Group 32, `DRAW_MODEL`, can reach renderer R at
+`0x00A52883/0x00A52A3F -> 0x00C28B80`.
+`0x00C2936F -> 0x00C59970` supplies context C=R+`0x30` to the
+manager at R+`0xCB0`, where the manager stores it at `+4`.
+
+The collection at `0x00C2954F -> 0x00C57FD0 -> 0x00C57DD0`
+calls each admitted drawable's current slot `+0x2C` at
+`0x00C57EBD`. The selected per-unit drawable Q has table
+`0x010CE79C`, with cell `0x010CE7C8 -> 0x00BE5B40`.
+That callback submits its tag at Q+`0x2F4` through
+`0x00BE5B5D -> 0x00C598B0`. Table construction at
+`0x00BE5C50` retains the unit at Q+`0x2F0`. The selected
+unit-3 byte `0x03` at file `0x1561` includes the per-unit
+drawable flag. Registration and current draw-layer admission
+remain required.
+
+The ordinary renderer dispatch at
+`0x00C29556 -> 0x00C59280 -> 0x00C591D0 -> 0x00C583A0`
+can call the current tag's slot 1 with C at
+`0x00C58834/0x00C58C4F/0x00C58FAB`. The selected tag cell
+`0x010D0B18 -> 0x00BF7BB0` calls `0x00BF7530` at
+`0x00BF7BEB`. The admitted control walk reaches
+`0x00BDB670`, whose descriptor `+0x7C` cell
+`0x01313134` selects the RainFilter draw at `0x00D765C0`.
+
+Post-effect construction at `0x00A58510` inserts a record at
+owner+`0xA0` into the same Framework lists. Group and name
+cells `0x010934A8/0x010934AC` supply 42, `DRAW_POST_EFFECT`.
+The record uses adapter `0x004EB9A0` to call
+[PostEffect::Draw](screen-env-glare-latitude.md#render-state-writes-v)
+at `0x00A57D70`. An admitted RainFilter tag in the normal
+group-32 draw therefore runs before the group-42 post-effect call
+in the same iteration. The normal walker can repeat the range,
+and each iteration has its own order.
+
+The join requires retained drawables and tables, mask-1 collection,
+layer and sort admission, ordinary shader and control guards, and
+normal returns. The menu and composite draw routes and the direct
+reflection call at `0x00A534CD` have separate admission. Live
+delivery, GPU completion and visible retail output remain open.
+
 ### Ordinary shader selection and fallback texture
 
 STATIC. After writing the vertices, RainFilter passes R, the fixed
