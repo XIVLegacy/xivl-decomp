@@ -1658,8 +1658,8 @@ With the ambient handle present, `0x00C102B0` requests
 entries starting at `0x0136E624` when shader +0xA4 is
 nonzero. A type-0 entry terminates the walk, type 1 selects
 the first Bool in each pair, types 2 and 3 select the second,
-and type 4 skips the entry. The light inputs for the
-selected ordinary draw need a current owner and call order.
+and type 4 skips the entry. The ordinary producer order is
+described below.
 
 Reproduce the register surface using the embedded shader
 token and CTAB readers above, the graph and hint records in the
@@ -1667,6 +1667,72 @@ identified VEFF, and the cited instructions and file-backed
 constants in the identified PE with LLVM objdump 21.0.0 x86-32.
 Current matrix and lighting inputs, live handle and cache state,
 and delivered rendering remain conditions.
+
+#### Selected model light setup order
+
+STATIC. The DrawResource handler calls `0x00D82750` at
+`0x00D66853`. A successful setup reaches the kind-1 part
+path through the call to `0x00D87180` at `0x00D66884`.
+Setup resolves the light carrier with
+`0x00E3A3A0 -> 0x00BCCE90`. When unit flags at +0x98 have
+bit `0x10` set or bit `0x20` clear, `0x00BCCE90` returns
+the drawable at unit +0xB0. Otherwise it takes the
+aggregate drawable lookup through `0x00BB4EA0`.
+The getter at `0x00E3A3A0` returns the selected drawable's
+light carrier at drawable +0x134.
+
+The same setup resolves element 0 at
+`0x00D828AB -> 0x00E3A3E0 -> 0x00BB3A70`. With a valid
+element, the call at `0x00D828C0` invokes element slot
++0x10 with arguments (1,0). A nonzero result admits the
+element slot +0x6C call at `0x00D828CD`. When that second
+result is zero, the model slot +0x10 call at `0x00D828DD`
+takes a null light carrier. The other branches call the
+same model slot at `0x00D828F5` with the resolved carrier.
+
+With model table `0x010CE074` retained, slot cell
+`0x010CE084` is `0x00BE2E00`. It passes the supplied
+matrix through model +0x54 slot +0x44 and calls
+`0x00BE2D60` with the light carrier and matrix +0x30.
+A null light carrier returns without changing the shared
+ambient or light entries. A nonnull carrier copies its
+first 16 bytes to `0x0136E610`, clears four light
+typewords starting at `0x0136E624` and marks their dirty
+bytes. A positive count byte at carrier +0x150 admits
+packing of records from carrier +0x10. A zero count leaves
+all four light typewords empty and keeps the copied ambient.
+
+After setup, the selected per-part draw reaches
+`0x00C1E642 -> 0x00C13770 -> 0x00C10F80`.
+The ordinary binder branch calls `0x00C10E40` at
+`0x00C11223`. Its call to `0x00C102B0` at
+`0x00C10E4D` reads the current ambient and typewords
+before the reflected vertex-value loop.
+
+The reset at `0x00BB9D89..0x00BB9DCE` sets ambient
+to `(1,1,1,1)` and clears the first typeword. The
+call at `0x00BBA001` requires a nonnull ScreenItem
+and nonzero second-argument low byte in `0x00BB9FD0`.
+The retained Calc call at `0x00BAF50B` supplies zero
+for that flag. Another white ambient writer at
+`0x00F2C2C0` has a reference at `0x00F5307C`.
+It supplies a setup value that later producers can change.
+
+Drawable construction invokes `0x00C69CE0` for its
+carrier. That helper initializes the count and pointer
+fields. The draw collector's admitted `0x00C628F0` branch
+can instead seed the carrier ambient to `(0,0,0,1)` at
+`0x00C6293E..0x00C62971` before filling current lights.
+The branch requires drawable +0x2A8 bit 0 clear and
+drawable +0xA0 mask `0x400` set. Drawable +0x2A8 bit 1
+then admits the fill from current light sources.
+The selected element's slot results and current drawable
+light carrier still determine which shared ambient and
+typewords reach this draw.
+
+Reproduce with the identified PE and LLVM objdump 21.0.0
+x86-32 at the cited caller, writer and reset branches.
+Read the model table cell from the file-backed section.
 
 #### DrawResource texture matrix
 
