@@ -455,6 +455,40 @@ The concrete binding-to-holder join retains the limitation recorded in
 establishes neither a live command delivery nor a rendered icon frame.
 An on-form clock and draw observation is required for that separate claim.
 
+### OBSERVED class, Location and Decision requests
+
+The checked phase after-Show methods call the common opener `0x008D6170`,
+read the manager pointer at phase `+0x224` and call `0x006A9BE0` for its
+current selector. They pass that selector to the Progress wrapper
+`0x006A9C20`. The wrapper adds `0x238` to the manager receiver before
+dispatching the updater. The previously traced phase tables identify each
+method below. STATIC on the pinned executable.
+
+| Registered phase | After-Show cell and method | Opener, selector read and Progress call | Selector guard |
+| --- | --- | --- | --- |
+| ClassType | `0x0104C10C -> 0x0085FB30` | `0x0085FB70`, `0x0085FB7B`, `0x0085FB8E` | Skips `0x19` |
+| ClassId | `0x0104C0A4 -> 0x0085F900` | `0x0085F96D`, `0x0085F978`, `0x0085F98B` | Skips `0x19` |
+| Location | `0x0104C204 -> 0x00860080` | `0x00860084`, `0x0086008F`, `0x008600A2` | Skips `0x19` |
+| Decision | `0x0104C19C -> 0x0085FE70` | `0x0085FE73`, `0x0085FE93`, `0x0085FE9F` | Reaches the call after the optional subform Show |
+
+The ClassType and ClassId methods populate their bound rows before the
+opener. Their selector records `0x010516E0` and `0x010516EC` both request
+ordinal 5 and caption 100506. Location selector `0x16` reads ordinal 9
+and caption 100508 at `0x0105171C`. Decision selector `0x17` reads ordinal
+10 and caption 100516 at `0x01051728`. Decision tests phase `+0x370` and
+optionally calls `0x006A4D60` at `0x0085FE88` before reading the selector.
+That after-Show method is separate from the Decision completion slot.
+
+With the ClassType record retained, the equal ClassId caption passes the
+previous-record comparison at `0x00883488..0x008834B8` without requesting a
+new caption. The updater still calls the ordinal writer at `0x008834BB`.
+Both steps can therefore keep the caption through the menu transition.
+
+The call and guard locators come from LLVM objdump 21.0.0 and the tables
+from file-backed PE reads. These are requests conditional on the active
+phase, shared opener and Progress admission. Their live delivery and
+rendered result remain open.
+
 ### OBSERVED Progress caption completion
 
 The decoded `Progress.tpl` and `Progress.sd.tpl` inputs identified above
