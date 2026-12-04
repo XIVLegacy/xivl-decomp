@@ -890,7 +890,26 @@ The command initializers at `0x00F257F9-0x00F25819` and
 constructs the admitted Executed event using the command itself in
 both fields `+0x1C` and `+0x20` (`0x009280B5-0x009280C4`,
 `0x00929164-0x00929167`). The editor's PreviewExecuted cell
-`0x00FC156C` uses the shared provider dispatch at `0x0091CC10`.
+`0x00FC156C` uses the [handler-store provider](sqwt-command-parameter-consumer.md#dispatch-to-the-handler-store)
+at `0x0091CC10`. This function returns when the owner or store is absent
+or the received event has `+0x17` set. Otherwise it forwards the owner
+and event to the store at `0x0091CC32`. When the caller proceeds after
+preview, it constructs a fresh Executed event at `0x009280C4`. That
+constructor populates both command fields from the original operand.
+`0x00927FDB` saves that operand and `0x00927FF4` and `0x009280B7`
+pass it to the two constructors. Changing only the preview command
+fields leaves the fresh event's operands intact.
+
+STATIC. The direct calls into registration wrapper `0x00928A90` at
+`0x0056FA7B` and `0x0059AABB` belong to slot 4 of the ErrorDialogBase
+and MessageDialog families respectively (tables `0x00FA66E0` and
+`0x00FA9FD0`). Each route also registers a Click handler against
+`0x0135E624` on a control belonging to the dialog
+(`0x0056FA5A..0x0056FA5F`, `0x0059AAA2..0x0059AAA7`). The wrapper
+installs preview and executed
+handlers at `0x00928A39` and `0x00928A4E`. These call paths establish
+dialog-side registrations. The stock editor's registered listener set
+still needs a recipient-specific trace.
 
 STATIC. If Executed reaches the same RaptureTextBox with either
 selection descriptor still at `+0x1C`, the unhandled arm of
