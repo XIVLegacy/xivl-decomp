@@ -86,13 +86,24 @@ OBSERVED. Sink `0x00772050` creates the record through `0x0076B3D0`, stores the
 dword at the start of the `CharaBase` name structure into record `+0x108`
 (zero when it is -1), and builds the listener `0x00789CD0`, whose table is
 `Application::Lua::Script::Client::BehaviorLogger::SourceDisplayNameResolverListener`.
-The listener's fill routine `0x007898E0` casts the source to `CharaBase`
-(`0x007899A4`) and reads the byte at name-structure `+0x59`.
+The sink calls `0x0076FF20` with the source actor and that listener
+(`0x0077215F..0x0077216F`). The same resolver receives the source of a
+[battle log record](battle-log-line-path.md#bl-06-sink-resolver-and-the-parameter-record).
 
-| Byte `+0x59` | Action |
-|---|---|
-| nonzero | `0x00777FE0` copies the structure's string at `+4` into the record |
-| zero | `0x00770F10` requests the name for the id at structure `+0`, with a target listener `0x00777370` |
+| Locator | Source-name resolver observation |
+| --- | --- |
+| `0x0076FF4E..0x0076FF69` | The resolver loads the name structure from the actor at `+0x60`. If name byte `+0x59` is nonzero, it passes the whole structure to listener slot 1 immediately. An empty string does not change this branch. |
+| `0x0076FF6D..0x0076FFAE` | With name byte `+0x59` zero, it obtains an actor handle through `0x00CC73B0` and calls `0x0076FD80` with the handle, the listener, flag 0 and the id from the structure. It maps id `0xFFFFFFFF` to zero. Other ids pass unchanged. |
+| `0x0076FDC6..0x0076FE2B`, `0x0076FE7B..0x0076FED1` | If the resolver at `+0x14` allows the lookup and row 222 succeeds, the routine calls `0x00758F30` with that result. Otherwise it keeps the id, handle and listener in its pending list at `+0x0C`. |
+| `0x00758F86..0x00758FFB` | Result delivery constructs a ready structure containing the id and resolved string and invokes listener slot 1 at `0x00758FDB`. It then checks whether the actor handle can resolve for a separate actor update. |
+| `0x00FE0470`, `0x00789F40..0x00789F79` | The source listener's slot 1 clears record `+0xA8` and calls `0x007722A0` with the supplied name, owner and row while its record pointer is nonzero. |
+
+The source lookup precedes the ordinary body lookup. The target-name fill in
+`0x007898E0` runs later on the formatter's separate target operand. Its
+`0x00777370` listener belongs to that
+[target path](battle-log-line-path.md#bl-06-sink-resolver-and-the-parameter-record).
+The table records static ordering. It leaves cancellation and actor
+retirement interactions open.
 
 OBSERVED. The name structure is the object at `CharaBase +0x60`. Its writer is
 `SetDisplayNameReceiver` (vtable `0x01057388`, slot 1 `0x0089D610`, applied

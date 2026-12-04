@@ -199,8 +199,9 @@ file-backed sections confirm these locators.
 
 ## Consumers of the structure
 
-OBSERVED. The listener fill `0x007898E0` copies the structure into the listener
-(`0x00789927..0x00789944`) and then branches on byte `+0x59` (`0x007899AF`).
+OBSERVED. The formatter fill `0x007898E0` copies the supplied source name
+(`0x00789927..0x00789944`). For a resolved target actor, it separately
+branches on that target's name byte `+0x59` (`0x007899AF`).
 
 | Byte `+0x59` | Action |
 |---|---|
@@ -211,8 +212,11 @@ OBSERVED. The sink `0x00772050` stores the structure id into record `+0x108`
 with `-1` stored as `0` (`0x007720D8..0x007720EA`). The record therefore cannot
 tell `0` from `-1`. No instruction between the decoder and these consumers
 treats `0` as a name. The request routines `0x00770F10` and `0x0076FD80` pass the
-id through (`0x00770F59..0x00770F64`, `0x0076FDFE`). The result handler
-`0x00777370` receives the request (`0x007899E0`), and its body was not traced.
+id through (`0x00770F59..0x00770F64`, `0x0076FE0A`). The source sink calls
+`0x0076FF20` and waits for its name listener before obtaining the log body
+([source name of an NPC record](logcontrol-talker-name.md#source-name-of-an-npc-record)).
+The formatter separately constructs the target listener through `0x00777370`
+at `0x007899E0`.
 
 OBSERVED. The Lua native `_getLocalizedDisplayName` (`0x006FA3D0`) loads the
 dword at its receiver `+0x60`, adds 4 and passes that address to the string
