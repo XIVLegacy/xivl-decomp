@@ -1585,8 +1585,12 @@ The selected DrawResource also supplies a writer for the same name.
 
 In the selected veff, the kind-1 record at file `0x23B8` selects a
 single material element at `0x24A0`. The element's ten parameter
-pointers start at file `0x23E0`. The type-`0x0A` record at `0x2450`
-has key `0x0050` and pivot XY `(0.5, 0.5)` at `+0x10`.
+pointers start at file `0x23E0`. The record at `0x2450`
+has the signed 16-bit key `0x0050` at +0, an unsigned type
+byte 0x0A at +2 and binary32 pivot XY `(0.5, 0.5)` at +0x10.
+The native switch reads just the type byte at `0x00D86167`
+and cell `0x00D867EC` selects `0x00D86375`. The signed key
+load at `0x00D863B6` reads the two bytes at +0.
 The key field selects hint index `(key >> 4) & 0xFF = 5` in
 `0x00E3A930`. The root's 11-entry hint table starts at file `0x217C`.
 Row 5 at `0x221C` names `textureMatrix0` and gives size 64.
@@ -1605,6 +1609,24 @@ values with the pivot to `0x00D82A70`.
 | `+0x18` | `(-1, 0)` | B0 binding 0 at graph file `0x15EC`, `RandomPolynomialFloat32X2` | XY translation |
 | `+0x1C` | `(4, 0)` | A4 binding 0 at graph file `0x15D4`, `StandardPolynomialFloat32` | Rotation, authored constant zero |
 | `+0x20` | `(3, 1)` | A3 binding 1 at graph file `0x15C8`, `StandardPolynomialFloat32X2` | XY scale, four polynomial segments |
+
+STATIC. `0x00E3A0A4/0x00E3A0AD` sign-extend both words of
+each selector. The current unit U is reached through the
+ControlNode at work+0 and its pointer at +8. A nonnegative
+graph index `g` chooses record `g` of U+0x0C's graph A array.
+A negative index chooses record `-g-1` of U+0x10's graph B
+array. Each record is 24 bytes and its +0x10 supplies the
+binding pointer array. The signed binding word indexes that
+array. With a valid binding node, the helper returns node+0x30
+when byte +0x1F bit 0 is set, else node+0x20. For the first
+selector this is the current B0 binding 0 value. The helper
+has no local bounds or null fallback for these reads.
+
+Reproduce these fields and the selector branches with the
+identified installed VEFF and LLVM objdump 21.0.0 x86-32 at
+`0x00D86167`, `0x00D86375..0x00D863C6`, `0x00D83990`
+and `0x00E3A0A0..0x00E3A0E3`. Read the switch cell
+from the identified PE file-backed section.
 
 `0x00D82A70` starts from identity, applies negative pivot translation,
 then conditionally multiplies scale, rotation and sampled translation
