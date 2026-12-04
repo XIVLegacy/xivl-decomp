@@ -359,6 +359,47 @@ The records determine requested values once the selector reaches the
 updater. Completion timing and actual draw remain conditional on the
 current loaded form and the admitted Show and storyboard paths.
 
+### OBSERVED creation presentation carriers
+
+The standard WorldSelection after-Show call at `0x0086D1D8` and the Name
+admission at `0x006AFED3` followed by the Progress call at `0x006AFEE0`
+reach the common Progress updater. Its separate state helpers request
+Hide through `0x006A4DB0` when `0x00882F40` clears a nonzero `+0x200`,
+and request Show through `0x006A4D60(1,1,0)` when `0x00882F60` changes
+`+0x200` to one. These calls have the shared window admission guards.
+
+Both decoded Progress form roots declare `IsEnabled=False`,
+`IsTabStop=False`, `Focusable=False` and `IsHitTestVisible=False`.
+The standard form's `Label_ProgressIcon` declares `VisualOpacity=0`.
+Both templates supply `FadeIn_Icon` and `FadeOut_Icon` on
+`ControlTemplate_ProgressIcon`. The separately retained
+`Label_ProgressTitle` owns the ordinal style. The SD form collapses
+that Label. Delivery of the icon commands in the native creation route
+remains unobserved.
+
+TribeStatus is a separate owner constructed at BootupManager `+0x9C0`
+at `0x006B332E..0x006B3334`. Its constructor loads the path at
+`0x0104BAA4` at `0x008631E2..0x008631FC`.
+The installed `charactercreation/TribeStatus.form` is 10495 bytes,
+SHA-256 `975d364b9d01b27ae56727f275fcc1dcaae9a5a69b82863310f6d1ea8a88a7c9`.
+Its root `Window_CharacterStatus` declares top-left Margin
+`30,120,0,0` and `IsHitTestVisible=False`. The owner binds parameter
+and element-value TextBlocks at `0x00869DD0`.
+`0x006A9645..0x006A964C` requests Hide for that embedded receiver.
+Its phase-specific Show and attachment remain open.
+
+The installed `charactercreation/Status.form` is a distinct 5381-byte
+carrier, SHA-256
+`5ce6f958456d1fd6e064011283cfbaab324dcf5ec0bf4fb06468562fba0a79e4`.
+Decoded in the same way, its `Window_Status` declares Margin
+`5%,10%,0,0`. A case-insensitive scan of the pinned PE's file-backed
+sections found no complete `charactercreation/Status.form` path in
+ASCII or UTF-16LE with either slash convention. Its suffix occurs
+inside the TribeStatus literal. This scan leaves constructed paths,
+attachment and live visibility open. The adjacent CharacterStatusWindow
+owner at BootupManager `+0xBC0` has a separate slot 9 target
+`0x00884940`, which loads `CharacterSelection.form`.
+
 ### OBSERVED Progress caption completion
 
 The decoded `Progress.tpl` and `Progress.sd.tpl` inputs identified above
