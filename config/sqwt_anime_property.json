@@ -758,10 +758,6 @@
       "question": "The cell flags 0x01, 0x02 and 0x40 tested by 0x0095E830 and 0x0095E500 are not named, and the value the engine call 0x00912850 passes as the info setter's third argument is not traced. The store returns without writing when flag 0x02 is set and that argument is 0, or when flag 0x02 is clear, the argument is 1 and flag 0x01 is clear. The reference branch can end the call with flag 0x10 set and no store. Whether an Anime part reaches those states is not known."
     },
     {
-      "label": "INFERRED",
-      "question": "No instruction names 0x0135708C except its two reads and its address is zero filled, so the Window_LogWidget skip reads as dead. A register-relative or runtime write is not excluded. The neighbouring globals 0x01357080, 0x01357084 and 0x01357088 each have one absolute store at 0x00924D88..0x00924D9C, so the area holds a small cluster of globals."
-    },
-    {
       "label": "CALIBRATION",
       "question": "The latch suppresses a second Anime Show that has no other Anime value between, and the store can refuse a write before the latch compare in the cell states above. Applying either changes what a script sees when it calls Show twice. A live walk of the retail client decides whether to apply them."
     }
