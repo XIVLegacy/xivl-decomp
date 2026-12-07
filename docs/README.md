@@ -162,6 +162,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group header request c2s 0x0133](net/group-header-request.md) -
   64-bit request references joined to `0x017C` headers, request repeats and
   delays, and the builder route.
+- [Group occupancy pair apply](net/group-occupancy-apply.md) -
+  s2c `0x0187` and header writes of the group record pair, its callback gate and
+  the registry the group natives walk.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)

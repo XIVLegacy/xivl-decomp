@@ -102,9 +102,9 @@ registry dword at `+0xE4` of the object reached through `0x00CC7510` and two
 pointer loads, and looks the pair up through `0x006C2090` and `0x006C1510`
 (`0x00700680..0x007006D7`).
 
-INFERRED. The registry lookup key is a pair that is not the record's first
-dwords. What fills the registry was not traced, and the 0x0187 route object
-is a property updater, not a group.
+The apply of this updater into the held group record, the pair it writes and
+the registry the getter walks are in the
+[group occupancy apply page](group-occupancy-apply.md).
 
 ## Open
 
