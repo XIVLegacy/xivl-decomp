@@ -191,8 +191,23 @@ rests on several separate joins, none established here:
 3. The focus request is admitted.
 4. GotKeyboardFocus reaches the Window unstopped.
 
-The paint of the raised Window further needs the renderer list to mirror the
-[sibling order](../resource/sqwt-keyframe-target-binding.md#sibling-order-changes).
+The paint of the raised Window adds no join, since the
+[renderer child order](../resource/sqwt-keyframe-target-binding.md#renderer-child-order)
+follows the visual sibling order.
+
+STATIC. `0x009237D0` tests E+`0x15D` mask `0x20` first. With the bit set it
+makes no modal refresh, raise or focus request (`0x009237D3..0x009237DA`).
+With the bit clear the raise at `0x00923811` has no further gate. Only the
+modal refresh before it requires E+`0x20` bit 0. Show routine `0x00925AA0`
+reaches the call at `0x00925B23` on every path, with no test of whether the
+Window was already attached or visible.
+
+UNKNOWN. The bit at a repeat Show of an attached Window. It changes through
+the focus refreshes. A false Visibility write asks for a focus fallback at the
+Window only when the Window itself holds keyboard focus, that fallback can
+leave focus in place, and the handling of a focused descendant is not traced
+([hide arms](#standard-inventory-and-item-submenu)). That a repeat Show raises
+its Window therefore needs the join that the bit is clear at that Show.
 
 STATIC. The script's `_setKeyboardFocusedWidget` (registration `0x00751790`,
 callback `0x006FDCF0 -> 0x0075BA30 -> 0x00535A00`) writes no draw order and makes
@@ -478,9 +493,9 @@ visual index calls Window slot `+0x4C` at `0x0093FDF3` and refreshes the
 desktop hit entry (`0x00921FF0 -> 0x0091AF80`). An unchanged index leaves
 that entry as it was. If the submenu's Show changes its index past the
 inventory at 0.1, this refresh puts it ahead of the inventory's registration
-at the same or lower key until a later refresh. On the admitted renderer
-path the changed sibling index also updates the
-[renderer list](../resource/sqwt-keyframe-target-binding.md#sibling-order-changes).
+at the same or lower key until a later refresh. The changed sibling index
+also moves the
+[renderer entry](../resource/sqwt-keyframe-target-binding.md#renderer-child-order).
 A visual index and a desktop hit insertion each follow their own update.
 
 MEASURED and OBSERVED. Submenu form line 27 declares `Button_Cancel` with
