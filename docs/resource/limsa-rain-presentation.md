@@ -1734,6 +1734,111 @@ Reproduce with the identified PE and LLVM objdump 21.0.0
 x86-32 at the cited caller, writer and reset branches.
 Read the model table cell from the file-backed section.
 
+#### Fresh model light carrier
+
+STATIC. The [Qix creator route](#state-5-vfx-activation-and-qix-group-request)
+passes its nonnull creator to the child constructor as the
+element resolver. `0x00B99E4C` pushes the creator, and it
+travels through `0x00B97D30 -> 0x00BC0BA0 -> 0x00BDF2C0`
+to factory slot 2 `0x00B95AF0` and group builder
+`0x00B9E3C0`. `0x00B9E4C9` pushes it as the fourth argument
+of `0x00B9D5E0`, and `0x00B9D550 -> 0x00BC6C00` hand it to
+`0x00BB6D20` as the fifth argument.
+
+The constructor reads the element count from the child's
+`Data::Leafins` slot +0x24 at `0x00BB701C`, stores its low
+byte at S+0x1C3 at `0x00BB7022` and skips the element table
+at `0x00BB7028` when the count is zero. With table
+`0x010CD7CC`, cell `0x010CD7F0` is `0x00BDE330`. It returns
+zero for a null element map at +0x18, else the map's count
+byte. `0x00BDEE84` builds that map from the index list at
+VINS row +0x10 and the count at row +0x14. A zero count
+leaves the map pointer null at `0x00BDED1C..0x00BDED26`.
+
+MEASURED. In the installed VINS `0x898C0011`, single
+ordinal 2 starts at file `0x3B8` and its count dword at file
+`0x3CC` is zero.
+
+The selected child therefore leaves construction with no
+element slot, and the constructor calls no resolver.
+`0x00BB3A74..0x00BB3A7A` sends every index at or above the
+count byte to the fallback, so element 0 takes it while that
+byte is zero.
+
+The writer `0x00BB5CC0` returns false for such an index at
+`0x00BB5CCF..0x00BB5CD7`. This covers the single object
+binding methods at slots +0x78 (`0x00BB6C30`) and +0x7C
+(`0x00BB6BF0`) of table `0x010B892C`, which do not grow the
+element table. Slot +0x80 differs. Cell `0x010B89AC` is
+`0x00BB6C70`, which calls `0x00BB3DC0` at `0x00BB6C96` when
+the count byte is below the index plus one. `0x00BB3DC0`
+reallocates the element table at S+0xEC, zeroes the new
+entries and stores the index plus one at S+0x1C3. The writer
+then accepts the index, so this method can add element 0
+after construction. The secondary table `0x010B883C` at
+object offset 0x21C reaches the same method from its slot
++0x80 through thunk `0x00B9CDF0`. `0x00BB3DC0` has one
+direct call, from `0x00BB6C70`.
+
+Whether any call reaches slot +0x80 on the selected child is
+open. The fallback for element 0, and the carrier path that
+follows from it, hold after construction only while no such
+call has done so.
+
+The fallback at `0x00BB3A8C..0x00BB3A9C` calls slot +0x10 of
+the `Data::Leafins` retained at S+0x0C. Cell `0x010CD7DC` is
+`0x007143E0`, which returns the context M at +8. It then
+reads the object at M+0xBC and returns that object's +0x1C.
+Context construction stores the manager at M+0xBC at
+`0x00BAD654`. Manager initialization `0x00BABC10` calls
+`0x00BB8D30` and stores the result at manager +0x1C at
+`0x00BABCCE`. The constructor at `0x00BB8D4A` installs table
+`0x010BE754`, whose complete object locator at `0x011960E0`
+names `.?AVBaseActor@Qix@Vfx@Engine@CDev@SQEX@@`. Slot +0x10
+at VA `0x010BE764` is `0x00BB8A80`, which returns zero.
+
+With element 0 still on the fallback and that construction
+object still at manager +0x1C, the query at `0x00D828C0`
+goes to the resolved light-carrier call at `0x00D828F5`.
+With the per-unit drawable retained, this copies the carrier
+at drawable +0x134 through `0x00BE2D60`.
+
+The drawable setter call at `0x00BCE3FF` requires unit flags
++0x98 with mask `0x10000` clear, `0x1000` set and the
+registered mask `0x10`, which `0x00BCE3BF` sets after
+registration. With drawable table `0x010CE79C`, slot +0x5C
+selects `0x00BE5BF0`, which sets drawable +0xA0 mask `0x400`
+for the supplied true value. This is the mask the light
+collector tests. The unit flags start at `0x802` at
+`0x00BCD993`.
+
+One producer of mask `0x1000` is model resolution. When
+`0x00E3A610` reports bit 8 of the word at control +0x1C,
+`0x00D85B41` calls `0x00E3AB80 -> 0x00BDBD00`. For a
+resolved `vmdl` dependency whose slot +0xA8 returns true,
+`0x00BDBD71` calls `0x00BCC950`, which sets the mask and
+applies the same drawable slot when a drawable is
+registered. On `QixModel` table `0x010CE074`, cell
+`0x010CE11C` is `0x00BE3290`, which returns bit 0 of byte
++0x7C. `0x00BE2D03` sets that bit from bit 0 of byte +0x99
+of the model resource at +0x54. `0x00C17920` sets the latter
+when any of the 0x4C-byte records at resource +0x70 has bit
+8 of its dword at +0x30.
+
+The slot +0x80 reach, the selected control bit, the selected
+model's record flags and the carrier's resulting values
+remain open. The carrier's ambient and light list come from
+the
+[per-node light list](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v),
+and the selected drawable's source fields for that routine
+are untraced. The constructor `0x00C69CE0` writes no ambient
+lane.
+
+Reproduce with the identified PE and read-only Ghidra
+disassembly of the cited windows, the table cells and RTTI
+descriptor in the file-backed sections, and a direct read of
+the identified VINS.
+
 #### DrawResource texture matrix
 
 The selected Vmdl material and VS CTAB supply no `textureMatrix0`
@@ -3747,6 +3852,15 @@ at `0x00A57D70`. An admitted RainFilter tag in the normal
 group-32 draw therefore runs before the group-42 post-effect call
 in the same iteration. The normal walker can repeat the range,
 and each iteration has its own order.
+
+INFERRED. The selected unit-1 per-unit drawable passes the
+same mask at `0x00BCE1A9` and the same instance test
+([Selected drawable and tag fields](#selected-drawable-and-tag-fields)),
+so it takes the same constructor, table and tag route. Its
+DrawResource draw can therefore also run in group 32 before
+the group-42 call. The one unproved link is that the layer
+selected for unit 1 is admitted by the same group-32
+collection.
 
 The join requires retained drawables and tables, mask-1 collection,
 layer and sort admission, ordinary shader and control guards, and
