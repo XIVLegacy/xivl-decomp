@@ -297,6 +297,7 @@ the recovered scripts and the native index conversion. Complete incoming-wire
 reproduction across creation, ID reuse, reset/rebind and class changes is not
 established. The owning wire contract lists those exact identity/context and
 initial-state gaps. Player-fallback and content/occupancy fallthrough still need original
-bytecode; occupancy packet-to-current-group-record association is also open.
-None is resolved by a class-name substring, an actor-ID kind, HP presence,
+bytecode. The occupancy packet to group record association is in the
+[group occupancy apply page](../net/group-occupancy-apply.md).
+None of the open joins is resolved by a class-name substring, an actor-ID kind, HP presence,
 the initial hate type, a Grand Company allegiance byte or the nameplate cache.
