@@ -499,6 +499,12 @@ at `0x007DF31B`, and narrows the result at `0x007DF320` for Y.
 X uses that stored result divided by aspect at `0x007DF345`.
 The resulting perspective P is copied to camera `+0x170`.
 
+STATIC. The multiplier at `0x00F59898` halves `fov` and the double at
+`0x00F62FF8` is `1.5707963705062866`, pi/2. The Y scale is therefore
+`cot(fov / 2)`, so `+0x408` is the full vertical angle and the horizontal
+angle follows from the viewport ratio. The 15.0876 of the third-person
+formula is a vertical extent.
+
 At `0x006112C9..0x0061131A` the camera stores
 `P * (T * S)` in `+0x290`. T has the translation row
 `(+0x410, +0x418, 0, 1)`. S starts as identity. Ordered positive
@@ -509,9 +515,60 @@ uses near 0.01 and far 1000.0, and directly stores P in `+0x290`.
 
 The `atan` routine is `0x009DAC80`, identified by its error name at
 `0x012EAD50`. The offset `(+0x1C5 - 4) / 25.0` is stored at
-`+0x41C`. The producers of `+0x1C4` and `+0x1C5` are the
-camera-move payload and, upstream, the camera config widget.
-That upstream link remains open.
+`+0x41C`. The producer of `+0x1C4` and `+0x1C5` after the constructor is
+the camera-move payload, see [focal and offset bytes](#focal-and-offset-bytes).
+
+### Focal and offset bytes
+
+STATIC. The command handler `0x00566D10` reads the game config store through
+`0x004D73C0` before it sends event 1
+(`0x00566F74..0x0056702D`). Each reader below calls the int get accessor
+`0x00443E40` with a group, a key and a fallback. The store, the accessor's
+record layout and the key names are on
+`xivl-client-structs:docs/user-config-store-contract.md`, "Stores", "Record
+model" and "Group 2, Lua group 3".
+
+| Reader | Group, key, fallback | Config key | Payload byte | `CameraActor` field |
+|---|---|---|---|---|
+| `0x004B4DF0` | 2, 0, 0 | `cam_fp_vertical` | `+0x96` bit 0 | `+0x1C6` bit 0 |
+| `0x004B4E10` | 2, 1, 0 | `cam_fp_horizontal` | `+0x96` bit 1 | `+0x1C6` bit 1 |
+| `0x004B4E30` | 2, 2, 0 | `cam_tp_vertical` | `+0x96` bit 2 | `+0x1C6` bit 2 |
+| `0x004B4E50` | 2, 3, 0 | `cam_tp_horizontal` | `+0x96` bit 3 | `+0x1C6` bit 3 |
+| `0x004B4E70` | 2, 4, 18 | `cam_tp_fov` | `+0x94` | `+0x1C4` |
+| `0x004B4E80` | 2, 11, 4 | `cam_tp_offset` | `+0x95` | `+0x1C5` |
+
+The first four readers reduce the value to 0 or 1. The payload starts at
+`+0x8C` of the same sub-object, and the command 1 arm `0x0061A7B5` copies its
+bytes 8 to 11 to `CameraActor` `+0x1C4`.
+
+The registered defaults of `cam_tp_fov` and `cam_tp_offset` are 18 and 4, and
+the constructor writes `0x12` to `+0x1C4`. With default settings the
+third-person focal value is therefore 18 before and after a command 1
+arrives, which gives `2 * atan(15.0876 / 36)`, about 0.7937 radians. The
+constructor does not write `+0x1C5`, so the offset target is 0 once a command 1
+with the default has arrived. The hop from event 1 to slot 157 stays INFERRED
+as on [pointer path](#pointer-path). What the camera settings widget writes to
+the two keys is not traced.
+
+A byte search of `0x0060C000..0x00624000` and `0x007F0000..0x007FA000` for the
+displacement `0x1C4` found the `CameraActor` stores at `0x0061B663` and
+`0x0061A7C4` only. The stores in `0x006125E0` belong to another object, which
+reaches the camera through its own `+0x7A0`. The dword store at `0x00613CAD`
+is in `0x00613B10`, slot 157 of the `GameManagerActor` vtable `0x00FB8134`,
+not `CameraActor`. It rewrites the low flag bits of that object's own `+0x1C4`
+word. Code outside those ranges was not searched.
+
+STATIC. The draw end of the chain is on
+[ordinary screen view and projection handoff](../resource/limsa-rain-presentation.md#ordinary-screen-view-and-projection-handoff).
+The normal refresh hands the `+0x290` projection to the screen camera. With the
+nonzero flag at `0x00BB9FD0` and the selected screen slot retaining that camera,
+it supplies the current shader projection. That bounds the ordinary unadjusted
+sample under the continuity and ordering conditions stated there. The selected
+current camera, the adjusted branches and other matrix producers stay open.
+
+Client consequence. A third-person camera at default settings draws a vertical
+field of view of `2 * atan(15.0876 / 36)`. A client that keeps a camera config
+store reads `cam_tp_fov` and `cam_tp_offset` from it.
 
 ### Combined view and projection
 
@@ -598,7 +655,6 @@ The manifest lists these as `unresolved`.
 - The follow logic of keys 0 and 4 beyond the radius, rotation and height
   reads above and on the linked pages.
 - The payload and effect of command 0x29 and the lock-key drag methods.
-- The producers of the focal, offset and invert bytes.
 - The user-level meaning of `0x007A3A60`.
 - The camera effect of the script natives above other than the aim and cancel
   pair.

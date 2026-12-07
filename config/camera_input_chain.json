@@ -470,6 +470,30 @@
     "focalMin": 18,
     "focalMax": 28,
     "firstPerson": "0.5235988 + 0.4363323 * zoom",
+    "configSource": {
+      "handlerVa": "0x00566d10",
+      "storeAccessorVa": "0x004d73c0",
+      "getVa": "0x00443e40",
+      "group": 2,
+      "focal": {
+        "key": 4,
+        "default": 18,
+        "readerVa": "0x004b4e70",
+        "field": "0x1c4"
+      },
+      "offset": {
+        "key": 11,
+        "default": 4,
+        "readerVa": "0x004b4e80",
+        "field": "0x1c5"
+      },
+      "invertKeys": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
     "armByKey": [
       0,
       1,
@@ -516,7 +540,6 @@
     "key 0 and key 4 follow logic in 0x007F3BA0 and 0x007F7260, including the radius changes through the setter calls at 0x007F40CE and 0x007F727F",
     "payload and effect of command 0x29, the middle-button drag",
     "collision margin: the query helpers 0x00613880 and 0x006141E0 depend on runtime geometry through 0x00AF94D0",
-    "producers of the focal byte +0x1C4, the offset byte +0x1C5 and the invert byte +0x1C6",
     "meaning of the predicate 0x007A3A60 in user terms",
     "camera effect of the script natives _lockCameraControl, _unlockCameraControl, _isCameraControlEnabled and _forceCameraTPSMode beyond their control count and record sends",
     "pad rotation: argument values of RaptureCommands.MoveCamera for a pad axis, and the unit behind the key 0 rates",
@@ -1964,6 +1987,54 @@
       "pattern": "55 8b ec 83 e4 f0 83 ec 4c 0f 28 05 60 f7 fb 00 d9 45 0c 0f 29 44 24 3c 0f 28 05 80 6d fb 00 56 8b 75 08 0f 29 44 24 30 e8 c3 8f 3c 00 d9 5c 24 08 d9 45 0c e8 e7 90 3c 00 d9 5c 24 0c f3 0f 10 44 24 08 d9 44 24 0c f3 0f 11 44 24 10 d9 e0 f3 0f 10 05 50 66 08 01 d9 5c 24 2c f3 0f 11 44 24 14 f3 0f 10 44 24 2c f3 0f 11 44 24 18 f3 0f 10 05 50 66 08 01 f3 0f 11 44 24 1c 0f 28 44 24 10 0f 29 06 0f 28 44 24 30 0f 29 46 10 f3 0f 10 44 24 0c f3 0f 11 44 24 10 f3 0f 10 05 50 66 08 01 f3 0f 11 44 24 14 f3 0f 10 44 24 08 f3 0f 11 44 24 18 f3 0f 10 05 50 66 08 01 f3 0f 11 44 24 1c 0f 28 44 24 10 0f 29 46 20 0f 28 44 24 40 0f 29 46 30 8b c6 5e 8b e5 5d c3",
       "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
       "note": "Rotation about Y for the context +0xC angle."
+    },
+    {
+      "name": "camera config readers",
+      "kind": "signature",
+      "va": "0x004b4df0",
+      "pattern": "6a 00 6a 00 6a 02 e8 45 f0 f8 ff f7 d8 1b c0 f7 d8 c3 cc cc cc cc cc cc cc cc cc cc cc cc cc cc 6a 00 6a 01 6a 02 e8 25 f0 f8 ff f7 d8 1b c0 f7 d8 c3 cc cc cc cc cc cc cc cc cc cc cc cc cc cc 6a 00 6a 02 6a 02 e8 05 f0 f8 ff f7 d8 1b c0 f7 d8 c3 cc cc cc cc cc cc cc cc cc cc cc cc cc cc 6a 00 6a 03 6a 02 e8 e5 ef f8 ff f7 d8 1b c0 f7 d8 c3 cc cc cc cc cc cc cc cc cc cc cc cc cc cc 6a 12 6a 04 6a 02 e8 c5 ef f8 ff c3",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Group 2 keys 0 to 4 through the get accessor 0x00443E40, with fallbacks 0 and 18."
+    },
+    {
+      "name": "camera offset config reader",
+      "kind": "signature",
+      "va": "0x004b4e80",
+      "pattern": "6a 04 6a 0b 6a 02 e8 b5 ef f8 ff c3",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Group 2 key 11 with fallback 4."
+    },
+    {
+      "name": "camera payload focal and offset stores",
+      "kind": "signature",
+      "va": "0x00566ff9",
+      "pattern": "e8 c2 03 f7 ff 8b c8 e8 6b de f4 ff 8b 4e 74 88 86 94 00 00 00 e8 ad 03 f7 ff 8b c8 e8 66 de f4 ff 6a 0c 8d 96 8c 00 00 00 52 53 8d 4e f8 88 86 95 00 00 00 e8 4e 09 f7 ff",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Stores the key 4 and key 11 values at payload bytes 8 and 9 and sends event 1 with 12 bytes."
+    },
+    {
+      "name": "projection half angle",
+      "kind": "signature",
+      "va": "0x007df303",
+      "pattern": "d9 44 24 48 dc 0d 98 98 f5 00 dc 2d f8 2f f6 00 d9 5c 24 48",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "Takes pi/2 minus half the lens before the tangent."
+    },
+    {
+      "name": "projection half constant",
+      "kind": "signature",
+      "va": "0x00f59898",
+      "pattern": "00 00 00 00 00 00 e0 3f",
+      "mask": "ff ff ff ff ff ff ff ff",
+      "note": "Double 0.5."
+    },
+    {
+      "name": "projection quarter turn constant",
+      "kind": "signature",
+      "va": "0x00f62ff8",
+      "pattern": "00 00 00 60 fb 21 f9 3f",
+      "mask": "ff ff ff ff ff ff ff ff",
+      "note": "Double 1.5707963705062866."
     }
   ]
 }
