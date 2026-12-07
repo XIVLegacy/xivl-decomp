@@ -1254,11 +1254,97 @@ WindowContext draw `0x008CE7D0` requires state `+0x128` equal to 3 and
 byte `+0x12B` nonzero, subject to the actor pass check at
 `0x008CE7D9..0x008CE7F9`. When the child pass is admitted at
 `0x008CEB47..0x008CEB58`, it visits the parent context's `+4/+8` child
-vector forward and recursively calls draw at `0x008CEB85`. On the path
-where the renderer list mirrors visual sibling order, an admitted
-child at `0` is visited before a child at `0.5` under the same parent.
-Maintaining that order requires corresponding parentage and initial order,
-then each changed index using a null predecessor or one present in that
-renderer list. An unchanged visual index sends no reorder command.
-The actual ActionMenu targets, accepted renderer commands, visibility,
-resulting pixels and input ordering remain unresolved.
+vector forward and recursively calls draw at `0x008CEB85`. The
+[renderer child order](#renderer-child-order) follows the visual sibling
+order, so an admitted child at `0` is visited before a child at `0.5`
+under the same parent. An unchanged visual index sends no reorder command.
+The actual ActionMenu targets, visibility, resulting pixels and input
+ordering remain unresolved.
+
+### Renderer child order
+
+STATIC. Take the visual children of one parent that hold a drawing context.
+When the parent holds one too, the child vector of its renderer context keeps
+them in visual order. The reading covers the direct references and table cells
+named here, and a write that neither a `rel32` scan nor an address scan can
+see is not excluded. No client ran.
+
+The visual collection changes in two bodies, erase `0x0093F660` and sorted
+insert `0x0093FBE0`. The erase is called only at `0x0093FD8D` and
+`0x00940817`, the insert only at `0x0093FD99` and `0x00940B5D`. Those sites
+are in reorder `0x0093FD70`, removal `0x00940800` and add `0x00940B30`.
+
+Predecessor helper `0x0093F730` walks backward from the child and returns the
+context of the nearest earlier sibling that has one, or null
+(`0x0093F810..0x0093F86B`). Its five direct calls feed these requests:
+
+| Case | Site | Request |
+| --- | --- | --- |
+| Add under a parent with a context | `0x0093FB41..0x0093FB70`, from the VisualParent arm at `0x0093FF29` | insert after the predecessor |
+| Context created under a parent with a context | `0x0093F9CD..0x0093F9F9` | insert after the predecessor |
+| Context created for a parent, each child with a context in index order | `0x0093FA14..0x0093FA93` | insert after the predecessor |
+| Context created with E+`0x74` mask `0x04` set | `0x0093FA99..0x0093FACB` | move after the predecessor |
+| Changed sibling index | `0x0093FDD4..0x0093FDE6` | move after the predecessor |
+
+An insert is interface `+0x0C`, `0x0054BBB0`, operation `0x21` with parent,
+child and predecessor. A move is context `+0x8C`, `0x0054BB10`, operation
+`0x0D` with child and predecessor. The VisualParent arm makes its insert
+request before it calls primary `+0x40` at `0x0093FB8E`, the slot through which
+a Window [registers on the desktop](../input/sqwt-pointer-route.md#raise).
+
+Removal reaches the same arm with no parent. It calls context `+0x2C` with 0
+(`0x0093FB74..0x0093FB7B`) and sends no list change, so the renderer entry
+stays until a later insert moves it or the context is destroyed. The helper
+reads the visual collection only, so a removed child is never a predecessor.
+
+The insert request is skipped when global byte `0x0135C2B0` is set, and the
+move request is skipped on the same test. The only store to that byte is in
+`0x00974230`, reached through `0x005483E0`, whose only call is `0x004DBE59` in
+MainModule destructor `0x004DBE10`.
+
+Each insert site also skips its request when producer pointer `0x0135C2AC` is
+null (`0x0093F9EB`, `0x0093FA74`, `0x0093FB62`). The pointer is set by
+`0x009741F0` from RaptureSqwtInterface constructor `0x0054E190`, whose table
+`0x00FA2D8C` holds `0x0054BBB0` at `+0x0C`. Its other stores write null, at
+`0x00974206` and `0x0097425E`, in the producer base destructors `0x00974200`
+and `0x00974250`. The first is called from interface destructor `0x0054BFA0`
+(`0x0054C138`) and from two unwind blocks. The second is the cell of base table
+`0x01073574`. Both are teardown paths. The move sender also needs global
+`0x01336BA8`, stored at `0x00553DDB` in DrawingToolContext constructor
+`0x00553D90` with no other direct store.
+
+Both operations pass sender `0x0054B0D0` into the one
+[SceneModule queue](sqwt-text-colour-lanes.md#peer-record-and-message).
+`0x004E8350` calls push `0x004E82A0` again after `SwitchToThread` until a slot
+takes the message, so a full queue drops nothing.
+
+WindowActor operation `0x21` resolves the three contexts in registry
+`0x0134E0A4` and calls insert `0x008CE440` at `0x007FA514`. The insert first
+erases the child from an old renderer parent (`0x008CE455`). Operation `0x24`
+creates a context and `0x25` destroys it through `0x008CDF10`, which removes
+it from the registry, its parent and its children. The renderer child vector
+changes in insert `0x008CE440`, called at `0x007FA514` and `0x008CF35F`, and
+erase `0x008CDDF0`, called at `0x008CDFC4`, `0x008CE455` and `0x008CF356`.
+Vector insert `0x008CFC80` is a shared body with one call in
+`0x008CD000..0x008D0400`, at `0x008CE4F5` inside insert `0x008CE440`. An inline
+write to the vector by other code is not excluded.
+
+A second sender of `0x0D` at `0x0054F0B0` in publisher `0x0054E890` requires
+state byte `+0x5B` mask `0x04`. The writes found for states returned by
+`0x00559DE0` set mask `0x01` (`0x0055A421`) or `0x02` (`0x0055A655`) or clear
+bits (`0x0054D36E`, `0x0054F0B9`). None sets `0x04`. Method `0x00546CF0` does
+set it (`0x00546CF4`), with dirty byte `+0x5C` and its argument at `+0x3C8`, the
+field the sender reads at `0x0054F09B`. No `rel32` call or jump and no stored
+address reaches that method.
+
+Each request above places one child directly after the nearest earlier visual
+sibling that has a context, or first. Applied in queue order, these keep the
+current visual children in visual order. An entry left by a removed child can
+lie between them and does not change their relative order.
+
+To reproduce, scan the executable sections for `rel32` targets and all
+sections for the addresses of `0x0093F660`, `0x0093FBE0`, `0x0093F730`,
+`0x008CE440`, `0x008CDDF0` and `0x00546CF0`, list the `rel32` calls of
+`0x008CFC80`, then scan all sections for the addresses `0x0135C2AC` and
+`0x0135C2B0`. Disassemble the sites above with Capstone 5.0.7 over file backed
+PE sections.
