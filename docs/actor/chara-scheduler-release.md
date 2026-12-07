@@ -305,8 +305,9 @@ and the result at `+0x5C`.
   `0x0A` and `0x0B` call queue slot 7. These are category arms and not failure
   routes.
 - STATIC. Effect loader `0x00799C90` submits through the same `0x006320C0`
-  (`0x00799F76`). INFERRED (link: the loader returns true when it submitted): an
-  effect only submission is armed and completes through slot 12.
+  (`0x00799F76`) and returns true on that path
+  ([load records](animation-bank-routing.md#load-records-and-the-main-search)),
+  so an effect only submission is armed and completes through slot 12.
 
 ### Two success paths that complete nothing
 

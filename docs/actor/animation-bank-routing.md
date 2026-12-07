@@ -87,6 +87,39 @@ selector `0x01000066` (category 1, effect bank `0x066`) forms
 and `client/vfx/pop/0007`. The mapping from the `.bin` request name to the
 installed path is outside this trace.
 
+## Load records and the main search
+
+STATIC. Retail `ffxivgame.exe` of the identity under
+[Chara scheduler release](chara-scheduler-release.md#input-and-method), read
+with Ghidra CLI disassembly. `0x006320C0(k, path, ..)` loads into record
+`E[k] = u32(V+0x18) + 0x6C * k` of the visual V
+(`0x006320CB..0x006320D3`).
+
+| Step | Locator |
+| --- | --- |
+| The effect loader submits record 0 | `PUSH 0` at `0x00799F72`, call at `0x00799F76` |
+| The character loader submits record `i + 4` | `ADD ECX,4` at `0x00799630`, call at `0x00799639` |
+| The effect loader returns true on this path whether or not the test `0x00D39290` let it submit | `0x00799F4C`, `0x00799F67..0x00799F76`, `0x00799FAF` |
+| A true effect loader arms the request | `0x007984F2..0x007984F4`, `0x00798536` |
+| The arm `0x006323D0` and the completion `0x00631320` copy each nonnull `E[k]+0x5C` into one array in ascending `k` and pass it to visual slot 12 | `0x006323F0..0x0063241D`, `0x00631321..0x0063134D` |
+| Queue slot 8 `0x00844330` searches two names, `main` (`0x0103DB90`) first, and for each name walks the array in order with `0x00A3DEE0(root, 'scb', name, 1)` | `0x0084437F`, `0x00844396..0x00844457`, `0x0084442C` |
+| The first nonzero answer is the scheduler that runs | `0x00844431..0x00844433`, `0x00844462` |
+
+So when the effect bank and a character bank both load and both hold `main`,
+the `main` of the effect bank runs and that of the character bank does not.
+When only one holds `main`, that one runs.
+
+Each accepted root, of either bank, is also published to the loading actor's
+resource lookup
+([accepted root](../resource/actor-motion-resource-provider.md#conditional-decode-and-accepted-root)),
+and a RaptureCasterManagedSchClip looks its scheduler name up through the
+resource object of the ProxyActor it binds and then the resource manager
+([caster clip enter routines](effect-caster-and-damage-side.md#caster-clip-enter-routines)).
+INFERRED (link: that ProxyActor binds the loading actor): a name that one of
+the two banks starts is answered by the other. The chains under
+[Food and drink bank composition](#food-and-drink-bank-composition) rest on
+this link. No client ran.
+
 ## Posture source and snapshot
 
 STATIC. The kind-7 loader `0x00798BF0` reads the retained dword
