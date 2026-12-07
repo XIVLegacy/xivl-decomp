@@ -40,9 +40,8 @@ the [Sqwt name lookup cache](sqwt-name-lookup-cache.md) page.
 - The receiver byte at `+0x9C` that gates the call is set to 1 by the
   constructor and no other store is found, so the gate passes.
 - The global at `0x0135708C` that skips the `Shown` raise for a window whose
-  name contains `Window_LogWidget` has no writer in the executable and starts
-  as zero. The skip is read as dead, INFERRED because an indirect write is not
-  excluded.
+  name contains `Window_LogWidget` starts as zero, and the executable forms no
+  address through which an in-bounds write reaches it. The skip is dead.
 - A `_setProperty` of Visibility stores the byte and raises neither `Shown`
   nor `Hiding`.
 
@@ -375,10 +374,27 @@ which is UNKNOWN. STATIC for the branches.
 Exactly two 4-byte absolute references name `0x0135708C`, the two reads above.
 The address lies past the file-backed end of `.data` (`0x01324000`) and below its
 virtual end (`0x0137C940`), so the byte starts as zero. STATIC for the reference
-count and the zero fill. That no writer exists, so the skip is dead, is
-INFERRED: a register-relative write is not excluded, and the neighbours
-`0x01357080`, `0x01357084` and `0x01357088` each have one absolute store at
-`0x00924D88..0x00924D9C`, so the area holds a small cluster of globals.
+count and the zero fill.
+
+STATIC. A block or register-relative write needs a base address, and none that
+the image holds reaches the byte:
+
+- No absolute reference in `[0x01356E00,0x01357090)` uses a base or index
+  register.
+- The nearest address taken below the byte is the object at `0x01357070`
+  (`0x0091E12F`, `0x00F35710`). Its guard dword at `0x01357078` ends it before
+  the byte.
+- `0x01357080`, `0x01357084` and `0x01357088` are named once each, as the
+  destinations of the dword stores at `0x00924D88..0x00924D9C`. Their addresses
+  are not taken and no instruction or data word holds an address in
+  `(0x01357078,0x01357090)` other than those three and the byte.
+- No call of `_memset` `0x009D2110`, `_memcpy_s` `0x009D17F3`, `_memmove_s`
+  `0x009D186E` or `0x009E46D9`, and no `rep` store or move, takes an immediate
+  `.data` destination whose immediate length reaches the byte.
+
+The skip is therefore dead. This holds for writes inside the bounds of the
+object they address. An out of bounds or arithmetically formed pointer and a
+write from outside the image are not covered.
 
 ## Rule for a UI runtime
 
@@ -418,7 +434,6 @@ marks `PreviewExecuted` handled suppresses the Window effect.
 | INFERRED | No store to FormElement +0x9C other than the constructor is found by the instruction scan, so the receiver byte is read as constantly 1. An indirect store is not excluded. |
 | UNKNOWN | Window slot +0x34, 0x00922030, forwards each Executed event to the object at window +0x3A8 when it is set. That object is not identified. |
 | UNKNOWN | The cell flags 0x01, 0x02 and 0x40 tested by 0x0095E830 and 0x0095E500 are not named, and the value the engine call 0x00912850 passes as the info setter's third argument is not traced. The store returns without writing when flag 0x02 is set and that argument is 0, or when flag 0x02 is clear, the argument is 1 and flag 0x01 is clear. The reference branch can end the call with flag 0x10 set and no store. Whether an Anime part reaches those states is not known. |
-| INFERRED | No instruction names 0x0135708C except its two reads and its address is zero filled, so the Window_LogWidget skip reads as dead. A register-relative or runtime write is not excluded. The neighbouring globals 0x01357080, 0x01357084 and 0x01357088 each have one absolute store at 0x00924D88..0x00924D9C, so the area holds a small cluster of globals. |
 | CALIBRATION | The latch suppresses a second Anime Show that has no other Anime value between, and the store can refuse a write before the latch compare in the cell states above. Applying either changes what a script sees when it calls Show twice. A live walk of the retail client decides whether to apply them. |
 
 ## Reproduction bounds
@@ -439,6 +454,7 @@ instruction boundaries. The ranges below are start-inclusive and end-exclusive.
 | Visibility | `0x00F22900..0x00F22924`, `0x0093C2A0..0x0093C2CE`, `0x00914580..0x00914626` |
 | Cancel byte | `0x00921B00..0x00921BCF`, `0x00921DA0..0x00921DFB`, `0x009B1820..0x009B19F2`, `0x009ADCA0..0x009ADD1B`, `0x0094D740..0x0094D773`, `0x009B25E0..0x009B2614`, `0x0106A1E8`, `0x0106A1F0`, `0x0107D5F0` |
 | Global | the file bytes of every section for the little-endian address `0x0135708C` |
+| Global writes | every file-backed little-endian address in `[0x01356E00,0x01357090)`, decoded at its instruction, and the calls and `rep` instructions listed above. The Anime verifier does not check this row. |
 
 Keep executable bytes, decoded instruction listings, decompiled bodies,
 projects, and working output local. This page retains only identities,

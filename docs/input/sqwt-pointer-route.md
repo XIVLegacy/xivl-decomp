@@ -179,6 +179,32 @@ eligible recipient, an admitted focus request and delivered focus events.
 Other listeners and the realized focus recipient for a retail press remain
 UNKNOWN.
 
+That a left press on the exposed area of a lower Window raises it therefore
+rests on several separate joins, none established here:
+
+1. The hit element and its Focusable and IsTabStop values give the
+   [press arm](#focus-on-press) a recipient. An enabled Focusable leaf that is
+   not a tab stop, with no focusable descendant and no tab stop ancestor,
+   requests nothing (`0x0092EAF8`), so the element under the pointer decides.
+2. That recipient is attached below the Window, so the Window's focus-within
+   sample turns true.
+3. The focus request is admitted.
+4. GotKeyboardFocus reaches the Window unstopped.
+
+The paint of the raised Window further needs the renderer list to mirror the
+[sibling order](../resource/sqwt-keyframe-target-binding.md#sibling-order-changes).
+
+STATIC. The script's `_setKeyboardFocusedWidget` (registration `0x00751790`,
+callback `0x006FDCF0 -> 0x0075BA30 -> 0x00535A00`) writes no draw order and makes
+no direct raise call. `0x00535A00` looks its widget argument up in the map at `0x013369CC`,
+takes entry 0 of the record (`0x00535690`) and, when that is nonnull, calls
+slot `+0x38` of the interface at `+0xB4` of the object at its `+0x2C`
+(`0x00535A65..0x00535A77`).
+
+INFERRED. That interface is the widget's Window input interface, so the call
+enters the [Window focus redirect](sqwt-button-local-focus-flags.md#window-focus-redirect).
+A raise after a script keyboard change then still needs joins 2 to 4 above.
+
 ### Modal block
 
 STATIC. Window query `0x00923090` compares itself with
@@ -425,6 +451,14 @@ new parent it registers the Window's input interface and current draw float at
 `0x0091A29F`. The Lua parent association leaves both native Window roots
 eligible for these direct desktop joins.
 
+STATIC. From its entry, Show routine `0x00925AA0` reaches the attach call at
+`0x00925AFD` through one branch, a null test of the desktop pointer
+`0x01356E10` (`0x00925AE6..0x00925AEF`). That test and the Window slot select
+nothing by loaded form. The attach above therefore applies to any root of the
+`Window` class that takes this route with a desktop present, and registers the
+draw float the root holds at that time. The visual insertion follows the
+[sibling order](../resource/sqwt-keyframe-target-binding.md#sibling-order-changes).
+
 INFERRED. On the ordinary successful load with the fresh draw-order
 holder, activation can register the modal record before the Lua
 priority write. Its hit insertion is skipped while the draw-order mask
@@ -494,6 +528,26 @@ VisualParent is still Desktop. Any later refresh follows the separate
 Show and focus rules above. Nested listeners, descendant focus handling,
 and the attachment, focus recipient, latch delivery and renderer
 submission in a retail session remain UNKNOWN. No original client ran.
+
+STATIC. A scan of the executable sections for `rel32` targets, and of every
+section for the address, gives these direct sites and no stored pointer:
+
+| Removal | Sites |
+| --- | --- |
+| Hit entry erase `0x0091AE20` | `0x004D673B`, `0x004D6747`, `0x004DB728`, `0x0092311D`, `0x00923137`, `0x00925085`, `0x009A4E03` |
+| Visual child removal `0x00940800` | `0x00937C70`, `0x0093CCCF`, `0x009409D5`, `0x00940A5B`, `0x00940B53`, `0x00995611`, `0x0099D0D3`, `0x009A4EFC`, `0x009C97C6` |
+
+`0x0093CC70`, which can remove the visual child, has six direct call sites: the Close
+routine at `0x00921B98`, the DestroyWindow branch at `0x0092671F`, `0x0053811B`,
+`0x0053A6B2`, `0x0096E0BA` and `0x0099B13D`. Neither the Hide nor the
+InvisibleWindow branch calls it directly. Following only direct calls and tail jumps from
+`0x00921F30`, `0x00921DD0`, `0x0093C2A0`, `0x0092ABC0`, `0x0091DEC0`,
+`0x0092D1F0`, `0x0093B700`, `0x009261E0`, `0x00929EC0`, `0x009238A0`,
+`0x00930E60` and `0x00922030` visits 639 bodies and none of `0x0091AE20`,
+`0x00940800`, `0x00940930`, `0x00940A10`, `0x00940B30`, `0x0093CC70` or
+`0x00924DC0`. Those bodies hold 402 indirect call and jump sites in 136 bodies,
+and their targets are not resolved. That Hide detaches nothing therefore stays
+INFERRED.
 
 The Lua PCs are zero-based direct child prototype indices, checked with
 the LPB reader, unluac and Lua 5.1 ChunkReader from `xivl-client-scripts`.
@@ -708,8 +762,18 @@ that Button.
 ### Focus on press
 
 STATIC. The left press focus arm runs `0x0092EA10` only when the event is
-unhandled and the element is the original source. A type tested arm at
-`0x0092EA4A` is separate. On the ordinary non desktop arm
+unhandled and the element is the original source. Window input cell
+`0x0106A040` (slot 43) holds that generic arm `0x0092EB90`.
+
+STATIC. `0x0092EA3E` casts the element from FrameworkElement (type descriptor
+`0x01269E8C`) to Window (`0x01269E20`). When the cast succeeds, the arm asks
+input slot `+0x68` for mode `0x0F` (`0x0092EA4A..0x0092EA5F`). A nonnull result
+other than the desktop interface makes it request focus on the Window's own
+interface through slot `+0x38` (`0x0092EA85..0x0092EA8E`). The selected result
+only gates that request. This arm runs when the Window itself is the original
+source.
+
+On the ordinary non desktop arm of any other element
 (`0x0092EA90..0x0092EB82`):
 
 - A leaf that is enabled, Focusable and passes primary `+0xE4` (IsTabStop)

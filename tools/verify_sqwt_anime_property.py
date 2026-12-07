@@ -646,7 +646,7 @@ def verify(document: dict | None = None, text: str | None = None) -> list[str]:
     ):
         errors.append("contract changed")
     questions = document.get("open", [])
-    if len(questions) != 9 or not all(
+    if len(questions) != 8 or not all(
         item.get("label") in LABELS - {"STATIC"} for item in questions
     ):
         errors.append("open questions changed")
@@ -834,7 +834,7 @@ def mutation_test() -> list[str]:
             "The command executes on the part with an empty parameter record.",
         ),
         (("contract", 10), "A _setProperty of Visibility raises Shown."),
-        (("open", 8, "label"), "UNKNOWN"),
+        (("open", 7, "label"), "UNKNOWN"),
         (("source", "binarySha256"), "0" * 64),
     ]:
         changed = copy.deepcopy(document)
