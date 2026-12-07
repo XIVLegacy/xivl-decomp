@@ -1,9 +1,9 @@
 # Sqwt pointer route to a widget
 
 This page traces how a delivered pointer event reaches a widget in a presented
-SQWT form: window hit order, the modal and input gates, the disabled rule,
-enter and leave production, and the Button and ListBox release paths. It
-starts where the
+SQWT form: window hit order, the modal and input gates, the wheel query, the
+disabled rule, enter and leave production, and the Button and ListBox release
+paths. It starts where the
 [mouse preview producer](sqwt-mouse-preview-producer.md) stops. No client ran.
 
 ## Input and method
@@ -204,6 +204,21 @@ byte 2 at E+`0x158` on the window and up its parent chain through the
 desktop at `0x013597F8`. With no eligible record, the window itself is
 selected.
 
+### Wheel query
+
+STATIC. The [mouse feed](sqwt-rapture-mouse-device.md#state-feed-and-mutation-order)
+routes both wheel events through router `0x0091E980` on the receiver stored at
+P+`0x04`. EBX is zero from `0x00547F0E` and is pushed as the explicit target of
+PreviewMouseWheel at `0x00547F73..0x00547F89`. MouseWheel passes the first
+call's result as its explicit target (`0x00547F8E..0x00547FA4`). The
+[constructed receiver](sqwt-rapture-mouse-device.md) is the application
+container interface with table `0x00F911BC`, whose slot `+0x58` (cell
+`0x00F91214`) holds the DesktopWindow query thunk `0x0091AC40`, which calls
+`0x0091A4E0` at `0x0091AC61`. With the preferred pointer at `0x01357024` zero,
+both calls therefore run the [blocked query](#modal-block). Over a blocked
+Window both return null at `0x0091EA18` before any route, so neither wheel
+event is delivered. A preferred pointer skips the query.
+
 ### Modal registration and order
 
 STATIC. The ordinary Window primary `+0x28` cell `0x0106A0E4` selects
@@ -260,6 +275,33 @@ record when the leftmost hint is used. The sorted insertion path puts the
 new equal record first in that scan. These positions are for the
 records present at insertion. The record population at a particular live
 pointer event is UNKNOWN.
+
+### Consulted modals
+
+STATIC. The [blocker scan](#modal-block) reads only modal group 0 and the
+registered group of the queried Window. Call the visible modals registered in
+group 0 the consulted modals when there is at least one, and otherwise the
+visible modals registered in the Window's own group. The record order then
+matters in one case only.
+
+| Queried Window | Blocker | Query |
+| --- | --- | --- |
+| No consulted modal | The Window | Not blocked |
+| Consulted modals, the Window not among them | One of them | Blocked |
+| The Window is the only consulted modal | The Window | Not blocked |
+| The Window is one of several consulted modals | The record order picks | Order dependent |
+
+A modal registered in another group than 0 and the Window's own is never read,
+and a parent or owner relation between the Windows is not read by the scan.
+
+INFERRED. Each shown Window has had its queued
+[activation](#modal-registration-and-order) delivered, so each is registered
+and its registered group is its current SqwtModalGroup. Delivery of that
+activation is the one unproved link. Activation registers the current group
+under E+`0x20` bit 0 and a later group change registers again under the same
+bit, so the rows above then follow from the current IsModal, visibility and
+SqwtModalGroup values alone. Which Window the order dependent row selects at a
+live event is UNKNOWN.
 
 ### Stock Main Menu and ActionMenu group
 
