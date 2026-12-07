@@ -35,6 +35,20 @@ pinned-PE push addresses and bytes. The push references do not establish that
 the client loads either form. The executable is pinned by SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
 
+## Native LogSettingWidget carrier
+
+STATIC. The executable has a C++ class
+`Application::Main::Element::Window::Widget::LogSettingWidget` beside the Lua
+class of the same name. Its constructor `0x0052AE90` names
+`\widget_c\LogSettingWidget.form` (`0x00F9A9FC`, one data reference at
+`0x0052AEC1`). The factory `0x0066DD00` reaches it at `0x0066E4C2` for kind
+`0x3A` (byte table `0x0066E8F0`, address table `0x0066E7F8`). The C++
+`ConfigWidget` slot `+0x2C` (`0x00508780`, vtable `0x00F9E1BC`) passes kind
+`0x3A` to `0x004F52A0` at `0x005087F8`. This does not establish that the
+client creates that C++ `ConfigWidget`, or that it opens either form. The
+[script callers](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/log-setting-widget-contract.md#opening-callers)
+of the Lua class are recorded separately.
+
 ## Resolution of the paths
 
 The opener that receives these literals tests a language variant of each path
