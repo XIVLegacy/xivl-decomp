@@ -222,7 +222,8 @@ of the `XPath`.
 - Every branch except the mismatch ends with one write of `W` into the target
   property `B+0x60` of `B+0x44` as a string (STATIC, `0x009999F9`). The target
   parses the string with its own setter, as a markup attribute would be parsed
-  (INFERRED).
+  (INFERRED). The ToggleButton setter for `IsChecked` is
+  [traced](#checked-state-from-a-string).
 - A binding whose source property is missing (`B+0x5C` is zero) ignores the
   `XPath`. It writes the string form of the source object itself (STATIC,
   `0x00999A23`).
@@ -252,6 +253,44 @@ range). The reader of the stored range is not traced (UNKNOWN).
 | `position() ge 10 and position() le 4` | 20 | 4 to 4 |
 | `position() 7 ge 9 ge position()` | 20 | 9 to 9 |
 | `position() and ge 3` | 10 | 0 to 9 |
+
+### Checked state from a string
+
+STATIC. This covers a `ToggleButton` target of an `IsChecked` binding. The
+rows were read from `ffxivgame.exe` with the Ghidra CLI and its RTTI.
+
+- The write at `0x009999F9` calls `0x00912850` with mode 0. The ToggleButton
+  primary vtable `0x0106F2B4` holds `0x00910B50`, which returns false, at slot
+  `+0x34`, so the write continues to the property information of the target.
+- The initializer `0x00F23C90` builds
+  `DependencyPropertyInfo<ToggleButton>` at `0x0135A7C0` (vtable `0x0106F3E8`)
+  for one property and stores the string setter `0x0095D4F0` at its `+0x28`.
+  Vtable slot `+0x0C` is the adapter `0x0091B440`, which calls that setter.
+- `0x0095D4F0` serves property index 0. It passes element `+0x3B4`, the changed
+  callback `0x0095D2F0` and descriptor `0x0135A79C` to `0x009321D0`. That
+  descriptor and offset are
+  [IsChecked](../input/game-controller-startup.md#gameconfig-and-checked-state-identity).
+- `0x009321D0` first asks `0x00916310` for the text. A result of `0x01356DA8`
+  sets bit 4 of the state byte and stores no value in this call. Otherwise
+  `0x00988F90` compares the text with `True` (`0x010772F4`) through `__stricmp`
+  (`0x009D244E`) and passes the result to `0x0099C780`. That setter's
+  admission tests can reject the update, and it stores a changed value in bit
+  5.
+
+The converter and the packed store are those of
+[FE-04](sqwt-font-edge-property-bridge.md#fe-04-typed-textual-parser-and-admitted-packed-store).
+The `__stricmp` result below holds while global `0x01363F24` is zero. A
+nonzero value selects a locale-dependent compare whose folding is unresolved.
+`0x00916310` can return the sentinel or another wrapper on its other routes.
+[FP-01](sqwt-numeric-font-preprocessing.md#fp-01-wrapper-retention-delegation-and-sentinel)
+shows that with a classifier result of zero, a first byte other than `@` (the
+empty text included) and a clear bit 4, it returns the wrapper it was given.
+
+On that path, with the update admitted, `True` in any letter case checks the
+control and every other text unchecks it, including the empty text of an absent
+row attribute. This does not establish the setter of another property or
+class, and does not say when a bound row is read again after its attribute
+changes.
 
 ## Items controls
 
@@ -914,4 +953,4 @@ The surviving gaps are the redraw signal after the first resolution, the
 SSD reader's Row writer, the script list names of two forms, the selector key, initial
 `GLMakerData` contents, the reader of the child range, the decoded
 child lookup by attribute and the per-property string setters that parse the
-written text.
+written text, other than the checked state setter above.
