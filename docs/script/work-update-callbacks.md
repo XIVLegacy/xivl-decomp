@@ -178,6 +178,48 @@ INFERRED. A stream closed by `charaWork/stateAtQuicklyForAll` therefore reaches
 the local-player arm above with the group name as the slot. The two pages are
 joined here and no single trace shows the join end to end.
 
+## NPC linkshell chat
+
+OBSERVED. In `main/f18` of `chara/player/playerbaseclass`, `playerWork`
+declares `npcLinkshellChatCalling` and `npcLinkshellChatExtra` as `boolean`
+arrays of 64 (PCs 158 to 169), only in the `_sync` list of the `isMyPlayer`
+branch (PCs 70 to 205). Its `_tag` list holds the group `npcLinkshellChat`
+with the number 1, the receiver and the two bare member names (PCs 285 to
+295).
+`main/f30`, the `_onUpdateWork` above, answers slot `npcLinkshellChat` with
+`desktopWidget:processUpdateNpcLinkshellChat()` (PCs 14 to 18). The
+[NPC linkpearl contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/npc-linkpearl-client-contract.md#call-state-and-tray-notice)
+owns what that method does.
+
+STATIC. A tag group with a numeric operand sets descriptor byte `+0xAD`.
+`ArrayInformation` registration `0x00D22030` first compares its selector dword
+with the -1 at `0x0130D78C` and jumps to `0x00D22364` when they differ
+(`0x00D22065..0x00D2206D`). On the -1 route it tests `+0xAD` at `0x00D22077`
+and, when the byte is set, calls the element's registration once for each
+index from 0 while the index is below the dword at `+0x10` of the array
+descriptor (`0x00D22080..0x00D220EA`)
+([Named acquisition registrations](job-action-acquisition.md#named-acquisition-registrations)).
+A `boolean` element registers a `SyncWriterBoolean`, which takes one byte and
+reads nonzero as true (`0x00D2F8B0`), under the name `member[n]` hashed by
+[the native name builder](job-action-acquisition.md#incoming-state-and-outgoing-work-requests).
+The loop passes `n + 1` through `0x00D1A620`, which subtracts one from a
+positive index (`0x00D22093..0x00D2209B`), and the array read bridge passes
+the Lua index through the same function
+([Native boolean layout](job-action-acquisition.md#native-boolean-layout)), so
+Lua reads native index `n` at `n + 1`.
+
+INFERRED. This group has the shape that route reads, a bare member name taking
+the -1 selector, so each of `playerWork.npcLinkshellChatCalling[n]` and
+`playerWork.npcLinkshellChatExtra[n]` has its own writer for `n` from 0 to 63.
+No run of this registration was observed. The tracked capture manifest resolves
+`playerWork.npcLinkshellChatCalling[0]`, `npcLinkshellChatExtra[28]` and
+`npcLinkshellChatExtra[29]` from observed property ids
+(`xivl-client-structs:manifests/gam_hash_names.json`), which agrees with the
+element naming.
+
+NOT TRACED. Which completion target a retail server sent after a call state
+change.
+
 ## Open items
 
 - PARTIAL. The [native member walk](work-tag-handling.md) records a bounded
