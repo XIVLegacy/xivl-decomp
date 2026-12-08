@@ -88,6 +88,39 @@ The dimension identities are independently anchored by initializers `0x00F21DE0.
 
 For an outer ProgressBar whose custom Template is present at initialization and whose template root is an inner ProgressBar with no Template, this path makes the inner ProgressBar own range values the default indicator geometry inputs. It does not make the outer Value an automatic geometry input for the inner control. A binding or animation must supply the inner Value separately.
 
+## Default indicator alignment and track insets
+
+The Border constructor `0x009B5AD0` stores zero in the orientation byte
+`+0x344` (`0x009B5B2F`) and in the byte at `+0x345` (`0x009B5B38`).
+`0x009B5BF0` writes the indicator's alignment. With orientation zero it
+writes VerticalAlignment 3 through `0x0092F010` (`0x009B5C0C`) and
+HorizontalAlignment through `0x0092EFB0`, 2 when `+0x345` is 1 and 0
+otherwise (`0x009B5C11..0x009B5C3A`). The two setters write descriptors
+`0x013589C4` at `+0x24E` and `0x01358A0C` at `+0x24C`. The default template
+creator calls it at `0x009B6533`. The arrange `0x0092FD20` selects the
+horizontal origin through the table at `0x009302C4`, and value 0 takes the
+slot's left edge plus the margin (`0x00930190..0x0093019A`). It takes the
+slot's height when Height `+0x1BC` holds the unset sentinel -20000000.0 and
+VerticalAlignment is 3 (`0x0092FDFE..0x0092FE19`), then removes the vertical
+margin (`0x0092FE31..0x0092FE41`).
+
+The track arrange reads its two inset sets through `0x00937260`, which scales
+BorderThickness `+0x2B8` by virtual `+0xC8`, and `0x009371B0`, which scales
+Padding `+0x2A4` by virtual `+0xCC`. Both truncate each side to an integer.
+The default Border table `0x0107E734` holds the skin callback `0x00938740` at
+`+0xEC`. It takes the first SkinBorderThickness with a nonzero side among the
+14 part cells (skin record `+0x14..+0x20`) and stores it as BorderThickness.
+
+The creator copies bit 5 of ProgressBar `+0x374` into the Border byte
+`+0x345` (`0x009B650C..0x009B652D`). The ProgressBar constructor clears that
+bit (`0x009B668D`). Which property sets it was not traced.
+
+A horizontal default indicator therefore starts at the left of the track less
+the track skin's SkinBorderThickness, spans that inner height and is the
+fraction of that inner width. STATIC for a ProgressBar that keeps the
+constructor's clear bit, a Border with zero Padding and an indicator with no
+Height or Margin written to it. Vertical orientation is not described here.
+
 ## Reproduction and limits
 
 Authenticate the PE, map each cited VA through its file-backed section, and compare the constructor, initialization, parent, inheritance and fraction instructions. Recover the RTTI and vtable slots from the original file. Recover both index-22 dispatch slots rather than inferring them from nearby branch layout. Check every receiver adjustment from ProgressBar to helper, helper to Border and Border to indicator.
