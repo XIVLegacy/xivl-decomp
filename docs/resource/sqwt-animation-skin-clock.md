@@ -132,8 +132,42 @@ map pointer at renderer `+0xD0` (`0x008E21DF`). STATIC.
 The renderer is a `.?AVRenderSkin@Renderer@Window@Actor@Scene@Application@@`
 object, primary vtable `0x01066934`. Its constructor `0x008E2940` allocates
 the map through `0x009A0F90` and stores it at `+0xD0`, so sequence state
-belongs to one RenderSkin. STATIC. Which RenderSkin serves a control over
-time, and when it is destroyed, were not traced.
+belongs to one RenderSkin. STATIC. The paths that create and release it are
+in [RenderSkin lifetime](#renderskin-lifetime).
+
+## RenderSkin lifetime
+
+The factory `0x008CCF90` releases the window context's renderers at `+0xD0`
+and `+0xD8`, constructs a RenderSkin only when `+0xD4` is zero
+(`0x008CCFCE..0x008CD015`) and installs `+0xD4` as the main renderer at
+`+0xC4`. Its direct callers are `0x008CEF1A` and `0x008CEFC8` in the context
+operation dispatcher. A later call keeps the renderer and its state map.
+STATIC.
+
+The release `0x008CBFD0` reaches `+0xD4` from these places:
+
+- the operation 7 arm when the style file does not resolve
+  (`0x008CEF95..0x008CEF9E`),
+- `0x008CC0B0`, whose only direct caller is the operation 15 arm
+  (`0x008CF0F5`),
+- `0x008CCE90`, for which a scan of relative CALL and JMP targets and of
+  absolute dwords found no reference.
+
+Context teardown also destroys it (`0x008CE03A..0x008CE0B4`). STATIC for
+these paths. The scan does not exclude a computed call.
+
+A renderer that survives is not thereby drawn. The context draw `0x008CE7D0`
+returns early on a failed actor check when `+0x74` is set
+(`0x008CE7D9..0x008CE7F9`) and unless byte `+0x128` is 3 and byte `+0x12B` is
+nonzero (`0x008CE7FF..0x008CE813`). It reaches the renderers at
+`+0xC0..+0xC8` only when the float at `+0x10C` exceeds the constant at
+`0x00FB7A64`, the floats at `+0xF8` and `+0xFC` are nonzero and `0x008CBED0`
+returns zero (`0x008CEA01..0x008CEA48`), and calls each one whose byte `+4` is
+nonzero (`0x008CEA87..0x008CEAA8`). STATIC.
+
+Two statements about one control stay separate. That its context takes no
+release path while it is shown is INFERRED. That the frame's draw pass visits
+it and passes those tests each frame is also INFERRED.
 
 ## Skin margin and gradient drawing
 
@@ -154,6 +188,25 @@ pattern word at gradient `+0x10` to `0x00CA5800`. Its two submitters,
 vertex orders over the same four corners and colours, which changes the
 diagonal that splits the quad. Four equal corner colours therefore fill
 the rectangle uniformly under either order. STATIC.
+
+## Installed rested experience blink
+
+In the same `common/default.skin`, `PRB_logoutBonus_blink_animeH` holds label
+`start`, six Frames and a `Goto` to `start` without a count. Their `Time`
+values and skins in order are 400 `PRB_logoutBonus_blinkImageH_3`, 100 with
+no `SkinElement`, 100 `PRB_logoutBonus_blinkImageH_1`, 400
+`PRB_logoutBonus_blinkImageH_2`, 100 `PRB_logoutBonus_blinkImageH_1` and 100
+with no `SkinElement`. The three GradientSkins declare SkinMargin `1,0,1,0`.
+`PRB_logoutBonus_blinkH` is a merged skin of the cell
+`PRB_parameter_tp_frameH` and then the sequence. It is the only
+AnimationSkin of the file whose labelled loop starts at a Frame with a skin
+and holds a Frame without one.
+
+The ProgressBar style `PRB_logoutBonus_blinkH` of `common/default.style`
+selects `PRB_parameter_bgH` for `HorizontalBackground` and that merged skin
+for `HorizontalIndicator`. The profile script's
+[rested gauge](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/rested-experience-client-contract.md#getter-to-gauge)
+writes it on `ProgressBar_SkillRankEXP`. STATIC with the installed data.
 
 ## Installed parameter signal
 
