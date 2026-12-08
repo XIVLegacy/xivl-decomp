@@ -179,8 +179,10 @@ eligible recipient, an admitted focus request and delivered focus events.
 Other listeners and the realized focus recipient for a retail press remain
 UNKNOWN.
 
-That a left press on the exposed area of a lower Window raises it therefore
-rests on several separate joins, none established here:
+That a left press on the exposed area of a lower Window raises it still rests on
+separate joins, none established here. The route of the event to the Window and
+the bounds of that reading are under
+[GotKeyboardFocus route](#gotkeyboardfocus-route).
 
 1. The hit element and its Focusable and IsTabStop values give the
    [press arm](#focus-on-press) a recipient. An enabled Focusable leaf that is
@@ -189,7 +191,25 @@ rests on several separate joins, none established here:
 2. That recipient is attached below the Window, so the Window's focus-within
    sample turns true.
 3. The focus request is admitted.
-4. GotKeyboardFocus reaches the Window unstopped.
+4. Nothing that runs between the commit store `0x0091E75C` and the Window's
+   sample moves focus or its holder out of the Window or destroys an element of
+   the GotKeyboardFocus route. The commit reads `0x01357020` again only as an event
+   argument and does not compare it with the target. That span holds the
+   handlers of these [commit events](../resource/sqwt-window-trigger-order.md#focus-transfer-and-refresh):
+   - LostAnchor and GotAnchor inside `0x0091B890`.
+   - LostKeyboardFocus along the old recipient's chain (`0x0091E7B4`). An old
+     Window on that chain samples there, and a change to false can raise
+     Deactivated, which Window templates turn into a script command.
+   - LostFocus and GotFocus (`0x0091E7F4`, `0x0091E825`).
+   - GotKeyboardFocus from the recipient up to the Window refresh call
+     `0x00930DED`. TabItem slot 58 `0x009BAD20` can request a focus move
+     there, and so can the shared Control slot 58 `0x00930D20`, which forwards
+     focus when its own element is the recipient and a focus scope
+     (`0x00930E10..0x00930E4E`).
+
+   These handlers were not swept, nor were the command handlers behind markup
+   triggers. The [J7 contents](sqwt-press-focus-script-query.md#j7-contents)
+   list the reactions read for the header press.
 
 The paint of the raised Window adds no join, since the
 [renderer child order](../resource/sqwt-keyframe-target-binding.md#renderer-child-order)
@@ -219,6 +239,43 @@ slot `+0x38` of the interface at `+0xB4` of the object at its `+0x2C`
 INFERRED. That interface is the widget's Window input interface, so the call
 enters the [Window focus redirect](sqwt-button-local-focus-flags.md#window-focus-redirect).
 A raise after a script keyboard change then still needs joins 2 to 4 above.
+
+#### GotKeyboardFocus route
+
+STATIC. The commit raises GotKeyboardFocus (`0x0091E880`) with all three route
+flags set. [Route walker](#dispatch-tables) `0x0091E1C0` then takes the recipient and
+every `+0x60` parent below the desktop, with no test of interface bit 1 or of
+enabled state, and appends the desktop. The event bubbles, and `0x0091D210` ends
+the walk only on stop byte `+0x17`.
+
+STATIC, bounded as follows. No handler found sets that byte on its own.
+
+- The input class tables of `config/ffxivgame.vtable_slots.jsonl` with focus
+  request `0x0091E3E0` at slot 14 have these slot 58 (GotKeyboardFocus) targets:
+  `0x0069CC50`, `0x0091CAF0`, `0x00930D20`, `0x0093D370`, `0x009640B0` and
+  `0x009BAD20`.
+- Descriptor `0x0135945C` has four cross references: the raise at `0x0091E86A`,
+  the initializer at `0x00F231BE`, the exit cleanup at `0x00F361B0` and one
+  subscription at `0x0069DAD0` in the NumberInputBox constructor `0x0069D140`,
+  with handler `0x0069CE70`, which does not write the byte.
+- A linear disassembly of `.text` finds a byte store of an immediate 1 to
+  `+0x17` of a base other than the stack only at `0x0057162E` and `0x005716F6`,
+  which carry a nested stop back through a handler list, at `0x0097EC53` and
+  `0x0097EEC8`, which copy it back for a Button, and at `0x0091DC2E`.
+- `0x0091DC2E` is in InputElement destructor `0x0091DBD0`, which stops the
+  events in flight. Destroying an element during the dispatch can therefore end
+  the walk.
+- In `0x00910000..0x009CFFFF`, byte stores from a register to `+0x17` are
+  constructors that store zero or copies of another record's byte, including
+  the copy back of a command result (`0x00928096`, `0x00928170`).
+- Not excluded: byte stores from a register outside that range, word and wider
+  stores that cover `+0x17` anywhere, and writes through a computed address.
+  Markup triggers subscribe through a computed descriptor, so the command
+  handlers behind them can run during this event.
+
+Window slot 58 `0x00930D20` reaches its
+[focus within refresh](sqwt-button-local-focus-flags.md#selection-at-click-and-focus-within)
+on every branch, so the handled byte does not keep it from sampling.
 
 ### Modal block
 
@@ -1437,3 +1494,7 @@ Command results is UNKNOWN.
    `0x0091F4B0`, `0x009212A0`, `0x0094DB20`, `0x0094D8E0`,
    `0x00545780`, `0x00929100`, `0x0092D2FD..0x0092D35C` and
    `0x0091D030`. Read the cited dispatch cells from the PE sections.
+9. For the GotKeyboardFocus route disassemble `0x0091E86A..0x0091E885`,
+   `0x00930D20`, `0x0069CE70` and `0x00928053..0x00928099`, list cross
+   references to `0x0135945C` and sweep `.text` for byte stores to `+0x17` of
+   a base other than the stack.

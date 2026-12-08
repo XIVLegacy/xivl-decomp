@@ -46,7 +46,8 @@ complete element and I = E+`0xB4` is its input interface.
   `0x0091E3E0`.
 - STATIC. Every branch of Window input slot 58 `0x00930D20` reaches
   `0x00930DED`, which calls `0x0093D370`. Given an admitted commit whose
-  GotKeyboardFocus bubble reaches the Window unstopped, the bit is
+  [GotKeyboardFocus bubble](sqwt-pointer-route.md#gotkeyboardfocus-route)
+  reaches the Window unstopped with focus still inside it, the bit is
   [set during the press](sqwt-button-local-focus-flags.md#selection-at-click-and-focus-within).
   That it is still set at Click is INFERRED. The unproved link is that nothing
   moves focus out of that Window between press and release.

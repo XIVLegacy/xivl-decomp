@@ -194,8 +194,10 @@ STATIC. These are the results of `0x0091E3E0` with the Window as requester.
 
 ### Focus within at Click
 
-- STATIC, given an admitted commit whose GotKeyboardFocus bubble reaches the
-  Window unstopped: the Window bit is set during the press.
+- STATIC, given an admitted commit whose
+  [GotKeyboardFocus bubble](sqwt-pointer-route.md#gotkeyboardfocus-route)
+  reaches the Window unstopped with focus still inside it: the Window bit is set
+  during the press.
 - **Link N**, INFERRED: nothing moves focus out of this Window between press
   and release. The Activated script path above exists, and other scripts call
   `setWindowFocus` and `setKeyboardFocusedControl`. With the link held, the

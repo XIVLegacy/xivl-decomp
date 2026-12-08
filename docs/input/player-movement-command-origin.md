@@ -770,6 +770,24 @@ its key and the vector's first entry therefore need not be equal. Subsequent
 notifications and virtual calls can also affect state; this trace does not
 claim the stored value is unchanged after every call returns.
 
+No path that sets that bit was found. The InputElement constructor leaves it
+clear (`0x0091E103..0x0091E123`). Among byte bit operations on interface
+`+0x70`, or on complete element `+0x124`, in `0x00910000..0x009CFFFF`, only
+setter `0x0091CE00..0x0091CE0F` can set it, and that setter has no direct call
+and no stored pointer. Other writes are not excluded. Within that bound, an
+admitted commit for a new recipient moves its pair to the end.
+
+To reproduce, disassemble `0x00910000..0x009CFFFF` linearly with Capstone 5.0.7,
+continuing past data, and list byte writes at displacement `0x70` or `0x124`
+from a base other than the stack registers. Keep each OR, XOR, bit test and set
+or register or immediate store, and read the mask or source value. The XOR
+merges are `0x0091C3E9` (mask 1), `0x0091CE0F` (mask 8) and `0x0093B769` (mask
+2, from `0x0093B734`). Apart from the constructor store `0x0091E123`, the
+stores write 0 or 1. Then search `.text` at every byte offset for a call or
+jump that targets `0x0091CE00`, and the whole file for its little endian
+address. Both searches are empty, and Ghidra cross references and byte search
+agree.
+
 Reverse selection `0x0091D030` starts at the last pair, but skips it when
 there are at least two pairs and its `R` equals global root
 (`0x0091D08C..0x0091D0C9`). For each reverse candidate it requires key slots

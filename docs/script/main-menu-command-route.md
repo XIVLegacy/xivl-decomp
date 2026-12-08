@@ -849,8 +849,10 @@ keyboard-focus interface. Absence of focus, or focus known to be in another
 Window, does not alone refuse this direct branch.
 A press on this unfocusable Button can itself
 [request focus on its Window](../input/sqwt-button-local-focus-flags.md#title-close-button-of-winbasiswithtitle).
-Given an admitted commit whose GotKeyboardFocus bubble reaches the Window
-unstopped, the bit is then set during the press. With links L, P and N on
+Given an admitted commit whose
+[GotKeyboardFocus bubble](../input/sqwt-pointer-route.md#gotkeyboardfocus-route)
+reaches the Window unstopped with focus still inside it, the bit is then set
+during the press. With links L, P and N on
 that page (INFERRED), Click takes the set-bit branch, which reaches the
 Window `_widget` store, subject to stop and handled, and not a Button_Close
 store.
