@@ -49,15 +49,16 @@ the frame's skin pointer and returns it. A zero `Time` takes this same
 retain branch. The advance arm resets the epoch from another `timeGetTime`
 call at `0x009A1628..0x009A163F` and increments the step. STATIC.
 
-Frame timing is therefore measured in milliseconds from an epoch reset
-on each observed advance. A delayed sample can hold a frame longer than
-its declared time. The worker subtracts the old duration from its cached
-elapsed at `0x009A1687..0x009A169E`. On the installed loop, the next frame
-overwrites that cache from the new epoch.
-Summing durations and taking a remainder from the original epoch would
-produce a different result after a delayed sample. INFERRED from the
-record and branch order above. Counted Goto and Scroll behavior are
-outside this trace.
+On a loop whose frames all have a positive `Time`, one call advances at most
+one frame. The advance arm ends with a jump at `0x009A169E` to the record loop
+head `0x009A1133`. The Label arm (`0x009A11A6..0x009A11B4`) and a Goto without
+a count read no clock. The next Frame arm reads `timeGetTime` at `0x009A1432`
+and stores the time since the epoch just reset (`0x009A145C..0x009A1465`), so
+it keeps that frame unless its whole `Time` passes between the two reads. A
+delayed call therefore holds a frame longer than its declared time and skips
+none. Summing durations and taking a remainder from the original epoch would
+give a different result. STATIC. Counted Goto and Scroll behavior are outside
+this trace.
 
 ## Border minimum and drawing
 
@@ -111,3 +112,116 @@ the same minimum extent at any of the four frame selections. INFERRED
 from the installed rows and the size worker above. The native cache's
 lifetime across show and hide, and its synchronization across different
 widget owners, remain untraced.
+
+## Frames without a skin
+
+The Frame arm reads `SkinElement` (literal `0x0107C638`) through
+[DOM_Element slot `+0x1C`](../script/logcontrol-player-producer.md), which
+returns the empty string for an absent attribute. It stores zero for the
+exact text `NULL` (literal `0x0107C64C`, `0x009A9E85..0x009A9E92`). Every
+other text goes to `0x009347D0` at `0x009A9EA0`, which returns zero when
+the skin set holds no entry of that name. Every skin definition of the
+installed `common/default.skin` carries a nonempty name, so a Frame without
+`SkinElement` holds a zero skin and keeps its `Time`. STATIC with the
+installed data.
+
+The draw worker's animation arm returns without drawing when
+`0x009A0FC0` yields zero (`0x008E21E7..0x008E21EE`). It passes the state
+map pointer at renderer `+0xD0` (`0x008E21DF`). STATIC.
+
+The renderer is a `.?AVRenderSkin@Renderer@Window@Actor@Scene@Application@@`
+object, primary vtable `0x01066934`. Its constructor `0x008E2940` allocates
+the map through `0x009A0F90` and stores it at `+0xD0`, so sequence state
+belongs to one RenderSkin. STATIC. Which RenderSkin serves a control over
+time, and when it is destroyed, were not traced.
+
+## Skin margin and gradient drawing
+
+`0x008E20F0` reads the skin kind at record `+0x00` and, for every kind,
+adds the record's SkinMargin left and top (`+0x24`, `+0x28`) to the
+rectangle origin and subtracts the horizontal and vertical sums (`+0x2C`,
+`+0x30`) from its size (`0x008E2151..0x008E21C3`). Kind 1 then recurses on
+each reference in order, kind 2 samples the sequence and kind 4 calls
+`0x008E1210`. Direct calls to `0x008E20F0` come from itself (`0x008E2205`,
+`0x008E227B`) and from `0x008E261B` in the renderer draw `0x008E2450`, so
+a referenced or sequenced skin draws inside the rectangle prepared for the
+selected skin. STATIC.
+
+`0x008E1210` multiplies the alpha of each of the four corner colours by
+the opacity float and hands the rectangle, the four colours and the
+pattern word at gradient `+0x10` to `0x00CA5800`. Its two submitters,
+`0x00CBB010` and `0x00CBCB00`, use that word only to pick one of two
+vertex orders over the same four corners and colours, which changes the
+diagonal that splits the quad. Four equal corner colours therefore fill
+the rectangle uniformly under either order. STATIC.
+
+## Installed parameter signal
+
+In the same `common/default.skin`, `PRB_parameter_large_signal_animeH`,
+`PRB_parameter_middle_signal_animeH` and `PRB_parameter_signal_animeH`
+each hold label `start`, a Frame with `Time` 150 and no `SkinElement`, a
+Frame of a GradientSkin with `Time` 150 and a `Goto` to `start` without a
+count. The three gradients carry `#4cb41a1a` at all four corners. A merged
+background skin draws the ordinary cell background and then the sequence.
+
+`PRB_parameter_large_bg_signalH` declares HitMargin 2 and
+`PRB_parameter_large_signalImageH` declares SkinMargin `8,3,8,3`. With the
+[HitMargin expansion](sqwt-number-input-button-frames.md#painted-dimensions-and-point-containment)
+of the selected skin, the fill is the track Border rectangle less `6,1,6,1`.
+`PRB_parameter_middle_bg_signalH` gives the same result with the middle
+gradient. STATIC for the arithmetic.
+
+The shipped PlayerParameterWidget and PartyParameterWidget bytecode name the
+styles `PRB_parameter_hpLarge_signalH` and `PRB_parameter_hpMiddle_signalH`,
+which select those backgrounds. The bars they are written on do not take the
+default template themselves. PlayerParameterWidget `ProgressBar_Hp` declares
+`Template={StaticResource ControlTemplate_ProgressBar}` and the
+PartyParameterWidget row bar `TemplateProgressBar_HP` declares
+`TemplateControl_ProgressBar`. The root of each declared template is a
+ProgressBar named `StatusBar` with no `SqwtStyle` and no `Template`, so
+`StatusBar` takes the
+[default ProgressBar template](sqwt-progress-template-style.md#template-selection-and-parts),
+whose track Border selects these skins through `HorizontalBackground`. A style
+written on the named bar reaches `StatusBar` and then that Border through
+[later style writes](sqwt-progress-template-style.md#later-style-writes). STATIC
+with the installed markup. A declared Template that is null at initialization
+would instead build the default template on the named bar, which the same write
+reaches. No live instance was observed.
+
+Each style has one write site, in that class's `changeHpVisual`. The method
+divides the HP bar's `Value` by its `Maximum`. A ratio that is not 0 and is
+below 0.25 selects the signal style. A ratio of 0 and a ratio of at least 0.25
+select `PRB_parameter_hpLargeH` or `PRB_parameter_hpMiddleH`.
+PlayerParameterWidget calls the method from `setParameter` and
+PartyParameterWidget from `setHPMPValue`. Prototypes and PCs are zero-based,
+and `root.N` is direct child N of the chunk root. STATIC.
+
+| Class | `changeHpVisual` | Ratio tests | Signal style write | Caller |
+|---|---|---|---|---|
+| PlayerParameterWidget | `root.14` | PCs 16-17 and 32 | PCs 40-45 | `root.9` PCs 44-45 |
+| PartyParameterWidget | `root.23` | PCs 19-20 and 35 | PCs 43-48 | `root.17` PCs 22-24 |
+
+The inputs are `n1635q/uy9l5su9s9x5q5sn1635q.le.lpb` (5073 bytes, SHA-256
+`bd2056e45a2119fcd7778e17f2ad6baa9647eadd72e0c1068e07bdeadccb5422`) and
+`n1635q/u9sqlu9s9x5q5sn1635q.le.lpb` (10546 bytes, SHA-256
+`a9acf65df2c4269fc46d742fb11f6b9bb6f547eea1eb6ad66842c88d8cec604c`) under
+`client/script/`, decoded as the
+[LPB format](https://github.com/XIVLegacy/xivl-tools/blob/main/docs/formats/lua-lpb.md)
+describes and read as Lua 5.1 bytecode. No script ran.
+
+Both controls above the track Border have zero BorderThickness and Padding. The
+Control constructor `0x00938C80` stores four zeros in Padding `+0x2A4`
+(`0x00938CD9..0x00938CFE`) and in BorderThickness `+0x2B8`
+(`0x00938D17..0x00938D30`). The skin callback `0x00938740` at virtual `+0xEC`
+can replace BorderThickness from a resolved skin. `0x0092A5F0` calls it only
+when the loader returns 1 (`0x0092A666..0x0092A67A`), and the loader returns 0
+for an empty SqwtStyleControlName with an empty SqwtSkinDirect
+(`0x009342EF..0x009342F3`). The name setters `0x00930BA0` and `0x0092F460` have
+no caller among the ProgressBar, RangeBase, Control and FrameworkElement
+constructors (`0x009B6640`, `0x00967850`, `0x00938C80`, `0x0092F640`). A name
+of `ProgressBar` would leave the thickness at zero too, because none of these
+ProgressBar styles has a Frame part. The installed markup declares neither
+property on these bars. The
+[Control arrange](sqwt-tab-scroll-text-parts.md#layout-rules) `0x00937480`,
+slot 54 of the ProgressBar vftable `0x0107E9D4`, therefore gives each template
+child the whole box. STATIC.
