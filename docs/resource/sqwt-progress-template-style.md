@@ -45,6 +45,35 @@ Skin-part entry `0x0092A5F0` passes source +0x290, direct skin override +0x238, 
 
 This supports the following conditional inference: a template root ProgressBar without a local style can inherit its owner style, and its native default-template track and indicator can inherit that style through their subsequent parent links. It does not establish that a particular declared template was accepted, instantiated or drawn.
 
+## Later style writes
+
+A write of SqwtStyle on an element that already has children reaches them
+without the inherited-name list.
+
+- The string store `0x00983FE0` calls the property's change handler through
+  `0x00953BA0` when the text differs. For the FrameworkElement properties the
+  handler is `0x0092DAB0`. It first calls primary virtual `+0x18`
+  (`0x0092DAEB`), which is `0x0092DF20` in the ProgressBar, default Border and
+  default Bar tables. That reaches `0x0093BD80` and `0x00912AC0`
+  (`0x0092DF3C`, `0x0093BDC5`).
+- `0x00912AC0` tests descriptor flag 0x10 (`0x00912B6E`), reads the value and
+  calls `0x00912850` with flag 1 for each child (`0x00912B95..0x00912BC8`).
+  SqwtStyle carries flags 0x3F.
+- The parent attachment `0x009313C0` appends the child to the owner vector at
+  `+0x260` (`0x00931473..0x00931482`), which the Control child accessors
+  `0x00937140` and `0x00937170` enumerate. A template root and the default
+  indicator Bar are therefore among those children.
+- A child that accepts the write runs the same handler, so the value passes
+  down while the descendants have no local style.
+- The SqwtStyle arm `0x0092DD43` calls `0x0092D9E0` (`0x0092DDA4`), which
+  queues the element. `0x0092CEA0` drains the queue and calls the skin-part
+  entry `0x0092A5F0` for each element. Its callers are `0x0093D6C0` and
+  `0x0096A7A0`.
+
+STATIC. For a value set before attachment, the collection flag `0x012E62F0`
+has file value 1 and `0x0091B020` calls the registry builder `0x0098B310`
+(`0x0091B201`). STATIC for the file value and the call.
+
 ## Value and indicator layout consumer
 
 When owner+0x378 is nonzero, `0x009B60A0..0x009B6140` reads owner+0x35C, owner+0x34C and owner+0x344. The RangeBase associations identify these as Value, Minimum and Maximum. See [RangeBase Value production](sqwt-range-value-changed.md).
