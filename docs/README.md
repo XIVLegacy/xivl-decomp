@@ -587,6 +587,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [ActorBase text-source initialization](script/actor-base-text-source.md)
 - [Direct purchase widget helper contract](script/direct-purchase-widget-contract.md)
 - [Virtual-item creation completion](script/virtual-item-creation.md)
+- [Item modifier block and normalItemWork](script/item-modifier-work.md)
 - [Widget string call sites](script/widget-string-call-sites.md)
 - [Actions and Traits menu contract](script/actions-traits-menu.md)
 - [Seven-job actions and acquisition state](script/job-action-acquisition.md)
