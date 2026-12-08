@@ -7,8 +7,9 @@ the built-in templates perform on the header chain. No client ran, so no
 statement here is a live observation.
 
 For the header press, the expected answer of the query for `ItemListWidget` is
-true. That answer is INFERRED and rests on exactly
-[four unproved links](#strict-link-count): L, H, F and J7.
+true. That answer is INFERRED and rests on
+[three unproved links](#strict-link-count), L, H and J7, and on two
+additional premises that the count leaves out.
 
 ## Input and method
 
@@ -94,17 +95,62 @@ as receiver.
   Markup reader `0x00947040` calls it at `0x00947120` for a named element and
   at `0x0094717E`, with a generated name, for an unnamed one. In both calls the
   receiver is the value at markup object `+4`. Both need a nonnull element
-  whose `+0x298` is zero. `0x0096E580` has other callers, which were not read.
+  whose `+0x298` is zero. [Load scope identity](#load-scope-identity) covers the
+  other direct callers.
 - `0x00538760` stores its first argument in the form map under its second.
   Its one cross reference is `0x00538963` in load completion `0x005387F0`,
-  which the FormElement constructor `0x0053AF60` registers. The map insert
-  `0x00542410` has a second caller in `0x00538B70`, which was not read.
+  which the FormElement constructor `0x0053AF60` builds into the handler at
+  form `+0x208` (`0x0053B101..0x0053B10E`). The map insert `0x00542410` has one
+  other caller, `0x00538FB7` in `0x00538B70`, which builds its own
+  XamlControlContainer (`0x00538BFF`) and stores it in the same map under
+  counter `+0x94`.
 
-**Link F**, INFERRED: the form map of the `ItemListWidget` FormElement holds,
-as a value, the same object that the markup reader passed to `0x0096E580` for
-the element at which the walk should end. The flow of that object from the
-markup load into the completion argument was not traced. What invokes
-`0x005387F0` for this form was not traced either.
+### Load scope identity
+
+STATIC. The object that completion puts in the form map is the name scope that
+the XML arm gives its markup objects. This is the path of a script
+[form load](../resource/log-widget-window-placement.md), whose native
+`_loadForm` forwards through `0x0075B750` to `0x00537D50`, which calls load
+start `0x005377C0` at `0x00537DAD`.
+
+STATIC for the script requests. `ItemListWidget` takes that path through its
+base class and binds none of `_onInit`, `initCommon`, `getFormName` or
+`loadFormData`. Prototype indices and PCs are zero based, and the resources are
+those of `xivl-client-scripts:docs/item-list-open-focus.md`.
+
+| Method | Prototype / code start | PCs | Request |
+| --- | --- | --- | --- |
+| Base `_onInit` | `widgetbaseclass` `root/proto0` / `0x33C` | 83-86 | Calls `initCommon`, passing on its extra operands |
+| Common `initCommon` | `widgetbaseclass_common` `root/proto0` / `0x19FA` | 26-39 | With a nil `getFormName` result, strips the path from its second argument, then calls `loadFormData` |
+| Common `getFormName` | `widgetbaseclass_common` `root/proto2` / `0x2019` | 0 | Returns nil |
+| Base `loadFormData` | `widgetbaseclass` `root/proto3` / `0x87F` | 0-4 | `_setFilename` with the name, then `_loadForm` |
+
+That the stripped operand is `ItemListWidget` on a live widget is not
+established, because the route to `_onInit` is not traced. It is an
+[additional premise](#strict-link-count).
+
+1. Load start `0x005377C0` builds a XamlReader (`0x0096B120`), subscribes the
+   handler at form `+0x208` to it (`0x00537842`), records counter `+0x94` under
+   that reader in the map at form `+0x1F8` and opens the file with `0x0096BA70`
+   (`0x00537892`).
+2. For a file that exists and a reader with no stream at `+0xE8`, `0x0096BA70`
+   builds a `Sqwt::Markup::XamlControlContainer` (`0x0096BB9D`) and stores it
+   at reader `+0xE4` (`0x0096BBE1`).
+3. Load worker `0x0096A7A0` takes the binary arm only for a first word of
+   `0x70DD` (`0x00981050`). Otherwise `0x0096A889..0x0096A8A2` passes reader
+   `+0xE4` to XML arm `0x0096A580`, and `0x0096A4C0` gives it to the root
+   markup object as `+4` (`0x0096A50D..0x0096A518`). Child markup object
+   constructor `0x00946830` copies the parent `+4`.
+4. [Completion](sqwt-creation-pointer-joins.md) `0x0096AC90` hands the handler
+   the reader and a record at reader `+0xE0`. `0x005387F0` finds the reader in
+   map `+0x1F8`, takes the pointer at record `+4`, which is reader `+0xE4`,
+   clears it there and calls `0x00538760` with it and the recorded number
+   (`0x0053894C..0x00538963`).
+
+The installed `ItemListWidget.form` decodes to XML text. The other direct
+callers of `0x0096E580` register an element that they have just built
+(`0x00534150`, `0x005341F0`, `0x00534290` and `0x009C49A0`) or read binary
+markup records (`0x00557600`). Computed calls are not excluded.
 
 An element that the reader registered carries its own scope, so the walk needs
 no logical parent for it. Any other element depends on the attachment below.
@@ -204,7 +250,8 @@ These are case conditions and are not counted:
   presenter shows. Header rectangles are a separate open question.
 - The ancestor search accepts no element above the Window. This is a premise
   about the live tree, not a choice of scenario. The parents above this Window
-  were not read, so it is assumed and left out of the count.
+  were not read, so it is assumed. It is an
+  [additional premise](#strict-link-count) beside the link count.
 - The window is the top hit, is not modal blocked, has SqwtIsEnableInput true
   and its elements are enabled.
 - Before the press, `0x01357020` is outside this window and equals
@@ -219,7 +266,7 @@ These are case conditions and are not counted:
 | J3 | The request targets the owner Window. A Window leaf takes the arm at `0x0092EA4A`. Mode `0x0F` (`0x0092E6A7`) on a visible Focusable Window ends at worst in `0x00923020`, which is the window itself with no blocker, so the candidate is nonnull | INFERRED through L and H. The arms are STATIC |
 | J4 | `0x0091E3E0` admits the request. For the Window requester it can redirect to the remembered element of its route pair, to the first eligible descendant or to the Window itself. If the remembered element's mode `0x0F` selector returns that element, `0x0091E5BE..0x0091E5E1` requests it and returns that result, even a failure. Execution continues into the Window selector when the selector returns null, or returns another element whose request fails. The selector call at `0x0091E60B..0x0091E61E` runs for any requester that reaches it, so a redirected ListBox row also runs its own selector | STATIC gates. Inherits L where it climbs |
 | J5 | PreviewGotKeyboardFocus does not refuse it | STATIC under the case conditions, bounded to direct references. See below |
-| J6 | The commit writes both globals, and the query resolves the new recipient to this form | STATIC for the commit and the lookup. The form answer needs F, and L where it climbs |
+| J6 | The commit writes both globals, and the query resolves the new recipient to this form | STATIC for the commit, the lookup and the [load scope](#load-scope-identity). The form answer needs L where it climbs |
 | J7 | Nothing moves `0x01356FCC` out of `ItemListWidget` before the TabChanged callback reads it | INFERRED. See below |
 
 The left press makes the request. Release performs selection, and
@@ -290,9 +337,15 @@ again (`0x0093F660`, `0x0093FBE0`). When its index changed it calls primary
 `0x0091D9D0` or `0x0091DBD0`. Its callees were not swept.
 
 No change of focus within, and so no raise by this route, follows when focus
-was already within the window. That a given press raises is INFERRED. The
-unproved join is that the GotKeyboardFocus bubble from the recipient reaches
-the Window unstopped. The query result does not depend on it.
+was already within the window. The
+[GotKeyboardFocus route](sqwt-pointer-route.md#gotkeyboardfocus-route) takes
+every input parent of the recipient, within the bounds written there. That a
+given header press raises stays INFERRED through L, H and
+[raise join 4](sqwt-pointer-route.md#raise): nothing that runs between the
+commit and the Window's sample moves focus or its holder out of the Window or
+destroys an element of the route. That span is the early part of the
+[J7 contents](#j7-contents) and includes the old recipient's LostKeyboardFocus
+reactions. The query result does not depend on the raise.
 
 ## Window show focus step
 
@@ -315,8 +368,8 @@ STATIC. For `ShowInactive` the call at `0x00926403` runs
 The native request on the window is STATIC under these premises. It can
 redirect, as J4 records, so the committed element can be a remembered element,
 a descendant or the window. That a later script query returns the
-`ItemListWidget` form needs link F, and link L where the committed element has
-no scope of its own. This is not an unconditional retail result.
+`ItemListWidget` form needs link L where the committed element has no scope of
+its own. This is not an unconditional retail result.
 
 The first recipient is INFERRED to be the target of the form's `LogicalFocus`
 write. The missing step is that the name lookup in `0x00922AC0` succeeds
@@ -435,16 +488,22 @@ header chain keeps the
 ## Strict link count
 
 For a header press, from the press to the script seeing `ItemListWidget` hold
-keyboard focus, four links are unproved:
+keyboard focus, three links are unproved:
 
 1. **L**: the live templates on the header chain are the ones read, and its
    elements keep the listed focus values.
 2. **H**: each header presenter shows the member ContentLabel.
-3. **F**: the form map holds the name scope of the loaded form elements.
-4. **J7**: nothing moves the script visible recipient out of the widget before
+3. **J7**: nothing moves the script visible recipient out of the widget before
    the TabChanged callback reads it.
 
-The case conditions are not counted. A client that moves item list keyboard
+Two additional premises are assumed and are not among the three:
+
+- The ancestor search `0x0092B150` accepts no element above the Window, since
+  the parents above it were not read.
+- The widget's `_onInit` operand names `ItemListWidget`, so that its form is the
+  [script form load](#load-scope-identity) of `ItemListWidget.form`.
+
+The other case conditions are not counted. A client that moves item list keyboard
 focus on this press follows an INFERRED rule and not a retail observation. This
 chain does not name the receiving element.
 
@@ -454,7 +513,6 @@ chain does not name the receiving element.
 | --- | --- | --- |
 | Live templates and focus values on the header chain (L) | INFERRED | Template property and resource lookup, replacement templates, the viewer placement calls and runtime focus flag writes |
 | Header content element (H) | INFERRED | Markup application of the `Header` attribute, later `@` resolution and runtime Header writes |
-| Form map identity (F) | INFERRED | The flow of the load scope into completion `0x005387F0` |
 | No focus move before the callback (J7) | INFERRED | The [J7 contents](#j7-contents) |
 | First recipient after show | INFERRED | The `LogicalFocus` name lookup during initialization |
 | Element that holds focus after a press or a show | UNKNOWN | Live route pair, row materialization and descendant order |
@@ -472,7 +530,11 @@ the new list only when its focus query does not return exactly false.
 3. List cross references to `0x01356FCC`, `0x01357020`, `0x01359450`,
    `0x013596E0`, `0x013595B4`, `0x0091B890` and `0x00538760`.
 4. Decompile `0x005359D0`, `0x005358C0`, `0x00535780`, `0x00535700`,
-   `0x008CF900`, `0x0096E580`, `0x00947040`, `0x00538760` and `0x005387F0`.
+   `0x008CF900`, `0x0096E580`, `0x00947040`, `0x00538760`, `0x005387F0`,
+   `0x0096BA70` and `0x00538B70`. Disassemble `0x005377C0..0x005378E1`,
+   `0x0096A50D..0x0096A518`, `0x0096A889..0x0096A8A2` and
+   `0x0053894C..0x00538963`. List the direct calls of `0x0096E580`,
+   `0x00538760` and `0x00542410`.
 5. Read the focus writes at the addresses in the
    [constructed values](#constructed-focus-values-on-the-header-chain) table,
    including the register value pushed at each call.
@@ -489,6 +551,10 @@ the new list only when its focus query does not return exactly false.
    `0x00936700`, `0x0096C390`, `0x0096C4F0`, `0x009354E0`, `0x00935D40`,
    `0x00935810` and `0x00934DD0`. Compare the ContentLabel and Control tables.
 8. Decode the three markup files and check the cited nesting and attributes.
+9. Decode the script resources with
+   `xivl-client-scripts:tools/retail_script.py:decode_lpb` and check the
+   [script load](#load-scope-identity) prototypes. Disassemble
+   `0x00537D50..0x00537DDB`.
 
 Retail bytes, decoded markup and decompiled bodies stay outside the
 repository.
