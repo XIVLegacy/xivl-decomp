@@ -751,7 +751,7 @@
       4500
     ],
     "differences": "The two texts differ only in the VOICE bus number.",
-    "boundary": "The meaning of the bus numbers is not established. Whether a sound request reaches the SE bus, the Foot bus or another bus was not traced.",
+    "boundary": "Which sound a bus past its input limit ends was not traced.",
     "modeDefaultVa": "0x004055d0"
   },
   "entries": [
@@ -1530,7 +1530,7 @@
     {
       "id": "request-objects",
       "tier": "STATIC",
-      "claim": "The module keeps three request objects from 0x0132f384 with a stride of 0x18. The music request indexes them with a selector and every sound effect entry uses the third."
+      "claim": "The module keeps three request objects from 0x0132f384 with a stride of 0x18. The music request indexes them with a selector. The sound effect entry functions and the logo menu method address the third, and other sound effect plays use request objects of their own."
     },
     {
       "id": "module-play",
@@ -1564,8 +1564,8 @@
     },
     {
       "id": "bus-numbers",
-      "tier": "UNPROVED",
-      "claim": "The meaning of the per-bus numbers."
+      "tier": "STATIC",
+      "claim": "The number on a BUS line is the input limit of that bus, and bus N is the Nth BUS line."
     },
     {
       "id": "literal-ids",
@@ -1655,7 +1655,7 @@
     "Module slot 4 callers that hold their own request object were found only through the getter census and an immediate scan.",
     "Resource id sources of 0x0084ff50 and 0x007cf100 callers were not traced to clip data.",
     "The composition roles of the footstep arguments are not decoded.",
-    "Bus assignment, 3D placement and the SCD priority switch were not traced into the sound driver.",
+    "3D placement, the SCD priority switch and the sound a bus past its input limit ends were not traced into the sound driver.",
     "The writers of the footstep gate flag 0x0132f3cc, the sources of the drain filter flag and selector, the two gates of 0x007969d0 and the default returned by 0x004055d0 were not traced."
   ],
   "staticChecks": [

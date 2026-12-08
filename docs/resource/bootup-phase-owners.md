@@ -52,7 +52,33 @@ arguments the bootup sequence passes is `UNKNOWN`.
 
 Slot 4 of `PhaseEsrb` is `0x00776340`, a bare `ret 4`. Slot 4 of `PhaseLogo`
 is `0x005674E0`, which calls `0x0056A030` on the wrapped menu when its byte
-argument is nonzero (STATIC). Who calls slot 4, and with what, is `UNKNOWN`.
+argument is nonzero (STATIC). The callers of slot 4 traced here are in
+[Preload queue](#preload-queue).
+
+## Preload queue
+
+STATIC. `0x00565B20(kind, mode)` builds a phase through the factory, calls its
+slot 4 with 0 and appends it to a queue of the owning element. The element
+update `0x00565B70` takes the queued phase as current once element byte `+0x9C`
+is set and `0x004D6F90` returns false. It then calls slot 4 with 1, at
+`0x00565C50` for a queued mode 0 and at `0x00565C7D` for mode 1.
+
+STATIC. The show slot of `Esrb` preloads factory argument 3, a logo phase with
+a clear go flag (call `0x0056B2E8`). The show slot `0x0056B640` of the menu
+with the vtable cell `0x00FA5A78` preloads the same argument (`0x0056B725`).
+The show slot of `SqexLogoMenu` preloads argument 10 when `0x004D7200` returns
+2 (`0x0056B828`).
+
+STATIC. The fourth caller is the `PhasePsnWaiting` constructor `0x006B53B0`
+(call `0x006B5407`). It preloads the factory argument that it receives as its
+extra argument, with mode 1, on the element that `0x004D7300` reads from
+`+0x4BC` of its first constructor argument. The factory cases for arguments 5
+through 9 call it at `0x0055E14D`, `0x0055E17D`, `0x0055E1AD`, `0x0055E1DD` and
+`0x0055E20D` with 2, 3, 4, 13 and 14. A rel32 scan finds no other call or jump
+to `0x00565B20`, and the image holds no dword equal to its address.
+
+INFERRED. A logo phase that was preloaded gets its go flag when it becomes
+the current phase, and on the `Esrb` route the logo follows the rating screen.
 
 ## Logo screen
 
@@ -86,8 +112,8 @@ matches (STATIC).
 The update, secondary slot 1 `0x0056AD40`, runs with the receiver at
 `+0x1B8`. The offsets below are from the start of the menu (STATIC):
 
-1. While byte `+0x22C` is clear it requests SE `0x035B000C` through the sound
-   module and sets the byte (`0x0056AD49..0x0056ADA2`).
+1. While byte `+0x22C` is clear it requests SE `0x035B000C` at volume 0.0
+   through the sound module and sets the byte (`0x0056AD49..0x0056ADA2`).
 2. While byte `+0x22D` is clear it returns unless the predicate `0x004D75B0`
    is true and virtual `+0x24` of the object `0x004D74C0` returns is not 1,
    and then sets the byte (`0x0056ADA6..0x0056ADDB`).
@@ -95,8 +121,8 @@ The update, secondary slot 1 `0x0056AD40`, runs with the receiver at
    (`0x0056ADDF..0x0056ADED`).
 4. It adds 1 to `+0x228` and compares the old count with `+0x224`. When they
    are equal and byte `+0x22F` is clear, it calls `0x006A4D60(1, 1, 0)`,
-   requests SE `0x035B000C` through `0x00567070` and sets `+0x22F`
-   (`0x0056AE35..0x0056AE99`). When the old count is `+0x224` plus 4, it calls
+   requests SE `0x035B000C` at volume 1.0 through `0x00567070` and sets
+   `+0x22F` (`0x0056AE35..0x0056AE99`). When the old count is `+0x224` plus 4, it calls
    `0x009871C0(-1, -1, -1, -1)` on `+0x1D8`, then `0x0056A040` and
    `0x006A4DB0` (`0x0056AE03..0x0056AE2B`).
 
@@ -221,8 +247,10 @@ attribute writes nothing (INFERRED, by the same reasoning the
 
 ## Open
 
-- Which phase factory arguments the bootup sequence passes, and who calls the
-  phase slot 4 routines.
+- Which phase factory argument the bootup sequence starts with, and the callers
+  of slot 4 outside the [preload queue](#preload-queue).
+- The predicate and the virtual `+0x24` that gate the logo update, and so how
+  long the logo waits before its second sound request.
 - The roles of `0x009871C0`, `0x006A4D60`, `0x006A4DB0` and `0x004D6F90`.
 - Whether the logo and rating updates run once per frame.
 - The text sources of `Label_Ver_0` through `Label_Ver_2`.
@@ -233,7 +261,8 @@ Check the executable size and SHA-256, map VAs to file offsets through the
 section table, and disassemble each cited routine from its entry. Read the
 jump table at `0x0055E4DC`, the vtables and their locators at `[vtable - 4]`
 with the names at type descriptor `+0x08`, the strings at the cited
-addresses, and the import thunk at `0x00F3E1BC`. Search the image bytes for
+addresses, and the import thunk at `0x00F3E1BC`. Scan the code section for
+rel32 calls and jumps to `0x00565B20`. Search the image bytes for
 `Platform` in ASCII and UTF-16LE and for the dword `0xFF614C87`. Decode the
 title templates with the cited rule. No decompiled body or ignored export is
 a tracked evidence dependency.

@@ -31,11 +31,12 @@ paths below use the numeric form `data/BB/BB/BB/BB.DAT`.
 | The category table holds 22 bases and is indexed with no bound check | STATIC | [Number split](#number-split-and-category-table) |
 | A volume at or below zero first calls module slot 8 | STATIC | [Number split](#number-split-and-category-table) |
 | The play is module slot 4 on the shared request object | STATIC | [Number split](#number-split-and-category-table) |
-| The module keeps three request objects and every effect entry uses the third | STATIC | [Number split](#number-split-and-category-table) |
+| The module keeps three request objects. The entry functions address the third, and not every effect play uses it | STATIC | [Number split](#number-split-and-category-table) |
 | The installation banks hold 83, 110, 425, 18 times 55 and 1 files | OBSERVED | [Installation banks](#installation-banks) |
 | Decoded markup holds 1012 actions in 200 template files with file numbers 1 through 82 | OBSERVED | [Markup census](#markup-census) |
 | Two driver texts differ only in the VOICE bus number and the mode value picks one | STATIC | [Driver configuration](#driver-configuration) |
-| The meaning of the per-bus numbers | UNPROVED | [Driver configuration](#driver-configuration) |
+| The number on a `BUS` line is the input limit of that bus, and bus N is the Nth line | STATIC | [Driver configuration](#driver-configuration) |
+| The driver reads the byte at `+1` of a sound entry as its one-based bus | STATIC | [Bus of a container](#bus-of-a-container) |
 | OLD installs curve mode 3. The track scalar uses its bounded identity branch, and selected layout voices request a separate interpolation | STATIC | [Driver volume curve](#driver-volume-curve) |
 | Eight entry functions play sounds and their direct call and jump sites are enumerated by a rel32 scan | STATIC | [Entry points](#entry-points-and-callers) |
 | The role of each caller | INFERRED | [Entry points](#entry-points-and-callers) |
@@ -49,6 +50,16 @@ paths below use the numeric form `data/BB/BB/BB/BB.DAT`.
 | The footstep entry composes two IDs from nine arguments | STATIC | [Footsteps](#footsteps) |
 | The footstep entry plays only when an interlocked flag at `0x0132F3CC` reads 1 | STATIC | [Footsteps](#footsteps) |
 | The writers of that flag after its initializer | UNPROVED | [Footsteps](#footsteps) |
+| The first logo request is at volume 0.0. The second logo request and the location pick request are at 1.0 | STATIC | [Volumes](#volumes) |
+| The Limsa Lominsa, Gridania and Ul'dah location rows request category 0 indexes 15, 14 and 16, and a negative row tag reaches no play | STATIC | [Location rows](#location-rows) |
+| The `LocationPhase` destructor releases the phase request object with 500 | STATIC | [Location request release](#location-request-release) |
+| A caller of the second release routine `0x00860050` | NOT FOUND | [Location request release](#location-request-release) |
+| The route from a pick to the next screen releases nothing, and a play on a cached resource overwrites the held handle with no release | STATIC | [Location request release](#location-request-release) |
+| Whether the phase is deleted elsewhere, and the unit of 500 | UNPROVED | [Location request release](#location-request-release) |
+| A later cached play can end an earlier sound through a nonzero rule record of the new sound or past the input limit of its bus | STATIC | [Overlapping plays](#overlapping-plays) |
+| Another route from a later cached play to the end of an earlier sound | NOT FOUND | [Overlapping plays](#overlapping-plays) |
+| The three location containers are on bus 4 and their rule records are zero at `+2` | OBSERVED | [Overlapping plays](#overlapping-plays) |
+| Which sound a bus past its input limit ends | UNPROVED | [Overlapping plays](#overlapping-plays) |
 
 STATIC means read from instructions or data in the pinned executable.
 OBSERVED means measured on the retained installation. INFERRED means the
@@ -176,8 +187,14 @@ object plus `0x928`, returned by `0x004D7500`.
 The module setup `0x004B7340` builds three request objects at `0x0132F384` with
 a stride of `0x18`. The music request `0x004B7650` addresses the array at
 `0x004B766B` as `0x0132F384` plus `0x18` times a selector read from
-`0x0132F32C`. Every sound effect entry in this page uses index 2, which is
-`0x0132F3B4`, so effects do not share a request object with the music slots.
+`0x0132F32C`. The [entry functions](#entry-points-and-callers) and the logo menu
+method address index 2, which is `0x0132F3B4`, directly or through the category
+play, so a play on it does not share a request object with the music slots. Not
+every effect play uses that object. The clip play can select
+[other request objects](cut-scheduler-clip-payloads-ranks-14-22.md#rapturesoundclip),
+`LocationPhase` slot 20 plays through the object at its own `+0x380`
+([volumes](#volumes)) and the creation list menu plays through three objects of
+its own ([creation voice samples](#creation-voice-samples)).
 
 ## Installation banks
 
@@ -338,9 +355,13 @@ otherwise. What the key holds was not traced.
 | `NULL10` | 1 | 2D | 44100 | OFF |
 | `HQ` | 4 | 2D | 44100 | OFF |
 
-The numbers may be per-bus voice counts but that is UNPROVED. Which bus a given
-play request reaches, and the effect of the SCD priority switch, were not
-traced into the driver.
+STATIC. The `BUS` branch of the parser keeps the number as the low byte of one
+record per line (`0x00B67EC3..0x00B67F49`). The bus setup builds bus N from
+record N counted from 1 (`0x00B58033..0x00B58106`), and the bus constructor
+`0x00B62CC0` stores the record at bus `+0x08`. The start routine reads that byte
+next to the assert text `0 < busCtrl.GetMaxInputs()`
+(`0x00B706BE..0x00B706ED`), so the number is the input limit of the bus. The
+effect of the SCD priority switch was not traced.
 
 ### Bus of a container
 
@@ -357,8 +378,11 @@ majority value per bank matches the bank's role: 4 for category 0, 1 for
 songs, 3 for the voice banks and 6 for the footstep banks. The census is
 recorded in
 [Sound container bus byte](https://github.com/XIVLegacy/xivl-client-data/blob/ed860d7658e72c259ac3e3238cfcf29a16623926/docs/sound-container-bus-byte.md).
-The driver routine that reads the byte was not traced, so the reading that
-a container plays on the one-based bus line its byte names is INFERRED.
+STATIC. The byte is `+1` of the first sound entry: the bank loader `0x00B77EE0`
+takes the entry offset table of a revision 2 or 3 container from file offset
+`0x50`. The create path reads that byte as a one-based bus index (`0x00B572A0`)
+and the layout sound reads it as its bus list (`0x00B78800`). A container
+therefore plays on the bus line its byte names.
 
 ## Driver volume curve
 
@@ -541,6 +565,124 @@ sites. Eleven functions among them were not traced to a sound play, and they are
 listed in the manifest. The bootup phases
 `CISLoginPhase`, `PatchPhase`, `TitlePhase` and `CharacterSelectionPhase` call
 the music request `0x004B7650`.
+
+## Bootup literal plays
+
+The facts in this section are read from disassembly of the same executable.
+They are not `staticChecks` rows.
+
+### Volumes
+
+STATIC. All three sites call module slot 4 with the argument order of the
+[number split](#number-split-and-category-table) play, directly or through
+`0x00567070`. The third argument is the volume.
+
+| Site | Request object | Volume |
+| --- | --- | ---: |
+| `0x0056ADA0`, `SqexLogoMenu` slot 1, first update | `0x0132F3B4` | 0.0 |
+| `0x0056AE94`, `SqexLogoMenu` slot 1, through `0x00567070` | `0x0132F3B4` | 1.0 |
+| `0x00865D2E`, `LocationPhase` slot 20 | phase `+0x380` | 1.0 |
+
+The first logo request is therefore at volume 0.0. The second one runs on the
+update that passes the [logo screen](bootup-phase-owners.md#logo-screen)
+texture and go test.
+
+### Location rows
+
+STATIC. The shared creation initializer `0x008D6610` looks up the large
+Buttons by the format `Button_MenuBig_%d` (`0x010628FC`) with a number that
+starts at 1, stores them from phase `+0x260` and writes the number less 1 to
+Button `+0x29C` (`0x008D697E..0x008D6986`). It registers the thunk
+`0x008D5D90` for `Click`. The thunk passes that tag to slot 20 while phase
+byte `+0x218` is zero. `LocationPhase` captions the Button with index `i` from
+town record `i`, in Limsa Lominsa, Gridania and Ul'dah order
+([row captions](../input/sqwt-creation-menu-pointer.md#standard-locationphase-row-captions-and-installed-icon-cells)).
+Slot 20 uses the same tag to pick the index. The three rows therefore request:
+
+| Row | Resource |
+| --- | --- |
+| Limsa Lominsa | `0x035B000F` |
+| Gridania | `0x035B000E` |
+| Ul'dah | `0x035B0010` |
+
+A negative tag, which the Previous and Exit Buttons carry, reaches no play
+(`0x00865C78..0x00865C7A`).
+
+### Location request release
+
+STATIC. The constructor `0x0085FED0`, slot 20 and the destructor `0x0085FFB0`
+address the request object at `+0x380`. The destructor passes it to module
+slot 6, the release of the
+[music request path](music-song-table.md#request-path), with 500
+(`0x0085FFF3..0x0086000E`).
+
+STATIC. The routine `0x00860050` also passes that object to module slot 6 with
+500. The image holds no rel32 call or jump to it and no dword equal to its
+address, so no caller of it is traced.
+
+STATIC. The route from a pick to the next screen releases nothing. The close
+completion `0x00865340` queues the forward selector. The arm `0x006AFF7B` of
+the manager switch builds `DecisionPhase` at manager `+0x1C88` and leaves
+`LocationPhase` at `+0x1C84`, which the arm for selector `0x16` fills only
+while it is null (`0x006AFF0D`). The handler `0x006B11F0` of command `0x18`
+calls slot `+0x28` of the phase that the command carries. The
+`BootupManager` destructor `0x006B2AC0` deletes the 27 phase slots from
+`+0x1C2C` (`0x006B2DAD..0x006B2DCE`).
+
+STATIC. A play on a cached resource, `0x004429D0`, builds a temporary sound
+controller and copies its two handle dwords over the request object through
+`0x00B527D0`, which calls nothing else. It destroys the temporary through
+`0x00B527C0`, which writes the vtable cell and returns, and then starts the
+sound through the request object (`0x00443A10`). The path issues no release for
+the handle the object held before.
+
+UNPROVED: whether code outside the manager's own routines deletes the phase and
+the unit of the release argument 500.
+
+### Overlapping plays
+
+STATIC. A cached module play uses a bank held in memory: the load completion
+`0x00443390` of `Component::Sound::SoundCacheSound` registers the file through
+`SoundDriver` slot `+0x10` (`0x00E37C70`). On a 2D bus the play makes a layout
+`PointSound` (`0x00E39460`, `0x00B31600`), whose update `0x00B4A4A0` asks the
+driver for the sound, and `0x00E38E50` creates it. The handle that the next play
+overwrites is two dwords, and the driver gets no call for it. These routes let
+a later play end an earlier sound:
+
+- Rule record. `0x00E38E50` takes the record that bits 16 to 31 of the entry
+  attribute word select (`0x00B87D70`). It calls the rule routine `0x00B59AB0`,
+  which can stop or change other sounds, only when the record byte `+0` and
+  the record u16 `+2` are both nonzero (`0x00E38F3A..0x00E38F6D`).
+- Input limit at the start. The start routine `0x00B705A0` counts the sounds
+  of the bus with the new one. When the count is above the input limit it
+  takes a sound of the lowest priority (`0x00B62A40`) and stops it
+  (`0x00B706ED..0x00B7074C`).
+- Input limit of the layout lists. The layout manager sizes one list per bus to
+  the same limit (`0x00B32AA0`) and stops a sound that a full list pushes out
+  (`0x00B34030`, `0x00B34C00`).
+
+STATIC. `0x00B5DDC0` refuses the new sound when no sound slot or voice is free
+and stops none. Its refusal of a second sound of one bank is on the branch of
+bank flag 8, which the stream bank constructor `0x00B78D40` sets. The updates
+`0x00B5B1E0` and `0x00B5B130` advance each track from its own state and release
+sounds that report their end. An external attribute table can replace the
+limits and add rules. The one write of 1 to its enable byte `0x01366228` that
+was found is at `0x00B920DB`, and the image holds no rel32 call or jump to that
+routine `0x00B92090` and no dword equal to its address.
+
+NOT FOUND: the routines named in this section hold no other route by which a
+later cached play ends an earlier sound.
+
+OBSERVED. The containers `0x035B000E`, `0x035B000F` and `0x035B0010` of the
+retained installation each hold one sound entry at file offset `0xA0` with one
+track, bus 4, priority 220, type 1 and attribute word 0. The rule record of
+each, at file offset `0x160`, has 1 at `+0` and 0 at `+2`.
+
+A location sound therefore ends no earlier sound while the `System` bus, bus 4
+with an input limit of 8, holds at most eight sounds with the new one.
+
+UNPROVED: which sound a bus past its limit ends, and which other sounds the
+`System` bus holds during a location pick.
 
 ## Server-driven sound
 
@@ -755,8 +897,12 @@ A reimplementation of the UI sound path may rely on the following.
   reaches no sound call.
 - Play the message sounds for result entries with message IDs `0x846E` and
   `0x8475` at the target actor position, category 0 indexes 55 and 56.
-- Play category 0 index 12 for the logo menu, 49 for a screenshot and 14, 15
-  and 16 for the three location selections.
+- Play category 0 index 12 for the logo menu, 49 for a screenshot and 15, 14
+  and 16 for the Limsa Lominsa, Gridania and Ul'dah location rows. See
+  [Bootup literal plays](#bootup-literal-plays) for the volumes and the
+  location request release.
+- Let a later location sound play over an earlier one while the `System` bus
+  holds at most eight sounds ([overlapping plays](#overlapping-plays)).
 - Resolve creation voice samples from the two tables above. The numeric path
   form follows [the music page](music-song-table.md#formatter-mode).
 
@@ -764,8 +910,8 @@ A reimplementation of the UI sound path may rely on the following.
 
 - The event that fires each markup file number beyond the trigger kind counts.
 - The client unit of `Volume` 100 on two markup actions.
-- The driver reader of the container bus byte, 3D placement and the SCD
-  priority switch.
+- 3D placement, the SCD priority switch and the sound a bus past its input
+  limit ends.
 - Resource ID sources of the action table play and the clip play.
 - The footstep argument roles and the writers of the gate flag.
 - The meaning of the creation keys, the position 3 rule and any in-world voice
