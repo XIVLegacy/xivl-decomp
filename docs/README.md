@@ -22,6 +22,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor architecture](actor/architecture.md)
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Character movement displacement branch](actor/character-movement-displacement.md)
+- [CharaActor ground placement acceptance](actor/ground-placement-acceptance.md)
 - [Chara look-at records and their consumers](actor/chara-look-at-consumers.md)
 - [LookAtIKObject record, goal and step](actor/look-at-ik-record-and-solver.md)
 - [Face default motions and the blink](actor/face-default-and-blink.md)
