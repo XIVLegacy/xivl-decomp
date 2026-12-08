@@ -552,6 +552,7 @@ Each finding records its evidence and the limits of what it establishes.
   Window focus redirect, null route stores and a class for each flagged Button.
 - [Escape routing and key sheet selection](input/escape-key-routing.md)
 - [Window shortcut key routing](input/window-shortcut-routing.md)
+- [Target shortcut key routing](input/target-shortcut-routing.md)
 - [Sqwt header press, window show and the keyboard focus query](input/sqwt-press-focus-script-query.md) -
   Focus commit writes, form resolution, header attachment, show focus step and
   the unproved links.
