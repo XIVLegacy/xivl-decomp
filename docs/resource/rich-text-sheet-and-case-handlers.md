@@ -5,7 +5,8 @@ row through a handler vector. This page records which token ids have a
 handler, how the six integer comparison leads order their operands, and what
 four handlers do: `0x25` prints an integer as base 60 groups, `0x28` reads a
 cell of a named sheet, `0x2B` capitalizes the first letter of a string and
-`0x2D` capitalizes every word. The handlers
+`0x2D` capitalizes every word. It also records the time operand leads and the
+handler `0x07` that sets their value. The handlers
 `0x08`, `0x09`, `0x20` and `0x29` stay with
 [Sqwt plain text reference lookup](sqwt-plain-text-reference-lookup.md),
 SQTP-04 and SQTP-06, and
@@ -330,6 +331,41 @@ INFERRED. Base 60 groups joined by a separator have the shape of a duration
 display. The join rests on the divisor 60 alone. The unit of the value and the
 separators that installed rows supply are not traced. UNKNOWN.
 
+## RT-06: Time operands and handler 0x07
+
+The integer decoder `FUN_00CB2D50` answers the operand leads `0xD8` to `0xDF`
+as follows through the jump table at `0x00CB3230` (`0x00CB30A4..0x00CB3141`). STATIC.
+
+| Lead | Value |
+| --- | --- |
+| `0xD8` | The result of `0x004E36A0` modulo 1000 |
+| `0xD9` to `0xDC` | The dwords at `0x01378630`, `0x01378634`, `0x01378638` and `0x0137863C` |
+| `0xDD` | The dword at `0x01378648` plus 1 |
+| `0xDE` | The dword at `0x01378640` plus 1 |
+| `0xDF` | The dword at `0x01378644` plus 1900 |
+
+`FUN_00D35460` takes a time value, uses the current time when the value is 0,
+converts it with the C library local time routine and stores the fields from
+`0x01378630` on in `struct tm` order. The leads `0xD9` to `0xDF` are therefore
+the second, minute, hour, day of month, weekday from 1, month from 1 and year
+of that local time. Its two callers are the handler `0x07` (`0x00C9EFC0`), which
+passes its decoded integer operand, and `0x004B3C50`, which passes 0 at
+`0x004B3C94` and is reached through the table cell `0x00F8CC20`. STATIC. The
+caller of `0x004B3C50` and its rate are untraced. UNKNOWN.
+
+Installed-data observation: `worldMaster` row 25304, the text of the `/clock`
+command, reads these leads in its `ja`, `en`, `de`, `fr` and `chs` cells. The
+`en`, `de` and `fr` cells hold no `0x07` token, nested payloads included. The
+`ja` cell holds two, with the operand bytes `E8 04` and `E8 06`. The `chs` cell
+holds three, with `E8 04`, `E8 06` and `E8 08`. Read with
+[SQTP-04](sqwt-plain-text-reference-lookup.md#sqtp-04-supplied-argument-selectors-and-output-handlers)
+and the literal rule of
+[SQTP-05](sqwt-plain-text-reference-lookup.md#sqtp-05-bounded-framing-and-reference-encoding),
+these operands select supplied arguments 3 and 5 in `ja`, and 3, 5 and 7 in
+`chs`, counted from one. In those two cells the leads after a `0x07` token
+follow the value that token set, and the leads before the first one follow an
+earlier write.
+
 ## Reproduction bounds
 
 Verify the executable identity and PE32 base. Read the vtable `0x01108ECC`
@@ -348,5 +384,6 @@ outside published artifacts.
 | Handler failure | `0x00CB2938..0x00CB2948`, `0x00CB2AB4..0x00CB2AC5` |
 | Case handlers | `0x00C9FC20..0x00C9FD3F`, `0x00C9FD50..0x00C9FE0F`, `0x00445220..0x004453A5` |
 | Base 60 handler | `0x00C9F850..0x00C9F988`, `0x00454ED0..0x00454F3E`, table `0x00455380` plus 20 bytes, `0x00455151..0x00455272`, `0x00455347..0x00455361`, literals at `0x00F6776F`, `0x00F67775`, `0x00F677A8`, `0x00F677B0`, `0x00F677B4`, `0x00F677C0`, `0x00F677C4`, `0x00F677CC` |
+| Time operands | `0x00CB30A4..0x00CB3141`, table `0x00CB3230` plus 32 bytes, `0x00C9EFC0..0x00C9EFF3`, `0x00D35460..0x00D354CF`, `0x004B3C90..0x004B3C94`, `worldMaster` row 25304 |
 | Language and exceptions | `0x00C98150..0x00C98154`, `0x01108EA4` plus 24 bytes, `0x01108E70` plus 4 bytes, `0x01108E78` plus 3 bytes |
 | Installed sheet | Definition resource `0x0B450269` and the `xtx/_text_ui` definition `0x0B450082` for the per-language fields and the row 231 operands |
