@@ -16,8 +16,9 @@ observations come from disassembly and decompilation of the functions named
 below with Ghidra 12.1.4 through ghidra-cli. Table and string reads were taken
 from the section-mapped bytes of the same PE. The sheet cells come from the
 [text command sheet rows](https://github.com/XIVLegacy/xivl-client-data/blob/main/docs/text-command-rows.md).
-The [lookup sheet definitions](#lookup-sheet-definitions) come from two
-decoded definition documents of the installed client.
+The [lookup sheet definitions](#lookup-sheet-definitions) and the
+[item word sheet definition](#item-word-sheet-definition) come from decoded
+definition documents of the installed client.
 
 ## Entry and result
 
@@ -30,6 +31,10 @@ from `+0x04` and a vector of `Utf8String` values at `+0x10`. STATIC.
 | --- | --- |
 | Returns 1 | `MOV AL,1` at `0x0056E5BD`, reached from `0x0056E592` |
 | Returns 0 | `XOR AL,AL` at `0x0056E96D`, reached from `0x0056E942` |
+
+The parser works on a copy of the line. It passes the line through the object at
+`this+0xC` with the flags 1, 0 and 1 (`0x0056E429..0x0056E43B`) and replaces
+each U+3000 in the copy with a space (`0x0056E454..0x0056E4A4`). STATIC.
 
 The false answer is reached by three branches to `0x0056E942`:
 
@@ -132,11 +137,19 @@ STATIC.
 
 ## Numeric word loop
 
-The loop at `0x0056E6F3..0x0056E77B` runs three times (`CMP EDI,3` at
-`0x0056E778`). Word `n` is resolved from token `n+1` through `0x0056E040` when
-`n` is below the word count stored at output `+0x02` and the token exists
-(`0x0056E70A..0x0056E717`). Otherwise the dword is `0xFFFFFFFF`
+The loop at `0x0056E6F3..0x0056E77B` counts `n` from 0 while it is below 3
+(`CMP EDI,3` at `0x0056E778`). Word `n` is resolved from token `n+1` through
+`0x0056E040` when `n` is below the word count stored at output `+0x02` and the
+token exists (`0x0056E70A..0x0056E717`). Otherwise the dword is `0xFFFFFFFF`
 (`0x0056E769`). The loop stores each result at output `+0x04 + 4*n`.
+
+Before each resolver call the loop stores `-1` in a local that it passes as the
+third argument (`0x0056E721..0x0056E735`). When the local is not negative after
+the call, the loop adds 1 to the word count at output `+0x02`, advances `n` and
+the token index, and stores the local in the next dword
+(`0x0056E74B..0x0056E765`). The common step then advances both again, so one
+resolver call can fill two dwords. Only the [item name form](#item-name-form)
+writes the local. STATIC.
 
 ## Text word loop
 
@@ -181,12 +194,157 @@ EDI,0` and `CMP EDI,1` at `0x0056E092` and `0x0056E0C2`):
 | 0 | Number: `0x004553A0` then `0x004555A0` with base 10 (`0x0056E09E..0x0056E0B5`) |
 | 1 | Command word: a token that lacks a leading `/` is joined to the literal `/` (`0x00FA5D74`) and looked up through `0x0056D3C0` (`0x0056E0C5..0x0056E14B`) |
 | 2 and above | Table lookup `0x0056D6E0(token, kind - 2)`, which calls `0x0056D4D0` (`0x0056E2CC..0x0056E2D1`) |
-| -1 | Item form: split by the literal `+` (`0x00FA5D78`), with calls to `0x004555A0`, `0x0056E9C0` and `0x0056D720` (`0x0056E15D..0x0056E267`) |
-| below -1 | Table lookup `0x0056D720(token, -1 - kind)` (`0x0056E2BC..0x0056E2C5`) |
+| -1 | [Item name form](#item-name-form) (`0x0056E15D..0x0056E267`) |
+| below -1 | [Item word lookup](#item-word-lookup) `0x0056D720(token, -1 - kind)` (`0x0056E2BC..0x0056E2C5`) |
 
-The installed rows use kinds -1, 0, 1, 2 and 3. The number rule beyond the
-base, any case change made to a token before a compare, and the bodies of
-`0x0056D720` and `0x0056E9C0` are untraced.
+The installed rows use kinds -1, 0, 1, 2 and 3. The number rule of kind 0
+beyond the base, and any case change made to a token before a compare of kinds
+1 to 3, are untraced.
+
+## Item name form
+
+The resolver splits the token on the literal `+` (`0x00FA5D78`) through
+`0x0044F840`, which yields the nonempty runs between separators
+(`0x0056E192..0x0056E1C1`). With at least one run it writes the third argument
+and looks up the first run:
+
+- With two or more runs the value is the base 10 conversion of the second run
+  through `0x004555A0`. With one run the value is 0 (`0x0056E1EB..0x0056E212`).
+- `0x0056E9C0` removes the characters of the literal at `0x00FA5D7C` (space,
+  tab and line feed) from the end of the first run (`0x0056E214..0x0056E240`).
+- The trimmed run goes to the [item word lookup](#item-word-lookup) with sheet
+  index 0 (`0x0056E259..0x0056E267`).
+
+With no run the whole token goes to the lookup with sheet index 0 and the third
+argument is not written (`0x0056E297..0x0056E2C5`). The value is written before
+the lookup, so a name that matches nothing still adds a dword. STATIC.
+
+For base 10, `0x004555A0` adds digits from the last character toward the first,
+stops at the first character that is not `0` to `9`, and negates the sum when
+that character is `-` (`0x004556C9..0x0045574D`). STATIC.
+
+## Item word lookup
+
+`0x0056D720(token, index)` reads the `ExcelSheetKeeper` pointer at receiver
+`+0x60 + 4*index` and returns `0xFFFFFFFE` when it is null or no row matches
+(`0x0056D76B..0x0056D82C`). It walks the keeper through `0x00CA6FA0` and
+`0x00CA7020`, an ordered map traversal by row key, and ends at a null row
+pointer. For each row it:
+
+- Reads the cell of the column in byte `index` of the array at `0x01337CF0`
+  (`0x0056D7A2..0x0056D7AC`).
+- Passes a copy through the [text cleaner](#text-cleaner)
+  (`0x0056D791..0x0056D7D3`).
+- Compares the result with the token through `0x0044F710` with a last argument
+  of 1 (`0x0056D7DC..0x0056D7E4`).
+
+The first equal row returns its key. STATIC.
+
+### Word compare
+
+`0x0044F710` calls `0x0044F680`, which walks both strings one unit at a time
+through `0x0044F4B0` and selects the 64-byte table `0x00F67648` for a nonzero
+last argument. A unit is:
+
+| Bytes | Value |
+| --- | --- |
+| ASCII `A` to `Z` or `a` to `z` | The table entry of the letter plus `0x40` |
+| `C3` then `80` to `BF` | The table entry at 32 plus the low five bits of the second byte, plus `0x40` |
+| Another UTF-8 sequence | Its bytes |
+
+The table maps each ASCII letter to its upper case form. Its entries 32 to 63
+give these base letters for U+00C0 to U+00DF in order, and again for U+00E0 to
+U+00FF: seven of `A`, then `C`, four of `E`, four of `I`, then `D`, `N`, five
+of `O`, the value of `[`, then `O`, four of `U` and three of `S`. The strings
+are equal when their units are equal to the end of both. STATIC.
+
+### Text cleaner
+
+`0x00C99F40` with a zero argument constructs a
+`Component::Text::TextCleaner` with no handler for any string token type.
+`0x00C99E80` takes a string and three flags (`RET 0x10`). It forwards the
+caller's first two flags to `0x00C99B80` and passes a literal 1 as the third
+(`0x00C99EC7..0x00C99EE2`). It never reads the caller's third flag. The lookups
+on this page pass 1, 0 and 1 (`0x0056D7C5..0x0056D7D3` and
+`0x0056D62C..0x0056D63E`). With the first flag set, a token without a handler is
+skipped whole (`0x00C99C55..0x00C99C6B`). Each U+3000 in a text run
+(`0x01108C6C`) is replaced by a space (`0x01108C68`)
+(`0x00C99D38..0x00C99D8C`), whatever the caller's third flag is. Other text is
+copied. STATIC.
+
+`0x00C99B80` fails on a token type above `0x36` (`0x00C99C00..0x00C99C02`), a
+malformed token length (`0x00C99C33..0x00C99C4B` and
+`0x00C99C70..0x00C99C7A`) or a text run that `0x00445C70` rejects
+(`0x00C99D15..0x00C99D1C`). `0x00C99E80` then leaves the input string unchanged
+(`0x00C99EE7..0x00C99EE9`). STATIC.
+
+## Item word sheets
+
+`0x0056D890` also walks three names at `0x01338158`, `0x54` bytes apart. The
+static initializer `0x00F0CA30` sets them to `xtx/itemName` (`0x00FA5D50`),
+`xtx/quest` (`0x00FA5D44`) and `xtx/guildleve` (`0x00FA5D34`). For a null
+keeper pointer it opens the sheet through the provider's slot `+4`, stores the
+byte from sheet slot `+0x1C` in `0x01337CF0` at the sheet's index and
+constructs the keeper with `0x00CA72D0`. For a keeper that exists it calls
+`0x00CA6E20`. STATIC.
+
+A keeper starts empty. A row enters it through `0x0056D990`, which reaches
+`0x00CA71A0` and counts a repeated key, and leaves through `0x0056D9F0`, which
+reaches `0x00CA7120` and removes the key when its count ends. `0x0056D990`
+selects the keeper by comparing the sheet name it receives with the three names
+at `0x01338158` (`0x0056D998..0x0056D9C4`). The only callers
+of the two are the wrappers `0x0075CD00` and `0x0075CD40`. Those are called by
+the natives `_loadWord` (`0x006EC380`) and `_unloadWord` (`0x006EC4B0`) and by
+`0x006F1D00`. The lookups therefore search loaded words only. STATIC.
+
+`_loadWord` prepends the literal `xtx/` (`0x00FD4E28`) to the script's sheet
+word (`0x006EC429..0x006EC467`), so `itemName` selects the `xtx/itemName`
+keeper. `0x006F1D00` loads and unloads `xtx/guildleve` words only: both of its
+calls (`0x006F2084` and `0x006F20F5`) pass the name built from the literal
+`0x00FD4B9C` (`0x006F2011..0x006F201A`). STATIC.
+
+### Item word sheet definition
+
+The game master names definition resource `189071399` for `xtx/itemName`. The
+document decodes with the same `decode_document`.
+
+| Definition | Carrier bytes | Carrier SHA-256 | Decoded bytes | Decoded SHA-256 |
+| --- | ---: | --- | ---: | --- |
+| `189071399` | 26125 | 15a3ddf5259b62dc706d914618c39415167c77c5cc408cefcb365caec2200ab6 | 26124 | 068b70081b1627ebfef92badc237708b561e933a7021d6716f5c5771b1b0e9af |
+
+Each language entry has a `SHEET|DEF` pair: `ja` 4, `en` 5, `de` 11, `fr` 19
+and `chs` 131. The [default column
+finding](../resource/logcontrol-text-lookup.md#default-column-configuration)
+shows the override that stores the pair's value at `ExcelSheet +0x0B`. That the
+byte still holds it when `0x0056D890` reads it is the same unproved link as for
+[sub-command words](#lookup-sheet-definitions). STATIC for the definition
+values.
+
+### Loaded item words
+
+The shipped `ItemBaseClass._onInit` calls `_loadWord("itemName", catalog)` for
+an item that has an owner, and `_onFinalize` unloads it
+([text command clause census](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/text-command-clause-census.md#item-words)).
+After the native held item callback stores a `Normal` or `Important` item in
+its package slot, it runs the item's `_onInit` when a virtual test answers 1
+([held item script class](../script/virtual-item-creation.md#held-item-script-class)).
+
+INFERRED. At the time of a typed line every `Normal` or `Important` item in a
+held package is a loaded word. The unproved link is that the initialization
+test answers 1 for each such item and that its queued script load has finished.
+Neither was observed in a running client.
+
+Two other sources of item words are untraced:
+
+- A held `Money` item also reaches `0x006F7000`, with no predicate when the
+  third argument of `0x006F7800` is zero. Whether its class loads a word is
+  untraced.
+- An item outside the held packages that runs `_onInit` with an owner would be
+  a loaded word.
+
+A claim that the loaded words are the held `Normal` and `Important` items and no
+others is a second unproved link, and a duplicated name makes the first key
+depend on it.
 
 ## Lookup tables
 
@@ -237,11 +395,10 @@ first match. STATIC:
   one `0x00C9A480` call and one compare on either branch. It has no retry on
   another column and does not use sheet slot `+0x20`.
 - When reader `+0x6D` is 1, it copies the cell string, passes the copy through
-  the text evaluator `0x00C99E80` and compares the result with the token
+  the [text cleaner](#text-cleaner) and compares the result with the token
   through `0x00445D20` (`0x0056D5F6..0x0056D653`). Otherwise it compares the
   cell with the token through `0x004454E0` (`0x0056D67B..0x0056D695`). Both
-  compares require equal length and equal bytes. What the evaluator changes
-  is untraced.
+  compares require equal length and equal bytes.
 
 ## Lookup sheet definitions
 
@@ -310,18 +467,26 @@ site at `0x004DC058..0x004DC0B7` and the load call at `0x004DA7C1`. Read the
 `ExcelSheet` table at `0x0110C6D4` and its slot targets, then follow the
 override `0x00CAFA80`, the registration `0x00C98580`, the language code
 function `0x00D34D20` with its literals at `0x01110654..0x01110668`, and the
-module initialization and startup call. Decode the two definition resources
-from an installed client, compare their hashes and read the `lang`, `param`
-and index values. Read the sheet cells from an extraction of the installed
-client with the recipe of the linked sheet page.
+module initialization and startup call. Decode the definition resources from
+an installed client, compare their hashes and read the `lang`, `param` and
+index values. Read the sheet cells from an extraction of the installed client
+with the recipe of the linked sheet page.
+
+For the item form, disassemble `0x0056E040`, `0x0056E9C0`, `0x0056D720`,
+`0x00C99B80`, `0x00C99E80`, `0x0044F4B0`, `0x004555A0`, `0x0056D990`,
+`0x006EC380` and `0x006F1D00`, decompile `0x00C99F40`,
+`0x0056D890` and `0x0044F680`, read the 64 bytes at `0x00F67648` and the
+literals named above, and list the callers of `0x0056D990`, `0x0056D9F0`,
+`0x0075CD00` and `0x0075CD40`.
 
 ## Boundary
 
 The pre-check object, the `/tell` extra string, the trailing cut of the working
-copy near `0x0056E4F0`, the number rule of kind 0, the bodies behind kinds
-below -1 and the item form, the effect of the text evaluator on a table cell,
-and any case change made to a token before a compare are open. The
-[provider join](#sheet-provider) is INFERRED. The retention of the default
-column byte and the runtime language are bounded in
-[lookup sheet definitions](#lookup-sheet-definitions). No packet capture
-exercises a text command.
+copy near `0x0056E4F0`, the number rule of kind 0 and any case change made to a
+token before a compare of kinds 1 to 3 are open. The
+[provider join](#sheet-provider) is INFERRED, and the item word sheets are
+opened through it. The retention of the default column byte and the runtime
+language are bounded in [lookup sheet definitions](#lookup-sheet-definitions).
+The loaded item word set is bounded in
+[loaded item words](#loaded-item-words). No packet capture exercises a text
+command.

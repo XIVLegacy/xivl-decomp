@@ -321,8 +321,10 @@ On the admitted row branch, `0x006DFC8A..0x006DFC90` reads zero-based
 column 0 as a string. The slash-suffix helper `0x0078BD10` at `0x006DFCB3`
 extracts the Lua class name. The prefix helper `0x0078BDC0` at `0x006DFCEE`
 feeds the family selector `0x007188B0` at `0x006DFD03`, which maps `Normal`
-to 0. The copy `0x006DFD84 -> 0x006DF7E0` writes the class name at item
-`+0x28` and the family at item `+0x84` (`0x006DF7E6..0x006DF7F0`,
+to 0, `Important` to 1, `Money` to 2 and another prefix to -1 (literals
+`0x00FD49A8`, `0x00FD49B0` and `0x00FD49BC`, `0x007188B8..0x00718906`). The
+copy `0x006DFD84 -> 0x006DF7E0` writes the class name at item `+0x28` and the
+family at item `+0x84` (`0x006DF7E6..0x006DF7F0`,
 `0x006DF801..0x006DF804`). The loader passes the complete column 0 string
 to `0x006DD920` at `0x006DFD98` for `/Item/` prefixing and queued script
 submission through the [first-stage route](#first-stage-submission).
@@ -349,8 +351,13 @@ vtable offset `+0x10` to `0x006DE430` and formats the instance name
 `_item%llX` from item `+0x10/+0x14`.
 
 After installing the package slot, the held callback calls `0x006F7800`
-at `0x006F7C78`. For family 0, a virtual `+0x0C` result of 1 admits
-`0x006F7340` at `0x006F7875`. Its `0x006F7349` call to `0x006F7000`
+at `0x006F7C78`, which branches on the family at item `+0x84`
+(`0x006F7805..0x006F785F`). For families 0 and 1, a virtual `+0x0C` result of 1
+admits `0x006F7340` at `0x006F7875`. Family 2 has its own branch: with a zero
+third argument it calls `0x006F7000` without a predicate
+(`0x006F7810..0x006F7820`), and with a nonzero one a virtual `+0x08` result
+of 0 admits `0x006F7340` (`0x006F784C..0x006F786C`). Another family reaches
+neither call. The `0x006F7349` call from `0x006F7340` to `0x006F7000`
 constructs the initialization control using the same item `+0x28` class
 (`0x006F7066 -> 0x006E2970`, `0x006E2A26..0x006E2A48`) and dispatches
 `_onInit` through `0x00CC7A90` at `0x006F711E`. These branches establish
