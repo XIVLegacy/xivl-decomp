@@ -1,0 +1,206 @@
+# Log setting window openers and their press links
+
+`LogSettingWidget` has two script openers, `Button_ChatFilter` of
+`ConfigWidget` and `Button_Command_6` of `LogWidget`. This page records the
+markup and script facts around each Button, the route start class that the
+[Button focus census](sqwt-button-focus-recipient.md) assigns it, and the
+unproved links between a left press and the script call that opens the window.
+It also lists the markup constructs of `LogSettingWidget.form` that the opened
+window needs and that no page traces. No client ran, so no statement here is a
+live observation.
+
+## Input and method
+
+The markup is the installed `client/sqwt/` tree decoded with
+`xivl-tools:tools/blowfish.py`. The scripts are the installed LPB resources
+decoded with `xivl-client-scripts:tools/retail_script.py` and its pinned
+unluac. Sizes and hashes are those of the raw installed files. No executable
+analysis was run for this page. Every executable fact is cited to the page that
+owns it.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `widget/ConfigWidget.form` | 2930 | `2029f43c19dd567ad11946553ba09520fe8f4860bfa85c57ae0f00409d972cbf` |
+| `widget/LogWidget.form` | 12323 | `0a5cf3d560a7fa4e32d6363a9a4efffba628ca45ec166af7b95c53243eae29fe` |
+| `widget/LogWidget.tpl` | 21543 | `1db2198b63cc37f8bbd6131e8029153a5a57bb529803bb865549f9e8a078c112` |
+| `widget/LogSettingWidget.form` | 29354 | `735fcbead763abf4027715579929cf8aec6a1d5515946d8e1c3421b0623840e8` |
+| `widget/LogSettingWidget.tpl` | 2740 | `cbaca66b3c732c9e0feaab8c981da7b63809b18b54781fed3ec4a471cbb0070a` |
+| `common/WINBasisWithTitle.tpl` | 7175 | `636d5dd7dbdb0b9d12b08cea875ee0bde729a1e9de9c1cd58eea2d7f66d06daa` |
+| `n1635q/7vw413n1635q.le.lpb` (ConfigWidget) | 2719 | `390ff909c274696fb28d623b59a50659a1e18886922c33775267e55cdd3eb392` |
+| `n1635q/yv3n1635q.le.lpb` (LogWidget) | 19090 | `d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7` |
+
+The decoded `configwidget.lua` is 301 lines with SHA-256
+`4dda5a2f69a920bb1da4ee84aace6ae8c2c59d9ab843f43a3375e1bed688be45` and the
+decoded `logwidget.lua` is 1969 lines with SHA-256
+`5f4f8ebd8f0f4e043ab794420dace737a6be576667bd2d50f73d3cff63dbf6cb`, both as
+published at `xivl-client-scripts:docs/log-setting-widget-contract.md`,
+"Opening callers". Line numbers below are lines of that unluac output.
+
+The analysis covers the `widget/*.form` variants and `widget/LogWidget.form`. The
+`LogWidget.sd.form` and `.sd.tpl` variants were not compared.
+
+Tiers are STATIC (read from instructions, data or decoded script), MARKUP (a
+reading of decoded markup), INFERRED (a stated join is unproved) and UNKNOWN.
+
+## Button_ChatFilter of ConfigWidget
+
+MARKUP. The root is `Window_ConfigWidget` with template
+`ControlTemplate_Window_WINBasisWithTitle` and
+`KeyboardNavigation.DirectionalNavigation="Cycle"`. It has no `Focusable`,
+`IsTabStop`, `IsModal` or `IsEnabled` attribute. The path is Window, `Grid_01`,
+an unnamed StackPanel, then eleven sibling Buttons. `Button_ChatFilter` is the
+fifth. Its attributes are `Command="UILuaCommands.Operate"`, `Content="@1313"`,
+`SqwtStyle="BTN_basis"`, `Name`, `Margin`, `MinWidth="208"`, `Help.Type="1"`
+and `Help.Value0="@77412"`. It has no `Template`, `Style`, `Focusable`,
+`IsTabStop`, `CommandTarget` or `CommandParameter` attribute and no child
+element. Its ten siblings carry the same attribute names.
+
+MARKUP. The Window template of `common/WINBasisWithTitle.tpl` places
+`Button_Close` with a local `Focusable="False"` in its title bar and declares
+Window level triggers for `Click`, `GotKeyboardFocus` and
+`ApplicationCommands.Operate`. The template holds no Setter for `Focusable` or
+`IsTabStop` and no other Button.
+
+STATIC. ConfigWidget `init` (decoded lines 11-72) calls `setConfirmCondition`
+for the eleven Button names, `setCancelCondition`, `setCloseCondition`,
+`setModal(true)` and `update`. `processUICommandOperate` has no gate on the
+`Button_ChatFilter` branch and calls
+`desktopWidget:openChildWidget("LogSettingWidget", self, true)`
+(`xivl-client-scripts:docs/log-setting-widget-contract.md`, "Opening callers").
+No `setProperty`, `setKeyboardFocusedControl` or other focus write appears in
+the script.
+
+Route start class. The Button has neither a Template nor a Style attribute, and
+[no keyless Button Style exists](sqwt-button-focus-recipient.md#installed-button-markup),
+so no template or style Setter can apply to it. It falls in the 771 row of that
+census. For an enabled, visible Button with constructed `Focusable` and
+`IsTabStop` true, the press focus gates pass (STATIC, same page,
+"Plain Button gates" and "Focus request conditions"). That the route start at
+Click is the Button is INFERRED on the links named in that page's
+["Route start"](sqwt-button-focus-recipient.md#route-start): nothing moves focus
+between press and release, and the hit leaf is the Button or a child that is not
+Focusable whose ancestor search reaches it.
+
+## Button_Command_6 of LogWidget
+
+MARKUP. The root is `Window_LogWidget` with template `ControlTemplate_Window`
+of `widget/LogWidget.tpl` and no `Focusable`, `IsTabStop`, `IsModal` or
+`Visibility` attribute. Its `ConsumedCommand` lists `RaptureCommands.Chat`,
+`UILuaCommands.PressEnter`, `UILuaCommands.ShortCutAction`,
+`UILuaCommands.OpenUserMacro`, `UILuaCommands.ShortCutActionCtrl` and
+`UILuaCommands.ShortCutActionAlt`. The Button sits in
+`Grid_ChatMenu`, inside a Label with `SqwtStyle="LAB_chat_menuFrame"` and
+`IsHitTestVisible="False"`, a Grid, a ScrollViewer with
+`SqwtStyle="ScrollViewer_chat"`, and a StackPanel with
+`KeyboardNavigation.DirectionalNavigation="Cycle"`. It is the sixth of seven
+Buttons `Button_Command_1` to `Button_Command_7`. Its attributes are
+`Command="UILuaCommands.Operate"`, `Content="@1313"`,
+`SqwtStyle="BTN_basis_listboxSelect"`, `HorizontalContentAlignment="Left"`,
+`Padding="0,0,2,0"`, `Height="20"`, `Help.Type="1"` and `Help.Value0="@75687"`.
+It has no `Template`, `Style`, `Focusable`, `IsTabStop`, `CommandTarget` or
+`CommandParameter` attribute, so it is in the same 771 class. `Grid_ChatMenu`
+has no `Visibility` attribute.
+
+STATIC. LogWidget `init` (lines 20-210) stores its second operand as
+`work.index` (line 166). It registers its menu names only when that operand is 1
+(lines 84-118): `setConfirmCondition` for `Button_ChatInput` and for
+`Button_Command_1` to `Button_Command_7`, and the `UILuaCommands.EnterFocus`
+command condition. Every `init` then calls `hideChatMenu` (line 150). When the
+operand is 2 it writes `Focusable` false on its own Window, hides the chat input
+and cancels focus (lines 152-163), so the second log window never takes that
+menu.
+
+STATIC. `processUICommandOperate` (lines 350-430) has three branches that matter.
+`Button_ChatInput` toggles the menu: it hides `Grid_ChatMenu` when visible, and
+otherwise calls `showChatMenu` (lines 1864-1876), which sets `Grid_ChatMenu`
+visible and calls `setKeyboardFocusToChatMenu`. For any other control it reads
+`desktopWidget:getTutorialMenuType()`. For a result of 0 or 3,
+`Button_Command_6` calls `desktopWidget:openMainMenuRootWidget("LogSettingWidget")`
+and returns. Any other result calls `hideChatMenu` first and then falls through
+the loop over `Button_Command_1` to `Button_Command_5`, which `Button_Command_6`
+does not match. The `UILuaCommands.EnterFocus` branch of
+`processUICommandDefault` hides the visible menu when `Grid_ChatMenu` reports
+`IsKeyboardFocusWithin` false (lines 327-343).
+
+Route start class. The press arrives with keyboard focus already inside the
+Window, because `showChatMenu` moved it into the menu. STATIC.
+`setKeyboardFocusToChatMenu` (lines 1033-1058) acts only when
+`desktopWidget:_getKeyboardFocusedWidget()` is this widget, and then focuses
+`Button_Command_N` with N the result of `getChatMode()`. By the
+[selection rule](sqwt-button-focus-recipient.md#selection-rule) of the Button
+focus page, a set focus within bit passes a null target and the command starts
+at the keyboard focus recipient, which equals `Button_Command_6` only when the
+press moved focus onto it. Otherwise the start is `Button_Command_N` of the chat
+mode, and the subscription that `setConfirmCondition` keys on
+`Button_Command_6` is not on that route (INFERRED, the sender of a keyed
+subscription is its own element, [command parameter consumer](../resource/sqwt-command-parameter-consumer.md)).
+The opener therefore works only when the press focus request commits. That commit is STATIC for the
+gates and INFERRED for the same two links as above. Whether the Window's focus
+within bit is set at Click is the INFERRED link of the same page.
+
+## Link ledger for a pointer press
+
+For each opener, from a left press over the drawn Button to the script call that
+requests `LogSettingWidget`. Each row is a join that a client build assumes. The
+tier is the strongest statement a tracked page makes.
+
+| Join | Tier | Page |
+| --- | --- | --- |
+| The pointer query names the Button, which also needs the Button's drawn rectangle | AUTHORED in the client (the traced part is the child first order) | [mouse preview producer](sqwt-mouse-preview-producer.md#target-selection-and-route-result) and [child first query](../resource/sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query), which settles that an ancestor `IsHitTestVisible="False"` does not prune its descendants |
+| The press commits focus to the Button | STATIC for the gates, INFERRED that the hit leaf is the Button or a non focusable child | [Button focus](sqwt-button-focus-recipient.md#route-start) |
+| Nothing moves focus out of the Window between press and release | INFERRED | [Local focus flags](sqwt-button-local-focus-flags.md#selection-at-click-and-focus-within) |
+| Command start, bubble to the root subscription and the script call | STATIC for the bubble | [command parameter consumer](../resource/sqwt-command-parameter-consumer.md) |
+| `Button_Command_6` only: the chat menu was opened by a press on `Button_ChatInput`, which has the same joins, and the menu is shown with focus inside it, on the Button of the chat mode | INFERRED, and the sender at the start depends on the press commit | this page |
+| `Button_Command_6` only: `getTutorialMenuType()` is 0 or 3 | UNKNOWN in play | this page |
+| The child or root show of the new window passes through the Anime `Show` write | INFERRED, three open joins | [Anime property](../resource/sqwt-anime-property.md#open-questions) |
+
+No row of the table is closed by this page. The two openers need at least the
+pointer query, the press commit and the focus stability joins, so neither route
+reaches the script call on one unproved link.
+
+## Constructs the opened window needs
+
+MARKUP. `LogSettingWidget.form` and its template file use constructs that no
+page traces, so what a client does with them is not a retail fact.
+
+- The row template `DataTemplate_ListBoxItem` holds a `Setter` for `IsTabStop`
+  false as a direct child of the DataTemplate, ahead of its Grid. Its row is a
+  `ToggleButton` named `ToggleButton_Command` with
+  `IsChecked="{Binding XPath=@Checked}"` and `SqwtStyle="TOG_basis_listboxSelect"`
+  and no `Command` attribute. The ListBox `ListBox_LogSettingItems` carries
+  `IsTabStop="False"` and `Style_ListBox`, whose `Selection` event trigger
+  executes `UILuaCommands.Selection`.
+- `ControlTemplate_Button` has `TargetType=""`. It holds a Grid with a
+  `ContentPresenter` and a collapsed `Border_ButtonSelectedEffect`, and no
+  Setter. Buttons `Button_1`, `Button_2`, `Button_5` and `Button_6` select it
+  with `Command="UILuaCommands.OperateTab"`.
+- `ControlTemplate_TextBox_Title` targets TextBox and holds a ContentPresenter
+  and an `EventTrigger` on `LostKeyboardFocus` with `SourceType="TextBox"` that
+  executes `UILuaCommands.LostFocusTitle`. `TextBox_TabName` selects it.
+- The Window has the name `Window_LogSettingWidget`. Its script sets modal true
+  (`xivl-client-scripts:docs/log-setting-widget-contract.md`).
+
+The row toggle template is the data template of the tab list, so the press
+class of a row toggle depends on which of these constructs the native loader
+applies to the ToggleButton, which is untraced.
+
+## Open items
+
+| Item | Tier | Missing step |
+| --- | --- | --- |
+| Hit result over each opener Button | INFERRED | The point query geometry and the leaf per form |
+| Focus stability between press and release | INFERRED | The reactions of the old focus owner and of the Window triggers |
+| `getTutorialMenuType` in play | UNKNOWN | The native body and its writers |
+| A DataTemplate level `Setter` and an empty `TargetType` | UNKNOWN | The markup apply routines of both |
+| `LostKeyboardFocus` with a `SourceType` trigger on a TextBox template | UNKNOWN | The trigger subscription of a template that targets TextBox |
+
+## Reproduction
+
+1. Check the digests of the files in the table.
+2. Decode the three template files with `xivl-tools:tools/blowfish.py`
+   and read the cited elements and attributes.
+3. Decode the two LPB resources with `xivl-client-scripts:tools/retail_script.py`
+   and read the cited lines.
+
+Retail bytes, decoded markup and decoded script bodies stay outside the
+repository.

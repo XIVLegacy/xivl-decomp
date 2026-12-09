@@ -559,6 +559,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt header press, window show and the keyboard focus query](input/sqwt-press-focus-script-query.md) -
   Focus commit writes, form resolution, header attachment, show focus step and
   the unproved links.
+- [Log setting window openers and their press links](input/log-setting-opener-press-links.md) -
+  Markup and script facts around the two openers, their route start class and
+  the unproved links to the script call.
 - [Sqwt TabItem header selection](input/sqwt-tab-header-selection.md) -
   Header release, selection write order, TabChanged, header placement and tab
   command steps.
