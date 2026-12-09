@@ -48,6 +48,10 @@ paths below use the numeric form `data/BB/BB/BB/BB.DAT`.
 | Character creation previews play from two tables of voice banks | STATIC | [Creation voice samples](#creation-voice-samples) |
 | The meaning of the creation keys | INFERRED | [Creation voice samples](#creation-voice-samples) |
 | An in-world voice trigger and a voice ID to category rule | UNPROVED | [Creation voice samples](#creation-voice-samples) |
+| A selection change on the Voice window plays the resource at group `6g + p`, with `g` the tribe table group of the row and `p` the position of the value in the cell 10 list | STATIC | [Voice sample row choice](#voice-sample-row-choice) |
+| The mode 5 slot cell is written after construction by the writer found (`0x006AE910`), the command 0x20 arm, which slot 14 queues for no window id 1 selection change and slot 15 queues for id 1 on Click or cancel | STATIC | [Voice sample row choice](#voice-sample-row-choice) |
+| The row is the tribe key less one | INFERRED | [Voice sample row choice](#voice-sample-row-choice) |
+| Module slot 7 with bus 3 stops the sounds of the voice bus | INFERRED | [Voice sample row choice](#voice-sample-row-choice) |
 | No consumer of category 2 or category 21 | NOT FOUND | [Number split](#number-split-and-category-table) |
 | The footstep entry composes two IDs from nine arguments | STATIC | [Footsteps](#footsteps) |
 | The footstep entry plays only when an interlocked flag at `0x0132F3CC` reads 1 | STATIC | [Footsteps](#footsteps) |
@@ -899,8 +903,8 @@ cover every category from 3 through 20.
 
 Positions 0 through 2 use index 27 of the category. Positions 3 through 5 hold
 index 23 of other categories, and only position 3 can result, when no entry of
-the row list matches. The row table extent beyond 15 rows, the list the rows
-belong to and the meaning of position 3 are not established.
+the row list matches. The row table and the list are traced in
+[Voice sample row choice](#voice-sample-row-choice).
 
 Both paths are creation previews. The keys and groups select voice banks
 (INFERRED from the use and the bank size of 55). No in-world voice trigger,
@@ -908,6 +912,132 @@ and no rule from a server voice ID to a category, was traced. The
 `CharaSoundController` and `WeaponSoundController` classes exist in the RTTI
 catalog and neither is an ancestor of an entry function in the direct-call
 closures.
+
+### Voice sample row choice
+
+STATIC, read from the disassembly of `ffxivgame.exe` (ghidra-cli, project
+`ffxiv-1.23b`). B is the BootupManager, the receiver of `0x006AC310`.
+
+Caller. `AppearanceCommonListMenu` slot 4, `0x0086D1A0`, a thunk to
+`0x0086A510`, binds each
+`Button_CharaMake_<n>` of its form to six events through virtual `+0x28` of the
+Button input interface. GotAnchor `0x01356F5C`, GotFocus `0x0135952C` and
+MouseMove `0x013594CC` take the handler `0x0085EE70`. It loads the dword at
+`+0x29C` of the sender Button and calls slot 14 of the menu with it. Click
+`0x0135E624` takes `0x0085EE90`, which calls slot 15 the same way.
+MouseLeave `0x01359704` and AnchorVisibleChanged `0x01356F50` take
+`0x0085EEB0`, which calls slot 16, `0x0085E760`. For window id 1 that slot
+stores -1 at `+0x3F0`, and it stores nothing for another id. The event
+descriptors are named on [the creation pointer page](../input/sqwt-creation-menu-pointer.md)
+and [the trigger order page](sqwt-window-trigger-order.md).
+
+Slot 14 body, `0x00863A50`. It returns when the byte at `+0x1B8` is nonzero or
+the byte at `+0x3E1` is zero. An argument of -1 stores -1 at `+0x3F0` and
+returns. For another argument it first previews the value for a window id other
+than 1 (`0x0085EA30`, `0x0085EA60` for id 3) when `+0x1C8` differs. Then, when
+`+0x3F0` differs from the argument and the window id at `+0x1C0` is 1, it calls
+`0x006AC310(argument)` on B, which it reads as `[[menu+0x24C]+0x224]`
+(`0x00863AE7..0x00863AF4`). It stores the argument at `+0x1C8` and `+0x3F0`.
+The window id is the second argument of the constructor `0x00863970`, stored at
+`+0x1C0` by the base constructor `0x0085ECD0` at `0x0085ED23`. The Voice form
+push passes id 1 (`0x0086935D`, `0x00869362`). Slot 3, `0x0085E640`, stores
+the byte 1 at `+0x3E1` as its last write (`0x0085E677`) after it has stored
+the result of `0x006AC770(window id)` on B at `+0x1C4` and `+0x1C8` and called
+slot 11. The constructor leaves `+0x3E1` zero (`0x0085ED35`).
+
+Row. `0x006AC310(v)` returns when `v` is -1. It reads the mode at `B+0x178` and
+continues only for 2 through 7 or 9, then the slot `s` at `B+0x1E8+4*mode`, then
+`r` at `B+0x210+4*s`, and returns when `s` or `r` is negative
+(`0x006AC346..0x006AC381`). The group is the dword at `+0x08` of record `r` of
+the tribe table at `0x012BEAF0` (stride `0x2C`, `0x006AC44C..0x006AC44F`, the
+"Model" row of the [tribe table](character-select-status-block.md#static-tables)).
+The table holds 15 records and the dword at `+0x00` of each equals its index.
+The group values of the 15 records are 1 through 9. The resource
+ID is the dword at `0x012BF004 + 4 * (6 * group + p)` for the position `p`
+(`0x006AC455..0x006AC45B`). Row 0 of that array holds zero at positions 0
+through 2, which no record selects. A group 9 position 3 reads past the nine
+rows into the next table (`0x000189E6`, the dword 100838). The resource IDs of
+all nine groups at positions 0 through 2
+and of groups 1 through 8 at position 3 are present as files in the retained
+installation (OBSERVED).
+
+Mode 5 and the row. The AppearancePhase factory `0x006AFB73` calls
+`0x006AF0D0(5, 0)` at `0x006AFBCD`, which queues command 7 with mode 5 and
+slot 0. Command 7 reaches `0x006AA990` at `0x006B0BC0`, whose mode 5 arm stores
+the mode at `B+0x178` and writes no slot cell, because the slot store at
+`0x006AA9FE` is for a mode other than 5. The constructor `0x006B3210` stores -1
+in every `B+0x1E8+4*m` and 0 in every `B+0x210+4*s` (`0x006B36A7..0x006B3781`).
+The writer found of `B+0x1FC`, which is `B+0x1E8+4*5`, after the constructor is
+`0x006AE910` (`0x006AEADE`, with `B+0x1D4` at `0x006AEAD2`). It is the arm of
+command 0x20 (jump table `0x006B25EC`, arm `0x006B14A6`, call at `0x006B14BF`).
+It stores the slot `(B+0x1FC + 1)` modulo 2, so the first run stores 0 and later
+runs alternate. Command 0x20 is queued by `0x006AF160`, whose callers are
+`0x0085EA4F` and `0x0085EA8F`, inside the two preview helpers that slot 14
+calls for a window id other than 1, and `0x0085F2D7`, `0x0086457B`,
+`0x0086787A`, `0x00867BBE`, `0x0086910E` and `0x008691D2`. The last two are
+inside `0x00869080`, which the data-table entry `0x0104C550` lists as slot 15
+(the table base is `0x0104C514`, where slot 4 at `0x0104C524` is the thunk
+above). Slot 15 is the Click handler target. For window id 1 and an argument
+other than -1 it stores the byte 1 at `+0x3F00` of B and calls `0x006AF160`
+with the pair (1, argument). For the argument -1 (cancel) it calls
+`0x006AF160` with the pair (id, `+0x1C4`) for any id other than 3, and calls
+the preview helper `0x0085EA60` for id 3. So the Voice
+window does queue command 0x20, on a Click or a cancel, and slot 14 queues no
+preview helper for window id 1 on a selection change. Until a preview of
+another window or a Click or cancel on a list window has run, `B+0x1FC` is -1
+and `0x006AC310` returns at the slot test with no sound.
+
+The mode 5 arm of the actor builder `0x006AD530` stores, for the slot it
+builds, the dword at `+0x00` of the tribe record that `0x006A9940` returns for
+the key byte `0x008623F0` reads from the draft holder at `B+0x3D3C` into
+`B+0x210+4*slot` (`0x006ADC57..0x006ADC66`). `0x008623F0` returns the byte at
+`+0x2C` of the draft, or 1 when there is none. The
+[Tribe step](../input/sqwt-creation-menu-pointer.md) writes record byte `+4`,
+the tribe key, to that field. So for a built slot the row `r` is the tribe key
+less one when the key is in the table, and 0 otherwise. A slot never built
+keeps 0, the row of group 1.
+
+INFERRED. The draft byte at `+0x2C` holds the tribe key of the last Tribe pick
+when the Voice window opens, and the slot at `B+0x1FC` is one the mode 5
+builder filled. A static reading of the writers does not establish their order
+against the Voice window.
+
+Position. The index `i` is the dword at `+0x00` of the record that
+`0x006A99C0(B+0x1C8, B+0x1CC)` returns, the race and within-race indices of
+the Race and Tribe steps (same table, search by `+0x10` and `+0x18`). The list
+is the vector at `B+0x1DA0+0x180*i`, which is `B+16*(10+24*i+0x1D0)` and so the
+answer of `0x006AA030(10)`, the `boot_charaParts` cell 10 of the tribe. The
+Voice window table entry names cell 10 as its list
+([Appearance window table](character-select-status-block.md#appearance-window-table)).
+The loop at `0x006AC3C8..0x006AC3EE` compares the first three entries with `v`.
+It leaves `p` as the index of the first match, or 3 when none matches, and calls
+the container failure routine `0x009D22B4` when the vector holds fewer than the
+index it reads. The Voice window stores the list entry at the Button
+([window fill](character-select-status-block.md#appearance-window-table)),
+so `v` is that entry and `p` is the Button's zero-based number for a list of
+three distinct entries. The tribe table row `r` and the list index `i` come from
+two different stores, and both stand for the same tribe only when the Race and
+Tribe steps and the draft key agree (INFERRED).
+
+Play. After the position the routine seeds a generator with `GetTickCount`
+through `0x00459DC0`, calls `_rand`, and reads none of the results. It gets the
+module `M` with `0x004D7500` on `[B+4]` and calls module slot 7, `0x00441B00`,
+with bus 3 and 0 (`0x006AC3F3..0x006AC403`). It then calls module slot 6,
+`0x00441C60`, on each of the three request objects at `B+0x3F1C+0x18*k` with 0
+(`0x006AC405..0x006AC42A`). It plays through module slot 4 with the arguments
+of the [number split](#number-split-and-category-table) play: the object
+`B+0x3F1C+0x18*p`, the resource ID, volume 1.0, 0, the vector (0, 0, 0, 1.0),
+1.0 and 0 (`0x006AC42F..0x006AC495`). Position 3 addresses a fourth object
+at `B+0x3F64`. Slot 7 resolves its bus argument through `0x00B8FF10`, the bus
+lookup of [Configured bus gains](#configured-bus-gains), and forwards the
+duration through a BusController call (`0x00B51BD0`). That the call stops the
+sounds of the bus is INFERRED from the pairing with the three slot 6 releases.
+
+Not proved. Which of GotAnchor, GotFocus and MouseMove a key move raises on the
+Buttons of a window and in what order, whether one arrives for the first Button
+when the window opens, the value that the first call of command 0x20 leaves in
+`B+0x1FC` relative to the Voice window, the row cell of the second slot, and the
+effect of module slots 7 and 6 on a sound still playing.
 
 ## Footsteps
 
@@ -969,8 +1099,9 @@ A reimplementation of the UI sound path may rely on the following.
   limit ends.
 - Resource ID sources of the action table play and the clip play.
 - The footstep argument roles and the writers of the gate flag.
-- The meaning of the creation keys, the position 3 rule and any in-world voice
-  rule.
+- The meaning of the creation keys of slot 22 and any in-world voice rule.
+- The order of the first command 0x20 against the Voice window, and the stop
+  effect of module slots 7 and 6.
 - The record kinds, opcodes and capture frequency behind the message sounds, and the sources of the drain filter flag and selector.
 - The two gates of `0x007969D0`, the argument roles of `0x0054AF00` and the
   default value from `0x004055D0`.
