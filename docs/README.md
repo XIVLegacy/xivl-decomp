@@ -260,6 +260,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [TimeLine weather-condition evaluator](resource/timeline-weather-condition.md)
 - [Three-city clear/rain resource inputs](resource/city-weather-direct-inputs.md)
 - [Three-city authored weather catalog](resource/city-weather-catalog.md)
+- [Three-city rain package census](resource/city-rain-package-census.md)
 - [Gridania's original Halloween weather](resource/gridania-halloween-weather-restoration.md)
 - [Historical Starlight weather inputs](resource/historical-starlight-weather-inputs.md)
 - [Seasonal atmosphere reconstruction in native memory](resource/seasonal-memory-reconstruction.md)
