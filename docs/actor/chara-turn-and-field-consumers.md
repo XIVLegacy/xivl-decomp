@@ -159,6 +159,8 @@ below 0 or above `0xFFFFFF`, and whether the chase stops before such a value
 reaches `+0x1AC` was not traced. Those are the writers that were read, not a
 search of every writer. Which way the heading value increases on screen, and
 what runs the chase, were not traced.
+The [chase page](chara-turn-chase.md) traces the chase, the range of `+0x1AC` for the
+frame order and the delta unit that the UNPROVED and CALIBRATION rows leave open.
 
 ## Turn completion
 
