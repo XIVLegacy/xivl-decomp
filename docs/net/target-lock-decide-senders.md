@@ -81,8 +81,11 @@ current index at `+0xB8`. The input handler `0x00565E10` is slot 65 of the
 vtable at `0x00FA4F9C` (cell `0x00FA50A0`), whose locator `0x011476F4` names
 `.?AVTargetElement@System@Element@Main@Application@@` at complete-object offset
 `0x8`. It addresses the state as its receiver minus 8 (`lea ecx, [esi - 8]`)
-for every sender call (`STATIC`). Reading the state object as that
-`TargetElement` is `INFERRED`.
+for every sender call (`STATIC`). The constructor `0x00566880` stores the
+primary vtable `0x00FA50C4` at `+0x00` (`0x005668FC`), whose locator
+`0x01147600` has offset 0 and names the same `TargetElement` type, so the state
+object is that `TargetElement` (`STATIC`). Slot 6 of that vtable is
+`0x00563E60`.
 
 | State offset | Use in these bodies | Tier |
 | --- | --- | --- |
@@ -523,7 +526,7 @@ of its arguments are `UNKNOWN`.
 | `0x0075C720` | Lock 0 only when `+0xC0` is not `0xC0000000`. | `_setLockonTarget` with a non-character argument, and `_cancelAimCameraTutorial` callback `0x006E7050` at `0x006E70F9` | STATIC |
 | `0x004DAF00` | Lock 0 at `0x004DAF59` without the wrapper test, then select null for the current index when it is not negative, then clear and set state byte `+0xA0`. | `0x004DB5B0` and `0x004DC690` | STATIC |
 | `0x00563920` | Lock 0 when the argument object resolves from `+0xC0`, then select null on every cursor whose target is the argument. | Eight direct sites in `0x004DAC20`, `0x00563E60`, `0x00585E20`, `0x00587880`, `0x005882B0`, `0x00588A20`, `0x0058B260` and `0x0058E860` | STATIC |
-| `0x00563E60` | Calls `0x00563920` for a cursor target beyond a distance test and calls lock 0 at `0x00564139` when a squared distance exceeds `+0xD0`. | Slot 6 of the `TargetElement` primary vtable | STATIC for the calls and the compare, INFERRED for the distance |
+| `0x00563E60` | Calls `0x00563920` for a cursor target beyond a distance test and calls lock 0 at `0x00564139` when a squared distance exceeds `+0xD0`. | Slot 6 of the `TargetElement` primary vtable, once per frame | STATIC, see [the distance release](#the-distance-release) |
 
 The `_aimCameraTutorial` and `_cancelAimCameraTutorial` registrars at
 `0x0073B7F0` and `0x0073B940` load the callbacks at `0x0073B827` and
@@ -566,6 +569,85 @@ The [script consumers](../script/target-selection-receivers.md#widget-consumers)
 describe the separate active-cursor lookup and widget update. The
 clear request does not establish live Lua completion or presentation.
 The independent `0x00562E2E` gate still controls the outbound select.
+
+## The distance release
+
+STATIC. Slot 6 of `TargetElement`, `0x00563E60`, is the per-frame update of the
+state object. Its steps in order, with the body hash in the
+[range table](target-cycle-and-pick.md#input-and-method):
+
+1. When `+0x98` is 1 and the current index `+0xB8` is not negative it selects
+   the result of `0x004DA4A0(state +0x94, 0)` (`0x00563E70` to `0x00563E9E`).
+   The constructor stores 0 at `+0x98` (`0x00566915`), so this step needs a
+   later store.
+2. It reads `G +0x17834` through `0x004D72E0` and casts it with `0x009DA6CC`
+   from type descriptor `0x01269C58` to `0x01269CC0`, the `RaptureElement` to
+   `CharaElement` cast the select routine uses. A null result skips every step
+   below (`0x00563EC4`). The player position P is `0x004CFE30(out, 1)` of that
+   element, the [world position](target-cycle-and-pick.md#range).
+3. For each entry of the cursor vector at `+0xA8` to `+0xAC`, a null entry or a
+   null target object at cursor `+0x0C` is skipped. Otherwise it forms the
+   difference of the target's `0x004CFE30(out, 1)` position and P, sums the
+   squares of lanes 0, 1 and 2 (the w lane is not added) and compares in double
+   with the square of the float at cursor `+0x10`. A squared distance strictly
+   greater calls `0x00563920(state, target object)` (`0x00563EDA` to
+   `0x00564024`). That routine unlocks when the lock holds the object and
+   selects null on every cursor that targets it, as in
+   [Character removal](#character-removal).
+4. It resolves the locked identity at `+0xC0` through `0x004D9970`. A nonnull
+   element takes the same difference with P, and a squared distance strictly
+   greater than the float at `+0xD0` calls the lock builder with 0
+   (`0x00564035` to `0x00564139`). The builder stores that float at lock time
+   as the cursor `+0x10` float squared in double and narrowed to float
+   (`0x00561C98` to `0x00561CAC`). The unlock arm sends `0xCC` with
+   `0xC0000000` unconditionally, as the [unlock](#argument-0-unlock) arm says.
+5. The routine goes on to the current-cursor change test at `0x0056413E`,
+   which was not traced here.
+
+The cursor `+0x10` float is written by `_setTargetableDistance`
+(`0x0075F010` to `0x0055EB30`) and is 50.0 from `0x00FA3490` in a fresh cursor
+(`STATIC`, the [target cursor record](https://github.com/XIVLegacy/xivl-client-structs/blob/f303ef13882b74e979190d9c4a63b9056df7e338/docs/target-cursor-native-contract.md#fresh-cursor-and-the-target-result)).
+The shipped `DesktopWidget.initializeTargetCursor` calls
+`_initTargetCursors(2)`, `_setTargetableDistance(1, 50)` and
+`_setTargetableDistance(n, 50)` for each entry n of `work.subTargetCursorIndex`
+(`INFERRED`, script path from the decoded `desktopwidget_connector.lua`, function
+`DesktopWidget.initializeTargetCursor`). The dev only script
+`commanddebuggerdev` also lists `_setTargetableDistance` in
+`xivl-client-scripts:lua/scripts/commanddebugger/commanddebuggerdev.calls.json`.
+So R is 50 for cursor 1 and for each sub-target cursor, as it is
+for a fresh cursor, and the compared value is the squared distance against
+2500.0 in position units.
+
+The update runs once per frame while the walk of `0x004DA680` runs. The
+Rapture update `0x004B3C50` calls `0x004B3DD4 -> 0x004DAA10`, which tail-jumps
+to `0x004DA680` at `0x004DAB41` with the receiver container `+0x10`, and that
+receiver is G, the object the element's `+0x7C` holds (see
+[retainer item storage](retainer-item-storage.md) and
+[rich text handlers](../resource/rich-text-sheet-and-case-handlers.md)). That walk
+visits the ordered map at `G +0x17804` from the leftmost node and calls slot 6
+of each element (`0x004DA7C6` to `0x004DA817`). The base constructor
+`0x004DAB50` of every element calls `0x004DA9A0` at `0x004DABE6`, which inserts
+the element into that map under its `+0x88` key through `0x004DE940`
+(`0x004DA9C9`), and the `TargetElement` constructor calls the
+base constructor at `0x005668DC`. The walk is skipped while container byte
+`+0x504` or `+0x54B` is nonzero or while `0x00575740` on the object at
+`+0x510` returns true (`0x004DA6A9`, `0x004DA715`, `0x004DA728`). That
+predicate follows the first dword of the object at `+0x510` to A, then the
+first dword of A to B, and returns byte `+0x08` of the dword at B`+0x1CC`
+(`0x00575740`, `0x00CC9890`). What sets any of the three is `UNKNOWN` except the
+two dialog paths that
+[zone link loss](zone-link-loss-error.md) records for `+0x504` and `+0x54B`.
+
+Not established here:
+
+- The meaning of the `0x00575740` byte, so whether the walk is open in each
+  play state.
+- The second dword of the unlock `0xCC` this path sends. The builder
+  does not write it (see [the second dword](#the-second-dword)), and the stack
+  residue of this call chain was not walked for slot 6. No capture holds a
+  lock that was released by distance.
+- The unit of a position component and the origin of the `+0x98` parent chain
+  that `0x004CFE30` adds for an actor (`UNKNOWN`).
 
 ## Active Mode request
 
