@@ -330,7 +330,8 @@ STATIC. The handlers write the dword `+0x50` and the float `+0x14`:
 Each also stores 0 at `+0x54` and writes `+0x18` and `+0x0C`.
 
 STATIC. The update, slot 1 `0x007F27B0`, clamps `+0x14` to the range 1.0 to
-5.0 (`0x007F28A1..0x007F28CE`) after adding the scaled pointer words
+5.0 (`0x007F28A1..0x007F28CE`) after adding the scaled
+[camera move words](character-creation-camera-input.md#words-the-key-9-update-reads)
 `+0x1BE` and `+0x1C2` of the camera. It then switches on `+0x50`: 0 calls
 `0x00664100` with the float at `0x00F62F60`, 1 calls `0x00660090` and 2 calls
 `0x006601D0` (`0x007F28D3..0x007F2912`).
@@ -680,7 +681,8 @@ the binary64 values `0x01052110` and `0x01052118`, the strings at
   CharaFocus camera contexts.
 - The `boot_skillequip` reader, the vector `0x00867040` indexes by dword 1
   of the window table, and the window that id 16 serves.
-- The poster of BootupManager command 34, which sends view state 4.
+- A post of BootupManager command 34 with the value 4, which sends view
+  state 4.
 - The consumer of the BootupBg Label commands and the sizes its init
   divides.
 - The resolution of `cbem_make_id0` and `avert1` to `avert4` against the

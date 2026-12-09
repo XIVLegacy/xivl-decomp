@@ -105,7 +105,9 @@ Client consequence. The initial chase radius is 4.5. Its look-at height is not p
 STATIC. The update `0x006195D0` computes `dt = (float)elapsed * 30.0 /
 300000.0` from the first dword of its argument (`0x006195F1..0x006195F9`
 with the doubles at `0x00FA7B18` and `0x00F67020`). The unit of `elapsed` is
-unresolved. The key then selects one of two arms through the byte table
+unresolved, with a conditional reading on the
+[update clock](../resource/character-creation-camera-input.md#update-clock)
+section. The key then selects one of two arms through the byte table
 `0x00619E64` and the table `0x00619E5C`.
 
 | Arm | Keys | Calls |
