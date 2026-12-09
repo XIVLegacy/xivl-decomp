@@ -3,10 +3,11 @@
 The rich-string formatter `FUN_00CB2760` expands the `0x02` tokens of a text
 row through a handler vector. This page records which token ids have a
 handler, how the six integer comparison leads order their operands, and what
-four handlers do: `0x25` prints an integer as base 60 groups, `0x28` reads a
-cell of a named sheet, `0x2B` capitalizes the first letter of a string and
-`0x2D` capitalizes every word. It also records the time operand leads and the
-handler `0x07` that sets their value. The handlers
+five handlers do: `0x24` prints an integer as two decimal digits, `0x25`
+prints an integer as base 60 groups, `0x28` reads a cell of a named sheet,
+`0x2B` capitalizes the first letter of a string and `0x2D` capitalizes every
+word. It also records the time operand leads, the handler `0x07` that sets
+their value and the Rapture update that refreshes them. The handlers
 `0x08`, `0x09`, `0x20` and `0x29` stay with
 [Sqwt plain text reference lookup](sqwt-plain-text-reference-lookup.md),
 SQTP-04 and SQTP-06, and
@@ -350,8 +351,41 @@ converts it with the C library local time routine and stores the fields from
 the second, minute, hour, day of month, weekday from 1, month from 1 and year
 of that local time. Its two callers are the handler `0x07` (`0x00C9EFC0`), which
 passes its decoded integer operand, and `0x004B3C50`, which passes 0 at
-`0x004B3C94` and is reached through the table cell `0x00F8CC20`. STATIC. The
-caller of `0x004B3C50` and its rate are untraced. UNKNOWN.
+`0x004B3C94` and is reached through the table cell `0x00F8CC20`. STATIC.
+
+### Time snapshot refresh
+
+`0x004B3C50` is slot 1 of the `Application::Rapture` secondary vtable `0x00F8CC1C`,
+the Rapture update (see [Application hierarchy](application-hierarchy.md)). The call
+at `0x004B3C94` is its first call, ahead of the network call at `0x004B3CCC`
+and of the call at `0x004B3DD4` that enters `0x004DAA10`, from which the
+[Lua tick](https://github.com/XIVLegacy/xivl-client-structs/blob/5213a74289d964c60aea1856b3a7082059f99a7b/manifests/scene_tick_chain.json)
+`0x004DA680 -> 0x00578970` runs. STATIC. So the snapshot a Lua call reads
+through the leads `0xD9` to `0xDF` was taken at the start of the same update
+call. STATIC for that route into the VM. Any other route into the VM is not
+enumerated. UNKNOWN.
+
+The routine `0x00D35460` reads the clock with `0x009D5725`, a `_time64` body that
+calls `GetSystemTimeAsFileTime`, when its argument is 0. It converts the
+value with `0x009D9941`, whose body `0x009D967C` calls `___tzset`, reads
+`__get_timezone` and `__get_dstbias`, subtracts the zone and tests
+`__isindst`. That is the C library local time conversion, not a UTC one. STATIC.
+It copies the nine dwords of the result to `0x01378630` through `0x01378650`
+(`0x00D35493`, `0x00D354A0`, `0x00D354AD`, `0x00D354BA`, `0x00D354C5`) and
+leaves them as they were when the conversion returns null
+(`0x00D3548D`). STATIC. The x-refs of `0x01378630`, `0x01378638`, `0x01378640`
+and `0x01378648` list no store outside `0x00D35460`, and the callers above are
+its only callers.
+
+The update is not tied to a frame rate. The loop at `0x00403930` calls
+`0x004014B0` while it returns nonzero (`0x00403932`, `0x00403937`). That
+routine takes one window message when one is pending. Otherwise, or after
+eight messages in a row, it calls the Rapture update through the object's `+0x34`
+vtable slot 1 (`0x004015A2`, see
+[Timer and icon recast inputs](sqwt-timer-icon-recast-inputs.md)). STATIC. The
+leads therefore hold the local time of the latest update call. The update rate
+against rendered frames stays UNKNOWN, as the
+[command parameter consumer](sqwt-command-parameter-consumer.md) page records.
 
 Installed-data observation: `worldMaster` row 25304, the text of the `/clock`
 command, reads these leads in its `ja`, `en`, `de`, `fr` and `chs` cells. The
@@ -365,6 +399,46 @@ these operands select supplied arguments 3 and 5 in `ja`, and 3, 5 and 7 in
 `chs`, counted from one. In those two cells the leads after a `0x07` token
 follow the value that token set, and the leads before the first one follow an
 earlier write.
+
+Installed-data observation, no row text: the `en` cell holds 4 `0x08`, 2
+`0x09`, 3 `0x10`, 7 `0x20` and 2 `0x24` tokens, nested payloads included. It
+reads the leads `0xD9`, `0xDA`, `0xDB` (three
+times), `0xDC`, `0xDD`, `0xDE` and `0xDF` once each, the comparison lead `0xE3`
+three times and `0xE8` over the supplied arguments 2, 4 and 6. The `de` and `fr`
+cells read the same arguments, and the `fr` cell compares with `0xE4` where the
+others use `0xE3`. The `/clock` clause supplies six values
+(`xivl-client-scripts:docs/text-command-clause-census.md`, "Chat, help, clock and log").
+The `en` cell therefore prints the local time and date from the leads, then two
+`hours:minutes` pairs from the clause's fourth and second and its sixth and
+second values, and reads neither the first nor the third nor the fifth.
+The cell turns the hour lead `0xDB` into a 12 hour clock with a `0x08` token
+whose then branch is a `0x09` switch of 23 integer operands, 1 to 12 and then 1
+to 11, and whose else branch is the literal 12. It compares the same lead with
+12 for the morning and afternoon marks. The weekday lead `0xDD` selects one of
+the seven string operands of a `0x09` token.
+
+## RT-07: Handler 0x24, two digits of a remainder
+
+Handler `FUN_00C9F760` (`0x00C9F760..0x00C9F845`), the cell of thunk `0x00A4B100`
+at decoder `+0x60`, decodes an integer expression with `FUN_00CB2D50` in mode 1
+at `0x00C9F7B7`. A zero width returns zero with nothing appended
+(`0x00C9F7BE..0x00C9F7C0`). Otherwise it builds an empty string with
+`0x00445CF0` and calls `FUN_00454ED0` at `0x00C9F7E5` with the local output
+string, the value, the constant 10, mode 3 and that string, in parameter order
+(`0x00C9F7CB..0x00C9F7D4`). It appends the output with `FUN_00447C80` at
+`0x00C9F805` and returns the operand width in `EAX` (`0x00C9F81E`). STATIC.
+
+The mode dispatch of `FUN_00454ED0` and its table `0x00455380` are in RT-05. The
+cell for mode 3 is `0x00455120`, the third entry of the table. It reads the
+value, divides it by 100 with the signed magic multiply `0x51EB851F` and an
+arithmetic shift of 5, adds the sign bit to truncate toward zero, multiplies by
+`0x64` and subtracts from the value (`0x00455120..0x00455137`). It prints the
+remainder with the format `%02d` at `0x00F677A0` through `0x009D4F08`
+(`0x00455139..0x00455144`) and jumps to the common exit `0x0045534F`. It does
+not read the separator string. STATIC. So the handler prints the C remainder of
+the value by 100, with at least two digits, and a negative value prints a sign
+and its digit. The `en` cell of `worldMaster` row 25304 passes the minute and
+second leads, which hold 0 to 59, so it prints two digits for each.
 
 ## Reproduction bounds
 
@@ -385,5 +459,7 @@ outside published artifacts.
 | Case handlers | `0x00C9FC20..0x00C9FD3F`, `0x00C9FD50..0x00C9FE0F`, `0x00445220..0x004453A5` |
 | Base 60 handler | `0x00C9F850..0x00C9F988`, `0x00454ED0..0x00454F3E`, table `0x00455380` plus 20 bytes, `0x00455151..0x00455272`, `0x00455347..0x00455361`, literals at `0x00F6776F`, `0x00F67775`, `0x00F677A8`, `0x00F677B0`, `0x00F677B4`, `0x00F677C0`, `0x00F677C4`, `0x00F677CC` |
 | Time operands | `0x00CB30A4..0x00CB3141`, table `0x00CB3230` plus 32 bytes, `0x00C9EFC0..0x00C9EFF3`, `0x00D35460..0x00D354CF`, `0x004B3C90..0x004B3C94`, `worldMaster` row 25304 |
+| Time snapshot refresh | `0x004B3C90..0x004B3CCC`, `0x00D35460..0x00D354CE`, `0x009D9941`, `0x009D967C`, `0x009D5725`, loop `0x00403930..0x00403939`, `0x004014B0` |
+| Handler `0x24` | `0x00C9F760..0x00C9F845`, `0x00454ED0..0x00454F3E`, `0x00455120..0x0045514C`, literal `0x00F677A0` |
 | Language and exceptions | `0x00C98150..0x00C98154`, `0x01108EA4` plus 24 bytes, `0x01108E70` plus 4 bytes, `0x01108E78` plus 3 bytes |
 | Installed sheet | Definition resource `0x0B450269` and the `xtx/_text_ui` definition `0x0B450082` for the per-language fields and the row 231 operands |
