@@ -580,6 +580,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Config System Information collection](input/config-system-information.md)
 - [Game controller startup](input/game-controller-startup.md)
 - [System configuration game consumers](input/system-configuration-consumers.md)
+- [Screenshot capture route](input/screenshot-capture-route.md) -
+  Native key codes, element request state, actor file write, chat line and the
+  unproved links.
 - [Widget command admission and completion](script/widget-command-completion.md)
 - [Widget native property entry](script/widget-property-entry.md)
 - [Materia command callback boundary](script/materia-command-dispatch.md)
