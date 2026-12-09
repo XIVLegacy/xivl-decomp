@@ -411,6 +411,10 @@ others use `0xE3`. The `/clock` clause supplies six values
 The `en` cell therefore prints the local time and date from the leads, then two
 `hours:minutes` pairs from the clause's fourth and second and its sixth and
 second values, and reads neither the first nor the third nor the fifth.
+Installed-data observation, no row text: in the installed `worldMaster` sheet,
+scanning row ids 0 to 69999 of the `en`, `ja`, `de` and `fr` cells for the
+leads `0xD9` to `0xDF` finds row 25304 alone. The scan covers no other sheet
+and no `chs` cell.
 The cell turns the hour lead `0xDB` into a 12 hour clock with a `0x08` token
 whose then branch is a `0x09` switch of 23 integer operands, 1 to 12 and then 1
 to 11, and whose else branch is the literal 12. It compares the same lead with
@@ -440,6 +444,21 @@ the value by 100, with at least two digits, and a negative value prints a sign
 and its digit. The `en` cell of `worldMaster` row 25304 passes the minute and
 second leads, which hold 0 to 59, so it prints two digits for each.
 
+## RT-08: Integer operand of a string decode
+
+`FUN_00CB2AE0` takes a flag as its fourth stack argument, pushed as 1 by the `0x09` handler `FUN_00C9F140`
+at its call `0x00C9F1AC` (`0x00C9F1A3`). A string operand `0xFF`, a supplied
+string `0xEA` and a global string `0xEB` are decoded as strings. When the flag
+is set and none of them consumed the operand (the cursor test at `0x00CB2C99`),
+the routine decodes the operand as an integer with `FUN_00CB2D50` in mode 0
+(`0x00CB2CA8..0x00CB2CB3`) and prints it with `FUN_00454ED0` with the constants
+10 and 0 at `0x00CB2CCF..0x00CB2CE8`. Those are the constants of the decimal
+conversion that [SQTP-06](sqwt-plain-text-reference-lookup.md#sqtp-06-selected-signed-decimal-conversion)
+records for handler `0x20`. STATIC for the call and its constants. The
+conversion itself is read there. So an integer literal that stands as a choice
+of a `0x09` switch prints as the decimal digits of its value, which is what the
+`en` cell of `worldMaster` row 25304 relies on for the 12 hour clock of RT-06.
+
 ## Reproduction bounds
 
 Verify the executable identity and PE32 base. Read the vtable `0x01108ECC`
@@ -459,6 +478,7 @@ outside published artifacts.
 | Case handlers | `0x00C9FC20..0x00C9FD3F`, `0x00C9FD50..0x00C9FE0F`, `0x00445220..0x004453A5` |
 | Base 60 handler | `0x00C9F850..0x00C9F988`, `0x00454ED0..0x00454F3E`, table `0x00455380` plus 20 bytes, `0x00455151..0x00455272`, `0x00455347..0x00455361`, literals at `0x00F6776F`, `0x00F67775`, `0x00F677A8`, `0x00F677B0`, `0x00F677B4`, `0x00F677C0`, `0x00F677C4`, `0x00F677CC` |
 | Time operands | `0x00CB30A4..0x00CB3141`, table `0x00CB3230` plus 32 bytes, `0x00C9EFC0..0x00C9EFF3`, `0x00D35460..0x00D354CF`, `0x004B3C90..0x004B3C94`, `worldMaster` row 25304 |
+| String decode integer fallback | `0x00C9F1A3..0x00C9F1AC`, `0x00CB2C8B..0x00CB2CE8` |
 | Time snapshot refresh | `0x004B3C90..0x004B3CCC`, `0x00D35460..0x00D354CE`, `0x009D9941`, `0x009D967C`, `0x009D5725`, loop `0x00403930..0x00403939`, `0x004014B0` |
 | Handler `0x24` | `0x00C9F760..0x00C9F845`, `0x00454ED0..0x00454F3E`, `0x00455120..0x0045514C`, literal `0x00F677A0` |
 | Language and exceptions | `0x00C98150..0x00C98154`, `0x01108EA4` plus 24 bytes, `0x01108E70` plus 4 bytes, `0x01108E78` plus 3 bytes |
