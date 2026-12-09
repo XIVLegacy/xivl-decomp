@@ -108,8 +108,11 @@ STATIC. The update `0x007F27B0` in yaw mode `+0x54` equal to 0:
   `0x0060D290`, which uses the cosine helper `0x009D6280` and the sine helper
   `0x009D63B0` and gives the rows `(c, 0, -s)` and `(s, 0, c)`
 
-In yaw mode 1 the yaw gains the drag `+0x1BC / 100` (negated when bit 3 of the
-byte `+0x1C6` is set) times `dt` times 3.5 (`0x00FF12A8`).
+In yaw mode 1 the yaw gains the camera move word `+0x1BC / 100` (negated when
+bit 3 of the byte `+0x1C6` is set) times `dt` times 3.5 (`0x00FF12A8`). These
+words come from
+[bound keys and the pad](character-creation-camera-input.md#words-the-key-9-update-reads),
+not from pointer movement.
 
 STATIC. The distance goal `+0x14` gains `+0x1C2 / 2000` (`0x00FF12B0`) times
 `dt`, unless bit 0 of the actor byte `+0x2B78` is set, and `+0x1BE / 100 * 0.1`
@@ -144,8 +147,9 @@ the table `0x006B25EC`, whose entry 33 is `0x006B1505`. That arm reads the
 payload dword at `[[esi+0x48]]`. The values 2, 3 and 4 call `0x0055C980`
 (`0x1D`), `0x0055C970` (`0x1C`) and `0x0055C990` (`0x1E`). The value 1 calls
 `0x0055F250`, the value 5 is the focus arm already recorded, and 0 calls
-`0x004D6750`, `0x0055F1B0` and `0x0055F270`. The poster of command 34 was not
-traced.
+`0x004D6750`, `0x0055F1B0` and `0x0055F270`. The
+[posts of command 34](character-creation-camera-input.md#selection-of-camera-key-9)
+that were read carry 0, 1, 2 and 5.
 
 STATIC. The BootupManager initializer calls `0x0055C980` at `0x006AF4EE` and
 `0x006AF592`, so the scene starts in view state 2 once the background exists.
@@ -258,7 +262,7 @@ the receiver and branch joins. No original process was run.
 
 ## Open
 
-- The poster of BootupManager command 34 and what selects camera key 9.
+- A post of BootupManager command 34 with the value 3 or 4.
 - The creation slot offsets `B+0x194 + 4 * mode`.
 
 ## Reproduction

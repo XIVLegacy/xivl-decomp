@@ -497,6 +497,9 @@ Each finding records its evidence and the limits of what it establishes.
   Phase factory, logo and rating end conditions, and the title version text.
 - [Character select status block](resource/character-select-status-block.md)
 - [Character creation camera elements, swatches and world marks](resource/character-creation-camera-elements.md)
+- [Character creation camera input](resource/character-creation-camera-input.md) -
+  What selects camera key 9, the keys that turn and zoom it, the update clock
+  and why the pointer, wheel and forms do not drive it.
 - [World select help phase](resource/world-select-help-phase.md)
 - [Qix control module registry](resource/vfx-control-module-registry.md)
 - [VFX LeafMatrixCib leaf scale](resource/vfx-leaf-matrix-scale.md)

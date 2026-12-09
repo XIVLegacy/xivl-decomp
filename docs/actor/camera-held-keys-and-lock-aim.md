@@ -45,12 +45,11 @@ binding `+0x74` and the second at `+0x78` (`0x005476FF..0x00547702`). The
 indirect key query is taken to preserve the nonvolatile registers under the
 x86 convention, which the helper page leaves open.
 
-INFERRED, from the order of the names in the binding text. The `MoveCamera`
-text names its key slots in the order Up, Down, Left, Right and then the four
-second keys. The parser that fills the gesture entries was not traced. Under
-that order the pair is x = -100 for Left, x = +100 for Right, y = -100 for Up
-and y = +100 for Down. With the `key_config` column 3 defaults, J and L give x and
-I and K give y.
+STATIC. The [binding parser](../resource/character-creation-camera-input.md#bound-keys)
+fills the gesture entries in the order Up, Down, Left, Right and then the four
+second keys. The pair is x = -100 for Left, x = +100 for Right, y = -100 for
+Up and y = +100 for Down. With the `key_config` column 3 defaults, J and L give
+x and I and K give y.
 
 STATIC. The `MoveCamera` arm of the CameraElement command handler
 `0x00566D10` is selected by the descriptor `0x01339358`, whose initializer
