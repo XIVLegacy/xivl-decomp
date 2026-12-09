@@ -589,7 +589,13 @@ state object. Its steps in order, with the body hash in the
    null target object at cursor `+0x0C` is skipped. Otherwise it forms the
    difference of the target's `0x004CFE30(out, 1)` position and P, sums the
    squares of lanes 0, 1 and 2 (the w lane is not added) and compares in double
-   with the square of the float at cursor `+0x10`. A squared distance strictly
+   with the square of the float at cursor `+0x10`. The sum is single
+   precision, `SUBPS` at `0x00563FA6` and `MULPS` at `0x00563FE3`, then
+   `SHUFPS 0xAA` with `ADDPS` (lane 2 plus lane 0, `0x00563FE9` to
+   `0x00563FED`), then `SHUFPS 0x55` with `ADDPS` (plus lane 1,
+   `0x00563FF0` to `0x00563FF4`), so the order is (z2 + x2) + y2. Lane 0 is
+   then converted with `CVTPS2PD` at `0x0056400D` and compared in double with
+   the cursor float squared in double. A squared distance strictly
    greater calls `0x00563920(state, target object)` (`0x00563EDA` to
    `0x00564024`). That routine unlocks when the lock holds the object and
    selects null on every cursor that targets it, as in
