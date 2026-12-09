@@ -302,6 +302,33 @@ for the actor comparison in the study). `0x0466E6A4` repeats in four separate
 captures, which fits a stable heap or stack address better than a value
 computed per lock (`INFERRED`). Its source is `UNKNOWN`.
 
+## Lock getter `0x007051F0`
+
+`_getLockonTarget` reads the identity the lock builder stored (`STATIC`).
+ghidra-cli 0.2.2 decoded these bodies, and the hashes are of the raw PE bytes.
+
+| Complete body, half-open | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `[0x007051F0,0x0070531C)` MyPlayer slot `+0x138` | 300 | `cdafa88b6a0a7dea91646f96cf29c5d71def0830233fc8a02b55e1cdc3ed2b65` |
+| `[0x0075C690,0x0075C6AF)` locked identity reader | 31 | `5e80489b8e1be6aab665876727bf7df1e02ea9b5de892686a71fcc942c055ede` |
+| `[0x0055E6B0,0x0055E6C0)` locked object lookup | 16 | `efa0ca02a0e2561bcd0a6d60dd38fa2e2d712bc3ef82ae832a05c49ca89b3c81` |
+
+- The slot loads the same holder that the setter slot `0x006E5DC0` passes to
+  the two wrappers, and calls `0x0075C690` at `0x00705225`.
+- `0x0075C690` takes the state object from `G +0x4C0` through `0x004D7310`, the
+  object whose builder `0x00561BB0` both wrappers call, and calls `0x0055E6B0`.
+- `0x0055E6B0` looks up the identity at the state's `+0xC0` through
+  `0x004D9970` on G. A null result makes the reader return `0xC0000000`, and
+  any other object makes it return the identity at the object's `+0x88`.
+- The slot pushes nil for `0xC0000000` (`0x0070522A`), for an identity with no
+  control from `0x00CC7A50` and for a control whose byte `+0x5C` is zero
+  (`0x007052C6`). It pushes the control otherwise.
+
+An unlock stores `0xC0000000` at `+0xC0`. `0x004D9970` jumps to the
+[registry find](target-cycle-and-pick.md) `0x004DE190`, which returns null for
+that value (`0x004DE193` to `0x004DE1A2`), so the getter then returns nil. The
+writers of the `+0x5C` byte are not traced here.
+
 ## Select `0x00562D30`
 
 Arguments are a cursor index and a target object pointer, `ret 8`. The
