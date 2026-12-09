@@ -143,6 +143,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
 - [NpcSay window chain](event/npcsay-window-chain.md)
 - [Push-event condition receivers](event/push-condition-receivers.md)
+- [Trigger-box reactions and `_onReaction`](event/trigger-box-reactions.md)
 - [Quest dispatch](event/quest-dispatch.md)
 - [Seasonal event work control plane](event/seasonal-control-plane.md)
 - [Player profile work accessors](event/player-profile-work-accessors.md)
