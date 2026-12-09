@@ -71,6 +71,13 @@ REQUIRED_CHECKS = {
     "cutscene end resumes the held song",
     "cutscene end enables the gate",
     "cutscene end mode gate",
+    "cut stop request send",
+    "cut stop caller zero",
+    "cut stop caller reset",
+    "cut stop caller skip",
+    "cut stop caller arrival",
+    "cut element byte message",
+    "module stop nonzero branch",
     "cutscene play",
     "cutscene stop and resume",
     "cutscene play wrapper",
@@ -363,6 +370,11 @@ EXPECTED_CUT_CHAIN = {
     "cut message mode setter": ["0x0060f3f0", ["0x0061c6fe"], []],
     "cut message handler": ["0x0061c6c0", [], ["0x00fb9018"]],
     "cut manager slot 141": ["0x0061c790", [], ["0x00fb8fd8"]],
+    "cut stop request": [
+        "0x00563c40",
+        ["0x004daf47", "0x005645f2", "0x0058a9b6", "0x0075b1eb"],
+        [],
+    ],
 }
 EXPECTED_RESET_CONDITIONS = {
     "0x004dca7d": "the removed actor equals the local actor at owner +0x17838",
@@ -406,6 +418,10 @@ EXPECTED_CLAIMS = {
     "reset-opcode-4-toggle": "STATIC",
     "engine-bgm-clip-route": "UNPROVED",
     "music-class-rejection": "STATIC",
+    "cutscene-stop-callers": "STATIC",
+    "cutscene-element-byte-message": "STATIC",
+    "cutscene-end-bus-call": "INFERRED",
+    "cutscene-natural-end-mode": "UNPROVED",
 }
 TITLE_TRACKS = [
     (21, 2874442, "efd2da18ea21da5b5411d88861fe13daf99e0f46ae4416b12dbad48583755845"),

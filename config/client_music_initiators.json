@@ -1251,6 +1251,26 @@
       "id": "music-class-rejection",
       "tier": "STATIC",
       "claim": "The generic sound request path at 0x007cf320 returns false for resource class 0x07fe."
+    },
+    {
+      "id": "cutscene-stop-callers",
+      "tier": "STATIC",
+      "claim": "The stop request routine 0x00563c40 sends its argument as the payload of local selector 2 and has four direct callers, which pass 4, 2, 3 and 0."
+    },
+    {
+      "id": "cutscene-element-byte-message",
+      "tier": "STATIC",
+      "claim": "The routine 0x00565d30 sends local selector 2 with a one byte payload when its slot index is 0, and the setter reads a dword from the payload."
+    },
+    {
+      "id": "cutscene-end-bus-call",
+      "tier": "INFERRED",
+      "claim": "The end routine's +0x1c call with 0x0b takes the bus path of slot 7, and numeric bus 11 is in the se_volume group."
+    },
+    {
+      "id": "cutscene-natural-end-mode",
+      "tier": "UNPROVED",
+      "claim": "That a cutscene that ends with no skip reaches the end routine with the mode dword still 0."
     }
   ],
   "staticChecks": [
@@ -2151,6 +2171,62 @@
       "pattern": "84 db 5b 75 15 8b ce e8 71 55 ff ff c7 86 e4 01 00 00 00 00 00 00",
       "mask": "ff ff ff ff ff ff ff ff ff 00 00 00 00 ff ff ff ff ff ff ff ff ff",
       "note": "Slot 141 calls the end routine only when the recorded +0x1c1 test was clear, then clears +0x1e4."
+    },
+    {
+      "name": "cut stop request send",
+      "kind": "signature",
+      "va": "0x00563d48",
+      "pattern": "6a 04 8d 54 24 28 52 6a 02 8b ce",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "The stop request routine sends its argument as the four byte payload of local selector 2."
+    },
+    {
+      "name": "cut stop caller zero",
+      "kind": "signature",
+      "va": "0x0075b1e7",
+      "pattern": "6a 00 8b c8 e8 00 00 00 00",
+      "mask": "ff ff ff ff ff 00 00 00 00",
+      "note": "The stop request caller 0x0075b1e0 passes 0."
+    },
+    {
+      "name": "cut stop caller reset",
+      "kind": "signature",
+      "va": "0x004daf39",
+      "pattern": "8b 8b c8 04 00 00 33 ff 3b cf 74 07 6a 04 e8 00 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff 00 00 00 00",
+      "note": "The application reset 0x004daf00 passes 4 while the dword at +0x4c8 is non-zero."
+    },
+    {
+      "name": "cut stop caller skip",
+      "kind": "signature",
+      "va": "0x005645f0",
+      "pattern": "6a 03 e8 00 00 00 00 c3",
+      "mask": "ff ff ff 00 00 00 00 ff",
+      "note": "The skip route 0x005645f0 passes 3."
+    },
+    {
+      "name": "cut stop caller arrival",
+      "kind": "signature",
+      "va": "0x0058a9ae",
+      "pattern": "85 c0 74 a8 6a 02 8b c8 e8 00 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff 00 00 00 00",
+      "note": "A block that jumps to the arrival state byte update at 0x0058a95a passes 2 when its element is non-null."
+    },
+    {
+      "name": "cut element byte message",
+      "kind": "signature",
+      "va": "0x00565dd9",
+      "pattern": "8d 8b dc 00 00 00 3b c1 6a 01 8d 44 24 20 50 0f 94 c2 6a 02 8b cb 88 54 24 28 e8 00 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff 00 00 00 00",
+      "note": "A second sender of local selector 2 passes a one byte payload, set when the stored pointer equals this+0xdc."
+    },
+    {
+      "name": "module stop nonzero branch",
+      "kind": "signature",
+      "va": "0x00441b29",
+      "pattern": "8b 44 24 3c 85 c0 74 37 50 8d 44 24 20 50 e8 00 00 00 00 83 c4 08 8b 4c 24 40 51 8d 4c 24 20 c7 44 24 38 00 00 00 00 e8 00 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff 00 00 00 00 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff 00 00 00 00",
+      "note": "A non-zero first argument of slot 7 takes the 0x00b8ff10 bus path, the second argument is passed to 0x00b51bd0."
     }
   ],
   "cutChain": [
@@ -2217,6 +2293,29 @@
       "dataRefs": [
         "0x00fb8fd8"
       ]
+    },
+    {
+      "name": "cut stop request",
+      "va": "0x00563c40",
+      "sites": [
+        {
+          "site": "0x004daf47",
+          "role": "application reset 0x004daf00, argument 4"
+        },
+        {
+          "site": "0x005645f2",
+          "role": "skip route 0x005645f0, argument 3"
+        },
+        {
+          "site": "0x0058a9b6",
+          "role": "arrival state block, argument 2"
+        },
+        {
+          "site": "0x0075b1eb",
+          "role": "caller 0x0075b1e0, argument 0"
+        }
+      ],
+      "dataRefs": []
     }
   ]
 }
