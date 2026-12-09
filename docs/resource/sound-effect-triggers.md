@@ -34,6 +34,8 @@ paths below use the numeric form `data/BB/BB/BB/BB.DAT`.
 | The module keeps three request objects. The entry functions address the third, and not every effect play uses it | STATIC | [Number split](#number-split-and-category-table) |
 | The installation banks hold 83, 110, 425, 18 times 55 and 1 files | OBSERVED | [Installation banks](#installation-banks) |
 | Decoded markup holds 1012 actions in 200 template files with file numbers 1 through 82 | OBSERVED | [Markup census](#markup-census) |
+| The desktop root template maps six commands to file numbers 9, 8, 7, 6, 41 and 2 | OBSERVED | [Desktop root sounds](#desktop-root-sounds) |
+| The containers of file numbers 2, 6, 7, 8, 9, 41, 42 and 59 hold one stream each, no loop region and bus byte 4 | OBSERVED | [Desktop root sounds](#desktop-root-sounds) |
 | Two driver texts differ only in the VOICE bus number and the mode value picks one | STATIC | [Driver configuration](#driver-configuration) |
 | The number on a `BUS` line is the input limit of that bus, and bus N is the Nth line | STATIC | [Driver configuration](#driver-configuration) |
 | The driver reads the byte at `+1` of a sound entry as its one-based bus | STATIC | [Bus of a container](#bus-of-a-container) |
@@ -236,6 +238,59 @@ records one template that uses file number 3 for `MouseEnter` and
 `GotKeyboardFocus`, 4 for `Click` and `ApplicationCommands.Operate` and 1 for
 `UILuaCommands.Cancel`. The census generalizes that shape. The ActionMenu page
 commands below give a separate instance of a script-driven sound request.
+
+### Desktop root sounds
+
+MEASURED. The root of `client/sqwt/common/Desktop.form` (2444 bytes, SHA-256
+`c1c55278e57ea5cd557bc14e26fb751ab2bd1d77d637f5e250bd46529186a24e`) is a
+`DesktopWindow` named `Window_Desktop`, and its template is the resource
+`SoundEffectData` of `client/sqwt/common/Desktop.tpl` (1125 bytes, SHA-256
+`4fa48cf4a82e7804b34b7664aa28e8fb11884a4ae1b7be234027e95775dcc7ee`, decoded
+1117 bytes, SHA-256
+`9c3190eecf730374c758a62a29c94367b0e58bff7dbda2ee329cc469f6796987`). The
+template holds six `CommandTrigger` elements with one `SoundPlayerAction` each,
+none with `Volume` or `Priority`.
+
+| Command | `FileNumber` |
+| --- | ---: |
+| `UILuaCommands.PlayTargetChanged` | 8 |
+| `UILuaCommands.PlayTargetDecided` | 7 |
+| `UILuaCommands.PlayTargetCancel` | 6 |
+| `UILuaCommands.ExecuteCommandError` | 41 |
+| `RaptureCommands.LockTarget` | 9 |
+| `RaptureCommands.Chat` | 2 |
+
+MEASURED. The same directory also holds `Desktop.sd.form` (992 bytes, SHA-256
+`341bf18ad77197bf3dc632820f598bc8fa2d247197cf4d5199ea0626e65047b9`) and
+`Desktop.sd.tpl` (985 bytes, SHA-256
+`09cc0bdf8b2ef8cdd0ae412bd8310e4303cbdd4dc1b2dc70c1367a2fafc4fa28`). The
+`.sd` template holds the same triggers without
+`UILuaCommands.ExecuteCommandError`, five in all. The `.sd` form names
+`common/Desktop.tpl` as its dictionary source. What selects the `.sd` files is
+not established here.
+
+The script methods that send the four `UILuaCommands` names are recorded in
+`xivl-client-scripts:docs/desktop-target-command-sounds.md`. The
+[ActionMenu template](action-menu-timer-icon-style.md#inputs-and-method) maps
+`UILuaCommands.ExecuteCommand` to file number 42 and carries its own
+`ExecuteCommandError` trigger for 41. The refused target cycle plays number 59
+without an action, through the number play
+([handler fallbacks](../net/target-cycle-and-pick.md#handler-fallbacks)).
+
+MEASURED. Each container below is `data/03/5B/00/XX.DAT` with `XX` the number
+in hexadecimal. All eight hold one stream of codec 12 with loop start and loop
+end 0, and the byte at `+1` of the first sound entry is 4.
+
+| Number | Bytes | Channels | SHA-256 |
+| ---: | ---: | ---: | --- |
+| 2 | 15890 | 1 | `b64ea6f14b753429f648e7ac59dac286f7d6e0d58ef9ef3262e767e809feff0a` |
+| 6 | 16660 | 1 | `88036030d8cf9bb00af4c5550e9e0f97fbd0151174d0d4d9ee32328589c01355` |
+| 7 | 67776 | 2 | `818eb9356a4f25b772d5c3d887a7a73cd4ee485618ffb25191520c1a4272a960` |
+| 8 | 6370 | 1 | `87821de03e05cd9cdf919d5f655f176757d02e4b003e369176624d283213acf6` |
+| 9 | 13930 | 1 | `c7d4ce7e7cc0a216e38b7a99ed0b12cf2bdb1d646ef778a18ed5877145954936` |
+| 41 | 16450 | 1 | `123ed60fb2b498302ce3d2bb3a9ddc42e64365a5e6288b9287e7118b407e0b89` |
+| 42 | 42000 | 2 | `ed8d533a23bdd9bab20376d3bc31e1f87f6cec300bdc76f6ac10acd2b6766014` |
+| 59 | 17360 | 1 | `f13574d57bee4f435a35e82ec55e5641ac88cb54e94e41725409951ed993939c` |
 
 ### ActionMenu page turns
 
