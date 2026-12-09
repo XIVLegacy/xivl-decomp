@@ -39,10 +39,15 @@ arithmetic and the failed-load behavior.
 | The begin routine, the mode setter and the end routine trace to CutManagerActor slots 157 and 141 | STATIC | [Cutscene music](#cutscene-music) |
 | The play routine belongs to the same class | INFERRED | [Cutscene music](#cutscene-music) |
 | The only traced raise of the mode dword is case 2 of the slot 157 message handler | STATIC | [Hold and restore](#hold-and-restore) |
-| The sender and values of the case 2 message | UNPROVED | [Hold and restore](#hold-and-restore) |
+| The natural-end value and the sender of the byte message that reach the case 2 handler | UNPROVED | [Hold and restore](#hold-and-restore) |
 | The end routine makes two virtual calls on the module object before its mode block | STATIC | [Hold and restore](#hold-and-restore) |
 | The `+0x1C` call is receiver slot 7, the stop call of the module reset | INFERRED | [Hold and restore](#hold-and-restore) |
 | The route from BGMStopClip and BGMVolumeClip to the music entries | UNPROVED | [Engine clips](#engine-clips) |
+| The stop request routine sends its argument as selector 2 and has four direct callers passing 4, 2, 3 and 0 | STATIC | [Stop requests](#stop-requests-and-the-mode-dword) |
+| The cut manager code range holds two writes of the mode dword, begin and the setter | STATIC | [Stop requests](#stop-requests-and-the-mode-dword) |
+| A second selector 2 sender passes one byte, and the setter reads a dword | STATIC | [Stop requests](#stop-requests-and-the-mode-dword) |
+| The end routine's `+0x1C` call with `0xB` takes the bus path of slot 7 on numeric bus 11 | INFERRED | [Stop requests](#stop-requests-and-the-mode-dword) |
+| A cutscene that ends with no skip reaches the end routine with the mode still 0 | UNPROVED | [Stop requests](#stop-requests-and-the-mode-dword) |
 | The retail cut scheduler data holds no BGMStopClip or BGMVolumeClip record | NOT FOUND | [Engine clips](#engine-clips) |
 | Two parameter cells are written by modes 7 through 10 and by the CharaElement driver | STATIC | [Parameter cells](#parameter-cells) |
 | The meaning of element states `0x0F` and `0x5B` and of the cell values | UNPROVED | [Parameter cells](#parameter-cells) |
@@ -315,7 +320,67 @@ returns true it also sets `+0x1E4`, which arms slot 141. With the mode at 0 or 1
 the end routine skips the release and resume block. The clip song then keeps
 playing, the world song stays suspended in the other slot, and the end routine
 only opens the gate and replays the cached pair. Which message a cutscene sends
-to case 2, and with which values, was not traced.
+to case 2 is in [Stop requests](#stop-requests-and-the-mode-dword).
+
+### Stop requests and the mode dword
+
+A linear disassembly scan of the code range `0x00605000` through `0x00625000`
+for operands that name the dword at `+0x1E8` finds two writes of the cut
+manager's mode, the begin store of 0 at `0x00611C79` and the setter store at
+`0x0060F401`. Three further hits are `lea` instructions that take the address
+of a string member at the same offset in other classes (`0x0061066C`,
+`0x00616701`, `0x00616B11`). A write through a pointer held outside that range
+is not covered by the scan.
+
+Case 2 of the message handler is local selector 2, which
+[ferry scene notice producer](../net/ferry-scene-notice-producer.md#native-result-producers-and-local-transport)
+maps to ScenePacket type `0x17`. The stop request routine `0x00563C40` sends its
+argument as the four byte payload of selector 2 at `0x00563D57`
+(`0x00563D48` through `0x00563D53`). Its four direct callers pass these values.
+
+| Call site | Caller | Argument |
+| --- | --- | --- |
+| `0x005645F2` | skip route `0x005645F0` | 3 |
+| `0x004DAF47` | application reset `0x004DAF00`, while the dword at `+0x4C8` of its object is non-zero | 4 |
+| `0x0058A9B6` | a block that ends at the byte update `0x0058A95A`, while its element is non-null | 2 |
+| `0x0075B1EB` | `0x0075B1E0`, whose one caller is `0x005782A2` inside `0x00578230` | 0 |
+
+The ferry page records the skip value 3 as well. The setter keeps the larger value,
+so an argument of 0 raises nothing. A mode of 2, 3 or 4 passes the end routine's
+release and resume block, and a mode of 0 or 1 skips it. What starts the application reset, the arrival block
+and `0x00578230` was not traced. `0x00578230` is called from `0x004D9BC0`,
+from `0x004DAF00` at `0x004DB0B5` and from `0x004DCE82`.
+
+A second routine, `0x00565D30`, also sends selector 2 at `0x00565DF3`. It does so
+when its slot index argument is 0, with a one byte payload that is 1 when the
+stored pointer equals the object at `+0xDC` and 0 otherwise. The setter loads a
+dword from the payload pointer at `0x0060F3F4`. The packet constructor
+`0x004EC080` copies exactly the sent size into the inline buffer of the packet
+and `0x004D7980` builds the packet on its own frame, and no clearing of the
+other bytes was seen. The value of the three bytes above the payload, whether
+this message reaches the same actor as the stop request, and which flows call
+`0x00565D30` (call sites `0x0075EFAA`, `0x0075EEE3`, `0x00566137`, `0x0056622D`
+and `0x00566AB3`) were not traced.
+
+The end routine's `+0x1C` call with `0xB` reaches the non-zero branch of slot 7
+`0x00441B00` (`0x00441B29` through `0x00441B66`). The branch asks `0x00B8FF10`
+for the bus of its first argument and passes the second argument to
+`0x00B51BD0`, which forwards the bus and the value to `0x00B575B0` (bus
+virtual `+0x10`) and to the virtual `+0x5C` of a second object. The shared tail
+then visits each request of the module's list at `+0x1C` through `0x00442770`,
+which releases a request's handle when it holds one and its byte at `+0x24` is
+clear. The [configured bus gains](sound-effect-triggers.md#configured-bus-gains)
+write the music volume to buses 1 and 8 and the sound effect volume to buses 2,
+6, 7 and 11, so numeric bus 11 is not a music bus if the argument is that
+numeric index (INFERRED). What bus virtual `+0x10` does, whether the module's
+list holds the music slot requests, and the `+0x08` call with (1.0, 1000) were
+not traced.
+
+A cutscene that ends with no skip therefore reaches the end routine with the
+mode at 0 only if no stop request, byte message or application reset reaches it
+(UNPROVED). With the mode at 0 the clip song keeps playing and the held world
+song stays suspended until a later packet or the replayed cached pair changes
+them.
 
 ### Engine clips
 
@@ -532,8 +597,10 @@ A client reimplementation may rely on the following.
 - At the end, release the clip song, swap back and resume with (2000, 0) only
   when the mode dword is above 1. The mode starts at 0 and the only traced raise
   is the slot 157 case 2 message, so with no such message the clip song keeps
-  playing and the world song stays suspended. Which mode a retail cutscene sets
-  is a CALIBRATION decision.
+  playing and the world song stays suspended. A skip raises the mode to 3, and the
+  application reset and an arrival block raise it to 4 and 2. That a cutscene that
+  ends with no skip keeps the mode at 0 is UNPROVED, see
+  [Stop requests](#stop-requests-and-the-mode-dword).
 - Reset the music state and stop the module when the local actor is removed, and
   do not request the earlier song again. Opcode `0x0004` resets the same state
   while its toggle byte is clear. The opcode is unnamed in `xivl-opcodes`, so
@@ -551,8 +618,10 @@ anything that depends on it.
 
 - Which song and mode retail sends for zone entry, sub-areas, combat, death and
   events. The client holds no policy, so only a sender-side capture answers it.
-- Who sends the slot 157 case 2 message and with which values, since a mode of
-  0 or 1 leaves the clip song playing after the cutscene.
+- Whether the byte message of `0x00565D30` reaches the setter with bytes above
+  its payload that raise the mode, what starts the application reset and the
+  arrival block, and which bus effect virtual `+0x10` of bus 11 has, since a
+  mode of 0 or 1 leaves the clip song playing after the cutscene.
 - The meaning of element states `0x0F` and `0x5B`, of the float at `+0x868` and
   of the two parameter cells.
 - The vtable `+0x08` call with (1.0, 1000) in the cut manager end routine, the
