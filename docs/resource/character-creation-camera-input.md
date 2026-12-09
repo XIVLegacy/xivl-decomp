@@ -43,8 +43,23 @@ the values 1, 2 and 5, and the helper `0x006B5230` has two callers that pass
 5. The TribePhase arm posts only 5 (`0x006AFACE`).
 
 So the Appearance step selects key 9, and no traced post selects it on the
-Race, Tribe or Template steps. Which key a step runs after a step back from
-Appearance was not traced.
+Race, Tribe or Template steps.
+
+## Leaving the step
+
+STATIC. The constructor stores the table `0x0104C560` at AppearancePhase
+`+0x1B8` (`0x008692A6`), whose cell `0x0104C564` holds `0x00867AA0`, the
+secondary interface of
+[the pointer route page](../input/sqwt-creation-menu-pointer.md#standard-creation-phase-destinations).
+The method returns while the byte `+0x28D` is zero. Otherwise it clears the
+byte, runs arms for the values -1, -2 and -3 of the dword `+0x120`, and from
+every arm and from any other value queues command 34 with the value 1
+(`0x00867C95`) and then with the value 5 (`0x00867CB3`) through `0x006AE530`.
+The value 1 sends camera command 16 with key 8 (`0x0055F250`).
+
+INFERRED. A step out of Appearance, forward or back, leaves key 9. This needs
+every way out of the step to set `+0x28D` and reach this method, which was not
+traced. What key 9 holds on a second visit was not traced.
 
 ## Words the key 9 update reads
 
@@ -63,6 +78,8 @@ The distance goal is then limited to 1.0 and 5.0. Nothing negates `y`. Each
 replaces the distance goal and clears the yaw mode, so a view change drops a
 zoom and holds yaw input until the turn to the new goal ends.
 
+## Command 1 and the words
+
 STATIC. Camera command 1 copies 12 bytes to `+0x1BC` and `+0x1C4`. Its key
 request is skipped for context keys of 8 and above (`0x0061A7E8`), so a
 nonzero word leaves key 9 selected. The family toggle of command 17 has the
@@ -79,6 +96,30 @@ and its constructor clears them (`0x0056640E..0x00566423`).
 
 Each of the three then sends command 1. Which pad controls the record values
 are was not traced.
+
+## Turn sign
+
+STATIC. Before it sends command 1, the command handler reads the game config
+store and writes the four camera reverse keys into bits 0 to 3 of the byte that
+command 1 copies to `+0x1C6` (`0x00566F74..0x0056702D`). Bit 3 comes from
+`0x004B4E50`, which reads group 2 key 3, `cam_tp_horizontal`, through the
+accessor `0x00443E40` and reduces it to 0 or 1. The accessor returns the record
+value at `+0x60`. In `xivl-client-structs:docs/user-config-store-contract.md`,
+"Group 2, Lua group 3" and "Override order", the key is registered with the
+value 1, a character file overlays it only after a switch to a real character
+id and a switch to no character restores the registered values.
+
+So with the registered value the key 9 update negates `x`: J raises the yaw and
+L lowers it.
+
+INFERRED. The store holds the registered value during creation. This needs no
+character file to have replaced it, which was not observed.
+
+STATIC. The apply routine `0x0060CE50` returns
+`x * row0 + y * row1 + z * row2 + w * row3`. With the rows of `0x0060D290`, the
+offset `(0, 0, -d)` at the yaw `a` is `(-d sin a, 0, -d cos a)`. At the front
+view of an actor with rotation 0, where `a` is 180 degrees, a raised yaw moves
+the eye toward +x.
 
 ## Bound keys
 
@@ -103,8 +144,9 @@ and `0x0055A660` stores them at gesture `+0x20` to `+0x3C`. With the
 pair is `x = -100` for Left, `x = +100` for Right, `y = -100` for Up and
 `y = +100` for Down.
 
-So under key 9, J and L change the yaw, I lowers the distance goal and K
-raises it. The `MoveCamera` text names no mouse button.
+So under key 9, J and L change the yaw with the [turn sign](#turn-sign), I
+lowers the distance goal and K raises it. The `MoveCamera` text names no mouse
+button.
 
 STATIC. The `ZoomCamera` arm keeps its first value as the float that replaces
 `MoveCamera` word 0 and, while a second stored float is zero, sends its second
@@ -182,9 +224,10 @@ pass 0.0. No input handler that turns the previewed actor was found.
 
 - The lookup from the camera element id to the CameraActor.
 - Which pad controls fill words 2 and 3, and the pair a pad axis produces.
-- The key a step runs after a step back from Appearance.
+- Whether every way out of Appearance reaches its close method, and what key 9
+  holds on a second visit.
 - The gate values and the count branches during a retail creation session.
-- Which way on screen a positive `x` turns.
+- Which way on screen a retail creation session turns for each key.
 - What the camera reset keys do under key 9.
 
 ## Reproduction
@@ -193,7 +236,12 @@ pass 0.0. No input handler that turns the previewed actor was found.
 ghidra disasm 0x006AFB73 -n 45
 ghidra disasm 0x006B1505 -n 12
 ghidra x-ref to 0x0055F270
+ghidra disasm 0x00867AA0 -n 150
 ghidra disasm 0x007F27FB -n 40
+ghidra disasm 0x00566F74 -n 55
+ghidra disasm 0x004B4E50 -n 8
+ghidra disasm 0x00443E40 -n 10
+ghidra disasm 0x0060CE50 -n 28
 ghidra disasm 0x007F294C -n 8
 ghidra disasm 0x0061A7B5 -n 20
 ghidra disasm 0x00566D10 -n 200
@@ -206,7 +254,8 @@ ghidra disasm 0x004EAA9D -n 12
 ghidra disasm 0x004E8B50 -n 16
 ```
 
-Search the code section for the dword `0x01339358` and for direct calls to
-`0x006AE530`, `0x006B5230` and `0x00587C10`. Read the strings
+Read the dwords `0x0104C560` and `0x0104C564`. Search the code section for the
+dword `0x01339358` and for direct calls to `0x006AE530`, `0x006B5230` and
+`0x00587C10`. Read the strings
 `0x00FA1B24..0x00FA1BA8` and `0x00FA1FDC..0x00FA2028` and the dword
 `0x01093628`. The `key_config` strings of the data resource are XOR `0x73`.
