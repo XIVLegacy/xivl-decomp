@@ -29,6 +29,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Face word lane accessors](actor/face-word-lane-accessors.md)
 - [Face expression stack, blink hold and lip object](actor/expression-stack-and-lip-object.md)
 - [Chara turn, visibility, floating offset and marker consumers](actor/chara-turn-and-field-consumers.md)
+- [Chara turn chase, delta unit and heading apply](actor/chara-turn-chase.md) -
+  The linear angle chase after a turn start, the frame order of slot 142, the
+  frame delta divisor and the routine that turns the model.
 - [Mesh matrix input and shared renderer state](actor/mesh-matrix-input.md)
 - [Selected body shader constant join](actor/body-shader-constant-join.md)
 - [Scene body mesh and pass admission](actor/body-mesh-pass-admission.md)
