@@ -83,6 +83,10 @@ So the trigger-box variant stores a bounding-box reference at +0x68
 and a size/count word at +0x6c, rather than a center-point float
 and radius like Circle/Fan.
 
+The handler's forwarding of both values to the attachment helper is recorded in
+[Trigger-box reactions](trigger-box-reactions.md), which does not adopt the
+bounding-box reading.
+
 ## Recovered handler function pointers (downstream)
 
 | Variant | Handler RVA | Size |
