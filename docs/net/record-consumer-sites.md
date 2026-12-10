@@ -362,8 +362,8 @@ write `0x10` to object dword `+0x10`.
 At VA `0x004CDCF0` (RVA `0x000CDCF0`), the body reads a count from input `+0x4`.
 When nonzero, it walks entries beginning at input `+0x8` with a `0x20`-byte
 stride, calling `0x004D1270` and `0x004D2260` during each iteration. After the
-loop, another branch tests the first input dword against zero. Entry layout
-and helper contracts are not established here.
+loop, another branch tests the first input dword against zero. The entry layout
+is in [friend list and blacklist replies](friend-and-blacklist-replies.md).
 
 At VA `0x004CA410` (RVA `0x000CA410`), the body copies the byte at input `+0x9`
 to object byte `+0xC61`, separately sign-extends it for the `0`, `1`, and `2`
@@ -378,10 +378,12 @@ compares the returned text with bytes beginning at input `+0x1` and reaches
 `0x004D1D80` on equality. All paths write `0x16` to object dword `+0x10`.
 
 At VA `0x004CA7E0` (RVA `0x000CA7E0`), the body reads a count from input `+0x4`.
-When nonzero, it walks entries beginning at input `+0x28` with a `0x28`-byte
-stride, passing entry dwords and local temporary data through calls to
-`0x004D0DF0` and `0x004D23D0`. Entry layout and helper contracts are not
-established here.
+When nonzero, it walks `0x28`-byte entries and passes the dwords at input
+`+0x28` and `+0x2C` of the walking pointer, with local temporary data, through
+calls to `0x004D0DF0` and `0x004D23D0`. The walking pointer starts at input
+`+0x0`, so those dwords belong to the first entry, which starts at input `+0x8`.
+The entry layout is in
+[friend list and blacklist replies](friend-and-blacklist-replies.md).
 
 At VA `0x004C3DE0` (RVA `0x000C3DE0`), the body reads a count from input `+0x4`
 and walks entries beginning at input `+0x8` with a `0x10`-byte stride. It

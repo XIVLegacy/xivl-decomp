@@ -200,6 +200,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Chat outbound header and fixed value](net/chat-outbound-header.md)
 - [Map 0x01C8 caller inputs](net/recruitment-1c8-caller-inputs.md)
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
+- [Friend list and blacklist requests and replies](net/friend-and-blacklist-replies.md)
 - [Map 0x00E2 selector and state writes](net/e2-selector-state.md)
 - [Map 0x00E3 state index](net/e3-state-index.md)
 - [Map 0x00E5 field staging](net/e5-field-staging.md)
@@ -348,6 +349,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TabControl, ScrollViewer and TextBox parts](resource/sqwt-tab-scroll-text-parts.md)
 - [Sqwt ComboBox drop-down commands](resource/sqwt-combobox-dropdown.md)
 - [Sqwt ListBox constructed parts](resource/sqwt-listbox-constructed-parts.md)
+- [Sqwt `_addItem` container dispatch](resource/sqwt-add-item-container-dispatch.md) -
+  ContentControl, ItemsControl and Panel arms, and the Journal detail StackPanel rows.
 - [Sqwt Track and ScrollBar rectangle requests](resource/sqwt-track-rectangle-requests.md)
 - [LogControl and pool feed static contract](resource/logcontrol-pool-feed.md)
 - [LogControl message-wait checker and handler](resource/logcontrol-message-wait.md)
