@@ -182,6 +182,16 @@ DIRECT_CALL_SCANS = {
     "0x007c2b90": ["0x00667f33"],
     "0x004b5800": [],
     "0x004b5830": [],
+    "0x006af160": [
+        "0x0085ea4f",
+        "0x0085ea8f",
+        "0x0085f2d7",
+        "0x0086457b",
+        "0x0086787a",
+        "0x00867bbe",
+        "0x0086910e",
+        "0x008691d2",
+    ],
 }
 EXPECTED_CLAIMS = {
     "action-properties": "STATIC",

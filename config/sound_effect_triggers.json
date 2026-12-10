@@ -1463,7 +1463,7 @@
         23
       ],
       "requestObjects": "Three per-menu request objects at this+0x3f1c with a stride of 0x18.",
-      "boundary": "The row table extent beyond 15 rows, the list the rows belong to and the meaning of position 3 are not established."
+      "boundary": "Position 3 of group 9 reads 0x012bf0e8, which holds 0x000189e6 past the id table, and the retained installation has no file for it. The tribe row and the list agreement is not established."
     }
   },
   "claims": [
@@ -3180,6 +3180,96 @@
         "0x00f07770"
       ],
       "note": "Function pointer table cell for the initializer."
+    },
+    {
+      "name": "voice menu base constructor flag clear",
+      "kind": "signature",
+      "va": "0x008d7778",
+      "pattern": "c7 06 e4 2d 06 01 88 86 b8 01 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "0x008d7740 stores the vtable 0x01062de4 and 0 at +0x1b8. The base constructor 0x0085ecd0 calls it at 0x0085ed01."
+    },
+    {
+      "name": "voice menu slot 6 flag clear",
+      "kind": "signature",
+      "va": "0x00867912",
+      "pattern": "c6 86 b8 01 00 00 00",
+      "mask": "ff ff ff ff ff ff ff",
+      "note": "Slot 6 (0x00867900) of the Voice class table 0x0104c514 stores 0 at +0x1b8."
+    },
+    {
+      "name": "voice menu slot 6 ready byte",
+      "kind": "signature",
+      "va": "0x008679b9",
+      "pattern": "c6 86 e1 03 00 00 01",
+      "mask": "ff ff ff ff ff ff ff",
+      "note": "Slot 6 stores 1 at +0x3e1 as its last write."
+    },
+    {
+      "name": "voice menu slot 15 flag set",
+      "kind": "signature",
+      "va": "0x008690c6",
+      "pattern": "c6 86 b8 01 00 00 01",
+      "mask": "ff ff ff ff ff ff ff",
+      "note": "Slot 15 (0x00869080) stores 1 at +0x1b8 before it tests its argument."
+    },
+    {
+      "name": "mode 5 slot cell store",
+      "kind": "signature",
+      "va": "0x006aac28",
+      "pattern": "89 bc ae c0 01 00 00 89 bc ae e8 01 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff",
+      "note": "0x006aa990 stores the slot at B+0x1c0+4*mode and at B+0x1e8+4*mode, and mode 5 reaches it through the jump table cell 0x006aab7c."
+    },
+    {
+      "name": "mode 5 slot arm",
+      "kind": "signature",
+      "va": "0x006aab7c",
+      "pattern": "c7 86 78 01 00 00 05 00 00 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff",
+      "note": "Jump table 0x006aac40 cell 1 stores mode 5 at B+0x178 and falls to 0x006aab8b."
+    },
+    {
+      "name": "mode 5 slot jump table",
+      "kind": "dwords",
+      "va": "0x006aac40",
+      "width": 4,
+      "values": [
+        "0x006aaa66",
+        "0x006aab7c",
+        "0x006aab8b"
+      ],
+      "note": "Jump table 0x006aac40 of 0x006aa990: cell 0 is the first arm, cell 1 the mode 5 arm and cell 2 the shared path."
+    },
+    {
+      "name": "voice id table past the end",
+      "kind": "dwords",
+      "va": "0x012bf0e8",
+      "width": 4,
+      "values": [
+        "0x000189e6",
+        "0x00018c19",
+        "0x000189e7"
+      ],
+      "note": "Position 3 of group 9 reads 0x012bf0e8 (0x000189e6), past the 57 dwords of the id table."
+    },
+    {
+      "name": "voice menu table slot 6",
+      "kind": "dwords",
+      "va": "0x0104c52c",
+      "width": 4,
+      "values": [
+        "0x00867900"
+      ],
+      "note": "Slot 6 of the Voice class table 0x0104c514."
+    },
+    {
+      "name": "mode 5 slot byte table",
+      "kind": "signature",
+      "va": "0x006aac4c",
+      "pattern": "00 00 00 00 00 01 00 00 02 00",
+      "mask": "ff ff ff ff ff ff ff ff ff ff",
+      "note": "Byte table of 0x006aa990 indexed by mode 0 to 9. Mode 5 selects jump table cell 1."
     }
   ],
   "directCallScans": [
@@ -3225,6 +3315,20 @@
       "target": "0x004b5830",
       "role": "footstep second id composer",
       "sites": []
+    },
+    {
+      "target": "0x006af160",
+      "role": "command 0x20 queue",
+      "sites": [
+        "0x0085ea4f",
+        "0x0085ea8f",
+        "0x0085f2d7",
+        "0x0086457b",
+        "0x0086787a",
+        "0x00867bbe",
+        "0x0086910e",
+        "0x008691d2"
+      ]
     }
   ],
   "immediateScanNote": "The bases of categories 3 through 20 are scanned as 32-bit values in the code section next to 0x07fd0000. Three hits at 0x0049f011, 0x0043199d and 0x00cb637d straddle instruction boundaries: the zero displacement bytes of the branches at 0x0049f00d, 0x00431999 and 0x00cb637a followed by a compare opcode and the byte 0x5b."
