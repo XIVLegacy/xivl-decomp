@@ -103,8 +103,9 @@ time.
 
 The dispatcher `0x004DC690` first applies two pre-gates (`0x004DC6D5`). While
 container byte `+0x54B` is nonzero, or while `0x00575740` on the object at
-container `+0x510` returns true, it exits for every opcode except `0x0004`. What
-sets that byte and what the predicate tests are open. It then compares the opcode
+container `+0x510` returns true, it exits for every opcode except `0x0004`. The
+byte is set between a pair of `0x0004` and the predicate is the script engine's
+error flag ([walk gates](rapture-walk-gate-state.md)). It then compares the opcode
 word at view `+2` with `0x013D` and `0x012E` at `0x004DC71E`. Every opcode from
 `0x012E` to `0x013D` takes the direct branch to `0x004DCFFF`, which the
 [receive dispatcher page](receive-dispatch-ranges.md) lists as the shared object

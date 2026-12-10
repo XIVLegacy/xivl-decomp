@@ -449,8 +449,8 @@ When the byte is set, the handler clears it, calls `0x004D8080(1)` and exits
 without a reset. When it is clear, the handler sets it, walks the actor map and
 resets once the walk ends (`0x00944D70` is the iterator compare of that loop, and
 the reset does not depend on its result). The application update `0x004DAF00`
-also sets the byte at `0x004DAF99` and clears it at `0x004DB567`, and what the
-byte means was not traced.
+also sets the byte at `0x004DAF99` and clears it at `0x004DB567` in the one call,
+so a frame never sees it set there ([walk gates](../net/rapture-walk-gate-state.md#byte-0x54b)).
 
 When the local actor is removed, the song state is reset, and nothing in the
 client requests the earlier song again. A song heard before the removal returns
