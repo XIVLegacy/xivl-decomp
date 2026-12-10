@@ -53,7 +53,11 @@ Bit 0 at UIElement `+0x135` is effective visibility in
 FormElement enrolls in it, and the object at `FUN_00535690(form, 0)+0x2C` is the
 form root whose name the step compares (STATIC,
 [Why the step sees a window](friend-and-ignore-list-rows.md#why-the-step-sees-a-window)).
-INFERRED: that root is the Window element and bit 0 is the shown state.
+Bit 0 is the effective IsVisible cell, which falls on Hide and rises on a repeat
+Show ([UIElement IsVisible cell](../resource/uielement-isvisible-cell.md), STATIC).
+The three gates that precede the step are in
+[Rapture container walk gates](rapture-walk-gate-state.md). INFERRED: that root
+is the Window element.
 
 ## Handler for entry 0
 
@@ -116,12 +120,11 @@ With neither, Cancel does nothing.
 
 ## Not established
 
-- That a native write through `0x00537DE0` raises the style Trigger of
-  `IntData.Value2` and so executes the command on the Button. The Trigger
-  evaluator is in
-  [Sqwt window style and template event order](../resource/sqwt-window-trigger-order.md),
-  "Property Trigger and shared event flags", and the join from the setter to it
-  was not traced. INFERRED.
+- That a native write through `0x00537DE0` executes the command on the Button.
+  The change event and its delivery to the Trigger handler are STATIC in
+  [Sqwt property change delivery](../resource/sqwt-property-change-delivery.md).
+  INFERRED: that the Button's trigger collections hold the style Trigger and that
+  its property name resolves to the descriptor.
 - The meaning of the application dwords and the byte at `+0x0C`.
 - The producer of entry state 5 for index 0. The state is written at
   `0x004BBFB0`, `0x004BF6D5`, `0x004C2B75`, `0x004C98CD` and `0x004CC7DE` for
