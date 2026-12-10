@@ -424,6 +424,45 @@ Camera tables, 15 floats each, read from the file-backed `.data` section:
 | D `0x012BDF40` | 3.4 | 3.2 | 3.7 | 3.8 | 3.8 | 3.8 | 3.8 | 2.7 | 2.7 | 2.7 | 2.7 | 3.0 | 3.0 | 4.2 | 4.2 |
 | H `0x012BDF7C` | 1.1 | 1.05 | 1.2 | 1.25 | 1.25 | 1.25 | 1.25 | 0.9 | 0.9 | 0.9 | 0.9 | 1.0 | 1.0 | 1.4 | 1.4 |
 
+### Creation lineup offsets and counts
+
+STATIC. The row focus stores the x it computes at `B+0x198 + 4 * mode`
+(`fst` at `0x006AAA98`). The offset that `0x006A9470` and `0x006A9440` read for
+a positive mode other than 1 and 9 is `B+0x194 + 4 * mode` (`0x006A9491`,
+`0x006A9456`), which is the cell of `mode - 1`.
+
+INFERRED. Where no other write intervenes, a creation line therefore starts at
+the x of the actor last focused in the mode before it: mode 3 at the focused
+race, mode 4 at the focused tribe and mode 5 at the focused template.
+
+STATIC. The BootupManager constructor writes 0 (`xorps` at `0x006B3683`) to
+`B+0x198`, `B+0x19C`, `B+0x1A0` and `B+0x1A4` (`0x006B36B3..0x006B36EF`). Two
+sites of the builder `0x006AD530` store `0x006A9440(1)`, which is 0, to
+`B+0x19C` (`0x006AD9AC`, `0x006AD9DA`), and one stores `0x006A9440(0)`, also 0,
+to `B+0x198` (`0x006ADFC0`).
+
+STATIC. The BootupManager update, where ESI is B `+0x34`, also writes these
+cells. It stores 0 to `B+0x198` (`0x006B230F`) and computed floats to
+`B+0x19C` (`0x006B233B`), `B+0x1A0` (`0x006B2360`), `B+0x1A4` (`0x006B238E`),
+`B+0x1A8` (`0x006B239E`), `B+0x1AC` (`0x006B2304`) and `B+0x1B0`
+(`0x006B22E5`). The path that reaches these stores and the meaning of their
+inputs were not traced.
+
+UNKNOWN. The value of `B+0x19C` when creation starts from the New row, since the
+mode 1 row focus also writes it.
+
+STATIC. `0x006AA3C0(mode)`, thiscall on B, returns the slot count of a mode
+through the jump table at `0x006AA424`: mode 2 returns 5 (`0x006AA3D0`), mode 3
+the dword `+0xD8` of the race record `0x006A9880(B+0x1C8)` returns
+(`0x006AA3D8..0x006AA3E4`), and modes 4 and 6 return 4 (`0x006AA3ED`). Its
+callers include `0x006AA8A0` (`0x006AA8CA`) and the builder `0x006AD530`
+(`0x006AD585`).
+
+Reproduce with LLVM objdump 21.0.0 over `0x006AAA66..0x006AAAA0`,
+`0x006A9440..0x006A94C8`, `0x006AA3C0..0x006AA424`, `0x006B3683..0x006B36F7`,
+`0x006AD99F..0x006AD9E0`, `0x006ADFB7..0x006ADFC6` and
+`0x006B22CC..0x006B23A6`, and read the twelve dwords at `0x006AA424`.
+
 ### Camera goal
 
 STATIC. `0x0055C8E0(first, second, speed1, speed2)` copies the two

@@ -40,6 +40,19 @@ branch at `0x0092C4D7..0x0092C4F4` computes source right minus left and
 bottom minus top. `0x0092C506..0x0092C51F` passes the result through
 `0x009297C0`, which takes the maximum separately for each dimension.
 
+STATIC. The HitMargin that this walk retains belongs to the skin record the slot
+itself names. For each of the 14 slot cells (bound `CMP EBP,0xE` at
+`0x00931859`), `0x00931793..0x009317A2` follows the cell to its skin record and
+`0x009317A8..0x009317B4` copies the 13 dwords at record `+0x04` to the stack. The
+four floats tested and retained at `0x009317B6..0x0093183A` are the first four of
+that copy, the record's HitMargin. The same record pointer then goes to the size
+accumulator `0x0092C360` at `0x0093184C..0x0093184D`. An AnimationSkin is sampled
+inside `0x0092C360` (`0x0092C36C..0x0092C399`), after the margin read, so an
+animation slot offers the HitMargin of the AnimationSkin record and not that of
+the frame it samples. Reproduce with
+`ghidra disasm 0x00931720 --instructions 130` and
+`ghidra disasm 0x0092c360 --instructions 30`.
+
 At `0x00931869` and `0x00931875`, the accumulator width/height and the
 HitMargin tuple go to `0x00929C40` and `0x00929D00`. They retain raw
 source size at `+0x280/+0x284` and raw margins at `+0x270..+0x27C`.
