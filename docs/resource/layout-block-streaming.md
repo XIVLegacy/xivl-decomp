@@ -66,7 +66,7 @@ dispatches on manager type dword `+0x150` (the child type word) and the mode:
 The mode is written by the scene area resolver `0x00629890`. Its constant
 stores into `+0x178` are at `0x006297B9` (5), `0x00629943` (6), `0x00629BB6`
 (4), `0x00629BDD` (2) and `0x00629BFF` (1). The branch conditions that pick
-between them are only partly decoded (see Unknowns).
+between them are in [Layout residency modes](layout-block-residency.md#mode-choice).
 
 ## Area resolution
 
@@ -173,8 +173,8 @@ Verified by disassembly and a PE byte scan of the retail image above.
   `+0x1E8` clear and sets `+0x1E9` to 1 at `0x0062D737`. With `+0x1E8` clear
   and `+0x1E9` set, `0x00629890` yields mode 2, 1, 3 or 4 from the resolved
   area pairs, so ordinary area play is area and radius driven rather than
-  load-all. The setter has several callers (`0x00612D55`, `0x00612E5F`,
-  `0x00612ED4` and later ones) whose conditions were not read.
+  load-all. The four callers of the setter are camera director routines, see
+  [Layout residency modes](layout-block-residency.md#mode-choice).
 * Scene `+0x1D0` is initialized by `0x0062D520` from the float at
   `0x00FA2B8C`, which is 16.0. The load is at `0x0062D6C0` and the store at
   `0x0062D6C8`. Scene `+0x1CC` falls back to the float at `0x00FB6E84`, which
@@ -185,7 +185,8 @@ Verified by disassembly and a PE byte scan of the retail image above.
   manager float written at `0x0064F66F` in the manager build function
   `0x0064F430`. It is the float at offset `+0x3C` of the layout root object
   held at manager `+0x7C`, or 128.0 when that object is absent, multiplied by
-  scene float `+0x338`. The layout-side value was not read.
+  scene float `+0x338`. The layout-side values are tabulated in
+  [Layout residency modes](layout-block-residency.md#census-of-the-manager-radius).
 * In constructor `0x0062D520`, scalar load `0x0062D7B3` reads literal
   `0x00F54F70`, whose binary32 bits `0x3F800000` encode 1.0. Scalar store
   `0x0062D7DC` writes it to scene `+0x338`. `0x0062D564` copies incoming ECX
@@ -198,18 +199,20 @@ Verified by disassembly and a PE byte scan of the retail image above.
   With the layout root object absent and the multiplier equal to 1 at the
   manager-radius computation, the published terms give 16.0 + 128.0 = 144
   yalms. When the layout root is present, its float replaces 128.0. The
-  direct initializer does not establish either runtime condition.
+  direct initializer does not establish either runtime condition. The scale
+  store `0x006297F0`, its config key and the radius census of the installed
+  layouts are in
+  [Layout residency modes](layout-block-residency.md#radius-scale).
 
 ## Unknowns
 
-* The retained scene `+0x338` value at constructor return or runtime use,
-  and the `+0x3C` value in each region 103 layout root, so no region 103
-  yalm radius is established.
-* Which condition selects each mode (1 to 6) in `0x00629890`, and what scene
-  `+0x1F0 == 3` and bytes `+0x1E8/+0x1E9/+0x1F9/+0x1FB` mean at runtime. The
+* Which condition selects each mode is decoded in
+  [Layout residency modes](layout-block-residency.md#mode-choice). What scene
+  `+0x1F0 == 3` and bytes `+0x1F9/+0x1FB` mean at runtime stays open. The
   ambient fleet page records the same unresolved state 3.
 * The meaning of the first dword of a name pair when it is not a layout name
   (the area resolver treats it as a float for type `0x1000`).
 * Whether a field zone uses mode 5 (load-all) on entry. Only a runtime trace
-  can show it.
+  can show it. The only setters are the camera director routines of the
+  residency page.
 * The resident bit of each cell in the region 103 layout files.

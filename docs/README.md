@@ -395,6 +395,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Scene frame-rate setting consumer](resource/scene-frame-rate-setting.md)
 - [DivideMap block activation](resource/layout-block-activation.md)
 - [Layout manager block selection](resource/layout-block-streaming.md)
+- [Layout residency modes, name pairs, radius and release](resource/layout-block-residency.md)
 - [Class metadata](resource/class-metadata.md)
 - [City seasonal weather selectors](resource/city-seasonal-weather-selectors.md)
 - [Gridania and Ul'dah Halloween owners](resource/city-halloween-owner-joins.md)
