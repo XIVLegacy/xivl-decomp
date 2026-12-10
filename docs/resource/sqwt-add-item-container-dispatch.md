@@ -162,6 +162,9 @@ town, limit, place, detail, evaluate and boost pairs, a title before its text.
 `n1635q/n1635q89r57y9rr_7vxxvw.le.lpb`, SHA-256
 `c549f746370366f9827570ee22201516e07a05d91829ca643a2e2ec0c73bcf3c`).
 
+The description row 4192 reads `xtx/guildleveText` cells that pass 256 bytes. See
+[leve detail text cells](sqwt-leve-detail-text-cells.md).
+
 ## Focus request on a hidden row
 
 The mode 1 `MapNavigationWidget` that a leve detail opens collapses its menu rows
