@@ -202,6 +202,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
 - [Friend list and blacklist requests and replies](net/friend-and-blacklist-replies.md)
 - [Friend list and ignore list window rows](net/friend-and-ignore-list-rows.md)
+- [Rapture container walk gates](net/rapture-walk-gate-state.md)
 - [Map 0x00E2 selector and state writes](net/e2-selector-state.md)
 - [Map 0x00E3 state index](net/e3-state-index.md)
 - [Map 0x00E5 field staging](net/e5-field-staging.md)
@@ -345,6 +346,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TextBlock Margin inputs](resource/sqwt-textblock-margin-inputs.md)
 - [Sqwt TextBlock padding in EquipWidget](resource/sqwt-textblock-padding.md)
 - [Sqwt Anime property](resource/sqwt-anime-property.md)
+- [UIElement IsVisible cell at +0x135](resource/uielement-isvisible-cell.md)
+- [Sqwt property change delivery to style Triggers](resource/sqwt-property-change-delivery.md)
 - [Sqwt name lookup cache](resource/sqwt-name-lookup-cache.md) -
   Per-form name cache of the script property lookup and the second log window.
 - [Sqwt TabControl, ScrollViewer and TextBox parts](resource/sqwt-tab-scroll-text-parts.md)

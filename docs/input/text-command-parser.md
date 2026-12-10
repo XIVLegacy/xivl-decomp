@@ -123,8 +123,9 @@ the load when `result - 4`, an unsigned compare against 2 (`JA` at
 (`0x004DA735..0x004DA74C`), so it loads for every result except 4, 5 and 6. That call reads one row of a
 configuration table, and the identical call (`0x004D7AA5..0x004D7ABC`) skips
 the CoreWork build in `0x004D7A60` for a result of 4, 5 or 6. The value a
-running client holds, the writers of the two bytes and the predicate behind
-`0x00575740` are untraced. A running client that parses a line has a CoreWork,
+running client holds is untraced. The writers of the two bytes and the predicate
+behind `0x00575740` are in
+[Rapture container walk gates](../net/rapture-walk-gate-state.md). A running client that parses a line has a CoreWork,
 but it may come from either of the other two sites, which have their own
 gates. Whether a keeper exists at the first item word load is not traced either.
 The sheet pointers of `0x0056D890` are opened per call and a null one is
