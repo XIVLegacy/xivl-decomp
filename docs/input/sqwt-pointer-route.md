@@ -831,6 +831,55 @@ Whether a row Button covers the whole row hit area is UNKNOWN. A release on a
 part of the row container outside a disabled Button would not be pre handled by
 that Button.
 
+### Hover and anchor events of a ListBox
+
+STATIC. The Selector constructor `0x0096F7B0` registers the property callback
+`0x0096F440` through `0x009BD240` for SelectedIndex (descriptor `0x0135B680`),
+MouseEnteredIndex (`0x0135B5D8`) and AnchoredIndex (`0x0135B620`). The name
+initializers `0x00F24740` and `0x00F24770` store the kind word 2 at
+`0x0135B5EC` and 3 at `0x0135B634`. The event descriptors are built by
+`0x00F24890` (Selection, id `0x3B`, `0x0135B518`), `0x00F248C0`
+(MouseEnteredItem, id `0x3D`, `0x0135B50C`) and `0x00F248F0` (AnchoredItem,
+id `0x3E`, `0x0135B500`), each through `0x0097F6C0`.
+
+STATIC. `0x0096F440` switches on the kind word at descriptor `+0x14`. Kind 2
+raises `0x0135B50C` from the ListBox through `0x0091F1E0` at the ListBox
+interface (`0x0096F4F6..0x0096F541`). Kind 3 raises `0x0135B500`
+(`0x0096F543..0x0096F592`). A changed MouseEnteredIndex therefore raises
+MouseEnteredItem, and a changed AnchoredIndex raises AnchoredItem. The Selector
+MouseEnter `0x0096FBB0` and MouseLeave `0x0096FC40` (cells `0x010721E0` and
+`0x010721E8` of the ListBox input table) write MouseEnteredIndex through
+`0x00953BA0` only when the stored value at interface `+0x3DC` differs and the state
+byte at interface `+0x3E0` has a bit of mask 3 set. The Button input table cell `0x01073C78` holds `0x0092A790`. The cell identities `0x010721E0`, `0x010721E8` and `0x01073C78` are read from table dword values only.
+Its body compares the handled byte (`0x0092A7BC`) and never writes it.
+
+MEASURED. `widget/ItemUseWidget.tpl` (4215 bytes, SHA-256
+`a39516ada145873b894c306113f8bbf982e45ed3f36485f63b7cacde8ffa38e9`), lines
+18 to 33, selects as the ListBox template one whose EventTriggers run
+`UILuaCommands.MouseEnteredItem`, `UILuaCommands.AnchoredItem` and
+`UILuaCommands.Selection`. Each passes two integers, the property
+MouseEnteredIndex, AnchoredIndex or SelectedIndex and `IntData.Value0`.
+
+The release path above writes only SelectedIndex and raises Selection. It does
+not write MouseEnteredIndex or AnchoredIndex. A script that keeps its own focus
+row from the two hover and anchor commands, as the ItemUseWidget Selection
+handler does (xivl-client-scripts:docs/item-use-widget-contract.md, "Pointer
+controls and recast"), therefore acts on the row of the last such command. A
+release on a row that no MouseEnter or anchor write preceded acts on the saved
+row. If the joins below hold, the enter order of the earlier section makes a MouseEnter of the new row
+precede its release whenever the pointer moved onto the row.
+
+INFERRED joins left open for a client that raises MouseEnteredItem from a
+pointer move. First, the MouseEnter that reaches `0x0096FBB0` arrives with the
+handled byte clear. Only the Button cell was read, so the other classes of the
+bubble chain (the generated row container, the row Grid and Border, the content
+presenter) are unscanned. Second, the containment walk `0x00929800` reaches the
+row Button from the generated container, the join already stated above for the
+release. Third, the leave pass runs before the enter pass and writes the row of each
+leaving source through `0x0096FC40` without a handled test, so the stored value
+after a move onto a row is the enter write only when that write is not skipped
+as handled.
+
 ### Focus on press
 
 STATIC. The left press focus arm runs `0x0092EA10` only when the event is
