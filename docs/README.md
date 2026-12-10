@@ -353,6 +353,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TabControl, ScrollViewer and TextBox parts](resource/sqwt-tab-scroll-text-parts.md)
 - [Sqwt ComboBox drop-down commands](resource/sqwt-combobox-dropdown.md)
 - [Sqwt ListBox constructed parts](resource/sqwt-listbox-constructed-parts.md)
+- [Selector AnchoredIndex default](resource/sqwt-selector-anchored-index-default.md)
 - [Sqwt `_addItem` container dispatch](resource/sqwt-add-item-container-dispatch.md) -
   ContentControl, ItemsControl and Panel arms, and the Journal detail StackPanel rows.
 - [Leve detail description cells and formatter buffers](resource/sqwt-leve-detail-text-cells.md) -
