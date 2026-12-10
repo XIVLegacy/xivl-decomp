@@ -880,6 +880,23 @@ leaving source through `0x0096FC40` without a handled test, so the stored value
 after a move onto a row is the enter write only when that write is not skipped
 as handled.
 
+STATIC. The Selector MouseEnter `0x0096FBB0` tests the handled byte (the byte
+the event's `+0x10` field points to) before it writes, and the MouseLeave
+`0x0096FC40` has no such test. Both store the value `0x00960DE0` returns for the
+event's source field (`+8`). That function returns -1 for a null source and for a
+source it finds in none of the generated rows, and the position of the row
+otherwise, reaching a source below a row through the containment walk
+`0x00929800`.
+
+INFERRED joins left open by the same handlers. Fourth, the ListBox is itself in
+the enter list of a move that enters it from outside, after its row children
+(leaf first), and that event carries the ListBox as its source. If `0x00960DE0`
+returns -1 for that source and the handled byte is clear, the move ends with the
+stored value at -1 and a later release acts on the saved row. Fifth, the same
+holds for the ListBox in the leave list when the pointer leaves it. Neither is
+read here: the ListBox's local hit test visibility, its entry in the lists and the
+state byte at `+0x3E0` at that time are not recorded on this page.
+
 ### Focus on press
 
 STATIC. The left press focus arm runs `0x0092EA10` only when the event is
