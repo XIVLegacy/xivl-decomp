@@ -49,9 +49,11 @@ form's name text equals the entry name, else 0
 
 Bit 0 at UIElement `+0x135` is effective visibility in
 `xivl-client-structs:docs/native-input-ui-boundaries.md` (IsVisible descriptor
-`0x013593D8`). INFERRED: the object at `FUN_00535690(form, 0)+0x2C` is the root
-Window element of the form. The list `0x004CDE10` walks was not traced, so
-that the party window is in it is INFERRED.
+`0x013593D8`). The list `0x004CDE10` walks is the container element map, and every
+FormElement enrolls in it, and the object at `FUN_00535690(form, 0)+0x2C` is the
+form root whose name the step compares (STATIC,
+[Why the step sees a window](friend-and-ignore-list-rows.md#why-the-step-sees-a-window)).
+INFERRED: that root is the Window element and bit 0 is the shown state.
 
 ## Handler for entry 0
 
@@ -120,8 +122,6 @@ With neither, Cancel does nothing.
   [Sqwt window style and template event order](../resource/sqwt-window-trigger-order.md),
   "Property Trigger and shared event flags", and the join from the setter to it
   was not traced. INFERRED.
-- Whether the window list of `0x004CDE10` holds the party window, and what
-  the object at `FUN_00535690(form, 0)+0x2C` is. INFERRED.
 - The meaning of the application dwords and the byte at `+0x0C`.
 - The producer of entry state 5 for index 0. The state is written at
   `0x004BBFB0`, `0x004BF6D5`, `0x004C2B75`, `0x004C98CD` and `0x004CC7DE` for

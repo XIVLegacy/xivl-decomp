@@ -82,7 +82,8 @@ sentinel). After the loop `R+0x10` is cleared. Then:
 
 - A zero first dword sets byte `R+0xC44` to 1, sorts the list in place
   through `0x004D3F60` and calls `0x004CA730` to ask for the friend list. The
-  comparator of the sort is `0x00446EF0` and was not read.
+  comparator `0x00446EF0` is an ascending signed byte compare of the names
+  ([Blacklist row order](friend-and-ignore-list-rows.md#blacklist-row-order)).
 - A nonzero first dword calls `0x004CA100`, which sends the next `0x01CB`
   with that word as state, because `R+0xC44` is still 0.
 
@@ -115,7 +116,8 @@ Each entry builds a pair keyed by the u64 id (`0x004D0DF0`) and inserts it
 into an ordered map through `0x004D23D0`, which compares the high dword and
 then the low dword and returns the existing node, with no insertion, on an
 equal key. The pair holds a copy of the name string and a byte that is 0 when
-built (the writer of a later value was not traced). After the loop
+built. Its later writers are
+[listed here](friend-and-ignore-list-rows.md#online-byte-of-a-friend). After the loop
 `R+0x10` is cleared. A zero first dword clears `R+0xCB0` and calls `0x004B8180`.
 A nonzero one calls `0x004CA730` again.
 
@@ -212,19 +214,16 @@ it rebuild its page
 paging"). Entry 5 (`0x004CBFF0`) writes the same pair for the friend map in
 two passes, each row with `name` and an `Int` attribute `online`.
 
+The row order of the blacklist, the writers of the online byte, the two passes
+of `0x004CBFF0` and the reason the step sees a loaded form are in
+[Friend list and ignore list window rows](friend-and-ignore-list-rows.md).
 What this page does not establish:
 
-- That the element walk of `0x004CDE10` (the keyed element registry at
-  container `+0x17804`) holds the widget of an opened window. INFERRED, the
-  same link as in the PartyRootWidget page.
 - That bit 0 at `+0x135` of the object at `FUN_00535690(form, 0)+0x2C` is the
-  shown state of the window. INFERRED, the same page.
+  shown state of the window. INFERRED, see
+  [What remains](friend-and-ignore-list-rows.md#what-remains).
 - That a native write through `0x00537DE0` raises the `PropertyChanged`
   trigger of `Button_Add.IntData.Value2`. INFERRED, the same page.
-- The writers of the online byte of a friend pair and the meaning of the two
-  passes of `0x004CBFF0`.
-- The comparator of the sort `0x004D3F60`, which fixes the row order of the
-  blacklist.
 
 ## Reproduction
 
