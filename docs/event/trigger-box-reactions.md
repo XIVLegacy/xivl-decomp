@@ -2,8 +2,8 @@
 
 This page records how a `_setReactionTriggerBox` registration reaches the
 `_onReaction` callback: the reaction record, the matching rule, the enter and
-leave receivers, the trigger-box push condition that feeds them and the gate
-byte that must be set first. It does not settle the box geometry or what
+leave receivers, the callback arguments, the trigger-box push condition that feeds them and the
+gate byte that must be set first. It does not settle the box geometry or what
 produces an inside or outside decision. Those are listed under Unknowns. No
 client ran.
 
@@ -66,7 +66,31 @@ the leave direction. The name string is only the first callback argument. The
 flag selects the direction. The call sites are recorded in
 [Map-object door client contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/map-object-door-client-contract.md).
 
-The argument list contents of `0x00748C80` and `0x00748F20` are UNKNOWN.
+## Callback arguments
+
+STATIC. `0x00706F60` builds the argument list object at stack offset `+0x34`
+(constructor `0x00584E10` at `0x0070706A`) and appends two values to it, in
+this order, with the same list object as ECX for both calls:
+
+| Order | Call | Variant | Value |
+| ---: | --- | --- | --- |
+| 1 | `0x00748F20` at `0x007070B1` | tag byte 4, built by `0x0073DDD0` | the object pointer that `0x00CC7A50` resolved from the receiver handle (`0x00706FB1`), which is the object that entered or left |
+| 2 | `0x00748C80` at `0x007070C5` | tag byte 3, built by `0x0073DF70` | a heap copy (`0x008A1540`, `0x58` bytes through `0x007182B0`) of the matched record, which carries the reaction name string from record `+0x00` |
+
+Each helper also appends one dword to a second vector on the list object
+(`0x0078DD00`). The dword is element 4 of the type registry vector behind
+`0x00CCA210` for the pointer and element 3 for the string. `0x0071CE70` tests
+the tag byte 3 as the string form when it reads the `_setReactionTriggerBox`
+box argument, which fixes tag 3 as the string variant. The callback name
+`_onReaction` is built by `0x00447260` (`0x007070DA`) and the dispatcher
+`0x00CC7A90` receives the Lua context in `param_3` of `0x00706F60`, the name
+and the list object (`0x00707100`).
+
+INFERRED, two links, neither closed here. The list order is the Lua argument
+order, because both helpers only append. The dispatcher turns the pointer
+variant into the Lua object of that actor and pushes the Lua context as the
+receiver. The registry element meanings are read from the string and pointer
+helpers, not from a table.
 
 ## Enter and leave receivers
 
@@ -113,17 +137,54 @@ the block leaf when receiver `+0x59` equals `byte[0x0134C3FE]` (`0x006F2D2D`),
 appends the object to the vector at actor `+0x108` through `0x00725ED0`
 (`0x006F2DF0`), and then runs the same attachment test and creation pair
 `0x0075C800` and `0x0075C7D0` as `_setReactionTriggerBox` (`0x006F2E44`,
-`0x006F2E5E`) with two receiver values, `+0x68` (dword) and `+0x6C` (word),
-which the receiver passes as its last two scalar arguments (`0x0089DE20`,
-`0x0089DE2B`). Which payload bytes land in those two receiver offsets is not
-decoded here.
+`0x006F2E5E`). It passes the receiver word `+0x6C` and the receiver dword
+`+0x68` to `0x0075C7D0` as its last two stack values (`0x006F2E4D`..`0x006F2E5E`).
 
 [Push condition receivers](push-condition-receivers.md) reads `+0x68` as a
 bounding-box pointer and `+0x6C` as a size or count word from the load widths
 alone. This page's reading is different: the handler forwards both to the
 attachment helper `0x0075C7D0` that `_setReactionTriggerBox` also feeds with
-layout and instance integers. Neither page proves what the bytes mean, so the
-bounding-box reading is not carried here.
+layout and instance integers. The payload decode below shows both are plain
+payload values, a dword and a word, so the pointer reading is not carried
+here. What the two values select is INFERRED, one link: `+0x6C` is the 16 bit
+layout selector and `+0x68` the 32 bit instance, because the widths match the
+MapObject constructor arguments (`0x00590230`, word narrowed at `0x00590282`)
+that `_setReactionTriggerBox` feeds.
+
+## Receiver fields from the `0x0175` payload
+
+STATIC. The receiver is built by `0x0089DCF0` (vtable `0x010573D0`, the only
+caller is `0x007621A0` at `0x00762270`, which is the NullActorImpl cell
+`0x00FE0388`). The ctor stores its twelve arguments into the receiver and
+`0x007621A0` reads them from the payload view `P` as follows.
+
+| Receiver | Payload | Source in `0x007621A0` |
+| ---: | --- | --- |
+| `+0x04` condition name | string at `P+0x17` | first ctor argument, `0x0076226D` |
+| `+0x58` status byte | byte `P+0x15`, zero replaced by `byte[0x01355296]` | `0x007621CB`, `0x0075AEE0` |
+| `+0x5C` tag dword | dword `P+0x08` | `0x00762259` |
+| `+0x60` float | float `P+0x0C` | `0x00762232` |
+| `+0x64` byte | byte `P+0x14` masked with 3 | `0x0076224C`, `0x00762251` |
+| `+0x68` dword | dword `P+0x00` | `0x0076223A` |
+| `+0x6C` word | word `P+0x04` | `0x0076222E` |
+| `+0x70` dword | dword `P+0x38` | `0x007621DD` |
+
+`+0x59` is a byte filled from the helper `0x0078DDE0` applied to byte `P+0x16`.
+`+0x65`, `+0x66` and `+0x67` are bytes made from bits 2, 3 and 4 of byte
+`P+0x14` (which bit feeds which offset is not traced). The constructor stores
+`+0x64`..`+0x67` at `0x0089DD71`..`0x0089DD87`.
+The block flag the handler tests (`0x006F2D2D`) is the byte at `+0x59`.
+
+RETAIL: the one tracked sample (below) decodes to `P+0x00` = 3322, `P+0x04`
+word = 321, `P+0x08` = 4, `P+0x0C` float 0, `P+0x14` = 0, `P+0x15` = 3,
+`P+0x16` = 0 and the name `in`. Its tag dword is 4. The tag the
+`_setReactionTriggerBox` record stores is read through a three step pointer
+chain from the box string argument (`0x006F24F9`..`0x006F256F`) and whether
+that chain yields the four characters of `door` is INFERRED (see Reaction
+record). A tag of 4 cannot equal the dword of the ASCII text `door`
+(`0x726F6F64`), so this sample's condition would not match a `door` record
+through the status apply route. Whether the sample belongs to a `DoorStandard`
+actor is not established.
 
 RETAIL: the one tracked s2c `0x0175` sample
 (`xivl-captures:derived/payload_samples.json`, `samples.s2c.0x0175`, capture
@@ -169,12 +230,58 @@ static caller. A byte scan of `.text` for stores to `[reg+0x62]` and `dword
 [reg+0x60]` found no writer of this field in the Push classes beyond those and
 the constructor.
 
+STATIC, gate reachability. The three adjacent wrappers `0x006E9A30`,
+`0x006E9A60` and `0x006E9A90` (lookup, circle gate write and trigger-box gate
+write over `0x0071D7B0`, `0x0071D840` and `0x0071D8D0`) have no reference of
+any kind in the image. The cross reference set for each is empty. A byte scan
+of the whole image found no absolute dword, no image-relative dword and no
+`push` immediate of their addresses. The remaining routes to `0x00718450` are
+`0x006ED200` from `0x006ED6C0` (called only by the enter apply `0x008A4270`)
+and from `0x006ED6F0` (called only by the leave apply `0x008A4340`). The enter
+and leave applies are reached by these routes: the status apply
+`0x00894D30` (`0x00894EAA`, `0x00894E21`), which needs the gate byte already
+non-zero for its trigger-box transitions, the LuaActorImpl wrappers
+`0x00759720` and `0x007597A0` (cells `0x00FDFB78` and `0x00FDFB7C`, slots 19
+and 20), and the receivers' own apply cells `0x00FDFAFC` and `0x00FDFB08`,
+which a virtual call on a queued receiver reaches. The NullActorImpl
+cells `0x00FE02F8` and `0x00FE02FC` (slots 19 and 20) point at the factories
+`0x007617B0` and `0x00761860`, which construct a receiver and queue it
+(`0x007945A0`). So the first write of the gate byte of a trigger-box condition
+needs a call through slot 19 or 20 of an actor implementation. No static
+call site of those two slots was identified. The 22 functions other than
+`0x00894D30` that call the handle maker `0x0057AB60` were decompiled and none
+of them calls through offset `0x4C` or `0x50`. Decompiled sites of the load
+form scan (`0x00590BB0`, `0x00592600`, `0x005E39F0`, `0x0062BF30`,
+`0x0062C390`, `0x006236B0`, `0x00A714D0`) are list, widget and interface
+calls and none passes two stack pointers to an actor implementation. The
+`0x4C` and `0x50` site sets (597 and 576 in `.text`) were not exhausted.
+
 STATIC, start request. `0x006ED200` also looks up the trigger-box condition by
 tag (`0x0071D7B0`, matcher `0x00892930`, which requires status 1, `+0x61` equal
 to 1, `+0x60` different from the passed flag and the tag equal) and calls
 `0x00898680`, the routine that builds the event start request for the
 condition. The circle counterpart is `0x006ED140` with matcher `0x00892900`.
 The c2s frame of that request is not traced on this page.
+
+## Layout trigger-box classes
+
+STATIC, inventory only. The image carries these RTTI names and constructors,
+none joined to `_onReaction` by anything traced here.
+
+| Class (namespace `Application::Scene::Actor::Map`) | Evidence |
+| --- | --- |
+| `TriggerBoxEventManager` | type descriptor `0x012B8328`, vtable `0x00FBAE30`, constructor `0x0062D470` (called by `0x0062D520`), destructor body `0x0062CA10` |
+| `Listener::TriggerBoxEventListener` over `SQEX::CDev::Engine::Lay::Stella::Layout::ITriggerBoxEventListener` | vtable `0x0105BA1C` (five cells), constructor `0x008C81C0`, which registers the listener with the object behind the global `0x0133DEF4` through `0x0062BD40` (the destructor `0x008C8060` unregisters through `0x0062B000`) |
+| `Instance::TriggerBox` | type descriptor `0x012C82C8`, vtable `0x00FF3C5C` |
+| `Layout::RaptureTriggerBoxInstanceObjectProperty` | constructor `0x007FCD80` (`0x80` byte object) |
+| `Layout::RaptureTriggerBoxBaseObjectCreator` | vtable `0x0103C51C`, base object (`0x4C` bytes, constructor `0x008D4D40`) and property factories `0x00839B80` and `0x00839C40` |
+
+The config table builder `0x004B8640` registers the key
+`enable_create_bg_triggerbox` (string `0x00F9050C`, `0x004BA5A6`) in group 7
+next to `enable_create_field_layout` and the other layout creation keys. The
+listener's slot 1 (`0x008C80D0`) only forwards through its own slot 3, which
+returns a value from the object behind `0x00624430`. No code in the listener
+or the manager was found that reaches an actor implementation.
 
 ## Unknowns
 
@@ -200,8 +307,12 @@ The c2s frame of that request is not traced on this page.
   found.
 - UNKNOWN: which event first writes the gate byte `+0x62` for a trigger-box
   condition. The writers above need either a prior receiver apply, which
-  itself needs the gate, or `0x006E9A90`, which has no static caller.
-- UNKNOWN: the argument list `_onReaction` receives.
+  itself needs the gate on the status route, or a call through slot 19 or 20
+  of an actor implementation, whose caller is not found (see gate
+  reachability). `0x006E9A90` has no reference at all.
+- UNKNOWN: the producer of slot 19 and 20 calls. The client also carries a
+  layout trigger-box subsystem (next section), so a client side box test is
+  not excluded, but nothing traced joins it to those slots.
 - UNKNOWN: whether a status of 0 or 1 means inside. The code treats 1 as the
   state a transition into fires the enter receiver for. The 46 tracked s2c
   `0x0136` samples split into 30 (status 1, type 1), 15 (status 1, type 2) and
