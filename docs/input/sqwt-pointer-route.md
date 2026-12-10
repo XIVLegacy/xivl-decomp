@@ -163,6 +163,11 @@ Three kinds of path reach a raise:
   blocker, if any. `0x00923190` and `0x00923D10` (interface slot 57) can also
   raise a blocker.
 
+The modal re-registration of a raise changes record order only among equal
+SqwtModalOrder keys, and a raise of a Window raises its blocker above it. A
+fourth site, `0x00923E30`, can call the show routine for another Window. These
+and the focus effects are on [Window raise links](sqwt-window-raise-links.md).
+
 STATIC. The admitted focus commit stores the new input at `0x0091E75C` before
 routing LostKeyboardFocus and GotKeyboardFocus at `0x0091E7B4` and `0x0091E880`.
 The Window focus refreshes sample the current focus chain through `0x0091C4B0`.
@@ -222,12 +227,15 @@ modal refresh before it requires E+`0x20` bit 0. Show routine `0x00925AA0`
 reaches the call at `0x00925B23` on every path, with no test of whether the
 Window was already attached or visible.
 
-UNKNOWN. The bit at a repeat Show of an attached Window. It changes through
-the focus refreshes. A false Visibility write asks for a focus fallback at the
-Window only when the Window itself holds keyboard focus, that fallback can
-leave focus in place, and the handling of a focused descendant is not traced
-([hide arms](#standard-inventory-and-item-submenu)). That a repeat Show raises
-its Window therefore needs the join that the bit is clear at that Show.
+STATIC, with one INFERRED link. The bit at a repeat Show of an attached Window
+changes through the focus refreshes. A false Visibility write asks for a focus
+fallback at the Window only when the Window itself holds keyboard focus
+([hide arms](#standard-inventory-and-item-submenu)). For a focused descendant
+no direct call of the Hide requests focus, so the bit stays set and the repeat
+Show makes no raise. That no indirect listener moves focus is INFERRED. See
+[focus within bit across a Hide](sqwt-window-raise-links.md#focus-within-bit-across-a-hide).
+That a repeat Show raises its Window therefore needs a focus move out of the
+Window between the Hide and the Show.
 
 STATIC. The script's `_setKeyboardFocusedWidget` (registration `0x00751790`,
 callback `0x006FDCF0 -> 0x0075BA30 -> 0x00535A00`) writes no draw order and makes
@@ -236,8 +244,12 @@ takes entry 0 of the record (`0x00535690`) and, when that is nonnull, calls
 slot `+0x38` of the interface at `+0xB4` of the object at its `+0x2C`
 (`0x00535A65..0x00535A77`).
 
-INFERRED. That interface is the widget's Window input interface, so the call
-enters the [Window focus redirect](sqwt-button-local-focus-flags.md#window-focus-redirect).
+STATIC for a form whose first load has a `Window` root. The object at
+`+0x2C` of the key 0 name scope is that Window (`0x0094B69A`), and slot `+0x38`
+of its input table is `0x0091E3E0`, so the call enters the
+[Window focus redirect](sqwt-button-local-focus-flags.md#window-focus-redirect)
+with the Window as requester
+([script keyboard focus route](sqwt-window-raise-links.md#script-keyboard-focus-route)).
 A raise after a script keyboard change then still needs joins 2 to 4 above.
 
 #### GotKeyboardFocus route

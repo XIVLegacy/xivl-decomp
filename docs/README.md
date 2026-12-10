@@ -575,6 +575,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt header press, window show and the keyboard focus query](input/sqwt-press-focus-script-query.md) -
   Focus commit writes, form resolution, header attachment, show focus step and
   the unproved links.
+- [Sqwt Window raise links](input/sqwt-window-raise-links.md) -
+  Script keyboard focus route, focus within bit across a Hide, modal
+  registration effects and the links each raise route still needs.
 - [Log setting window openers and their press links](input/log-setting-opener-press-links.md) -
   Markup and script facts around the two openers, their route start class and
   the unproved links to the script call.
