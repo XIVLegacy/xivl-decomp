@@ -159,7 +159,10 @@ sets the entry back to 2, which writes the rows again.
 STATIC. `0x004DA680` calls `0x004CDE10` with ECX the module at container
 `+0x950` and the element map at container `+0x17804` (`0x004DA82C..0x004DA839`),
 after the gate on the bytes at container `+0x504` and `+0x54B` and the call to
-`0x00575740` (`0x004DA680`, UNKNOWN which stream states hold them). For each
+`0x00575740` (`0x004DA680`). The three are clear in ordinary play and close the
+step only after the client leaves play, between a pair of s2c `0x0004`, or after
+the script engine reports an error (STATIC,
+[Rapture container walk gates](rapture-walk-gate-state.md)). For each
 element `0x004B6360` loads the dword at element `+0x88`, looks it up through
 `0x00535960` in the widget map at `0x013369CC` (a miss returns 0), and
 compares the name text of the form with the entry name.
@@ -188,18 +191,21 @@ form root name, and the object tested for bit 0 at `+0x135` is the root.
 
 ## What remains
 
-- INFERRED: bit 0 at `+0x135` of that root is the open state of the window as a
-  user sees it. The bit is the effective IsVisible of the element
-  ([Anime hide routine](../resource/sqwt-anime-property.md) and the `0x0093D1A3`
-  setter path of [LogControl pool feed](../resource/logcontrol-pool-feed.md)), and it depends on the attach of the Window to the
-  desktop at its first Show, which the Anime page lists as open.
-- INFERRED: a native write through `0x00537DE0` raises the style Trigger of
-  `Button_Add.IntData.Value2` ([PartyRootWidget](party-root-edit-state-entry.md#not-established)).
-  The setter is the one every script property write ends in
-  ([Anime route](../resource/sqwt-anime-property.md#route-to-the-setter)), so
-  the join is the identity of the two paths and not a separate rule.
-- UNKNOWN: the stream states that hold the gate bytes of `0x004DA680`, and
-  whether the script has bound `Button_Add` before the first step writes it.
+- Bit 0 at `+0x135` of that root is the effective IsVisible cell. After the
+  window is attached it is the local Visibility AND the inherited value, falls on
+  Hide and rises on a repeat Show (STATIC,
+  [UIElement IsVisible cell](../resource/uielement-isvisible-cell.md)). The retail
+  captures show it set after the first Show. UNKNOWN: which call pushes the
+  Desktop's value into a Window at its attach.
+- A native write through `0x00537DE0` of `Button_Add.IntData.Value2` is the same
+  call a script write makes. Its change raises the property change event that
+  the Button offers to its trigger collections, and the Trigger handler tests that
+  event (STATIC,
+  [Sqwt property change delivery](../resource/sqwt-property-change-delivery.md)).
+  INFERRED: that the collections hold the Style trigger and that its property name
+  resolves to the `IntData.Value2` descriptor.
+- UNKNOWN: whether the script has bound `Button_Add` before the first step
+  writes it.
 - UNKNOWN: the meaning of the second application dword of the c2s `0x01CF`,
   which the builder leaves unwritten.
 - The gate `0x004D7460` of the sender, taken as open for the shipped requests

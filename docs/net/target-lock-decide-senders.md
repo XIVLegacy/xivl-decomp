@@ -640,14 +640,16 @@ base constructor at `0x005668DC`. The walk is skipped while container byte
 `+0x510` returns true (`0x004DA6A9`, `0x004DA715`, `0x004DA728`). That
 predicate follows the first dword of the object at `+0x510` to A, then the
 first dword of A to B, and returns byte `+0x08` of the dword at B`+0x1CC`
-(`0x00575740`, `0x00CC9890`). What sets any of the three is `UNKNOWN` except the
-two dialog paths that
-[zone link loss](zone-link-loss-error.md) records for `+0x504` and `+0x54B`.
+(`0x00575740`, `0x00CC9890`). The writers and the state each one means are in
+[Rapture container walk gates](rapture-walk-gate-state.md): `+0x504` is a latch
+that is set when the client leaves play and never cleared, `+0x54B` is set between
+a pair of s2c `0x0004` and the predicate is the script engine's error flag, so all
+three are clear in ordinary play (STATIC).
 
 Not established here:
 
-- The meaning of the `0x00575740` byte, so whether the walk is open in each
-  play state.
+- Whether a script error occurs in a play session, the only way the
+  `0x00575740` byte is set while the client plays.
 - The second dword of the unlock `0xCC` this path sends. The builder
   does not write it (see [the second dword](#the-second-dword)), and the stack
   residue of this call chain was not walked for slot 6. No capture holds a
