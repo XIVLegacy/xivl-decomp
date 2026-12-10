@@ -228,3 +228,139 @@ These records supply local offsets to the [joint transform composition](../actor
 The active actor, winning provider, animated joint matrix, optional
 second-actor contribution and final screen position remain runtime
 conditions.
+
+## Image arms and installed pieces
+
+STATIC. The image setter `0x00561F10` and the refresh `0x00562E90` share one
+arm per image value 1 through 7. Each child reads five retained labels from
+the table at `0x0126EFA0` (five pointers to UTF-16 paths) into child `+0x74`
+through `+0x84` at `0x00564977..0x00564A19`. The setter returns with no arm
+when the request equals the stored `+0x9C` (`0x00561F4C`), and a zero request
+takes the stored `+0x9C` (`0x00561F54..0x00561F58`), as in
+[Cursor image and visibility options](#cursor-image-and-visibility-options).
+An effective image outside 1 through 7 leaves the five labels at value 1 and
+runs no arm. A zero request reaches that case only when the stored `+0x9C` is
+itself outside 1 through 7, such as the constructor's `0xFFFFFFFF`. The equal
+check runs against the raw request, so a repeat of the same nonzero image
+replays no arm, while a zero request with a stored image 1 through 7 replays
+that arm. The jump tables are
+`0x0056226C` for the setter and `0x00563338` for the refresh, and their seven
+entries agree.
+
+| Image | Label path and child slot | Display command (ASCII, `RaptureCommands.`) |
+| ---: | --- | --- |
+| 1 | `Label_Target:Label_MainTargetScale` at `+0x74` (`0x00FA3530`) | `DisplayMainTarget` (`0x00FA36F0`) |
+| 2 | `Label_Target:Label_MainTargetDecided` at `+0x78` (`0x00FA3578`) | `DisplayMainTargetDecided` (`0x00FA3714`) |
+| 3 | `Label_Target:Label_SubTargetScale` at `+0x7C` (`0x00FA35C8`) | `DisplaySubTarget` (`0x00FA3740`) |
+| 4 | `Label_Target:Label_EnemyTargetScale` at `+0x80` (`0x00FA3620`) | `DisplayEnemyTarget` (`0x00FA3764`) |
+| 5 | the `+0x78` label | `DisplayEnemyTargetDecided` (`0x00FA3788`) |
+| 6 | `Label_Target:Label_PartyTargetScale` at `+0x84` (`0x00FA3668`) | `DisplayPartyTarget` (`0x00FA37B4`) |
+| 7 | the `+0x78` label | `DisplayPartyTargetDecided` (`0x00FA37D8`) |
+
+Every arm writes visibility value 2 on its label and submits its command
+through `0x00561E40`. A child with flag bit 1 clear and bit 2 set runs only
+image 1, and its command is `RaptureCommands.DisplayLockonImage`
+(`0x00FA3804`). The
+setter and the refresh both end by storing the image at `+0x9C`, and the
+refresh then re-enters `0x00562E90`.
+
+The refresh runs the label and command arms only when the retained Window's
+byte at `+0x158` is not 2 (`0x00562F0A..0x00562F15`, `0x00562F35`). INFERRED
+from the [modal blocker scan](../input/sqwt-pointer-route.md#modal-block), which requires byte 2 at `+0x158`
+for an eligible visible Window, that value 2 means the Window shows: a child whose Window already shows keeps its labels and
+storyboard when its actor changes, and a child that was hidden replays the
+command on its next show.
+
+The show gate at `0x00562EBF..0x00562F01` needs all of the following.
+`+0x98` equals `+0x94` or 2, `+0x8D` is nonzero, `+0x8C` is zero and the actor
+at `+0x0C` differs from `0xC0000000`. The constructor `0x0055E910` stores
+zero at `+0x8C`, one at `+0x8D`, the caller's 0 or 1 at `+0x94` and
+`0xFFFFFFFF` at `+0x90`, `+0x98` and `+0x9C` (`0x0055E975..0x0055E99A`). A
+fresh child therefore fails the gate until a store reaches `+0x98`. The only
+store found on a cursor's own children is `0x005635F0` (slot 7 of the table
+`0x00FA44EC`), which writes its argument to `+0x98` of both children of one
+cursor and refreshes them. The sync below also stores it on the two shared
+children.
+
+The `+0x8C` writer `0x00563510` has one caller, `0x0075F070` at `0x0075F0CC`,
+which walks the cursor vector at `+0xA8` of the desktop object and passes one
+byte to each cursor. `0x0075F070` has three callers. `0x006E5340` is
+registered in the native table builder `0x00739720` beside the string
+`_setAllTargetCursorMask` (`0x00FD7080`) and passes its Lua boolean. `0x006E6F60`
+passes 1 (`0x006E7018..0x006E701C`) and is registered in `0x0073B7F0` beside
+`_aimCameraTutorial` (`0x00FD72C0`). `0x006E7050` passes 0 (`0x006E70EE..0x006E70F2`)
+and is registered in `0x0073B940` beside `_cancelAimCameraTutorial`
+(`0x00FD72D4`). The hold byte is therefore also set by the camera tutorial
+pair, not only by the script mask.
+
+### Display mode sync
+
+STATIC. The per-frame `TargetElement` update `0x00563E60` (see the
+[distance release](../net/target-lock-decide-senders.md#the-distance-release),
+step 5) continues at `0x0056413E` with a display mode sync. It reads
+`0x004B5140` on the object `0x004D73C0` returns for `+0x7C` (the container
+base plus `0x17430`). `0x004B5140` calls `0x00443E40` with the constants 2,
+`0x11` and a default of 2, so the mode is the stored value of that setting and
+2 when none is stored. A value different from the one cached at `+0xBC` takes
+the loop at `0x00564162..0x005641AD`, which calls slot 7 of each cursor in the
+vector with the mode (`0x005641A2`, `+0x1C` of its vtable). Only when that loop
+called slot 7 on at least one non-null cursor (flag set at `0x005641A8`, tested
+at `0x005641B2`) it then stores the mode at `+0x98` of the two shared children
+`0x0133728C` and `0x01337290`, each only when non-null, refreshes them with
+`0x00562E90` and stores the mode at `+0xBC` (`0x005641B9..0x005641E5`). The constructor stores `0xFFFFFFFF` at `+0xBC` (`0x00566975`), so the first
+frame applies the mode. Which values the installed setting can hold, what writes
+group 2 key `0x11`, and the identity of that setting are untraced. A mode of 0
+or 2 passes the gate of a cursor child (`+0x94` 0), and a mode of 1 passes only
+that of a nameplate child (`+0x94` 1). The caller of slot 4 `0x00563BB0`, which
+sets the child actor at `+0x0C` through `0x00563AB0`, is not in this routine
+and is untraced.
+
+### Installed pieces
+
+MEASURED. The decoded `system/ingame/TargetCursor.tpl` (28826 bytes, SHA-256
+`dc2334014ce3a4e2d9521d80c55b09d1be39fa5f4b7e6d5304042cd3ea6ee1e0`) defines
+`Label_MainTargetScale`, `Label_EnemyTargetScale`, `Label_PartyTargetScale`,
+`Label_SubTargetScale` (each 48 by 48 over a rotator `Label_MainTarget`,
+`Label_EnemyTarget`, `Label_PartyTarget` or `Label_SubTarget` and two copies of
+the Border at 120 and 240 degrees) and `Label_MainTargetDecided` (160 by 160
+with three 20 by 80 Canvas copies of one Border at 0, 120 and 240 degrees,
+Border `Top` 54). The Borders use the styles `Target_main`, `Target_enemy`,
+`Target_party`, `Target_sub` and `Target_main_decided`.
+
+The decoded `system/ingame/TargetCursor.sd.tpl` (13742 bytes, SHA-256
+`349ba484f73fc1134d5b714120c962f64614c92c94ace506ebc5201a4281a3a2`) defines
+only the main, sub and decided labels and has no enemy or party label, trigger
+or style. It does carry 8 `CommandTrigger` rows and the styles `Target_main`,
+`Target_sub` and `Target_main_decided`. A lookup of the enemy or party path in that template, and
+what `0x0093C2A0` does with an absent label, is untraced. Which template the
+loader selects for the cursor form is not established here.
+
+The `CommandTrigger` rows of the HD template, for each Display command: the
+scale label runs ScaleX and ScaleY from 2 to 1 and VisualOpacity from 0 to 1
+over 0.15 s, and the rotator runs AngleZ from 0 to 360 over 1 s forever
+(`DisplayMainTarget`, `DisplayEnemyTarget`, `DisplayPartyTarget`,
+`DisplaySubTarget`). A Decided command runs `Label_MainTargetDecided`
+VisualOpacity from 0 to 1 and each Border's `Canvas.Top` from 44 to 28 over
+0.15 s, and scales its kind's own scale label from 1 to 2 and VisualOpacity
+from 1 to 0, with the completion command `SQWTDesignCommands.StopRotate<Kind>Target`
+which stops that kind's Display storyboard. The `Hide`, `Close` and Hide
+Decided commands run the reverse timelines. The Display and Hide commands of
+the three Decided rows are the only triggers that reference
+`Label_MainTargetDecided` and its three Borders. The Display Decided storyboards
+also run a `VisualOpacity` pulse on `Label_MainTargetDecided` from 1 to 0.35,
+auto-reversing over 0.5 s and repeating forever.
+
+MEASURED. The installed `common/default.skin` (141959 bytes decoded, SHA-256
+`929e65e9d5f191292d9b044e3e659ba115f18f6b3d8a82894046a7c75cbcad5a`) defines
+for each of `Target_main`, `Target_sub`, `Target_enemy` and `Target_party` an
+AnimationSkin of four 44 by 20 CellSkins over the Sequence
+`Label start`, frames of 100, 100, 100 and 200 ms and `Goto start`. The
+`common/default.style` rows with the same names bind every state to that skin.
+`Target_main_decided` is one 20 by 36 CellSkin at `820,861`.
+
+| Skin | Frame 1 | Frame 2 | Frame 3 | Frame 4 |
+| --- | --- | --- | --- | --- |
+| `Target_main` | `134,306` | `408,734` | `500,741` | `722,736` |
+| `Target_sub` | `454,734` | `866,731` | `0,738` | `260,736` |
+| `Target_enemy` | `46,748` | `92,748` | `768,747` | `144,744` |
+| `Target_party` | `912,749` | `306,746` | `362,733` | `546,741` |
