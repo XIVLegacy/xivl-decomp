@@ -351,6 +351,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt ListBox constructed parts](resource/sqwt-listbox-constructed-parts.md)
 - [Sqwt `_addItem` container dispatch](resource/sqwt-add-item-container-dispatch.md) -
   ContentControl, ItemsControl and Panel arms, and the Journal detail StackPanel rows.
+- [Leve detail description cells and formatter buffers](resource/sqwt-leve-detail-text-cells.md) -
+  Row 4192, the stored sizes of its `xtx/guildleveText` cells, and the growth of the formatter buffers.
 - [Sqwt Track and ScrollBar rectangle requests](resource/sqwt-track-rectangle-requests.md)
 - [LogControl and pool feed static contract](resource/logcontrol-pool-feed.md)
 - [LogControl message-wait checker and handler](resource/logcontrol-message-wait.md)
