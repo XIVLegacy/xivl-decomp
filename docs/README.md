@@ -349,6 +349,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TabControl, ScrollViewer and TextBox parts](resource/sqwt-tab-scroll-text-parts.md)
 - [Sqwt ComboBox drop-down commands](resource/sqwt-combobox-dropdown.md)
 - [Sqwt ListBox constructed parts](resource/sqwt-listbox-constructed-parts.md)
+- [Sqwt `_addItem` container dispatch](resource/sqwt-add-item-container-dispatch.md) -
+  ContentControl, ItemsControl and Panel arms, and the Journal detail StackPanel rows.
 - [Sqwt Track and ScrollBar rectangle requests](resource/sqwt-track-rectangle-requests.md)
 - [LogControl and pool feed static contract](resource/logcontrol-pool-feed.md)
 - [LogControl message-wait checker and handler](resource/logcontrol-message-wait.md)
