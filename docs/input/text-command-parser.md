@@ -65,12 +65,70 @@ that `0x004DC065` passes to the `TextModule` constructor, which the
 [installed provider finding](../resource/logcontrol-text-lookup.md#installed-provider)
 identifies as the `ExcelModule`. STATIC.
 
-INFERRED. The parser's receiver is that object, so its `+4` is the
-`ExcelModule`. The unproved link is that the pointer `0x0075CCF0` loads, and
-the receiver of the [column load call](#lookup-column), are the container that
-`0x004DBF40` constructs. The stores that supply those two pointers are
-untraced. The parser's use of provider slots `+4` and `+0x18` agrees with the
-module table below. The sheet behaviour on this page rests on this join.
+The parser's receiver is that object. The chain that supplies it, to the one
+construction path below, is STATIC:
+
+- The `_parseTextCommand` callback `0x006FE2A0` and the `_loadWord` callback
+  `0x006EC380` read the same chain. `0x00CC7510` runs on the apply argument's
+  field `+4`, and the loads `[R]`, `[[R]+4]` and `[[[R]+4]]` follow
+  (`0x006FE2F9..0x006FE308` and `0x006EC418..0x006EC427`). The middle value is
+  the CoreWork of the
+  [installed provider finding](../resource/logcontrol-text-lookup.md#installed-provider).
+  The last load is CoreWork `+0`. The receiver of `0x0075CCF0` and of
+  `0x0075CD00` is that value (`0x006FE32B..0x006FE32D`,
+  `0x006EC465..0x006EC467`) and each loads the dword behind it.
+- CoreWork `+0` is a four byte heap cell that the constructor `0x00773270`
+  fills with its second stack argument (`0x007732A2..0x007732C7`, the argument
+  read at `0x007732B7`). The only caller of `0x00773270` is `0x0057A3C0`
+  (`0x0057A9E9`), and its second argument is `0x0057A3C0`'s own last stack
+  argument. The only caller of the holder installer `0x007634B0` is
+  `0x0057A3C0` (`0x0057AAB1`), which hands it the CoreWork it just built.
+- Each of the three call sites of `0x0057A3C0` pushes the container as that
+  last argument: `PUSH ESI` at `0x004D7ACA` in `0x004D7A60`, `PUSH EBX` at
+  `0x004DB4D2` in `0x004DAF00` and `PUSH EDI` at `0x004DCF29` in a block
+  with no function boundary. Each also pushes container `+0x554`, the
+  `TextModule`, as the argument before it. The pointer behind CoreWork `+0` is
+  therefore the container, and `0x0075CCF0` and `0x0075CD00` add `0x8BC` to it
+  (`0x004D7520`).
+- The wrapper `0x004DC3A0` calls the container
+  constructor `0x004DBF40` with its receiver plus `0x10` (`0x004DC401..0x004DC414`).
+  Its only caller is `0x004B3697` in `0x004B2DF0`, and the result is stored at
+  controller `+0x64` (`0x004B36AD`). `0x004B2DF0` passes `[controller+0x64]` to
+  `0x004D9260` (`0x004B371D..0x004B3720`), which adds `0x10` and calls
+  `0x004D7A60` (`0x004D9272..0x004D9277`). The container the CoreWork receives
+  is the one `0x004DBF40` constructs, and its `+0x8BC` object is the parser's
+  receiver, for each construction. The vtable `0x00F8CC1C` lists both
+  controller methods `0x004B2DF0` and `0x004B3C50` as adjacent slots.
+
+The load call at `0x004DA7C1` uses the same object. `0x004DA680` is reached by
+the tail jump at `0x004DAB41` from `0x004DAA10` with the receiver
+`[controller+0x64] + 0x10` (`0x004DAB38`), and `0x004B3C50` passes
+`[controller+0x64]` (`0x004B3DD1..0x004B3DD4`). The call adds `0x8BC`
+(`0x004DA7BB`). So the load adds `0x8BC` to the same stored pointer that the
+CoreWork hands the parser. STATIC.
+
+INFERRED. The join is that the controller and container are constructed once
+in a running client, and that nothing else rewrites the heap cell behind
+CoreWork `+0` after `0x00773270` fills it. The page shows one constructor
+call chain and one filling store, not the run-time instance count or every
+writer of the cell. If a second container existed, the sheet pointers the load
+opens could sit in a different object from the one the parser reads. Every
+statement below that rests on the sheets the parser reads carries this link.
+
+Not closed: what gates the load call. `0x004DA680` returns early on byte
+`+0x504`, skips the sheet work on byte `+0x54B` or on a nonzero answer of
+`0x00575740` for the object at `+0x510` (`0x004DA715..0x004DA72F`), and takes
+the load when `result - 4`, an unsigned compare against 2 (`JA` at
+`0x004DA74C`), exceeds 2 for `0x00443E40(2, 8, 0)` on the object at `+0x4F4`
+(`0x004DA735..0x004DA74C`), so it loads for every result except 4, 5 and 6. That call reads one row of a
+configuration table, and the identical call (`0x004D7AA5..0x004D7ABC`) skips
+the CoreWork build in `0x004D7A60` for a result of 4, 5 or 6. The value a
+running client holds, the writers of the two bytes and the predicate behind
+`0x00575740` are untraced. A running client that parses a line has a CoreWork,
+but it may come from either of the other two sites, which have their own
+gates. Whether a keeper exists at the first item word load is not traced either.
+The sheet pointers of `0x0056D890` are opened per call and a null one is
+retried, so a late load is possible.
 
 The [named source result](player-movement-command-origin.md#named-source-result-and-row-blocks)
 owns that module's table. Slot `+4` (`0x00C981D0`) returns the `ExcelSheet`
@@ -325,26 +383,102 @@ values.
 The shipped `ItemBaseClass._onInit` calls `_loadWord("itemName", catalog)` for
 an item that has an owner, and `_onFinalize` unloads it
 ([text command clause census](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/text-command-clause-census.md#item-words)).
-After the native held item callback stores a `Normal` or `Important` item in
-its package slot, it runs the item's `_onInit` when a virtual test answers 1
+After the native held item callback stores an item in its package slot, it runs
+the item's `_onInit` when a virtual test answers 1
 ([held item script class](../script/virtual-item-creation.md#held-item-script-class)).
 
-INFERRED. At the time of a typed line every `Normal` or `Important` item in a
-held package is a loaded word. The unproved link is that the initialization
-test answers 1 for each such item and that its queued script load has finished.
-Neither was observed in a running client.
+STATIC. The native dispatch of `_onInit` to an item control is `0x006F7000`
+(literal `0x00FD4984`, `0x006F70EF`). Its callers are `0x006F7800`
+(`0x006F7820`) and `0x006F7340` (`0x006F7349`), `0x006F7340` has the one caller
+`0x006F7800` (`0x006F7875`), and `0x006F7800` has two callers, both in the held
+callback `0x006F7A60` (`0x006F7BCC` in the arm for package key `0xFC` and
+`0x006F7C78` in the other arm), each after the package slot setter `0x006EE0F0`.
+The held callback is the only route to an item's `_onInit` traced here. The literal
+`0x00FD48B8` in `0x006F6D60` dispatches `_onInit` through a control that
+`0x006E2510` builds and not through the item init control `0x006E2970`. Its one
+caller is `0x006C8CF0`, and the class of that control is not read, so whether
+`0x006F6D60` reaches an item's `_onInit` is open.
 
-Two other sources of item words are untraced:
+STATIC. `MoneyItemBaseClass._onInit` is one `_callSuperClassFunc("_onInit")`
+call and its parent is `ItemBaseClass`
+([native class registration parents](../script/native-class-registration-parents.md),
+[text command clause census](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/text-command-clause-census.md#item-words)).
+A `Money` item that the held callback initializes and that has an owner loads
+its item word like a `Normal` or `Important` one. `ItemBaseClass._onInit` loads
+a word only when `_getOwner` is not nil. The init control `0x006E2970` stores
+the package owner at `+0x64` and the package key at `+0x68`
+(`0x006E2A66..0x006E2AA6`), and `_getOwner` pushes nil for key `0xFF` and
+otherwise a control
+([item native contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/item-native-contract.md#owner)).
 
-- A held `Money` item also reaches `0x006F7000`, with no predicate when the
-  third argument of `0x006F7800` is zero. Whether its class loads a word is
-  untraced.
-- An item outside the held packages that runs `_onInit` with an owner would be
-  a loaded word.
+STATIC. The held callback passes `0x006F7800` its third argument in `EBX`. In
+the arm for package key `0xFC` it is the result of `0x006EE640`
+(`0x006F7BAD`, `0x006F7BB6`, push at `0x006F7BC5`). That function returns zero
+when the package pointer at `+0x14` is null or the package lookup `0x0052F7F0`
+over `+0x10` finds no record, and otherwise the dword at record `+8`
+(`0x006EE640..0x006EE65F`). In the other arm `EBX` is zeroed at `0x006F7BFB`
+and replaced by the dword at record `+8` of the same lookup when it finds one
+(`0x006F7C44..0x006F7C5D`, push at `0x006F7C71`). So the third argument is
+zero when no package record is found and the record's `+8` dword otherwise.
+For family 2, a zero argument calls `0x006F7000` with no predicate. A nonzero
+one is pushed as the argument of the virtual `+0x08` of the item (`PUSH EAX` at
+`0x006F784E`, call at `0x006F7852`), and the item is initialized only when that
+virtual answers 0 (`0x006F7810..0x006F786C`). What the record `+8` dword holds
+for a held package, and what virtual `+0x08` of a `Money` item answers for it,
+are not read.
 
-A claim that the loaded words are the held `Normal` and `Important` items and no
-others is a second unproved link, and a duplicated name makes the first key
-depend on it.
+INFERRED. At the time of a typed line every item of the three families in a held
+package is a loaded word. The unproved links are four, besides the provider join above. For `Normal` and
+`Important` items the initialization test (virtual `+0x0C`) answers 1 and the
+queued script load has finished. For `Money` items the record `+8` dword that
+the held callback passes is zero or the virtual `+0x08` answers 0, and the load
+has finished. The owner is not nil, which fails for a held package whose key
+is `0xFF` and when the control stored at `+0x64` reaches Lua as nil. Each item
+that leaves a package or a slot has run `_onFinalize` (`0x006F71A0`, called
+from `0x006F7380`, `0x006F7530`, `0x006F75D0` and `0x006F76C0`, whose own
+callers are not read). None was observed in a running client. The
+no-other-source claim is closed except for `0x006F6D60` above and for a script
+that calls `_onInit` on an item. The decoded item scripts make no such call.
+
+### Duplicate names
+
+MEASURED, from the installed `xtx/itemName` sheet of extraction
+`2012.09.19.0001` (merged CSV of `xivl extract`, 4428170 bytes, SHA-256
+`917c34eb0621b7d7a8261145023d0bb95cd8ca9eb52288ceb66e80d08f0d78c2`). The 8403
+data rows have the same keys as the `_item` rows, of which 8288 are `Normal`,
+68 `Important` and 47 `Money`. The default column of each language is the
+`SHEET|DEF` pair of its definition (`ja` 4, `en` 5, `de` 11, `fr` 19 and
+`chs` 131). A name here is the cell with each `[@` to `]` token dropped,
+U+3000 replaced by a space, and two names are equal when their compare forms
+of the [word compare](#word-compare) are. The placeholder cells read `\[en]`,
+`\[de]`, `\[fr]` and `\[chs]` in the file (a backslash before the bracket)
+and are listed by that cell text. Whether the client decodes the backslash is
+not traced, and no count here depends on it.
+
+| Language | Rows with an empty name | Rows sharing the placeholder name | Other shared names | Rows in them |
+| --- | ---: | --- | ---: | ---: |
+| `ja` | 105 | 711 as `****` | 7 | 15 |
+| `en` | 105 | 934 as `\[en]` | 8 | 18 |
+| `de` | 107 | 907 as `\[de]` | 31 | 67 |
+| `fr` | 107 | 930 as `\[fr]` | 4 | 10 |
+| `chs` | 1490 | 1261 as `\[chs]` | 11 | 22 |
+
+Every other shared name is shared by two to four `Normal` rows, and no shared
+name differs in case or accent alone. The `en` shared names have the key sets
+3011005 and 12000122, 8010475 to 8010477, 10009505 and 12000015, 10009506 and
+12000016, 11000421 and 11000423, 11000425 to 11000427, 12000032 and 12000042,
+and 12000106 and 12000107. The `fr` shared names have the key sets 10303203 to
+10303205, 11000421 and 11000423, 11000425 to 11000427, and 12000032 and
+12000042. The name text is in the sheet and is not repeated here. The walk
+returns the lowest loaded key of a shared name, so the loaded set decides which
+of these keys a typed name finds.
+
+To reproduce the table, read `xtx_itemName.csv` and `_item.csv` of the merged
+extraction with a CSV reader and skip the first two rows. Take field 5, 6, 12,
+20 or 132 of each `xtx_itemName` row (the default column plus one, because field
+0 is the key). Apply the name rule above, group the rows by compare form and
+count the groups of two or more rows. The family of a row is the text before
+the first `/` in field 1 of the `_item` row with the same key.
 
 ## Lookup tables
 
@@ -373,8 +507,10 @@ nonnull it calls sheet slot `+0x1C` and stores `AL` in that reader's `+0x6C`
 (`0x0056D8E0..0x0056D8E9`). The store address is the register that starts at
 `0x013380E4` (`0x0056D8BD`) and advances by `0x70` (`0x0056D8EE`), so a
 direct reference search for the second byte at `0x01338154` shows only the
-static write. The call at `0x004DA7C1` passes its receiver plus `0x8BC`. The
-meaning of the local byte that gates that call is untraced. STATIC.
+static write. The call at `0x004DA7C1` passes its receiver plus `0x8BC`, which
+is the object the parser runs on under the INFERRED join of [sheet
+provider](#sheet-provider), where what gates that call is bounded. STATIC for
+the store.
 
 ## Table lookup compare
 
@@ -484,8 +620,8 @@ literals named above, and list the callers of `0x0056D990`, `0x0056D9F0`,
 The pre-check object, the `/tell` extra string, the trailing cut of the working
 copy near `0x0056E4F0`, the number rule of kind 0 and any case change made to a
 token before a compare of kinds 1 to 3 are open. The
-[provider join](#sheet-provider) is INFERRED, and the item word sheets are
-opened through it. The retention of the default column byte and the runtime
+[provider join](#sheet-provider) is INFERRED, and the gates of the sheet load
+are bounded there. The retention of the default column byte and the runtime
 language are bounded in [lookup sheet definitions](#lookup-sheet-definitions).
 The loaded item word set is bounded in
 [loaded item words](#loaded-item-words). No packet capture exercises a text
