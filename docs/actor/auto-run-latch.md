@@ -39,6 +39,52 @@ which raises scene operation `0x20` toward the dispatcher below. The
 listener arm of `ChangeMoveCharacterMode` was not read here. That it raises
 command `0x21` is INFERRED by elimination.
 
+## Typed auto-run ingress
+
+OBSERVED. The installed LogWidget and Desktop connector give the source
+order of a normal Enter submission. The source files below are beneath
+`client/script/n1635q`. Unwrap the LPB payload and use unluac
+2025-12-23 in disassembly mode. Offsets are in the decoded payload.
+
+| Carrier | Bytes | SHA-256 | Prototype, code offset and word count |
+| --- | ---: | --- | --- |
+| `yv3n1635q.le.lpb` | 19090 | `d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7` | `main/f2`, 4014, 126. `main/f32`, 13004, 29 |
+| `65rzqvun1635q_7vww57qvs.le.lpb` | 213487 | `0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425` | `main/f123`, 77666, 8. `main/f463`, 172394, 2147 |
+
+The LogWidget Enter arm calls `processInputWordAnalyze` at `main/f2`
+PCs 6 to 9 before `setDeactiveBatch` at PCs 27 to 28. Desktop
+`main/f123` PCs 0 to 3 call `executeTextCommand(text,false)`
+directly. Its key-226 branch at `main/f463` PCs 911 to 916 requests
+`sendDesktopCommand` with the auto-run command name. The later
+`setDeactiveBatch` cancels focus at `main/f32` PCs 26 to 27. The
+[shared request wrapper](https://github.com/XIVLegacy/xivl-client-scripts/blob/c70f7cd44d11b700ccc3c0ee080bf9341bc0f45c/docs/default-camera-continuation.md#senddesktopcommand-request-boundary)
+supplies the receiver, explicit nil, an empty target and the command.
+
+STATIC. The
+[registered native](https://github.com/XIVLegacy/xivl-client-structs/blob/5702b61da789bc112c2b04208d6fb80705a8e5af/docs/boot-native-call-contract.md#storyboard-commands)
+reaches `0x006EBF30`. Original PE reads and LLVM objdump confirm the
+omitted-operand tag 6 is tested at `0x006EC010`. The admitted branch
+constructs `WithNone` at `0x006EC01D -> 0x007175F0` and calls
+`0x006EBE80` at `0x006EC04C`. The leading nil uses the tag-6 arm at
+`0x006EBEB4`, through `0x0075BAD0 -> 0x00535670 -> 0x005355C0`.
+The WithNone table cell `0x00FD57AC` selects `0x00717650`. Its
+processor handoff reaches `0x00543700`, builds the kind-0 record, and
+calls `0x00538AF0`.
+
+For the empty target, `0x00538B50..0x00538B60` calls command slot 2
+with a null target. The [conditional recipient route](../input/player-movement-command-origin.md#conditional-command-recipients)
+then uses current keyboard focus and its matched route snapshot. The
+CharaElement listener compares the auto-run command address
+`0x013393F8` at `0x00589662`, checks the selected actor through
+`0x005852C0` at `0x0058966E`, and sends operation `0x20` at
+`0x00589679..0x0058967D` when admitted.
+
+The submit call can reach the native while the editor still holds
+focus. Whether the editor-focused route visits the selected
+CharaElement before an earlier recipient handles or stops delivery
+remains UNKNOWN. The source and opcode do not establish direct
+delivery to the actor.
+
 ## Flag routines
 
 | Routine | Operation |
