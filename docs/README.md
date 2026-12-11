@@ -345,6 +345,8 @@ Each finding records its evidence and the limits of what it establishes.
   Selected Zone counters, cached decimal display, sample gate and retention.
 - [SystemTray connection light](resource/system-tray-connection-light.md) -
   Tick-probe classification, qualified echo witnesses and installed sequences.
+- [SystemTray support icon](resource/system-tray-support-icon.md) -
+  Retained support input, packet consumers and Visible/Hidden timer cadence.
 - [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
   Inherited font copies and the deferred style application scope.
 - [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
