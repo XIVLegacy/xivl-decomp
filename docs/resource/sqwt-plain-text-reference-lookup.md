@@ -560,15 +560,35 @@ registered by ICommandSource, ButtonBase and Button are not enumerated here, so
 a descriptor of theirs with the hash of `Content` is excluded only by the
 initializer search above.
 
-UNKNOWN. The write of a prior non-string ContentObject, the TextUI-named
-descriptors (`ContentTextUI` by `0x00F22220`, `HeaderTextUI` by `0x00F244E0`)
-whose parsers are not traced, any control other than Button and Label, and every
-condition SQTP-03 leaves open. A row whose bytes contain `0x02` reaches the
-token handlers. SQTP-04 holds handlers `0x20` and `0x29`, the
+UNKNOWN. The write of a prior non-string ContentObject, the `HeaderTextUI`
+parser, other controls, and every condition SQTP-03 leaves open. A row whose
+bytes contain `0x02` reaches the token handlers. SQTP-04 holds handlers
+`0x20` and `0x29`, the
 [entry count page](rich-string-entry-counts.md) holds `0x08` and `0x09`, the
 [sheet and case page](rich-text-sheet-and-case-handlers.md) holds `0x28`, `0x2B`
 and `0x2D`, and the [colour page](rich-text-colour-tokens.md) holds `0x13` and
 `0x14`.
+
+### ContentTextUI forwarding to Content
+
+STATIC. Initializer `0x00F22220..0x00F22239` associates `ContentTextUI`
+with descriptor `0x01358F28` and ordinal 2. On ContentControl's named
+property callback `0x00936320`, the ordinal-2 arm `0x00936360..0x00936383`
+supplies that descriptor to the common string parser `0x009BA4E0` and
+retains `0x00935980` as the change callback.
+
+The change callback's ordinal-2 arm reads the string at owner `+0x35C`
+at `0x009359CE` and calls `0x009350A0` at `0x009359DA`. That routine
+builds a string-only ContentObject, copies the string at `0x009350F8`,
+and requests ordinary Content descriptor `0x01358F94` through
+`0x009367B0` at `0x0093511E`. The Content property's existing store and
+notification rules then apply. This path has no `TextUI`-style empty reset.
+It does not establish that an earlier content object always accepts the
+new string or that a named lookup completes.
+
+The installed Log Settings script requests tab captions through
+`setMacroContent`, and the title editor through `setMacroText`.
+[Log settings title callers](https://github.com/XIVLegacy/xivl-client-scripts/blob/c1ec92fef5bc00b77242b736a2be85ea85eb5251/docs/log-setting-widget-contract.md#filter-list-tab-and-slider-helpers).
 
 ## Deferred numeric font properties
 

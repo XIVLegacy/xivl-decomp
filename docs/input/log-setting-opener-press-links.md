@@ -325,6 +325,36 @@ its declared `UILuaCommands.LostFocusTitle` action under the ordinary trigger
 guards. The startup focus owner, focus transitions from other controls, and
 the timing of writes to the editor are separate from this conditional route.
 
+### TextBox parts with a selected template
+
+STATIC. `TextBox` invokes the `TextBoxBase` constructor `0x0097D280`
+at `0x0095C32D`. That constructor first builds a scroll viewer subobject
+at owner `+0x378` (`0x0097D4AE..0x0097D4B7`) and the scroll info at
+`+0x1010` (`0x0097D474..0x0097D4C8`). It calls `0x00934FF0` at
+`0x0097D562` with the scroll info as the viewer's Content. Next it
+attaches the scroll viewer directly to the TextBoxBase through visual
+add `0x00940B30` at `0x0097D56A` and logical add `0x009313C0` at
+`0x0097D572`. Naming supplies `PART_ContentHost` and `PART_TextArea`
+at `0x0097D59B` and `0x0097D5D5` respectively. These are constructor
+objects. The selected template has its own root.
+
+For a selected Template notification, the ordinary Control arm at
+`0x00937C3A..0x00937C7F` can remove the prior selected root using the old
+template's `+0xB0` pointer, then calls `0x00936DF0` to attach the new
+root. The removal calls at `0x00937C70` and `0x00937C78` pass that root
+alone. The template apply callback in the TextBox table `0x0106EDB4`,
+slot `+0x10C`, is the empty `0x00936C50`. Both the generic Control measure
+and TextBox arrange enumerate the owner children through `+0x254`.
+[Control and TextBox layout functions](../resource/sqwt-tab-scroll-text-parts.md#layout-rules).
+
+INFERRED. With these constructor members alive and the installed
+`ControlTemplate_TextBox_Title` successfully attached, the template's
+empty ContentPresenter can coexist with the named native content host.
+The host's TextArea is a separate layout child path below the TextBox.
+The declarative trigger can therefore apply to a TextBox that retains
+its own text renderer. The constructor and template walk leave the
+arranged title field and focus movement in a session open.
+
 ## Open items
 
 | Item | Tier | Missing step |
@@ -334,6 +364,7 @@ the timing of writes to the editor are separate from this conditional route.
 | A DataTemplate level `Setter` | STATIC for the generated item receiver | The resulting focus eligibility of the inner ToggleButton |
 | Empty `TargetType` on the four Buttons | INFERRED | The current dictionary providers and attachment of their selected template visual |
 | `LostKeyboardFocus` with a `SourceType` trigger on a TextBox template | INFERRED | The current focus recipient, template attachment and ordinary trigger guards |
+| TextBox title paint | INFERRED | Current document text and viewport, font draw and visibility after the particular form opens |
 
 ## Reproduction
 
