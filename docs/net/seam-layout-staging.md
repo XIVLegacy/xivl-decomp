@@ -267,6 +267,118 @@ positive. `0x0055DA80` clears it on selector `0x19`. The
 records the conditional completion producer and its remaining return-route
 qualification. A guessed loading delay cannot substitute for either reader.
 
+#### NowLoading end, opacity and same-owner rearm
+
+STATIC. Ghidra CLI disassembly and LLVM objdump were checked against the
+identified PE for `0x004D70B0`, `0x0056A5F0`, `0x0056A6D0`,
+`0x0056A7C0`, `0x0056A850` and the shared Show/Hide helpers. N below
+denotes one live object selected by P+`0x175A4` throughout the call.
+Count C is the signed dword N+`0x21C`.
+The wait byte N+`0x228`, form-complete byte N+`0x34` and separate
+control byte N+`0x229` have distinct stores and readers.
+
+For normal stage 1's request `0x004D6FE0(1,1)`, C=0 admits
+`0x0056A5F0`: C becomes 1 at `0x0056A611`, the wait byte becomes 1
+at `0x0056A617`, and the current `GetTickCount` epoch is stored before
+the due-0, 33-ms reset at `0x0056A64B`. It requests shared
+Show `(1,1,0)`, root VisualOpacity 0 and N+`0x229=1` at
+`0x0056A658..0x0056A675`. Existing C>0 with second argument exactly
+1 returns before these writes. The general start arm increments when
+C<=0 or that argument is not 1, writes its first argument's low byte
+to N+`0x228`, and performs presentation setup only when the new C is
+positive. Its zero-first-argument arm stops the timer, requests shared
+Show, requests opacity 1 and sets N+`0x229=1`.
+
+The [stage-12 predicates](../actor/animation-bank-routing.md#loading-bit-and-the-temporary-gain)
+require the local element, a true `0x004D7110` form-completion read,
+type other than `0x10` or `0x15` and loading bit `0x80`. That selected
+arm calls `0x004D70B0(1)` at `0x0058A60E`. The independently registered
+Lua `_fadeInNowLoadingForNoticeEventJustInArea` route reaches the same
+wrapper with argument 1 through `0x0075B510..0x0075B519`, under its
+[MyPlayer identity-pair predicate](https://github.com/XIVLegacy/xivl-client-structs/blob/6b435b3d5a8c802760e390dff3ba03ccca0cdc07/manifests/fade_actor_group_native_call_contract.json).
+The MyPlayer override `0x006E32F0` skips the call only when both receiver
+dwords `+0x128/+0x12C` equal the current dword at `0x0130C778`.
+Otherwise `0x006E331C` calls `0x0075B510` and then copies the current
+sentinel into both fields at `0x006E3326/0x006E3332`. The Lua and stage
+callers must still resolve their respective context to the same live P
+before their loading state can be combined.
+
+STATIC. `0x004D70B0` returns when P+`0x175A4` is null. Otherwise it
+requests the [temporary gain restore](../resource/sound-effect-triggers.md#temporary-gain-and-restore)
+at `0x004D70CC`, then reloads the current N at `0x004D70D5` and calls
+`0x0056A7C0(a)` at `0x004D70DC`. The same-N interpretation requires
+that field still to select the live N after the gain call. The wrapper checks the pointer before the gain call.
+
+`0x0056A7C0` returns when C is zero. For nonzero C it calls
+`0x0056A6D0(a,0)` at `0x0056A7D3`, then forcibly stores C=0 at
+`0x0056A7D8`. Only the helper can schedule the hide.
+The generic decrement helper `0x0056A6D0(a,b)` returns without mutation
+only when C=0 and b is exactly 1. Otherwise it subtracts one, stores C
+at `0x0056A6EF`, and writes a's low byte to N+`0x228` at
+`0x0056A6F5`. Only a post-decrement count of exactly zero enters its
+presentation arms.
+
+The separate wrapper `0x004D7030(a,b)` uses the same current field and
+gain-restore call, but forwards both arguments to `0x0056A6D0` at
+`0x004D7061` without the force store.
+
+| Selected input | Count and wait writes | Timer or presentation request |
+|---|---|---|
+| Force end `(1)` with C=0 | None | Existing timer is unchanged. The outer wrapper already requested gain restore. |
+| Force end `(1)` with C=1 | Helper decrements to 0, wait becomes 1, force store leaves C=0 | Reset due 0, period 33 ms at `0x0056A713`, then save a fresh tick epoch, request shared Show `(1,1,0)` and root opacity 1 at `0x0056A718..0x0056A74E`. |
+| Force end `(1)` with C>1 | Helper decrements once, wait becomes 1, force store then makes C=0 | No timer reset, stop, new epoch, Show or immediate opacity write in this arm. |
+| Generic decrement with post-count 0 and a=0 | Wait becomes 0 | Stop at `0x0056A75F`, shared Hide at `0x0056A766`, opacity 0 at `0x0056A77E`, control byte N+`0x229=0` at `0x0056A783`. |
+
+The nonzero-a, post-count-zero branch uses the same internal timer at
+N+`0x1D8` as the start path's TimerEx. It resets the timer before reading
+and storing the new epoch. The helper contains no general clamp against
+an unbalanced decrement: C=0 with b other than 1 becomes -1 and does
+not enter a presentation arm. The normal loading lifecycle below uses counts 0 and 1.
+
+STATIC. The callback `0x0056A850` returns without a timer or opacity
+write while N+`0x34` is zero. With that gate admitted, its C>0 branch
+samples elapsed seconds, requests root opacity rising toward 1 and
+stops only after the binary32 result is strictly above 1. It clears
+N+`0x228` at `0x0056A8D9` without clearing C or N+`0x229`.
+Its C<=0 branch derives `1 - elapsedSeconds` and holds at zero without
+ending when the result is exactly zero. Only a result below zero enters
+`0x0056A921..0x0056A948`: it clamps to zero, stops the timer, clears
+T+`0x70` = N+`0x228` at `0x0056A93D`, calls Window Hide
+`0x00921F30` at `0x0056A943`, then clears T+`0x71` = N+`0x229`
+at `0x0056A948`. Both branches request the sampled float through
+VisualOpacity setter `0x009402C0` at `0x0056A95C` on the Window
+from `[N+0x1B4]+0x2C`. The
+[indicator contract](../resource/nowloading-indicator-animation.md#separate-native-opacity-timer)
+qualifies that property and separates it from the icon's skin clock.
+
+INFERRED under these current-object and clock conditions. A normal
+single request followed by force end changes C from 0 to 1 to 0,
+arms fade-out from a fresh epoch and permits a later stage-1 `(1,1)`
+request to start again on this N. A new start at C=0 replaces the
+shared timer's schedule and epoch even if a prior fade-out has not yet
+finished. The callback reads the current C, rather than a retained
+direction from the earlier request. A force end from C>1 leaves the
+old schedule and epoch in place. A still-running callback then takes
+its C<=0 branch using that epoch. An already stopped timer gets no
+new hide visit from the force store alone.
+
+Shared Show `0x006A4D60` first stores its pending byte at N+`0x35`.
+It requires the result container N+`0x1B4` and its Window `+0x2C` to
+be nonnull before dispatch through `0x0096DE30`. Shared Hide
+`0x006A4DB0` tests the same pointers before `0x0096DE70`. The
+[shared Window route](../input/sqwt-creation-pointer-joins.md#standard-worldselection-completion)
+does not equate Show success with Desktop attachment. The direct opacity
+accesses following these calls perform their own pointer loads, not a
+new success test. Valid retained container/Window and admitted property
+writes remain prerequisites for the presentation interpretation.
+
+The followed start, end and timer paths leave N+`0x34` set once form
+completion delivered it. The MyPlayer override writes its identity pair separately. The count and timer result are conditional on the same N, its
+retained Window, actual callback visits and non-rollover elapsed inputs.
+They do not transfer a completion, epoch or count to a replacement N,
+establish live Show/Hide delivery, or advance arrival stages 2 through 6
+without their other gates.
+
 #### Keyed stage-4 acknowledgement
 
 The stage-3 message `0x27 {1,type}` can take the CharaActor handler
