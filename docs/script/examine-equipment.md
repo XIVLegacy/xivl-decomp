@@ -344,6 +344,46 @@ own retry, old-root detach requests and separate parent checks. A visible Check
 window still requires an admitted provider for this exact key, materialization
 and current root attachment.
 
+### Desktop dictionary boundary
+
+MARKUP. The same installation's `common/Desktop.form` has a `DesktopWindow`
+root named `Window_Desktop` and imports only `common/Desktop.tpl`. That
+ResourceDictionary has no Source imports and its only keyed declaration is
+`SoundEffectData`. The profile template therefore requires a provider outside
+this declared Desktop graph. The
+[Desktop form path rule](../resource/sqwt-form-locale-resolution.md#directory-modes)
+selects `common/Desktop.form` for the bare Desktop name.
+
+Both carriers were decoded with the basename-key SQEX method above and parsed
+as XML without rewriting the decoded bytes.
+
+| Install-relative source | Source bytes / SHA-256 | Decoded bytes / SHA-256 |
+| --- | --- | --- |
+| `client/sqwt/common/Desktop.form` | 2444 / `c1c55278e57ea5cd557bc14e26fb751ab2bd1d77d637f5e250bd46529186a24e` | 2436 / `77d8afa6d2f225bdf679aa1dc57e838c52a711b0a3ee319a6c9fe3a9f3ceb659` |
+| `client/sqwt/common/Desktop.tpl` | 1125 / `4fa48cf4a82e7804b34b7664aa28e8fb11884a4ae1b7be234027e95775dcc7ee` | 1117 / `9c3190eecf730374c758a62a29c94367b0e58bff7dbda2ee329cc469f6796987` |
+
+STATIC. FrameworkElement construction initializes the resource pointer
+`+0x294` to zero at `0x0092FB2A`. With a nonnull provider, `0x00930E90`
+constructs a resource container when absent, stores it at `0x00930EF6`, then
+appends the provider through `0x00930F07 -> 0x009330D0`. The lookup above
+consults only providers linked to reached elements. A dictionary on a sibling
+Window becomes a candidate only if also registered on a reached owner.
+
+The [Desktop attachment path](../resource/sqwt-window-trigger-order.md#desktop-attachment)
+keeps initial markup attachment conditional on the current parent wrapper's
+interface. The separate Show call at `0x00925AFD` can reach
+`0x0091A270`, which requests logical add at `0x0091A29F` only when the
+Window's `+0x240` parent is null. Template retry starts from the requesting
+Window and uses its current parent chain.
+
+A separate native provider-registration handler `0x00985560` calls receiver
+virtual `+0x20` and stores its result at record `+0x19C` (`0x0098556F`).
+With that result and record `+0x18` both nonnull, it tailcalls
+`0x00930E90` at `0x00985583` using the retained owner. Binding this owner
+and provider to PcProfile remains UNKNOWN. The actual profile and ancestor
+provider vectors, cache state, retry timing, attached template and visible
+Check window remain open.
+
 ## Job header and crystal boundary
 
 `setCharaSkillName` gets `getStateMainSkill`, `getStateMainSkillLevel` and
