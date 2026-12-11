@@ -214,11 +214,51 @@ from N+`0x220/+0x224`, divides by double 1000.0 at `0x00F91C48`, and stores
 the result as binary32. Only a result strictly above 1.0 stops the timer and
 clears T+`0x70`, which is N+`0x228`, at `0x0056A8D9`.
 This is a conditional timer completion, not a number of arrival visits.
-The producer and meaning of byte N+`0x34` are not traced here. Its current
-value, timer admission and clock history remain inputs. Clock rollover and
-presentation remain unqualified. The
+Its current form-completion state, timer admission and clock history remain
+inputs. Clock rollover and presentation remain unqualified. The
 [timer dispatcher](../resource/sqwt-timer-label.md#timer-dispatch)
 owns the shared callback scheduling boundary.
+
+N+`0x34` is written by the shared XamlMenuBase form-completion path.
+NowLoading construction `0x0056A4A0` calls base `0x006A5230` at
+`0x0056A4D1`. That base initializes the byte to zero at `0x006A527B`.
+NowLoading then calls `0x006A52D0` at `0x0056A53F` with the same receiver
+and its form path. With handler allocation successful,
+`0x006A530E..0x006A5316 -> 0x006A59F0 -> 0x006A58A0` retains N at
+handler+`0x18` and callback `0x006A5000` at handler+`0x1C`.
+The [shared completion contract](../input/sqwt-creation-pointer-joins.md#standard-worldselection-completion)
+owns registration on the reader and the admitted asynchronous completion
+dispatch. Cell `0x00FCFE98` selects `0x006A54F0`, which restores the retained
+N from handler+`0x18` and jumps to handler+`0x1C`.
+
+`0x006A5014..0x006A502B` transfers the result container into N+`0x1B0`
+and reads its Window through N+`0x1B4` then container+`0x2C`. After the
+owner assignment and drawing-context request at `0x006A503D/0x006A504B`,
+`0x006A5056` stores 1 to this N+`0x34`. The context request's return is
+not tested before the store. It precedes NowLoading virtual `+0x10`, cell
+`0x00FA589C -> 0x0056A7F0`, and virtual `+0x14`, a no-op through
+`0x00FA58A0`. It also precedes pending-Show processing at
+`0x006A508A..0x006A50B8`. The marker therefore records the admitted form
+completion, not a successful Window attachment, shown transition or draw.
+
+With allocation successful, the container calls N's constructor at
+`0x004D7B43` and retains its result at P+`0x175A4` at `0x004D7B55`.
+Allocation failure stores zero there. `0x004D6FE0`, `0x004D70F0` and
+`0x004D7110` use that same current field. The last returns N+`0x34`, while
+the stage-2 reader returns the separate N+`0x228`. The loading count and
+timer above belong to this shared object. `0x004D6FE0` tests N for null but
+does not test N+`0x34` before calling `0x0056A5F0`. These bodies do not
+prove that completion precedes the first loading request or timer reset.
+The ordinary Show/Hide helpers `0x006A4D60/0x006A4DB0` do not directly
+change the marker. Their retained NowLoading `+0x18/+0x1C` targets at
+`0x00FA58A4/0x00FA58A8` are both the no-op `0x006CE2E0`.
+
+A bounded search for byte-store forms `C6 /0` and `88 /r`, with `+0x34`
+as a one-byte or four-byte displacement and no SIB byte, found no candidates
+in `[0x0056A4A0,0x0056AA00)` and only `0x006A5056/0x006A527B` in
+`[0x006A4D30,0x006A5356)`. The delegate receiver and retained table targets
+above qualify those two stores for N. This does not exhaust saved aliases,
+other addressing forms, wider stores, bulk copies or runtime writers.
 
 For the bit-clear arm, `0x0055DB00` returns the fade owner's byte `+0x244`.
 Stage 1's `0x005606B0` writes it from whether the requested frame count is
