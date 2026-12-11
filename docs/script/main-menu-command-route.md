@@ -242,7 +242,8 @@ STATIC. Initializer `0x00F0DB50` constructs the RoutedCommand at
 (`0x00F0DB79..0x00F0DB99`, Ghidra and LLVM objdump). The standard
 `client/sqwt/common/Desktop.form` includes it in the root's
 `ConsumedCommand`. `Desktop.tpl` lines 19 to 20 declare a matching
-sound action with file number 2. The form and template SHA-256 values are
+sound action with file number 2. The [root trigger order](../resource/sound-effect-triggers.md#desktop-chat-trigger-order)
+records when the sound request can run. The form and template SHA-256 values are
 `c1c55278e57ea5cd557bc14e26fb751ab2bd1d77d637f5e250bd46529186a24e` and
 `4fa48cf4a82e7804b34b7664aa28e8fb11884a4ae1b7be234027e95775dcc7ee`.
 

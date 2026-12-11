@@ -300,6 +300,45 @@ end 0, and the byte at `+1` of the first sound entry is 4.
 | 42 | 42000 | 2 | `ed8d533a23bdd9bab20376d3bc31e1f87f6cec300bdc76f6ac10acd2b6766014` |
 | 59 | 17360 | 1 | `f13574d57bee4f435a35e82ec55e5641ac88cb54e94e41725409951ed993939c` |
 
+### Desktop Chat trigger order
+
+STATIC. The admitted route uses the pinned `ffxivgame.exe`, build
+`2012.09.19.0001`, image base `0x00400000`. The addresses below are VAs
+from LLVM objdump and original PE table reads. The installed root and
+`SoundEffectData` identities are recorded above.
+
+RaptureDesktopWindow input table `0x00F911BC` selects `0x004D71C0` at
+`+0x34`. The base slot `0x0091AC80` selects `0x0091ACB0` for
+Executed id `0x2A`, via the byte table `0x0091ADDC` entry `0x0D`.
+This calls the [Window pass chain](sqwt-window-trigger-order.md#conditional-event-passes)
+through `0x00922030`. Executed reaches `0x0091D320` through the
+framework base. The event arm calls slot `+0x104`, which selects
+`0x004D9D70` on the same RaptureDesktopWindow table. That path calls
+`0x0091A170 -> 0x00926320 -> 0x0092D1F0 -> 0x0091D8F0`.
+The admitted store call is at `0x0091D915`. The form handler can call
+or defer Lua through the
+[native bridge](sqwt-command-parameter-consumer.md#event-release-and-pending-replay).
+
+The command event constructor `0x00929100` sets `A+0x10` to
+`&A+0x19` and clears the route-stop byte `A+0x17` separately. A matched
+`ConsumedCommand` writes `A+0x19` at `0x0091D926`. On normal
+unwind, the Style pass precedes the Template pass. The latter checks
+`A+0x17` at `0x00938BEB` and invokes the retained template entry at
+`0x00938C5E`. The matched `CommandTrigger` at `0x009B11F0` checks
+Executed id `0x2A`, command identity and a retained parameter filter
+when present. The installed trigger declares no filter. The action walk
+at `0x009B1820` can skip on the event flags at `A+0x14/+0x15`.
+With admission it calls `0x009B3060` for file number 2. The action
+flags and the sound request read no result from the Lua focus calls.
+
+INFERRED. If the root retains the template and the event survives these
+gates, a normal Lua refusal does not itself suppress the sound. The
+native order is after the store dispatch returns. A deferred Lua handler
+can run later. Earlier route handlers, changes to the stop byte from a
+nested handler, and reentry or replacement of the template remain
+conditions. This trace did not observe a physical chat gesture or sound
+output.
+
 ### ActionMenu page turns
 
 The [ActionMenu template input record](action-menu-timer-icon-style.md#inputs-and-method)
