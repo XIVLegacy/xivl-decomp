@@ -28,6 +28,7 @@ Addresses are VAs.
 | `widget/LogWidget.tpl` | 21543 | `1db2198b63cc37f8bbd6131e8029153a5a57bb529803bb865549f9e8a078c112` |
 | `widget/LogSettingWidget.form` | 29354 | `735fcbead763abf4027715579929cf8aec6a1d5515946d8e1c3421b0623840e8` |
 | `widget/LogSettingWidget.tpl` | 2740 | `cbaca66b3c732c9e0feaab8c981da7b63809b18b54781fed3ec4a471cbb0070a` |
+| `common/default.style` | 353783 | `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0` |
 | `common/WINBasisWithTitle.tpl` | 7175 | `636d5dd7dbdb0b9d12b08cea875ee0bde729a1e9de9c1cd58eea2d7f66d06daa` |
 | `n1635q/7vw413n1635q.le.lpb` (ConfigWidget) | 2719 | `390ff909c274696fb28d623b59a50659a1e18886922c33775267e55cdd3eb392` |
 | `n1635q/yv3n1635q.le.lpb` (LogWidget) | 19090 | `d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7` |
@@ -169,7 +170,7 @@ controls.
 - The row template `DataTemplate_ListBoxItem` holds a `Setter` for `IsTabStop`
   false as a direct child of the DataTemplate, ahead of its Grid. Its row is a
   `ToggleButton` named `ToggleButton_Command` with
-  `IsChecked="{Binding XPath=@Checked}"` and `SqwtStyle="TOG_basis_listboxSelect"`
+  `IsChecked="{Binding XPath=@Checked, Mode=OneWay}"` and `SqwtStyle="TOG_basis_listboxSelect"`
   and no `Command` attribute. The ListBox `ListBox_LogSettingItems` carries
   `IsTabStop="False"` and `Style_ListBox`, whose `Selection` event trigger
   executes `UILuaCommands.Selection`.
@@ -186,6 +187,32 @@ controls.
 The row toggle template is the data template of the tab list, so the press
 class of a row toggle depends on which of these constructs the native loader
 applies to the ToggleButton, which is untraced.
+
+### ToggleButton frame sources
+
+MARKUP. `Window_LogSettingWidget` selects `common/default.style`. Its four
+settings controls `ToggleButton_TellArrivingSE`, `ToggleButton_WeaponSkillLog`,
+`ToggleButton_Undisplay` and `ToggleButton_Undisplay_2` declare `IsChecked=True`.
+`ToggleButton_TabSetting` omits the value, and the repeated `ToggleButton_Command`
+reads `@Checked` through a OneWay binding. The five controls in the form declare
+`UILuaCommands.ToggleButton` as their Command. The row in the template has no
+Command attribute.
+
+| ToggleButton owners | SqwtStyle | CheckedButton reference | UncheckedButton reference |
+|---|---|---|---|
+| The four settings controls | `TOG_config` | `TOG_config_leftOn` | `TOG_config_rightOn` |
+| `ToggleButton_TabSetting` | `TOG_basis_checkBox` | `CHB_basis_checked` | `CHB_basis_unChecked` |
+| `ToggleButton_Command` | `TOG_basis_listboxSelect` | `BTN_basis_listboxSelect_toggle` | `BTN_basis_listboxSelect_toggle` |
+
+The references are Button styles. The two leaf frames of the filter row
+therefore use the same declaration. Its Normal and Disabled skins are `NULL`,
+and its Hover, Anchored and Reserved rows name `BTN_basis_listboxSelect_H`.
+Active names `BTN_basis_listboxSelect_A` with skin and content offsets `1,1`.
+The Normal and Disabled rows retain their separate font colors. For the
+ordinary ToggleButton class, the [native constructor and checked callback](game-controller-startup.md#checked-state-callback-changes-the-image-part-index)
+select the image index, and the [initial frame trace](../resource/action-menu-timer-icon-style.md#conditional-initial-toggle-skin)
+identifies the unchecked and checked key order. The direct declarations do
+not establish the current filter value or a drawn frame.
 
 ### Selected resource with an empty TargetType
 
@@ -231,8 +258,10 @@ the `Setter` application of a DataTemplate remain separate joins.
 ## Reproduction
 
 1. Check the digests of the files in the table.
-2. Decode the three template files with `xivl-tools:tools/blowfish.py`
-   and read the cited elements and attributes.
+2. Decode the named Sqwt files with `xivl-tools:tools/blowfish.py` and use each
+   file's base name as the key. Read the cited elements and attributes. The
+   decoded default style SHA-256 is
+   `33bb178c3b172c62eeb65e8bcaf94f701a0ec3921564e27a619516900896d9f6`.
 3. Decode the two LPB resources with `xivl-client-scripts:tools/retail_script.py`
    and read the cited lines.
 4. Authenticate the executable against the size and digest above. List
