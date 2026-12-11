@@ -451,6 +451,35 @@ The assembled field hit, focus commit, text-event ingress order, current
 callbacks, trigger attachment and final font pixels remain runtime conditions.
 This case does not establish paste, IME, held repeats or startup focus.
 
+### Ordinary horizontal caret keys in the title field
+
+MARKUP. The standard Log Setting form declares Left and Right bindings under
+the four opacity Sliders. Neither `TextBox_TabName` nor its Window declares
+either key. The selected template and the default style also declare neither
+binding for the title field.
+
+STATIC. LLVM objdump 21.0.0 and PE section reads join the plain TextBox
+primary table at `0x0106EDB4` to activation through cell
+`0x0106EDDC -> 0x0095C1B0`. The call at `0x0095C1F3` enters TextBoxBase
+activation `0x0097BDF0`. Its Left and Right single-key down bindings use
+zero modifiers, a null command target and the ordinary handled-event
+gate. The plain input table's KeyDown cell `0x0106ED24 -> 0x0097A380`
+calls the local binding route at `0x0097A3AC`. Executed cell
+`0x0106ED90` reaches `0x0095A980` directly. The Left arm at
+`0x0095AAAC..0x0095AAC6` requests CaretIndex minus one above zero.
+The Right arm at `0x0095AB18..0x0095AB3F` requests CaretIndex plus one
+below the current document end. The plain WrapTextDocument uses cell
+`0x01077C88 -> 0x0098C380` for that upper bound. The existing
+[TextBoxBase arrow contract](../resource/sqwt-tab-scroll-text-parts.md#ordinary-left-and-right-in-the-logwidget-editor)
+records the binding operands, matcher and CaretIndex callback.
+
+INFERRED. With the standard plain title editor current as the keyboard
+recipient, a short unmarked ASCII row and admitted command delivery, an
+unmodified Left or Right moves one insertion position within the row. It
+leaves Text unchanged. At the outward endpoint the arm issues no
+CaretIndex write. The current handler stores, physical repeats, selection
+and composition are outside this case.
+
 ## Open items
 
 | Item | Tier | Missing step |
@@ -486,6 +515,10 @@ This case does not establish paste, IME, held repeats or startup focus.
    the PE section table. Follow the linked ASCII, pointer, document and
    command contracts at their cited instruction locators. Compare the title
    registration and save calls with the pinned LogSettingWidget LPB contract.
+7. Inspect the title TextBox, its Window and the selected template and style
+   for Left and Right bindings. Read PE cells `0x0106EDDC`, `0x0106ED24`,
+   `0x0106ED90` and `0x01077C88`, then list `0x0095C1B0`,
+   `0x0097BDF0`, `0x0097A380` and the two horizontal arms of `0x0095A980`.
 
 Retail bytes, decoded markup and decoded script bodies stay outside the
 repository.
