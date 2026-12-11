@@ -304,7 +304,7 @@ property reader taking index 0 at `0x0066A547`. It loads receiver
 `0x0066A56F` writes the destination and the reader returns success.
 The reconstruction and cache admission before the copy depend on the
 current document and retained records.
-[Text2 reconstruction and cache](https://github.com/XIVLegacy/xivl-client-structs/blob/5702b61da789bc112c2b04208d6fb80705a8e5af/docs/autotranslate-selection-contract.md#enter-action-and-text2-production).
+[Text2 reconstruction and cache](https://github.com/XIVLegacy/xivl-client-structs/blob/5702b61da789bc112c2b04208d6fb80705a8e5af/docs/autotranslate-selection-contract.md#enter-to-lua-contract).
 
 STATIC. On an admitted textbox focus change, `IsKeyboardFocusWithin`
 callback case 5 invokes complete receiver slot `+0x64` at `0x0093B92F`.
