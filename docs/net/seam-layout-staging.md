@@ -4,6 +4,8 @@ A SetMap `0x0005` that names the region already held can stage no layout. It
 does so only while one byte on the layout element is clear. This page records
 that early return, who sets and clears the byte, the two client `0x0007`
 emitters around it, and what remains unproved for a seamless map crossing.
+It also records how staged region and weather values become the retained
+inputs read by the ordinary weather indicator.
 
 ## Tiers
 
@@ -59,6 +61,8 @@ application `+0x00`.
 
 The early return therefore stages nothing at `+0xAC` and sets neither
 `+0xB9` nor `+0xBA`. Steps 1 and 3 still run.
+It does not clear an older staged region or either existing flag. The
+zero-region arm also leaves `+0xAC` and current region `+0x94` unchanged.
 
 ## STATIC: who sets +0xBC
 
@@ -92,11 +96,13 @@ message metadata, apart from the dialog result.
 At `0x004DAF91` the reset routine `0x004DAF00` loads the receiver of
 `0x0059C8F0` from container `+0x4E0`, and it calls at `0x004DAFA2` when that
 pointer is not null. Reset
-inputs records the same call. That the receiver on the `0x0059EAB4` path and
-the receivers of `0x0059D0D0` are the layout element is INFERRED from the
-shared field offsets. No producer of a particular `0x000E` or `0x0011`
-record is identified. Whether a dialog completes at a map change, and the
-conditions for the `0x0059EAB4` and `0x0059D0D0` calls, are not traced.
+inputs records the same call. At `0x0059EAB4`, MapLayoutElement destructor
+`0x0059E9D0` calls the reset on itself. The deleting destructor
+`0x0059F590`, reached through table cell `0x00FAAD88`, calls that destructor
+at `0x0059F593`. That the receivers of `0x0059D0D0` are the layout element
+is INFERRED from the shared field offsets. No producer of a particular
+`0x000E` or `0x0011` record is identified. Whether a dialog completes at a
+map change and the conditions for the `0x0059D0D0` calls are not traced.
 
 The consumer takes a region as its first stack argument. When it is nonzero it
 writes it to L `+0x94`. A zero region leaves `+0x94` unchanged. Both branches
@@ -130,6 +136,132 @@ Neither search covers other addressing forms, wider or overlapping stores,
 block copies, indirect calls, a saved or inline-loaded layout pointer used
 outside the scanned range, or runtime writes. The table is not a writer
 census.
+
+## STATIC: retained region and weather publication
+
+The [received numeric inputs](../actor/zone-initialization-inputs.md#received-numeric-and-string-inputs)
+distinguish SetMap region and zone. The
+[ordinary region owner](../resource/minimap-base-tiles.md#ordinary-region-owner-and-query-admission)
+records their scene publication. The retained fields here feed the
+[weather indicator reader](../resource/system-tray-weather-indicator.md#current-map-and-weather-input),
+whose priority is nonzero `+0x9C`, then nonzero `+0xB0`, then a region
+default using nonzero `+0x94`, otherwise `+0xAC`. The reader does not require
+the pending weather byte `+0xBB` or a nonzero current region before returning
+either weather field.
+
+### Arrival consumes the staged region
+
+At stage 6, the local/type/zoning gates above remain required.
+`0x0059C960..0x0059C966` only returns byte L+`0xBA`. It does not test
+scene loading or resource readiness. The
+[arrival stage contract](../actor/animation-bank-routing.md#receive-case-immediate-arm-and-arrival-stages)
+owns the other waits and stage admission.
+
+The consumer `0x0059E6D0..0x0059E6FC` first reads L+`0xB0`. If nonzero,
+`0x0059E6DA` copies it to L+`0x9C`, without testing `+0xBB`.
+It then calls `0x0059E3C0` at `0x0059E6F7` with region L+`0xAC`,
+weather L+`0x9C`, literal mode 1 and zone L+`0x98`. Thus staged nonzero
+weather takes precedence for this region request. With zero `+0xB0`, the
+request carries the previous `+0x9C`, including a value retained across a
+reset below.
+
+For a nonzero supplied region, `0x0059E3C0` does the following in order:
+
+1. At `0x0059E3D6..0x0059E3F1`, it supplies the counter with 64-bit whole
+   part 1 and fractional part 0 to duration publisher `0x0059E1F0`.
+   It does not use pending duration L+`0xB4` for this region request.
+2. L+`0xBD` selects scene operation 5 and is cleared. Otherwise supplied
+   mode 0 selects 6, mode 1 selects 7 and other modes select 9 at
+   `0x0059E409..0x0059E424`.
+3. It writes supplied zone to L+`0x98` at `0x0059E42E`, region to
+   L+`0x94` at `0x0059E443` and weather to L+`0x9C` at `0x0059E449`.
+   These stores precede zone selector `0x0A` at `0x0059E44F` and the
+   selected region operation at `0x0059E474`. The latter's dword combines
+   low 16 bits of region with weather shifted left 16 bits.
+
+A zero supplied region skips those publications and three stores. Both
+branches set L+`0xB9` and publish selector `0x2C` with byte 1, then clear
+`+0xAC`, `+0xBA`, `+0xB0`, `+0xBB`, `+0xA0`, `+0xA4` and `+0xBC`
+at `0x0059E496..0x0059E4BA`. The earlier `0x0059E6DA` promotion can still
+have changed `+0x9C` when the supplied region is zero. No equality test in
+this helper suppresses a repeated nonzero region or weather.
+
+### Packet weather and the direct Lua setter
+
+The [weather packet contract](weather-transition-runtime.md#packet-fields-and-publication)
+owns the unsigned word ID and unsigned byte duration. At
+`0x0059CF96..0x0059CFB8`, only a nonzero ID replaces L+`0xB0` and
+L+`0xB4`. A zero ID leaves both previous values intact. Both arms set
+L+`0xBB` to 1, so a zero packet can leave an earlier staged value pending.
+
+Ordinary update `0x0059EBA0`, table cell `0x00FAADA0` at slot 6, reaches
+weather publication only when L+`0xBB` and L+`0x94` are both nonzero at
+`0x0059EC6B..0x0059EC7B`. It supplies L+`0xB0` and a counter formed from
+L+`0xB4`, with zero fractional part, to `0x0059E4D0` at `0x0059EC9F`.
+This update does not consume pending region `+0xAC`.
+
+For a nonzero supplied weather, `0x0059E4D0..0x0059E520` first publishes
+duration, stores the ID to L+`0x9C` at `0x0059E4F4`, then publishes scene
+selector `0x0C` at `0x0059E4FE`. A zero supplied ID preserves `+0x9C` and
+publishes neither duration nor ID. Both arms clear `+0xA0`, `+0xA4`,
+`+0xB0` and `+0xBB` at `0x0059E504..0x0059E516`. There is no same-ID
+test in this helper.
+
+The [Lua weather-ID bridge](weather-transition-runtime.md#lua-weather-id-setter)
+independently reaches that helper. `0x0075C910` obtains current L through
+`0x004D7390`, sign-extends the low word ID and low byte duration, then
+tails to `0x0059E700`. Its call at `0x0059E71D` has neither the ordinary
+update's pending-byte guard nor its nonzero-region guard. A nonzero supplied
+ID therefore replaces `+0x9C` directly. Zero preserves it. Either arm clears
+any pending packet weather through the common helper tail. This path uses the
+same retained field, not a separate persistent override field.
+
+### Reset and current-element lifetime
+
+Constructor `0x0059EE50` clears L+`0x94`, `+0x98` and `+0x9C` at
+`0x0059EECB/0x0059EED1/0x0059EED7`. It also clears pending `+0xAC`,
+`+0xB0`, `+0xB4` and bytes `+0xB8..+0xBD`.
+The two inspected reset bodies have narrower effects:
+
+| Body | Relevant clearing | Retained fields |
+| --- | --- | --- |
+| `0x0059C8F0..0x0059C943` | `+0x94`, `+0xAC`, `+0xBA`, `+0xB0`, `+0xBB`, `+0xA0`, `+0xA4`, `+0xA8`, `+0xB4`, `+0xBC`, `+0xB9` | `+0x98`, `+0x9C` |
+| `0x0059D0D0..0x0059D122` | `+0x94`, `+0xAC`, `+0xBA`, `+0xB0`, `+0xBB`, `+0xA0`, `+0xA4`, `+0xBC` | `+0x98`, `+0x9C`, `+0xB4` |
+
+Zone is therefore not coupled to a nonzero committed region. SetMap writes
+it before the region equality test, including zero-region and same-region
+packets. These resets preserve it and the last committed weather while the
+element remains alive. They do not establish a readable object after
+destruction.
+
+The [current owner and factory](../event/airship-scene-sequence.md#map-loading-state-and-writers)
+establish container C+`0x4E0` as L. The reached factory stores selector-9's
+callback result at factory+`0x34` at `0x005376FF`. The container field and
+global `0x0133D10C` are separate storage locations for an element pointer.
+The constructor stores itself there at `0x0059F0B4`. The destructor
+unconditionally stores zero there at `0x0059EAC1`.
+The global's two inspected readers at `0x0059CAF6` and `0x0059F322`
+retain it in listener objects. The indicator and Lua adapter instead use the
+container getter. Current pointer retention and invocation on a live element
+remain conditions, not observations of a particular instance.
+
+### Publication and scheduling boundary
+
+These instructions establish field and publication order inside each call.
+They do not establish packet dispatch versus arrival, map update or indicator
+timer scheduling. In particular, the indicator can read the last committed
+weather in preference to a newer staged one. Its zone field can already have
+changed before a staged region is consumed. Actual reads between those calls,
+scene completion, ancestor visibility and rendering remain unobserved.
+
+Reproduce against the identified PE by checking the cited instruction windows,
+the `0x0059DF20..0x0059DF7E` reader, table cells `0x00FAADA0/0x00FAADAC`,
+and `0x0059E6D0`, `0x0059E3C0`, `0x0059E4D0`, `0x0059E700`, the two
+resets, constructor and destructor. For the Lua join, check registration
+`0x00733787/0x00733839`, thunk `0x0071E410`, MyPlayer cell `0x00FD79A0`,
+`0x006E6070` and `0x0075C910`. Ghidra and LLVM instruction reads were
+compared to the original file-backed PE mapping. These are bounded readers
+and writer bodies, not an exhaustive alias, bulk-copy or runtime writer search.
 
 ## INFERRED: effect on later SetMap records
 

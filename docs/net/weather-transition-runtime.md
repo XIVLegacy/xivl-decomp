@@ -22,6 +22,12 @@ whole-seconds counter with a zero fractional part. `0x0059e4d0` publishes the
 duration before publishing the weather ID. The duration travels through world
 message 114 (`0x0059e1f0` sender and `0x0062d004` receiver).
 
+The [retained region and weather path](seam-layout-staging.md#static-retained-region-and-weather-publication)
+records the pending-byte and current-region guards, zero-ID preservation,
+region-request weather promotion, reset retention and the direct Lua setter's
+different admission. It separates the HUD's retained inputs from scene and
+timer scheduling.
+
 ## Lua weather-ID setter
 
 The Lua `_setWeather` path also supplies a weather ID, rather than a u32
