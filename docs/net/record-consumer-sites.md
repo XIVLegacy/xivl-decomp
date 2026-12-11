@@ -271,6 +271,73 @@ blocks from input offsets `+0`, `+0x40`, `+0x80`, `+0xC0`, and `+0x100` to
 object offsets `+0x1FC8`, `+0x2008`, `+0x2048`, `+0x2088`, and `+0x20C8`, and
 writes `0x20` to object dword `+0x10`.
 
+### Support Desk FAQ boot and conditional `0x01D4`
+
+STATIC. Ghidra CLI disassembly of the pinned `ffxivgame.exe` above was checked
+against section-mapped file bytes. All addresses in this subsection are VAs.
+The [entry table and visible-root step](party-root-edit-state-entry.md#entry-table)
+identify `Window_SupportDeskWidget` as entry 6. The
+[current form match](friend-and-ignore-list-rows.md#why-the-step-sees-a-window)
+supplies the FormElement used below. A is the operation object at module
+`+0x18`. Its dword `+0x10` is distinct from entry byte `+0x40`.
+
+For a visible matching entry in state 1, `0x004CE00A..0x004CE00E` calls
+`0x004CD9B0`. Store `0x004CD9F3` sets entry state 2, then its index-6 arm
+`0x004CDA68..0x004CDA70` calls `0x004C0AF0` with the same FormElement and
+index. That handler calls `0x004B7F90` at `0x004C0B81`, then writes entry
+state 3 at `0x004C0BB6` without a local send-success check. This admission
+contains no read of the Lua signal on `TextBlock_TopicTitle`.
+
+`0x004B7F90` requires `A+0x10` zero. At `0x004B7FB5..0x004B7FC6`, it obtains
+an interface through `A+8` and `0x004D74C0`, calls virtual `+0x18` and reads
+the returned dword. The concrete ExcelModule table `0x01108C00` selects
+`0x00C98150`, returning its `+0x14` language field, as established by the
+[default table and named language fields](../resource/sqwt-plain-text-reference-lookup.md#default-table-and-named-language-fields).
+The current interface and language remain inputs. At `0x004B7FCB..0x004B7FDB`
+the producer writes opcode `0x01D0`, IPC length `0x18` and that application
+dword. The remaining four application bytes have no local initialization
+proved here. A nonnull `0x004D7460` result permits the send through
+`0x004E0240` at `0x004B7FF6`. Accepted send sets `A+0x10=0x1B` at
+`0x004B7FFF`. No tail-zeroing or server interpretation follows from these
+instructions.
+
+The `0x01D0` receive storage above sets `A+0x10=0x1C`. In entry state 3,
+`0x004C0C04..0x004C0C07` selects its completion arm. It removes
+`Info_Maker` rows, scans the five buffers in ascending `0x80`-byte order and
+skips empty strings at `0x004C1652..0x004C1659`. Nonempty buffers are assigned
+successive maker indices in that scan order. At `0x004C1CDA`, zero byte `A+0x14`
+selects Update on `Info_Maker`, then `Call_Maker`, followed by
+`TextBlock_TopicTitle.IntData.Value2=2` at `0x004C1EC3`. It clears `A+0x10`
+at `0x004C1EEF` and writes entry state 4 at `0x004C1F36`. This arm does not
+clear or populate `Call_Maker`. Empty Call contents therefore require a fresh
+empty-maker premise, not merely an Update.
+
+Nonzero byte `A+0x14` instead clears `A+0x10` at `0x004C1CE2` and calls
+`0x004B8210` at `0x004C1CEC`. This requests `0x01D4` with
+IPC length `0x18` and one explicit zero application dword
+(`0x004B8238..0x004B8248`). Accepted send sets `A+0x10=0x23` at
+`0x004B8270`. The `0x01D4` receiver `0x004B6160` clears `0x880` bytes from
+`A+0x1748`, copies `0x80` and `0x800` bytes to `A+0x1748` and `A+0x17C8`,
+and sets `A+0x10=0x24`. Entry state 3 accepts that operation at `0x004C0C0D`.
+A nonempty header at `A+0x1748` clears and rebuilds Call row 0 with kind 3.
+An empty header skips that rebuild (`0x004C0C41..0x004C0C48`). Both arms
+Update Info then Call, publish signal 2 at `0x004C1524`, clear `A+0x10` at
+`0x004C1553` and reach entry state 4. The body at `A+0x17C8` is separate
+from this header projection. `A+0x14`'s current value remains unqualified.
+
+SCRIPT. The selected root carrier is
+`xivl-client-scripts:manifests/retail_lua_coverage.json` resource
+`n1635q/rpuuvsq65rzn1635q.le.lpb`, `5811` bytes, SHA-256
+`9f2da9b94ce160e34ba688c4f65efc7d0395ec24f8fa54c6dea70da8d53fafb3`.
+Decode with `xivl-client-scripts:tools/retail_script.py` and inspect the
+unluac instruction listing using zero-based PCs within each prototype. Root
+prototype 5 PCs 42-57 handle signal 2 by calling `displayTopic`, `makeInformation` and `makeGMCall`, then
+writing signal 10. Native writes use the same matched FormElement through
+`0x004B6430 -> 0x00537DE0` and the ordinary
+[property delivery](../resource/sqwt-property-change-delivery.md) admission.
+Actual response arrival, current makers, root lifetime and rendered composition
+remain runtime conditions.
+
 ### `0x01D7`-`0x01D9` and `0x01E1`
 
 The wrappers at VA `0x004B61F0` (RVA `0x000B61F0`), `0x004B6210` (RVA
