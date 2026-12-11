@@ -371,6 +371,86 @@ The declarative trigger can therefore apply to a TextBox that retains
 its own text renderer. The constructor and template walk leave the
 arranged title field and focus movement in a session open.
 
+### Title field edit profile
+
+MARKUP. The authenticated standard `widget/LogSettingWidget.form` in the
+identity table names `TextBox_TabName` as a plain TextBox. It selects
+`ControlTemplate_TextBox_Title` and `TEB_basis_input`. Its declarations are
+CaretIndex 0, CharacterCasing Normal, MaxLength 10, MaxLines 10, Width 210,
+Margin 1, Padding `4,2,2,2`, HorizontalAlignment Left, FontStretch Auto,
+Anchor None, `SqwtDesignData.StringValue2=False`, `Help.Type=1` and
+`Help.Value0=@77813`. It has no local Focusable, IsTabStop, IsReadOnly or
+InputMethod.SqwtInputAllowedChars declaration. Omission does not establish the
+current effective value. The selected title template holds its separate
+ContentPresenter and the focus-loss trigger described above.
+
+STATIC. Section-mapped reads of the identified executable confirm the plain
+TextBox input cell `0x0106ED14 -> 0x0097A570` and primary cells
+`0x0106EED4 -> 0x0095B3F0` and `0x0106EED0 -> 0x00958C80`.
+These are the TextInput, character/capacity check and insertion methods in
+[ordinary ASCII input](../resource/sqwt-number-input-pointer-edit.md#ordinary-ascii-text-after-the-first-digit).
+That route requires current keyboard focus, admitted preview and handler
+passes, IsReadOnly clear, empty composition metadata and admission by the
+current restriction and MaxLength checks. The absent attached restriction
+reader returns `0xFF` and leaves the input unchanged. The effective reader can still be inherited when the local attribute is absent.
+
+The [constructed plain document](../resource/sqwt-tab-scroll-text-parts.md#text-area-document-metrics)
+is a WrapTextDocument containing a LineTextDocument. The current document
+getter cell is `0x0106EF08 -> 0x00956C10`. Its insertion cells
+`0x01077C80 -> 0x0098C180` and `0x01077C20 -> 0x0098C8F0` join the current
+CaretIndex to the direct line insertion. The admitted non-composition path
+stores the resulting caret and synchronizes the document to Text through
+`0x00958A80`. This plain TextBox route uses the base insertion directly.
+The RaptureTextBox latch, completion depth and CompletionDocument are separate
+from the plain table and document construction.
+
+STATIC. The same PE reads confirm plain TextBox primary `+0x170/+0x174`
+cells `0x0106EF24/0x0106EF28 -> 0x0095BFC0/0x00956BE0`. They match the
+[pointer positioning and extension methods](../resource/sqwt-tab-scroll-text-parts.md#pointer-selection-in-the-logwidget-editor).
+
+INFERRED. With the current text-area MouseDown admitted, its owner must have
+keyboard focus and admitted composition state. The [plain field press](sqwt-pointer-route.md#standard-namephase-field-press)
+records the constructor ownership and the inherited focus-on-press arm for
+this TextBox class. A current eligible original text-area source can select
+its owning TextBox through the attached ancestry. This establishes neither a
+fixed physical hit rectangle nor an initial field focus.
+
+STATIC. The primary draw cell `0x0106EF20 -> 0x0095A440` is the shared
+[TextArea draw](../resource/sqwt-tab-scroll-text-parts.md#first-plain-row-in-the-textarea-stream).
+Current text, viewport, font and attachment remain rendering inputs.
+
+STATIC. On the admitted focus change, the focus-loss event retains the old
+recipient as described above. The
+[ExecuteCommandAction target](../resource/sqwt-command-parameter-consumer.md#target-and-route)
+at `0x009B2B40` uses the trigger source cast to FrameworkElement when its
+CommandTarget is unset. For this event whose source is the old TextBox, that
+supplies the title editor to command routing even after another control has
+received keyboard focus. The Button's separate null-target selection rule is
+not used by this action. Delivery still requires the exact current command
+subscription and ordinary handler and event guards.
+
+The shipped [LogSettingWidget command contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/c1ec92fef5bc00b77242b736a2be85ea85eb5251/docs/log-setting-widget-contract.md#lifecycle-and-command-routes)
+registers `TextBox_TabName` with `UILuaCommands.LostFocusTitle` at init PC 28,
+decoded-payload byte 1226. `processUICommandDefault` PC 24, byte 5853, calls
+`setLogDisplayTitleForUserConfig`. That method captures the work window/tab
+at PCs 1/3 before `getText` at PC 6, byte 8435. It requests
+`setConfigLogTitle` with that captured pair and text at PC 12, byte 8459,
+refreshes the tab button at PC 16 and the log widget at PC 19. The own Close
+handler separately calls the same save method at PC 1, byte 6121. The
+[Desktop title rules](https://github.com/XIVLegacy/xivl-client-scripts/blob/c1ec92fef5bc00b77242b736a2be85ea85eb5251/docs/log-setting-widget-contract.md#desktop-log-configuration)
+own the group/key mapping and empty-title sentinel. These are local
+title-storage and refresh requests. Persistence timing remains open.
+
+INFERRED. One bounded edit uses the current enabled, visible standard title
+field, its attached text area, a committed focus owner equal to that plain
+TextBox, a writable unrestricted editor, no composition or selected range,
+and short printable ASCII within the current MaxLength. An admitted insert
+uses the current caret, updates Text and advances the caret. A later admitted
+loss of that exact editor's focus can run its declared title-save command.
+The assembled field hit, focus commit, text-event ingress order, current
+callbacks, trigger attachment and final font pixels remain runtime conditions.
+This case does not establish paste, IME, held repeats or startup focus.
+
 ## Open items
 
 | Item | Tier | Missing step |
@@ -398,6 +478,14 @@ arranged title field and focus movement in a session open.
 5. List `0x00948B60`, `0x009480E0`, `0x00979E20` and `0x00F231E0`. Read the
    TextBox input cells `0x0106ECC0` and `0x0106ED78` from the PE and check
    the constructor's class name and descriptor at `0x0095C76E` and `0x0095C7A4`.
+6. Parse the authenticated LogSetting form and template after basename-keyed
+   decoding and verify exact re-encryption. Read the named title field and its
+   selected template. Re-read plain TextBox cells `0x0106ED14`,
+   `0x0106EED4`, `0x0106EED0`, `0x0106EF08`, `0x0106EF20`, `0x0106EF24`
+   and `0x0106EF28`, and document cells `0x01077C80` and `0x01077C20`, through
+   the PE section table. Follow the linked ASCII, pointer, document and
+   command contracts at their cited instruction locators. Compare the title
+   registration and save calls with the pinned LogSettingWidget LPB contract.
 
 Retail bytes, decoded markup and decoded script bodies stay outside the
 repository.
