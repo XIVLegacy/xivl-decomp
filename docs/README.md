@@ -337,6 +337,8 @@ Each finding records its evidence and the limits of what it establishes.
   Factory, attached property route, restart, timer dispatch, text and warning arm.
 - [SystemTray ClockLabel and DateLabel](resource/system-tray-clock-and-date.md) -
   Native clock formats, timer ownership and the standard calendar layout.
+- [SystemTray moon indicator](resource/system-tray-moon-indicator.md) -
+  Clock-driven icon selection, installed resources and the standard control slot.
 - [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
   Inherited font copies and the deferred style application scope.
 - [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
