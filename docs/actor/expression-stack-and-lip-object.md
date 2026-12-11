@@ -132,10 +132,12 @@ at `+0x24` copied to `+0x2C`. Mode 3 replaces mode 2 and 2 replaces 1. For
 `n` -1 it stores 2 at `+0x28` when `+0x20` is 2, `-1.0` at `+0x1C` and 3 at
 `+0x20`. For `n` above 0 and the timer below `n` it stores `n` at `+0x1C`,
 and when `+0x20` is 2 it stores 2 at `+0x28` and `[+0x24]` at `+0x2C`
-(`0x007A3900..0x007A3977`).
+(`0x007A3900..0x007A3977`). Every `n` above 0 stores 3 at `+0x20`.
 
-INFERRED. The second object is a mouth blink or hold. Its consumer was not
-traced.
+STATIC. The second object is the [lip object](#lip-object) at actor `+0x35C`,
+which `0x0065C300` selects before it jumps to `0x007A3900`. Its update reads
+these fields, as [lip repeat count and update](#lip-repeat-count-and-update)
+records.
 
 ## Lip object
 
@@ -152,11 +154,90 @@ is six names 0x10 apart: `cfxl_lip_nor1`, `cfxl_lip_nor2`, `cfxl_lip_wis1`,
 - Above 0.0 it stores `mode` and `set` at `+0x28` and `+0x2C` only for mode
   2 or 3 and plays nothing (`0x007A6FD4..0x007A6FF4`).
 
+## Lip repeat count and update
+
+STATIC. The lip object is the sub-object at `+0x35C` of a CharaActor. Its
+constructor `0x007A6F70`, called at `0x0065F261`, stores the actor at `+0x00`
+and these values:
+
+| Offset | Initial value | Role |
+| --- | --- | --- |
+| `+0x04` | 0 | playing motion |
+| `+0x18` | 0 | play count |
+| `+0x1C` | -10.0 (`0x00FB7DD4`) | hold timer |
+| `+0x20` | 3 | current mode |
+| `+0x24` | 0 | current set |
+| `+0x28` | 3 | pending mode |
+| `+0x2C` | 0 | pending set |
+| byte `+0x30` | 0 | request pending |
+
+STATIC. The update `0x007AA320(dt)` has one call, `0x006680A2` in the actor
+update `0x006679C0`.
+
+1. When `+0x1C` is above 0 it subtracts `dt`, and a result at or below 0 is
+   replaced by -10.0.
+2. When `+0x1C` is not -1.0 (`0x00F62F80`), is not above 0 and byte `+0x30` is
+   set, it clears the byte, calls the start `0x007A3840(+0x28, +0x2C)` and
+   clears the two pending handles at `+0x10`.
+3. It switches on the mode at `+0x20`. Mode 2 does nothing. Mode 3 releases a
+   present motion whose time has reached its length. Modes 0, 1 and 4 to 7
+   take the count path below.
+
+STATIC. The count path (`0x007AA3B3..0x007AA4D1`) requires a motion. It reads
+the motion's virtual `+0x10` and virtual `+0x14`, converts each to a whole
+30 Hz frame as `ticks * 30.0 / 300000.0` (doubles `0x00FA7B18` and
+`0x00F67020`), and continues only when the second is at or below the first. It
+then decrements `+0x18`. At zero it releases the motion (`0x0065DBA0`) and
+stores mode 3. Otherwise it reads `+0x14` once and `+0x10` twice more, writes
+the difference of the two frames, converted back to ticks, into the local
+buffer that the last `+0x10` call returned, and returns. It calls no time
+setter and no play virtual.
+
+STATIC. The start `0x007A3840(mode, set)` has one call, `0x007AA389`. It
+releases the previous motion, copies the pending handles from `+0x10` to
+`+0x08`, stores the dword `0x00FE7EA8[mode]` at `+0x18`, `mode` at `+0x20`
+and `set` at `+0x24`. For a mode other than 3 it resolves the motion through
+`0x0065DB60`, sets speed 1.0 (virtual `+0x40`), weight 1.0 (virtual `+0x88`)
+and the loop flag (virtual `+0x38`), 1 for mode 2 and 0 otherwise, and plays
+it (virtual `+0x30`).
+
+STATIC. The table at `0x00FE7EA8`, one int32 for each mode:
+
+| Mode | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Count | 1 | 1 | -1 | 0 | 2 | 3 | 4 | 5 |
+
+STATIC. `0x0065DB60` returns the object of the actor's schedule controller
+slot `+0x0C`, which is an `MccObject` within the limits of
+[layer motion objects](crafting-presentation.md#layer-motion-objects). Its
+slot `+0x10` copies the
+[scheduler time](crafting-presentation.md#scheduler-time-and-its-step) into a
+buffer that the caller supplies, and slot `+0x14` returns the
+[motion length](crafting-presentation.md#motion-length). The step of an
+`MccObject` whose loop flag is clear marks the end and notifies its controller
+without resetting the time (`0x00A71214..0x00A7121F` in `0x00A71160`).
+
+INFERRED. A motion of modes 0, 1 and 4 to 7 plays once. While it stays at its
+end the count drops by one on each update, so modes 0 and 1 release it on the
+first update that finds it ended and modes 4 to 7 on the second to the fifth.
+The table values do not repeat the motion. Mode 2 loops until another request
+and mode 3 stops.
+
+### Hold timer
+
+STATIC. `0x007A3900` writes the hold timer at `+0x1C`. The push `0x007A63A0`
+reaches it through `0x0065C300` at `0x007A6407` and `0x007A64B6`, and
+`0x0065E9F0`, whose one caller is `0x00826F70`, calls it at `0x0065EA14`.
+While the timer is above 0 a [request](#lip-object) of a mode other than 2 or
+3 is dropped. While it is -1.0 a request of any mode is stored, and step 2
+does not start it.
+
+UNKNOWN. Which of these callers run for a field actor in a talk.
+
 ## Open
 
 - The consumer of the pending expression slot and the per entry blend of
   the motion virtuals `+0x40` and `+0x88`.
-- What stops a lip motion and what reads the second blink object.
 - The unit of `fade` and `hold`.
 
 ## Reproduction
@@ -172,6 +253,14 @@ ghidra disasm 0x007A3900 -n 40
 ghidra disasm 0x0065C2F0 -n 2
 ghidra disasm 0x0065C300 -n 2
 ghidra disasm 0x007A6FC0 -n 60
+ghidra disasm 0x007A6F70 -n 20
+ghidra disasm 0x007AA320 -n 160
+ghidra disasm 0x007A3840 -n 60
+ghidra disasm 0x0065DB60 -n 22
+ghidra disasm 0x00A70C80 -n 6
+ghidra x-ref to 0x007AA320
+ghidra x-ref to 0x007A3840
+ghidra x-ref to 0x007A3900
 ghidra x-ref to 0x007A6210
 ghidra x-ref to 0x007A63A0
 ghidra x-ref to 0x007A6FC0
@@ -181,6 +270,7 @@ ghidra memory read 0x00FE711C 4
 ghidra memory read 0x012C4C50 88
 ghidra memory read 0x012C4CA8 80
 ghidra memory read 0x00FE7200 96
+ghidra memory read 0x00FE7EA8 32
 ```
 
 Read each name pointer of the two lists as a NUL terminated string. Read

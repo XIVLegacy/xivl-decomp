@@ -533,6 +533,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [VFX model material values and texture requests](resource/vfx-model-material-values.md)
 - [VFX model name records](resource/vfx-model-name-records.md)
 - [Qix emitters and generated motion](resource/vfx-generate-emitters.md)
+- [Qix unit loop, graph rewind and Genesis rebase](resource/vfx-unit-loop-rewind.md)
 - [Music IDs 13 and 57 resources](resource/music-id-resources.md)
 - [Music song-id resource table](resource/music-song-table.md)
 - [Music song-ID names and evidence](resource/music-song-names.md)
