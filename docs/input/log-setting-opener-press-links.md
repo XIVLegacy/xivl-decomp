@@ -5,18 +5,21 @@
 markup and script facts around each Button, the route start class that the
 [Button focus census](sqwt-button-focus-recipient.md) assigns it, and the
 unproved links between a left press and the script call that opens the window.
-It also lists the markup constructs of `LogSettingWidget.form` that the opened
-window needs and that no page traces. No client ran, so no statement here is a
-live observation.
+The opened window uses a keyed ControlTemplate with an empty `TargetType`.
+The selected-resource lookup admits that declaration before the template
+children are read. The window's runtime behavior is outside the trace.
 
 ## Input and method
 
 The markup is the installed `client/sqwt/` tree decoded with
 `xivl-tools:tools/blowfish.py`. The scripts are the installed LPB resources
 decoded with `xivl-client-scripts:tools/retail_script.py` and its pinned
-unluac. Sizes and hashes are those of the raw installed files. No executable
-analysis was run for this page. Every executable fact is cited to the page that
-owns it.
+unluac. Sizes and hashes are those of the raw installed files. Ghidra CLI
+0.2.2 and LLVM objdump 21.0.0 were used for the selected-resource matcher of
+`ffxivgame.exe`, FINAL FANTASY XIV 1.23b build `2012.09.19.0001`, image base
+`0x00400000`, 15996808 bytes, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
+Addresses are VAs.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -151,17 +154,17 @@ tier is the strongest statement a tracked page makes.
 | Nothing moves focus out of the Window between press and release | INFERRED | [Local focus flags](sqwt-button-local-focus-flags.md#selection-at-click-and-focus-within) |
 | Command start, bubble to the root subscription and the script call | STATIC for the bubble | [command parameter consumer](../resource/sqwt-command-parameter-consumer.md) |
 | `Button_Command_6` only: the chat menu was opened by a press on `Button_ChatInput`, which has the same joins, and the menu is shown with focus inside it, on the Button of the chat mode | INFERRED, and the sender at the start depends on the press commit | this page |
-| `Button_Command_6` only: `getTutorialMenuType()` is 0 or 3 | UNKNOWN in play | this page |
+| `Button_Command_6` only: `getTutorialMenuType()` is 0 or 3 | STATIC for the Lua getter and initialization. The active mode depends on the session | [Tutorial mode contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/fe73aa69d23089670b3479e9397140907465eb18/docs/tutorial-mode-release-contract.md#stored-tutorial-state) |
 | The child or root show of the new window passes through the Anime `Show` write | INFERRED, three open joins | [Anime property](../resource/sqwt-anime-property.md#open-questions) |
 
-No row of the table is closed by this page. The two openers need at least the
+The two openers need at least the
 pointer query, the press commit and the focus stability joins, so neither route
 reaches the script call on one unproved link.
 
 ## Constructs the opened window needs
 
-MARKUP. `LogSettingWidget.form` and its template file use constructs that no
-page traces, so what a client does with them is not a retail fact.
+MARKUP. `LogSettingWidget.form` and its template file declare the following
+controls.
 
 - The row template `DataTemplate_ListBoxItem` holds a `Setter` for `IsTabStop`
   false as a direct child of the DataTemplate, ahead of its Grid. Its row is a
@@ -184,14 +187,45 @@ The row toggle template is the data template of the tab list, so the press
 class of a row toggle depends on which of these constructs the native loader
 applies to the ToggleButton, which is untraced.
 
+### Selected resource with an empty TargetType
+
+STATIC. The ControlTemplate and DataTemplate arms of the selected dictionary
+reader `0x0094A550` both construct `XamlFrameworkTemplate` through `0x0094E8E0`
+and read the selected DOM element through `0x00947040`. The DataTemplate tag
+comparison starts at `0x0094A662` with literal `0x0106CCE4`, and the two calls
+on that arm are `0x0094A695` and `0x0094A6AD`. The corresponding ControlTemplate
+calls are `0x0094A639` and `0x0094A651`. The wrapper links and child traversal
+are in the [widget item consumer](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/widget-item-consumer-contract.md#built-in-factories-and-selected-template).
+
+STATIC. The wrapper constructor initializes the declared type string at
+`+0xCC` through `0x00445CF0` at `0x0094E971`. The constructor of that string
+writes a NUL to its data at `0x00445D13`. The attribute reader `0x00948FF0`
+compares `TargetType` at `0x00949057..0x0094906E` and only copies a parsed
+type token into the empty string at `0x009490C5..0x009490FF`. The parser only
+enters its token path when the input starts with `{` (`0x009479A5..0x009479AD`),
+so an empty attribute leaves the type string empty.
+
+STATIC. Slot `+0x18`, `0x00947300`, reads the requested key through `+0xC8`
+and requested type through `+0x120`. It rejects a request with neither at
+`0x0094732E..0x00947346`. A supplied key must match the declared `x:Key`
+at `+0x74` through the comparison at `0x00947361..0x00947380`. After the
+key check, an empty declared type at `+0xCC` skips the type comparator at
+`0x00947440` and returns true through `0x00947451..0x009474A7`.
+
+INFERRED. If the four Buttons' named template requests reach this same
+selected-resource matcher with `ControlTemplate_Button` as the requested
+key, the empty type declaration passes that check. The call from the ordinary
+Button template property to this reader, the selected content presenter and
+the `Setter` application of a DataTemplate remain separate joins.
+
 ## Open items
 
 | Item | Tier | Missing step |
 | --- | --- | --- |
 | Hit result over each opener Button | INFERRED | The point query geometry and the leaf per form |
 | Focus stability between press and release | INFERRED | The reactions of the old focus owner and of the Window triggers |
-| `getTutorialMenuType` in play | UNKNOWN | The native body and its writers |
-| A DataTemplate level `Setter` and an empty `TargetType` | UNKNOWN | The markup apply routines of both |
+| A DataTemplate level `Setter` | UNKNOWN | The setter's receiver and precedence after the row is built |
+| Empty `TargetType` on the four Buttons | INFERRED | Whether the ordinary template property reaches the selected-resource matcher above |
 | `LostKeyboardFocus` with a `SourceType` trigger on a TextBox template | UNKNOWN | The trigger subscription of a template that targets TextBox |
 
 ## Reproduction
@@ -201,6 +235,10 @@ applies to the ToggleButton, which is untraced.
    and read the cited elements and attributes.
 3. Decode the two LPB resources with `xivl-client-scripts:tools/retail_script.py`
    and read the cited lines.
+4. Authenticate the executable against the size and digest above. List
+   `0x0094A550`, `0x0094E8E0`, `0x00948FF0` and `0x00947300`. Check the blank
+   declared-type branch at `0x0094739A` and the wrapper slot in vtable
+   `0x0106D9CC` against the PE.
 
 Retail bytes, decoded markup and decoded script bodies stay outside the
 repository.
