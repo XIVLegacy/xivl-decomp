@@ -83,8 +83,10 @@ On admitted target resolution, calling this begin path again on the same
 retained objects repeats setup
 and its current-property read, resets elapsed counters through
 `0x009AD020`, and resets the timer origin. It does not establish precedence
-between distinct animations sharing a target, nor successful reevaluation
-of the selected To binding. INFERRED with those boundaries.
+between distinct animations in separate groups that share a target, nor
+successful reevaluation of the selected To binding. INFERRED with those
+boundaries. Animations in one group follow
+[group child order](#group-sampling-order).
 
 ## Clock source, units and epoch
 
@@ -189,7 +191,7 @@ issues no second zero-time sample on that visit. A visit beyond a
 boundary also evaluates the remaining phase. These are conditional
 native samples for an admitted finite-duration child. Initial property
 presentation, loop restart callbacks, easing and order relative to
-other simultaneously writing tracks remain separate evidence.
+writing tracks in other groups remain separate evidence.
 
 ## Timer dispatch order and lifetime
 
@@ -395,11 +397,64 @@ not establish a full UI tick order.
 
 The selected template's SourceName and StatusBar target registration,
 successful listener installation, To binding refresh relative to
-ValueChanged, distinct-animation precedence, all reentrant effects,
+ValueChanged, precedence between animations in separate groups, all
+reentrant effects,
 upstream Rapture scheduling and cadence, the installed ActionMenu's exact
 activation pass, exact literal-0.7 D, zero-duration setup exception
 handling, caption observation, rendered visibility and presentation order
 remain UNKNOWN.
+
+## Group child order and auto-reverse sampling
+
+### Group sampling order
+
+The group sample `0x009CAC70` walks the child timeline vector bounded by
+receiver `+0x138` and `+0x13C` from its first element upward and calls the
+timeline sample `0x009AC820` once per child at `0x009CACB7`. When two
+children of one group write one property in the same sample, the child later
+in the vector writes last. STATIC.
+
+The vector holds the children in markup declaration order. The loader that
+appends them is not traced. INFERRED.
+
+### Setup of an auto-reversing timeline
+
+Setup `0x009AD020` stores these fields. STATIC.
+
+| Field | Value |
+| --- | --- |
+| `+0x12A` | AutoReverse, bit `0x20` of the byte at `+0x80` |
+| `+0x120` | iteration limit: `0x7FFFFFFF` when the Forever bit (`0x02` of `+0xE6`) is set, else the repeat count at `+0xE4`, doubled with AutoReverse |
+| `+0xF8` | duration of one iteration, from `+0x48` |
+| `+0xF0` | that duration, doubled with AutoReverse. A duration of all ones stays all ones |
+| `+0x110` | BeginTime from `+0x58` |
+| `+0x118`, `+0x11C` | iteration counters, zeroed |
+
+### Auto-reverse sampling
+
+In `0x009AC820` the iteration counter at `+0x118` advances at each crossed
+iteration boundary and is compared with the limit at `+0x120`. With `+0x12A`
+set, the boundary that ends an odd iteration (counter bit 0 set before the
+advance) calls the evaluator with local time 0 at `0x009ACAF7..0x009ACB39`,
+and the boundary that ends an even iteration calls it with the full duration
+D. The remainder path at `0x009ACBF7..0x009ACC4E` passes D minus the
+remainder as the local time when the counter is odd, so that iteration runs
+backwards. An even iteration passes the remainder. STATIC.
+
+A DoubleAnimation with From 1, To 0.35, Duration 0.5 seconds, AutoReverse and
+RepeatBehavior Forever therefore moves from 1 to 0.35 and back to 1 with a
+period of 1 second. INFERRED.
+
+### Consequence for the decided target storyboards
+
+In the decoded `TargetCursor.tpl` identified under
+[Forward Forever sampling](#forward-forever-sampling), each of the
+DisplayMainTargetDecided, DisplayEnemyTargetDecided and
+DisplayPartyTargetDecided storyboards declares a 0.15 second VisualOpacity
+fade from 0 to 1 on `Label_MainTargetDecided` and, later in the same group,
+the animation above on the same property. All three name that one label.
+STATIC for the declarations. By the group order, the value of the later
+animation remains after every sample in which both write. INFERRED.
 
 ## Reproduction
 
@@ -413,3 +468,7 @@ LLVM objdump in x86 32-bit mode. Map every instruction byte to the original
 PE section raw-file offset and require equality. Read the named strings, scale
 constant and getter index table directly from file-backed sections. Keep
 all generated listings, decoded assets and retail bytes outside tracked files.
+
+For the group order and auto-reverse findings, disassemble `0x009CAC70`,
+`0x009AD020..0x009AD157` and `0x009ACA60..0x009ACC8E`, and read the three
+named storyboards in the decoded markup.

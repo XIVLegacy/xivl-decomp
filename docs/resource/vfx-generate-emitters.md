@@ -98,17 +98,20 @@ integers, so the start `4294963412` of one installed binding is negative (a
 one-off observation outside the census). At each boundary the module slot `+0x24`
 runs and at the end the evaluator slot `+0x20` runs with `x`. For a polynomial
 module `+0x24` is `0x00bec470`. It writes the constant term of the entered segment
-plus the carried value. No traced path changes the carried value, because the
-routine behind module slot `+0x28` (`0x00bec710`) has no traced caller. The
+plus the carried value. The routine behind module slot `+0x28` (`0x00bec710`)
+changes the carried value when a looping unit
+[rewinds](vfx-unit-loop-rewind.md#rewind). The
 evaluator `0x00bec2c0` is the one on the [data body
 page](vfx-effect-data-body.md#graph-records-and-polynomial-segments). A binding
 whose start ticks do not rise walks one start at a time, so a segment is entered
 only after every earlier start has passed.
 
-Per unit node and frame the stage `0x00bc6690` runs a zero delta pre-pass and then
-the graph update with the unit delta and time, the unit time advance with child
-creation, the control calc pass and last the event pass `0x00bcc830` when bit 14 of
-`+0x98` is set. STATIC. The root unit node takes `0x00bc6e30` instead. Which pass
+For a unit node with bit 1 of `+0x98` set, the stage `0x00bc6690` runs a zero
+delta pre-pass and then the graph update with the unit delta and time, the unit
+time advance with child creation, the control calc pass and last the event pass
+`0x00bcc830` when bit 14 of `+0x98` is set. STATIC. Other
+[frame passes](vfx-unit-loop-rewind.md#frame-passes) run these steps over the
+context unit lists. The root unit node takes `0x00bc6e30` instead. Which pass
 first updates a unit created by a spawn is UNKNOWN.
 
 A unit ends when its time reaches the end tick at unit entry `+0x28`. With bit 1

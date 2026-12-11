@@ -546,6 +546,36 @@ same bank's `action_main` on the crafting actor.
    actor so that its MotionClip binds that listed actor. This mapping was not
    traced.
 
+### Ability effect banks
+
+MEASURED. The ability banks `0007` to `0010` hold `sht00` and no `main`.
+`client/vfx/cft/0001` and `client/vfx/cft/0002` were read with the same method
+as the banks above, on the install of build `2012.09.19.0001`.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `client/vfx/cft/0001` | 96016 | `bfe9dcbb608c36256a279c1068394612f655d71c862e3c2fc0cded986f3a15ce` |
+| `client/vfx/cft/0002` | 93760 | `e01105e33d3483c2bfed5487657ee4422801fe702bd6098b5cfe366edc7b2827` |
+
+Each holds two schedulers, `main` and the one that its second caster clip
+names. `main` holds a BindActorClip at frame 0, a RaptureCasterSchClip naming
+`sht00` at frame 0, a second RaptureCasterSchClip and a ClipSyncClip.
+
+| File | Second caster clip | ClipSyncClip frame |
+| --- | --- | ---: |
+| `0001` | `m_abi_at` at frame 48 | 67 |
+| `0002` | `m_abi_bt` at frame 44 | 68 |
+
+The second scheduler holds a BindActorClip, a RaptureSoundClip and an
+ActionClip at frame 0 and a RaptureActionSelectDamageMccClip at frame 10, and
+no MotionClip. Neither effect bank holds a scheduler named `sht00`, while each
+ability character bank does.
+
+INFERRED, with one unproved link beyond the three above: the `main` of a run
+with an ability bank comes from the effect bank of its selector, and the lookup
+of the name `sht00` from that `main` returns the `sht00` of the loaded ability
+character bank, so that its MotionClip plays on the crafting actor.
+
 ## Persistent material and element state
 
 Opcode `0x0144` supplies the packed crafting state in its first dword. The

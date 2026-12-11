@@ -91,9 +91,9 @@ chase below depends only on that sum.
 ## Chase
 
 `0x007AAEE0` is called with `step`. Its early return for an actor other than the
-container's player actor is tested first (`0x007AAEE6` to `0x007AAF15`). No
-tracked page names the states of the bytes `+0xB3D`, `+0xB39` and `+0xB38`, so
-the value 0x0B is not read as a state here.
+container's player actor is tested first (`0x007AAEE6` to `0x007AAF15`). The
+[idle facing correction](#idle-facing-correction) names the bytes `+0xB3D`,
+`+0xB39` and `+0xB38` and bounds what is known about the value 0x0B.
 
 `0x007A4CD0` stores duration 0 in `+0x1C4` and sets bit `0x80` of `+0x04` when
 its third argument is 2 (mode 2, see the
@@ -216,6 +216,122 @@ a displacement to `C+0x10` and reads `+0x1AC` (`0x007B4D62`). Stores to `+0x1AC`
 also exist at `0x007AF28D`, `0x007B0878`, `0x007B08C8`, `0x007B6370` and
 `0x007B83CA`. The callers of the routines that hold them were not traced, so
 whether any of them runs during a scripted turn of a server driven NPC is open.
+`0x007B0878` and `0x007B08C8` are in the
+[idle facing correction](#idle-facing-correction), and `0x007B6370` is in the
+remote mover that calls it.
+
+## Turn class motion states
+
+STATIC. The turn start `0x007B0530` calls the listener stored at controller
+`+0x284` with the turn class and the mode (`0x007B0600` to `0x007B0607`). The
+field motion machine installer `0x008C0910` supplies `0x008B57B0` (data
+reference `0x008C09C1`) through the setter `0x007A7FB0`, called at
+`0x008C09E9`.
+
+STATIC. `0x008B57B0(class, mode)` returns for a mode below 0 or above 1.
+Otherwise it jumps through the table at `0x008B5820`, indexed by class plus 3,
+and calls the state setter `0x008B2610(state, 1, 10, 0, 0, 0)` except for
+class 0:
+
+| Class | Case | State | Motion |
+| ---: | --- | ---: | --- |
+| -3 | `0x008B57E4` | 4 | `cbnm_trn_bl` |
+| -2, -1 | `0x008B57D0` | 2 | `cbnm_trn_l` |
+| 0 | `0x008B581D` | none | none |
+| 1, 2 | `0x008B57F8` | 3 | `cbnm_trn_r` |
+| 3 | `0x008B580C` | 5 | `cbnm_trn_br` |
+
+The motion of each state is the one in the
+[motion state tables](locomotion-selection.md#motion-state-tables).
+
+UNKNOWN. The listeners that the other callers of the setter supply, at
+`0x008C04C2` (in the battle machine installer `0x008C03C0`), `0x008C0739`,
+`0x008C0BA9` and `0x008C0DA9`.
+
+## Heading target writers
+
+STATIC. Controller `+0x70` is the heading target in 24-bit angle units. These
+writers were read. The list is not a sweep of every store.
+
+| Writer | Reached from | Effect |
+| --- | --- | --- |
+| `0x007A46B0` | `0x0065CD10`, from the record `0x34` case (rotation, `0x00662E7C`), when bit 0 of actor `+0x2B78` is clear | Stores the saved angle `+0x1BC`, and stores `+0x70` when bit 1 of controller `+0x04` is clear |
+| `0x007A4C30` | `0x0065CAE0` and `0x006667F0` | Stores `+0x70`, `+0x1AC`, `+0x1B0` and `+0x1B4` |
+| `0x007B059D` | `0x007B0530` with its save flag 0 | Stores the requested angle |
+| `0x007B4D68` | `0x007B4D10`, when actor byte `+0x1108` is nonzero | Copies `+0x1AC` |
+| `0x007B53D9` | `0x007B4D10`, when its path index `+0x224` reaches the last point | Copies `+0x1AC` |
+| `0x007A7B88` | The player actor only | Value not read here |
+
+The record `0x34` route is the rotation arm of the
+[remote actor fan-out](remote-actor-auto-move.md#0x00cf-fan-out).
+
+STATIC. With its save flag set, `0x007B0530` sets bit 1 of `+0x04`, stores the
+current `+0x70` as radians in the saved angle `+0x1BC` and leaves `+0x70`
+unchanged. The turn back `0x007B0690` posts its done event at once when bit 1
+is clear. Otherwise it clears the bit and compares `+0x70` with the saved
+angle. Within `0x38E39` units it posts the event at once, and beyond that it
+calls `0x007B0530(saved, 0, 0)`.
+
+INFERRED. A turn back after a turn that saved the heading therefore finds no
+difference and starts no turn, unless something changed `+0x70` or `+0x1BC` in
+between. A record `0x34` rotation during the scripted turn rewrites `+0x1BC`,
+and the turn back then compares against the new angle. The return of the chara
+to `+0x70` is left to the idle facing correction.
+
+## Idle facing correction
+
+STATIC. `0x007B0740` has two calls, `0x007B6238` and `0x007B6386`. Both are in
+the remote mover `0x007B5510`, not in the movement update `0x007B4D10`. The
+update `0x007B6C20` calls the mover only under the
+[remote mover gate](remote-actor-auto-move.md#gate), which requires the actor
+field `+0x1104` to equal 4. The mover dispatches on its state at controller
+`+0x84` through the table at `0x007B63BC`:
+
+- State 2 (`0x007B6236`) calls the correction and then stores state 3 when the
+  turn state `+0x1B8` is not 1.
+- State 3 (`0x007B6259`) calls it when bit 4 of controller `+0x04` is clear
+  (`0x007B628E`). With the bit set it moves toward the position target and
+  copies `+0x70` into `+0x1AC`, `+0x1B0` and `+0x1B4` (`0x007B6370`).
+
+STATIC. The correction returns early unless the actor bytes `+0xB39` and
+`+0xB3A` are equal, `+0xB3D` is 0 or above `0x0D`, and neither `+0xB39` nor
+`+0xB38` is `0x0B`. It then takes the difference of the controller vectors
+`+0x10` and `+0x50`, with the second component zeroed when `0x0065BA90` returns
+true. When its length is above 0.1 (double `0x00FBAD50`) it zeroes `+0x78` and
+`+0x7C`, stores mover state 0 and returns. Otherwise it acts only while the
+turn state `+0x1B8` is not 1 and bit 1 of `+0x04` is clear. With
+`d = (+0x70 - +0x1AC) & 0xFFFFFF`, in this order:
+
+| `d` | Action |
+| --- | --- |
+| at most `0x22222` or at least `0xFDDDDE` (about 3 degrees) | Copies `+0x70` into `+0x1AC`, `+0x1B0` and `+0x1B4` |
+| at least `0xEAAAAB` | Adds `0x22222` to `+0x1AC` (`0x007B0863`) and copies the result to `+0x1B0` and `+0x1B4` |
+| above `0x155555` (about 30 degrees) | Calls `0x007B0530(radians(+0x70), 0, 0)` (`0x007B08BE`), a turn with its class motion |
+| otherwise | Subtracts `0x22222` from `+0x1AC` (`0x007B0872`) and copies the result to `+0x1B0` and `+0x1B4` |
+
+Both single steps move the angle away from the target. INFERRED: repeated calls
+step until the difference passes 30 degrees, after which the ordinary turn
+runs.
+
+STATIC. With `S = A+0x590`, the bytes `+0xB38`, `+0xB39`, `+0xB3A` and `+0xB3D`
+are `S+0x5A8` (selected main state), `S+0x5A9` (committed state), `S+0x5AA`
+(desired state) and `S+0x5AD` (posture phase) of the
+[posture inputs](locomotion-selection.md#posture-inputs-and-selected-machine).
+The chase and this correction share the test for `0x0B`. The correction also
+returns when the committed and desired states differ or the phase is 1 to
+`0x0D`.
+
+INFERRED. Main state `0x0B` is a seated state. It selects
+[idle kind 4](idle-bank-selection.md#writers), whose bank is
+[`cmn/sid/0001`](idle-bank-selection.md#idle-kinds-slot-0x33), and that bank
+holds the [`cbem_sit` motions](locomotion-bank-census.md#seat-entries-and-nested-schedulers).
+The meaning of the state byte itself was not traced.
+
+INFERRED, only for an actor that passes the remote mover gate: the correction
+runs on each controller sub-step while the mover is in state 3 with bit 4 of
+`+0x04` clear. The producer of `+0x1104` equal to 4 is
+[unknown](remote-actor-auto-move.md#gate), so whether a standing retail NPC
+runs the correction is not shown.
 
 ## Consumer contract
 
@@ -243,5 +359,7 @@ What stays blocked, and why:
 - UNPROVED: the locomotion record that an idle NPC holds, and its low 6 bits at record `+0x4C`
 - UNPROVED: the writers of controller `+0xE0` and `+0x1E0`
 - UNPROVED: which routines that store `+0x1AC` run during a scripted turn
+- UNPROVED: whether a standing NPC passes the remote mover gate and so runs the
+  idle facing correction
 - INFERRED: 300000 ticks to the second for the scene thread elapsed value
 - NOT FOUND: a caller of the frame rate setter at `0x00A558B0`
