@@ -339,6 +339,8 @@ Each finding records its evidence and the limits of what it establishes.
   Native clock formats, timer ownership and the standard calendar layout.
 - [SystemTray moon indicator](resource/system-tray-moon-indicator.md) -
   Clock-driven icon selection, installed resources and the standard control slot.
+- [SystemTray weather indicator](resource/system-tray-weather-indicator.md) -
+  Retained weather input, fixed and contextual icons, and current-state limits.
 - [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
   Inherited font copies and the deferred style application scope.
 - [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
