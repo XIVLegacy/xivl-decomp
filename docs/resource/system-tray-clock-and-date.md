@@ -90,9 +90,12 @@ sets fill byte `0x30` at `0x006A0A21`, then inserts the minute at
 STATIC. Stream construction `0x00543600` initializes fill using input
 `0x20` at `0x0054367A..0x0054368C` through `0x005416C0`, whose ctype
 virtual `+0x18` supplies the byte. The default ctype table `0x00FA0E24`
-selects identity function `0x00540260` there. The
+selects identity function `0x00540260` there. Calendar integer insertion
+`0x004E75F0` calls the numeric facet through `0x004E3D70`, virtual slot
+`+0x18`. The default table `0x00F91BC8` has `0x004E7A60` at that slot.
+It reaches the shared padder `0x004E6FA0` at `0x004E7ACE`. The
 [width and fill contract](sqwt-timer-label.md#width-and-fill) establishes
-leading padding under initial flags `0x201` and the checked numeric facet.
+leading padding under initial flags `0x201`.
 
 INFERRED under those default facets. The output is space-padded `H:MM`
 to width 2 for the hour and zero-padded for the minute. For example,
