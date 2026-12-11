@@ -723,6 +723,107 @@ to check the callback immediates, event descriptors, Track dispatch cell,
 relative call targets, float stores and 0.5 constant. Distinguish static
 finite arithmetic checks from a live drag on the installed form.
 
+### Float Slider Track press and large adjustment
+
+STATIC. Float Slider construction retains callback `0x00996EA0` and its
+complete Slider owner S in the handler at S+0x380
+(`0x00998475..0x0099848D`). The
+[template attachment](#float-slider-thumb-drag-and-release) removes that
+handler from the old Track's input interface at `0x00997413..0x0099742B`.
+After resolving the new Track T into S+0x378, it subscribes the same handler
+to T+0xB4 with descriptor `0x013594F0` at
+`0x009974DB..0x009974F8`. This is the named `MouseLeftButtonDown`
+subscription, distinct from the Thumb's DragDelta and DragCompleted handlers.
+The [ScrollBar Track route](../input/sqwt-scroll-and-drag-events.md#primary-press-on-the-standard-emote-list-track)
+records the descriptor's id 0x0E, initializer `0x00F22D00` and generic
+changed-button-mask-1 sender. Current template attachment and delivery to the
+selected Track remain conditions.
+
+STATIC. `0x00996EE1..0x00996EF9` requires the pointee at event+0x10 to be
+clear and event OriginalSource at +0x0C to equal S+0x378. A Thumb original
+source fails this comparison. The callback takes the point provider from
+event+0x2C and calls `0x00919BB0` at `0x00996F08` with S as the relative
+receiver. That helper obtains the point through provider virtual +0x28,
+copies the pair, subtracts the relative receiver's +0x24/+0x28 translation,
+and follows +0xA4 to subtract ancestor translations
+(`0x00919BB3..0x00919BF8`). The relative receiver is Slider S, and the Track
+helper consumes that same pair. The helper does not apply a scale or rotation
+in this instruction range.
+
+The callback passes that point to T virtual +0x108 at
+`0x00996F0D..0x00996F20`. Track primary cell
+`0x0107A654 -> 0x0099BCA0` selects the same helper used by the vertical
+ScrollBar page route. For finite inputs and orientation byte T+0x2C4 zero,
+the horizontal arm admits `0 <= x < T.ActualWidth` at
+`0x0099BCB2..0x0099BCCE`. It reads current Thumb T+0x2C8 and ThumbLeft
+at Thumb+0x24, passes `(x - ThumbLeft, 0)` to T virtual +0x104, then
+subtracts T's retained Value at +0x2B4
+(`0x0099BCD4..0x0099BD18`). The
+[inverse](#float-slider-thumb-drag-and-release) still uses its current
+range, Thumb extent, travel and direction mask. The out-of-axis branch at
+`0x0099BD83` returns the zero left on the floating-point stack. Thumb
+availability and finite dimensions are prerequisites for the admitted arm.
+
+STATIC. The result is stored as binary32 at `0x00996F22`. The comparison
+at `0x00996F62..0x00996F7C` loads zero, compares zero with that result,
+tests AH mask 0x41 and uses JP for the lower branch. The descriptor choice is:
+
+| Result | Descriptor | Command |
+| --- | --- | --- |
+| Positive or either signed zero | `0x01360870` | `Slider.IncreaseLarge` |
+| Negative | `0x01360910` | `Slider.DecreaseLarge` |
+
+For equality the masked status is 0x40, which has odd parity and does not
+take JP. For a positive result it is 0x01, also odd. A negative result gives
+masked zero and takes JP. The unordered masked status 0x41 also takes JP,
+but exceptional inputs are outside the finite rule above. In particular,
+the helper's zero return selects IncreaseLarge rather than no command.
+The ASCII names at `0x01078E0C` and `0x01078E24` are associated with those
+descriptors by initializers `0x00F27EA0` and `0x00F27F20`, respectively.
+
+The request at `0x00996F94 -> 0x00927FA0` supplies the same Slider input
+interface S+0xB4 as explicit target and the initialized empty command
+parameter. The callback sets event byte +0x19 to 1 only after that call
+returns (`0x00996F9D`). The command route's CanExecute, PreviewExecuted,
+Executed and any preceding handlers remain separate gates. This callback
+does not resolve its target from stored keyboard focus.
+
+STATIC. The float Executed handler `0x00996DA0` first calls the base store
+and requires its incoming handled pointee to be clear. With input-interface
+receiver I equal to S+0xB4, the two descriptor branches read I+0x2A8 and
+add or subtract I+0x288 at `0x00996DF2..0x00996E1A`. These are S's
+requested Value lane +0x35C and LargeChange +0x33C. The RangeBase
+constructor associates LargeChange descriptor `0x0135AE1C` with +0x33C
+at `0x00967887..0x009678C0`. After storing the proposal and marking the
+Executed event handled, the common tail divides by SmallChange
+(I+0x2A0, S+0x354), calls `0x009D6600`, multiplies back by SmallChange,
+and requests Value through `0x00966C00`
+(`0x00996E4A..0x00996E87`). The
+[typed Value path](#float-adjustment-and-valuechanged) clamps and publishes
+ValueChanged only when the effective float changes. A whole in-range value
+with the installed Log Settings SmallChange 1 and LargeChange 2 therefore
+proposes a step of 2 before that clamp. This is distinct from the Thumb's
+half-step completion rule.
+
+INFERRED for the [selected Log Settings sliders](../input/log-setting-opener-press-links.md#font-size-and-opacity-controls)
+when the current default Track and Thumb are retained, the actual original
+source is T, the handled gate admits, the supplied point and current native
+geometry are finite and the command route succeeds. One delivered named
+down can request that large adjustment. A point on the painted rail alone
+does not establish the native original source or those current fields.
+Slider-relative point units, Track dimensions, ThumbLeft, clipping, scale,
+direction state and intervening callbacks remain inputs. The callback has
+no local repeat discriminator or repeat-timer setup. These instructions do
+not establish a held-repeat rate or lifecycle, a page request on release,
+Thumb dragging, or physical OS delivery.
+
+To reproduce, authenticate the executable above and inspect the constructor,
+attachment, callback, Track +0x108 helper and float Executed ranges with
+Ghidra. Map the PE sections independently to verify the instruction bytes,
+the two Track dispatch cells, descriptor-name strings and call targets.
+Check the x87 status/parity branch for equality separately from the negative
+case. These static checks do not execute the client or observe a rail click.
+
 ### Float adjustment and ValueChanged
 
 STATIC. Float Slider input table `0x010790C4`, installed at
