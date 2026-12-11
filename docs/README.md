@@ -335,6 +335,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TimerIcon recast inputs and elapsed text](resource/sqwt-timer-icon-recast-inputs.md)
 - [Sqwt TimerLabel](resource/sqwt-timer-label.md) -
   Factory, attached property route, restart, timer dispatch, text and warning arm.
+- [SystemTray ClockLabel and DateLabel](resource/system-tray-clock-and-date.md) -
+  Native clock formats, timer ownership and the standard calendar layout.
 - [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
   Inherited font copies and the deferred style application scope.
 - [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
