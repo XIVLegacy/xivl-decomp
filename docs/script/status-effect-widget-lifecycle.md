@@ -246,6 +246,52 @@ loop calls `updateBazaarPackage`. This establishes explicit initial and
 event refresh paths, not a whole-client scheduler census or a periodic refresh
 guarantee.
 
+## Status icon blink
+
+STATIC. The admitted changed positive-status branch of `main/f10` calls
+`UILuaCommands.StopStatusAnimation` at PC 51, LPB+`0x0B49`. PCs 52..59
+form two delays from remaining time R. They start at zero and become R
+minus 30 and R minus 15 only when R exceeds the corresponding constant.
+The branch writes the first delay to Button `IntData.Value0` at PC 65,
+LPB+`0x0B81`, and the second to `IntData.Value1` at PC 71,
+LPB+`0x0B99`. It later calls `UILuaCommands.SetStatusAnimation` at
+PC 113, LPB+`0x0C41`, when the lost-time value tested at PC 107 is
+nonnegative. A negative value takes the Stop call at PC 119. The equality
+guard at PCs 30..31 bypasses these writes and commands.
+
+MEASURED. Basename-keyed decoding and exact re-encryption of the two
+authenticated templates above resolve the following declarations in
+both layout variants. Each selected template's Trigger collection has
+no attributes. The Set command calls Stop on both named storyboards,
+then begins the first and second in that order. Both opacity animations
+target `IconControl_Buff.VisualOpacity` and declare AutoReverse True
+and RepeatBehavior Forever.
+
+| Storyboard | BeginTime source on templated Button | From | To | Duration literal |
+| --- | --- | --- | --- | --- |
+| `StatusAnime1` | `IntData.Value0` | 1 | 0.2 | 0.5 |
+| `StatusAnime2` | `IntData.Value1` | 1 | 0.1 | 0.25 |
+
+Each also requests RenderTransformOrigin `0.5,0.5` on its unnamed
+target. The Stop command stops the two storyboards and starts the
+separate zero-time `StatusAnimeFormat`. Its discrete opacity frame
+requests 1. The format frame supplies the reset.
+
+STATIC. The common BeginTime setter accepts a timespan and the
+timeline skips sampling below that delay. The seconds parser
+multiplies the final numeric component by 1000. The first admitted
+timer visitation establishes elapsed zero. [BeginTime setup](timed-inform-widgets.md#storyboard-begintime).
+[Epoch and auto-reverse](../resource/sqwt-double-animation-clock.md#clock-source-units-and-epoch).
+
+INFERRED. With both bindings attached and the decimal delay values
+transferred before Begin, each delay holds its own storyboard until
+the corresponding instant. The attribute-free collection keeps both
+timers armed. The later active timer's admitted write remains when
+both visit and write to the same icon in one dispatch. A sample at
+elapsed zero can leave the first timer's value in place. Exact current
+target admission, binding reevaluation after Begin and presentation
+remain unobserved. [Timer ordering](../resource/sqwt-keyframe-target-binding.md#overlapping-row-highlights).
+
 ## Initial show request and remaining unknowns
 
 STATIC. Desktop initialization sets `work.mode=1`, `modeLevel=0`,
