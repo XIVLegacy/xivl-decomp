@@ -543,7 +543,19 @@ property-name strings. STATIC.
 | SmallChange | `0x0135AD7C` | `0x0096792B` | float bits `0x3DCCCCCD` at `0x00FA4968` |
 | Value | `0x0135ADF4` | `0x0096794E` | 0.0 |
 
-These constructor values precede markup and script property writes.
+These are the values after the RangeBase constructor. Before returning, the
+float Slider constructor loads float bits `0x41200000` (10.0) from
+`0x00FA95A0` at `0x0099856D`, stores the operand at `0x00998579`, and calls
+`0x00967500` at `0x00998583`. That setter supplies Maximum descriptor
+`0x0135ADC4` at `0x0096750F` and calls the typed float property store
+`0x009B9320` at `0x00967528`. The effective constructor Maximum for this
+Slider is 10.0 before markup and script writes. STATIC.
+
+The ordinary markup factory below uses this constructor. The named Log
+Settings opacity sliders declare SmallChange and LargeChange but omit
+Maximum. Their configured initial values reach the separate `Value` setter.
+The inline markup and script requests are in the
+[Log Settings control declarations](../input/log-setting-opener-press-links.md#font-size-and-opacity-controls).
 
 The float Slider's default template constructor `0x00997C50` calls
 `0x00996BD0`, which constructs a Track and names it `PART_Track` at
