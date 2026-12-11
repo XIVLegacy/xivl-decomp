@@ -28,6 +28,11 @@ constants, vtables and the embedded program bytes. Every lane, offset and
 constant below was read from instruction text or section bytes. Everything
 here is static.
 
+The caster bounds and mode-2 matrix replacement were also checked with
+`llvm-objdump -d --no-show-raw-insn --start-address=<VA>
+--stop-address=<VA> ffxivgame.exe` on that executable. Caster membership
+and visual output depend on the live scene.
+
 O is the receiver payload object that `0x00C67920` passes to `0x00C8BA20`
 and `P = O+0x51C`, as on the
 [Model Pixel shadow parameters](../model-pixel-shadow.md#shadow-names-and-payload-sources)
@@ -200,7 +205,10 @@ STATIC. `ShadowTransform::CalcShadowMatrix` is `0x00C61260`, named at
   `0x00F63028`).
 - The light view comes from `0x007DF590` (`0x00C6169F`). Its up vector
   changes when the absolute y of the direction exceeds the double
-  0.9999899864196777 at `0x010F6E08` (`0x00C61623`).
+  0.9999899864196777 at `0x010F6E08` (`0x00C61623`). Its eye is
+  `c + r * Dir` and its target is c. The multiplier reload at
+  `0x00C6141E` reads the raw radius retained at stack `+0x380`
+  (`0x00C61416..0x00C61519`). Only the box depth uses the 200.0 minimum.
 - The low byte of C `+0x51C` is the mode. Mode 0 takes the branch at
   `0x00C6174C`. Mode 1 takes `0x00C61912`, which scales by the double 0.8
   at `0x00FA55D0` and calls `0x00C8B530`. Mode 2 calls the fit
@@ -211,6 +219,29 @@ STATIC. `ShadowTransform::CalcShadowMatrix` is `0x00C61260`, named at
 - `0x0043A080` calls the orthographic builder `0x004393B0` at
   `0x0043A1A0`, which loads the double -2.0 at `0x00F66328` for its z
   scale (`0x00439457`).
+
+STATIC. Mode 2 replaces the initial box matrix. Before mode dispatch,
+`0x00C61738` combines the box and light view. The mode-2 branch writes
+identity to T `+0x140` (`0x00C61C4B..0x00C61C5E`, identity builder
+`0x0042FCF0`) and takes the rigid inverse of the earlier light view through
+`0x00A53B00` at `0x00C61C71`. It copies the current context projection and
+view at `0x00C61C78..0x00C61D5C` and passes those, near/far, focus and the
+inverse light view to `0x00C60BE0` at `0x00C61E22`. The fitted output
+replaces the whole 64-byte matrix
+at stack `+0xB0` through `0x00419B60` at `0x00C61E43`, before the cascade
+matrix stores at `0x00C61E6F..0x00C61EE2`.
+
+The fit uses the inverse light view through vectors with w = 0
+(`0x00C60C0F..0x00C60C3C`, `0x00C60C81..0x00C60CB2`). Its translation
+contributes zero to those vectors. [Trapezoid fit](#trapezoid-fit) owns
+the depth construction of the replacement matrix.
+
+Reproduce the radius and box with `ghidra disasm 0x00c61260 -n 175`,
+the mode-2 replacement with `ghidra disasm 0x00c61c3c -n 140`, and its
+direction inputs with `ghidra disasm 0x00c60be0 -n 100`. Check the copy
+at `0x00419B60`, identity builder `0x0042FCF0` and rigid inverse
+`0x00A53B00` independently. The ordinary runtime mode and scene membership
+are not observed by this static walk.
 
 The [reset table](#settings-reset-and-apply) writes 2 to S `+0x538`, whose
 apply `0x00A58EF0` reaches `0x00C48060`, the writer of that low byte. The focus fraction setter `0x00C47FA0` writes C
@@ -489,12 +520,33 @@ at `0x00C38B6F..0x00C38B77`), so the pass takes drawables with bits `0x01`
 and `0x10` set. The pass draws the same mask per cascade through
 `0x00C26580(0x11)` at `0x00C278DB`.
 
-Before the cascade loop the pass measures each listed drawable's bounding
-sphere against a centre point and keeps those whose distance minus radius
-is at most 500.0 (`0x00FA4960`, compare at `0x00C27683`). It unions their
-bounds with `0x00857440` at `0x00C276A2` and hands the union to
-`0x00C48810` at `0x00C276FB`. When no drawable qualified it calls the
-enable setter `0x00C47B60(0)` at `0x00C2770F`.
+Before the cascade loop, `0x00C2734F..0x00C27360` passes each listed
+drawable's AABB at `+0x70` and transform at `+0x30` to `0x0062E180`.
+That helper transforms the eight corners and writes their componentwise
+minimum and maximum (`0x0062E196..0x0062E262`). The pass derives a sphere
+from this world AABB. For min a and max b,
+its centre is `c = (a + b) * 0.5` and its radius is
+`sqrt(((b.x-a.x)^2 + (b.z-a.z)^2) + (b.y-a.y)^2) * 0.5`
+(`0x00C27420..0x00C27571`, float 0.5 at `0x00F62F60`). The products, sum
+in that order, square root and final half are binary32 instructions.
+
+The reference point for the 500.0 test is the current view origin. The
+pass copies the context view returned by `0x00C47930` at
+`0x00C270FF..0x00C2716C`, then transforms c by that matrix through
+`0x0042EC50` at `0x00C275C9`. That helper writes four components without a
+w divide (`0x0042EC50..0x0042EDA7`). With v the resulting xyz, the pass
+computes `distance = sqrt((v.x^2 + v.z^2) + v.y^2) - radius` in binary32.
+It widens distance and the float 500.0 at `0x00FA4960` to binary64 for
+`COMISD` at `0x00C27683`. `JA` at `0x00C27687` skips the union only for
+an ordered distance greater than 500.0. Finite boundary equality and
+unordered comparisons both take the union branch.
+
+Qualifying world AABBs are unioned by `0x00857440` at `0x00C276A2` and
+the union reaches `0x00C48810` at `0x00C276FB`. The per-pass found byte
+starts at zero and is set only on this union path. When none qualifies,
+the pass calls enable setter `0x00C47B60(0)` at `0x00C2770F`. The distance
+test selects bounds for the light transform. The later cascade draw
+independently requests mask `0x11` at `0x00C278DB`.
 
 The drawable constructor `0x00C2EA70` writes `0x3D` to `+0xA0` at
 `0x00C2EBE4`, so bits `0x01` and `0x10` are set from construction. Five
@@ -681,10 +733,8 @@ DirFixed bit (slot `+0x1C4`) into byte `+0x532` and the node Dir (slot
 [shadow transform update](#shadow-transform-update), a set DirFixed makes
 the light direction the node Dir, normalized into T `+0x220`.
 
-`ShadowTransform::CalcShadowMatrix` `0x00C61260` scales T `+0x220` by a
-scalar it holds on its stack, adds the bounds centre that `0x00BE5980`
-returns, and passes that sum and the centre to the light view
-`0x007DF590` (`0x00C61416..0x00C6169F`).
+The [light view](#light-box-and-fit-modes) places its eye at the bounds
+centre plus the raw bounds radius times T `+0x220`.
 
 INFERRED. The light eye sits on the Dir side of the casters' centre, so a
 DirFixed lane's light travels along the negated node Dir. The writer of C
