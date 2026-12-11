@@ -184,9 +184,10 @@ controls.
 - The Window has the name `Window_LogSettingWidget`. Its script sets modal true
   (`xivl-client-scripts:docs/log-setting-widget-contract.md`).
 
-The row toggle template is the data template of the tab list, so the press
-class of a row toggle depends on which of these constructs the native loader
-applies to the ToggleButton, which is untraced.
+The unnamed `IsTabStop` Setter addresses the generated ListBoxItem when the
+ListBox uses its named ItemTemplate. The row ToggleButton is a template child.
+Its own input eligibility depends on its retained flags and the route.
+[Generated row and DataTemplate Setter receiver](../resource/sqwt-listbox-constructed-parts.md#emote-list-row-press-and-the-next-vertical-key).
 
 ### ToggleButton frame sources
 
@@ -239,11 +240,57 @@ at `+0x74` through the comparison at `0x00947361..0x00947380`. After the
 key check, an empty declared type at `+0xCC` skips the type comparator at
 `0x00947440` and returns true through `0x00947451..0x009474A7`.
 
-INFERRED. If the four Buttons' named template requests reach this same
-selected-resource matcher with `ControlTemplate_Button` as the requested
-key, the empty type declaration passes that check. The call from the ordinary
-Button template property to this reader, the selected content presenter and
-the `Setter` application of a DataTemplate remain separate joins.
+### Button Template property request
+
+STATIC. The ordinary markup attribute reader `0x00948B60` compares the
+property name with the `Template` literal at `0x0106D260`
+(`0x00948BD7..0x00948BEE`). For that name it parses the literal prefix
+`{StaticResource` at `0x00948C55..0x00948C64`. With at least one parsed
+operand, it passes the first operand as the value of the Template property
+on the markup owner through `0x00948C83..0x00948CA1`. The four tab Buttons'
+declarations supply `ControlTemplate_Button` as that operand.
+
+An ordinary Button's constructor reaches ContentControl through
+`0x0097443A -> 0x0097F22B -> 0x00954ADA`. The ordinary Button's
+property interceptor at primary `+0x34` returns false, so the inherited
+Template descriptor can reach its Control parser. A different template key
+reaches the selected-resource reader through `0x009386CF` and `0x0099B04A`.
+The candidate walk tests the key before parsing the candidate's type token.
+Failure to parse that token leaves the successful key-match return through
+`0x009482EF..0x0094832F`. The selected descriptor's DOM element then passes
+the separate header check described above.
+[Button property dispatch](../resource/sqwt-qualified-property-lookup.md#actionmenu-macro-contenttemplate-literals),
+[Template resource lookup and materialization](sqwt-creation-pointer-joins.md#lookup-and-materialization).
+
+INFERRED. On the installed four Buttons, with the form's dictionaries retained
+and no earlier resource matching the same key, the empty declared type allows
+the selected `ControlTemplate_Button` through both checks. The resulting Grid
+with its ContentPresenter and collapsed Border still requires attachment.
+
+### TextBox template focus event
+
+STATIC. Registration `0x00F231E0..0x00F231F6` uses the name
+`LostKeyboardFocus`, descriptor `0x013595B4`, event id `0x22` and route 0.
+The focus commit uses the old recipient for this record. The constructed
+TextBox uses input table `0x0106EC8C` (`0x0095C357`). Its input `+0x34`
+cell `0x0106ECC0` selects `0x00979E20`, which calls the ordinary Template
+event pass `0x00938BA0` at `0x00979E49` on this id. The event-specific
+slot at `0x0106ED78` selects `0x009299D0`. The Template pass and its
+descriptor and stop-byte guards are the same functions covered by the
+[Window trigger order](../resource/sqwt-window-trigger-order.md#conditional-event-passes).
+
+The retained EventTrigger matches its registered descriptor and its SourceType
+through `0x009B1865..0x009B189E`. The TextBox constructor registers the
+`TextBox` class component at `0x0095C76E..0x0095C780` and stores its descriptor
+at owner `+4` at `0x0095C7A4`. The class test admits the declared SourceType when
+the record source is that TextBox. A different old recipient may supply a
+different source. [EventTrigger filters](../resource/sqwt-command-parameter-consumer.md#qualified-routedevent-names-and-source-filters).
+
+INFERRED. When `TextBox_TabName` holds focus and its selected template and
+trigger are attached, the event raised when that control loses focus can run
+its declared `UILuaCommands.LostFocusTitle` action under the ordinary trigger
+guards. The startup focus owner, focus transitions from other controls, and
+the timing of writes to the editor are separate from this conditional route.
 
 ## Open items
 
@@ -251,9 +298,9 @@ the `Setter` application of a DataTemplate remain separate joins.
 | --- | --- | --- |
 | Hit result over each opener Button | INFERRED | The point query geometry and the leaf per form |
 | Focus stability between press and release | INFERRED | The reactions of the old focus owner and of the Window triggers |
-| A DataTemplate level `Setter` | UNKNOWN | The setter's receiver and precedence after the row is built |
-| Empty `TargetType` on the four Buttons | INFERRED | Whether the ordinary template property reaches the selected-resource matcher above |
-| `LostKeyboardFocus` with a `SourceType` trigger on a TextBox template | UNKNOWN | The trigger subscription of a template that targets TextBox |
+| A DataTemplate level `Setter` | STATIC for the generated item receiver | The resulting focus eligibility of the inner ToggleButton |
+| Empty `TargetType` on the four Buttons | INFERRED | The current dictionary providers and attachment of their selected template visual |
+| `LostKeyboardFocus` with a `SourceType` trigger on a TextBox template | INFERRED | The current focus recipient, template attachment and ordinary trigger guards |
 
 ## Reproduction
 
@@ -268,6 +315,9 @@ the `Setter` application of a DataTemplate remain separate joins.
    `0x0094A550`, `0x0094E8E0`, `0x00948FF0` and `0x00947300`. Check the blank
    declared-type branch at `0x0094739A` and the wrapper slot in vtable
    `0x0106D9CC` against the PE.
+5. List `0x00948B60`, `0x009480E0`, `0x00979E20` and `0x00F231E0`. Read the
+   TextBox input cells `0x0106ECC0` and `0x0106ED78` from the PE and check
+   the constructor's class name and descriptor at `0x0095C76E` and `0x0095C7A4`.
 
 Retail bytes, decoded markup and decoded script bodies stay outside the
 repository.
