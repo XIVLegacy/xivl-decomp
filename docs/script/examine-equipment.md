@@ -285,10 +285,64 @@ Two dependency boundaries remain concrete. The form also references
 `ControlTemplate_Window_WINBasisWithTitle`; that exact dependency file was
 absent from the inspected installation, so its template was not decoded.
 The style's root Source names `common_c/default.skin`, whose image resources
-were not inspected. Native-created children, fallback resource resolution,
-skin images and actual rendered visibility remain outside this declaration
-inventory. The available form/template/style therefore supplies no authored
-crystal control, while the complete rendered appearance remains unobserved.
+were not inspected. The available form/template/style supplies no authored
+crystal control. Native-created children, current resource providers, skin
+images and actual rendered visibility remain outside this declaration inventory.
+
+### Missing dictionary and template key
+
+MARKUP. The profile root declares `Window.Resources`, then `Window.Template`,
+then its Grid. Its merged dictionaries name the absent
+`common_c/WINBasisWithTitle_noGrayout.tpl` before `widget_c/PcProfileWidget.tpl`.
+The latter declares only `ControlTemplate_Button_EquipIcon`. The
+`Window.Template` child is a `StaticResource` with ResourceKey
+`ControlTemplate_Window_WINBasisWithTitle`.
+
+STATIC. Ghidra CLI and LLVM disassembly of the identified executable establish
+a continuation after a failed Source file probe. XamlResourceDictionary table
+`0x00FA2680` selects Source hook `0x00946660` at `+0x1C` and reader
+`0x009465B0` at `+0x20`. A nonempty Source reaches `0x00983BE0` at
+`0x00946604`. After successful construction, this helper calls
+`0x00983290` at `0x00983C35` and returns the retained ResourceDictionary
+pointer at `0x00983C3A`.
+
+On the uncached textual-load branch, raw reader `0x00910190` clears its result
+at reader `+0x14` (`0x009101E8`). A false file probe branches at
+`0x009101F5` to the epilogue `0x00910329`. The caller's zero-result branch
+at `0x00983501..0x00983506` skips decoding and DOM parsing. A separate
+cache-hit path in `0x00983290` can return a previously retained result. The
+[Source path reader](../resource/sqwt-form-locale-resolution.md#other-resource-kinds)
+owns the separate path and file-opening conditions. The inspected direct
+Source path keeps the resolved directory and filename on the file probe.
+
+With the returned pointer and retained owner nonnull, `0x00946693` requests
+provider registration through `0x00930E90`. Generic markup reading calls the
+void Source hook at `0x009471C7` and continues attribute traversal. Its later header hook is table `+0x18 -> 0x00946AD0`,
+which returns true. A missing Source follows this continuation when allocation
+and normal call completion succeed. Other markup admission checks still apply.
+
+The profile's `Window.Template` property element uses the wrapper constructed
+at `0x0094BA6D`. `StaticResource` handler `0x0094A0C0` reaches ResourceKey
+handler `0x009463A0`, which requests the retained owner's Template through
+`0x0094649F -> 0x00912850`. The
+[resource lookup and materialization](../input/sqwt-creation-pointer-joins.md#lookup-and-materialization)
+starts at the requesting Window. It searches each reached element's retained
+`+0x294` provider vector in ascending order, requiring provider `+0xBC`
+nonnull and its referenced byte `+0x10A` clear. It then follows markup
+`+0x0C` and logical element parent `+0x240`. The lookup consults the retained
+providers and reached parents for the requested key. The actual profile provider
+vector, cache contents and parent chain remain UNKNOWN.
+
+A complete key miss returns false at `0x0094A30B`, without materializing a
+root. The parser still calls Template assignment at `0x009386DE` after
+application at `0x009386CF`. Under the ordinary changed-pointer store and
+notification guards, a different nonempty key can replace the constructor's
+empty-name default with a rootless template. A persistent nonempty miss leaves that template
+rootless. The
+[template miss and attachment rules](../resource/sqwt-xpath-data-sources.md#inner-template-key-result)
+own retry, old-root detach requests and separate parent checks. A visible Check
+window still requires an admitted provider for this exact key, materialization
+and current root attachment.
 
 ## Job header and crystal boundary
 
