@@ -3,7 +3,7 @@
 The standard SystemTray `WeatherIconControl` selects an ordinary icon from
 the current MapLayoutElement's weather ID. Fixed cases need no time or sky
 sample. Two cases also read the current zone, and one clear-weather arm
-needs a UI-data value whose producer remains unresolved.
+reads a retained special-event work word through the UI-data object.
 
 ## Sources and method
 
@@ -145,14 +145,73 @@ is the application zone dword, separate from the region key.
 The zone selector tables are `0x006A12B8 / 0x006A12AC` for 8001 and
 `0x006A1344 / 0x006A1334` for 8028. The clear arm reaches the UI-data
 object through `0x004D7470`, which returns `C+0x510`, then compares its
-word `+0x38` to `0x14` at `0x006A10E3`. UNKNOWN: that word's current
-producer, retained value and semantic identity. The seven-zone clear arm
-therefore requires this explicit input. Neither icon 1108 nor 1109 is an
-established default for those zones.
+word `+0x38` to `0x14` at `0x006A10E3`. The
+[event-work copy](#clear-weather-event-work-word) below establishes this
+word's packet producer. Its current retained value remains an input.
 
 STATIC. Every other weather ID selects zero. This includes unused entries
 within `8001..8032` and IDs outside that interval. No default icon is
 substituted for an unknown weather.
+
+### Clear-weather event-work word
+
+STATIC. Let `U = C+0x510`, the same object returned by `0x004D7470`
+to the weather callback. Container constructor `0x004DBF40` forms that
+address at `0x004DC00D` and calls `0x00577FD0` at `0x004DC03D`.
+The latter zeroes the unsigned word `U+0x38` through a 16-bit store at
+`0x00578067`. This is construction initialization, not a packet value or
+proof of a later reset on zone change, reconnect or profile replacement.
+
+STATIC. The [receive dispatcher](../net/receive-dispatch-ranges.md)
+receives `C` and forms `U` in EBX at `0x004DC6EA`. Before the opcode
+switch, its two gates at `0x004DC6D5..0x004DC700` can reject every
+opcode except `0x0004`. The
+[gate contract](../net/combat-result-element.md#element-resolution)
+owns these conditions. The call at `0x004DC715` also precedes the
+switch, so this section describes the admitted path after that call.
+
+STATIC. High-range table byte `0x004DD607` selects index 43 for
+opcode `0x0196`, whose target dword `0x004DD5A4` is `0x004DD384`.
+That arm adds `0x10` to the game-message pointer at `0x004DD384`,
+passes that application pointer and `U` to `0x00576050` at `0x004DD38A`.
+The handler zero-extends the application's unsigned word `+0x02` at
+`0x005760DC` and stores its low 16 bits to `U+0x38` at `0x00576108`.
+There is no nonzero, changed-value or packed-flag predicate around this
+store. An admitted zero word therefore writes zero as well.
+The arm does not pass the message actor ID to this handler. The copy is
+inline in the current receiver `C`, not in an actor selected from that ID.
+
+The field is zero-based `eventWork0` in
+`xivl-client-structs:manifests/data_dependency_overlay.json`,
+`s2c_0x0196`, and opcode `0x0196` is catalogued in
+[xivl-opcodes](https://github.com/XIVLegacy/xivl-opcodes/blob/main/opcodes.json)
+as `SetSpecialEventWorkPacket`. Application offsets here exclude the
+16-byte game-message prefix. They are not the generated capture-body
+offsets of a different prefix view.
+
+STATIC. The same handler supplies that first word to `0x0075D2D0`,
+which stores it at state `+0x8C` at `0x0075D32A`. Its state is reached
+through `[U+4]+0x10C`, as established by the
+[player profile owner join](../event/player-profile-work-accessors.md#owner-join).
+The [work writer and getter](../event/player-profile-work-accessors.md#work-writer)
+record the first word as `SpecialEventWork[9]` and the unsigned getter
+through `0x0075D3A0`. The weather control reads the direct `U+0x38`
+copy. It does not call the Lua getter or wait for an area-weather change.
+The [seasonal control-plane contract](../event/seasonal-control-plane.md#player-event-work)
+separately establishes other uses of index 9 and keeps event work apart
+from area weather.
+
+STATIC, bounded writer search. An LLVM linear disassembly scan of
+`0x00570000..0x0057C000` found only `0x00576108` and `0x00578067`
+as non-stack 16-bit MOV stores at receiver displacement `+0x38`.
+Their receivers are the packet handler's `U` and constructor's `U` above.
+The same whole-image scan found no 16-bit MOV store at displacement
+`+0x548`, the corresponding container-relative offset. These scans do
+not exclude aliases, computed addresses, wider overlapping stores or
+memory-copy paths. No additional writer to this exact UI-data word was
+established, and reset behavior across later owner reinitialization remains
+UNKNOWN. Construction zero must not be substituted for an unobserved
+current event-work word.
 
 ## Change and absence behavior
 
@@ -214,8 +273,11 @@ and suppresses drawing while resource resolution returns zero.
 
 The fixed cases and qualified zone-only arms provide a display path from
 the exact retained map input through ordinary installed icons. The seven
-clear zones additionally require the current UI-data word. An unknown
-value for that word cannot be replaced with a guessed clear variant.
+clear zones additionally require the current UI-data event-work copy.
+Construction zero alone does not establish a later current clear variant.
+An admitted `0x0196` application word identifies
+the packet-supplied input for that owner, without proving a historical
+event policy or current retail session.
 
 The [Desktop slot-11 path](system-tray-clock-and-date.md#standard-form-and-desktop-ownership)
 owns the tray's conditional root visibility. Current form and slot lifetime,
@@ -227,7 +289,11 @@ visible weather particles, live cadence, or physical interaction.
 Reproduce against the identified PE by reading the full callback
 `0x006A1030..0x006A124F`, the stated switch tables, constructor
 `0x006A1370`, reader `0x0059DF20`, helpers `0x0079B380` and
-`0x0079B190`, and packet/publication windows above. Resolve original bytes
+`0x0079B190`, and packet/publication windows above. For the event-work
+word also inspect `0x004DC00D..0x004DC03D`, `0x00577FD0..0x00578067`,
+`0x004DC690..0x004DC74F`, `0x004DCFE3..0x004DCFFE`,
+`0x004DD384..0x004DD390`, and `0x00576050..0x0057613F`.
+Resolve original bytes
 through the PE section table before decoding instructions or data. Decode
 the selected standard form in memory with the linked recipe and check GTEX
 headers and digests from the explicit resource IDs. No native body, decoded

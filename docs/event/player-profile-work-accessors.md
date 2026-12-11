@@ -117,8 +117,9 @@ state `+0x38`. The argument order, recovered from the push sequence at
 
 Bit k therefore feeds index k + 1, with bit 0 as the least significant bit. The
 setter stores unconditionally and has no changed-value gate. Payload byte `+0`
-and bytes from `+0x12` are not read here. The purpose of the `+0x38` copy is
-unresolved.
+and bytes from `+0x12` are not read here. The
+[clear-weather indicator](../resource/system-tray-weather-indicator.md#clear-weather-event-work-word)
+reads the separate `+0x38` copy for its seven-zone selection.
 
 ## Work getter
 
@@ -208,7 +209,6 @@ records the title dword's zero default, initializer write and local setter.
 - Whether the setup context and the callback context are one object.
 - The class name and constructor defaults of the owner aggregate and its
   `+0x10C` state.
-- The purpose of the route state word copy at `+0x38`.
 - Whether the title reader behaves the same way on non-player actors.
 - What sets the receiver byte `+0x54B` and what the predicate `0x00575740` tests.
 
