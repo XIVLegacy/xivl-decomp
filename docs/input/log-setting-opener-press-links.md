@@ -143,6 +143,22 @@ The opener therefore works only when the press focus request commits. That commi
 gates and INFERRED for the same two links as above. Whether the Window's focus
 within bit is set at Click is the INFERRED link of the same page.
 
+### Button_ChatInput declaration
+
+MARKUP. The regular `widget/LogWidget.form` places `Button_ChatInput` in an
+unnamed Grid under `Grid_ChatInput`. Its command is `UILuaCommands.Operate`
+and its Sqwt style is `BTN_chat_listboxSelect`. The other attributes are
+`Name`, `Help.Type` and `Help.Value0`. The named style in `common/default.style`
+has Frame condition rows for skin and text appearance.
+
+The sole content child is `Grid_CannelTitle`, with `ClipToBounds` set. Its
+three content leaves are `TextBlock_ChannelTitle`, `IconControl_LinkshellIcon`
+and `TextBlock_Name`. Each leaf declares `IsHitTestVisible="False"`. Both
+TextBlocks declare `IsTabStop="False"`. The Grid declares neither property
+and has no `Focusable` override. The Button falls in the same plain Button
+class as `Button_ChatFilter`. The Button leaf selected by a physical press
+and the focus at release remain the runtime joins in the ledger below.
+
 ## Link ledger for a pointer press
 
 For each opener, from a left press over the drawn Button to the script call that
