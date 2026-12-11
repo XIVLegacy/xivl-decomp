@@ -29,6 +29,7 @@ Addresses are VAs.
 | `widget/LogSettingWidget.form` | 29354 | `735fcbead763abf4027715579929cf8aec6a1d5515946d8e1c3421b0623840e8` |
 | `widget/LogSettingWidget.tpl` | 2740 | `cbaca66b3c732c9e0feaab8c981da7b63809b18b54781fed3ec4a471cbb0070a` |
 | `common/default.style` | 353783 | `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0` |
+| `common/COMBasisLabel2.tpl` | 3607 | `e6b671d0ce096fcb9e807e0a2cef52df36ccdbc6ea19b7c1c7708644673bf043` |
 | `common/WINBasisWithTitle.tpl` | 7175 | `636d5dd7dbdb0b9d12b08cea875ee0bde729a1e9de9c1cd58eea2d7f66d06daa` |
 | `n1635q/7vw413n1635q.le.lpb` (ConfigWidget) | 2719 | `390ff909c274696fb28d623b59a50659a1e18886922c33775267e55cdd3eb392` |
 | `n1635q/yv3n1635q.le.lpb` (LogWidget) | 19090 | `d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7` |
@@ -174,6 +175,9 @@ controls.
   and no `Command` attribute. The ListBox `ListBox_LogSettingItems` carries
   `IsTabStop="False"` and `Style_ListBox`, whose `Selection` event trigger
   executes `UILuaCommands.Selection`.
+  The ToggleButton contains a Grid with an automatic-width second column.
+  `TextBlock_ItemText` reads `@ItemName`. `TextBlock_StatusText` in column 1
+  reads `@StatusName` for Text and `@StatusStyle` for SqwtStyle, both OneWay.
 - `ControlTemplate_Button` has `TargetType=""`. It holds a Grid with a
   `ContentPresenter` and a collapsed `Border_ButtonSelectedEffect`, and no
   Setter. Buttons `Button_1`, `Button_2`, `Button_5` and `Button_6` select it
@@ -199,6 +203,12 @@ reads `@Checked` through a OneWay binding. The five controls in the form declare
 `UILuaCommands.ToggleButton` as their Command. The row in the template has no
 Command attribute.
 
+`ToggleButton_TellArrivingSE` alone selects `Style_ToggleButton`. The template
+file declares it for ToggleButton with an empty `SqwtIsAutoSetSkin` and one
+`IsChecked=True` Trigger. The Trigger contains `SoundPlayerAction` with
+`FileNumber=36` and `Priority=1`. This is a declared action. The present probe
+does not establish when its cue plays.
+
 | ToggleButton owners | SqwtStyle | CheckedButton reference | UncheckedButton reference |
 |---|---|---|---|
 | The four settings controls | `TOG_config` | `TOG_config_leftOn` | `TOG_config_rightOn` |
@@ -214,6 +224,29 @@ ordinary ToggleButton class, the [native constructor and checked callback](game-
 select the image index, and the [initial frame trace](../resource/action-menu-timer-icon-style.md#conditional-initial-toggle-skin)
 identifies the unchecked and checked key order. The direct declarations do
 not establish the current filter value or a drawn frame.
+
+### Font size and opacity controls
+
+MARKUP. The form's two font ComboBoxes both use `COM_basis` and select
+`ControlTemplate_ComboBox` from `common/COMBasisLabel2.tpl`. Each declares
+`Text=@1392` and holds three inline `ComboBoxItem` controls. Their ordered
+Content selectors are `@1392`, `@1393` and `@1394`. The Win1 item names end
+in 1 to 3 and the Win2 names end in 4 to 6, under `ComboBoxItem_FontSize1_`.
+Each selects `ControlTemplate_ComboBoxItem` and declares `SqwtStyle=NULL`,
+`IsTabStop=False`, `IsHitTestVisible=False` and `FontEdge=True`. The selected
+common template has `PART_Label` bound OneWay to the templated parent's
+Text, and contains `PART_DropDownButton`, `PART_DropDownButton_Text`,
+`PART_Popup` and `PART_ListBox`.
+
+MARKUP. `Slider_LogOptical`, `Slider_TextOptical` and their `_2` variants
+use `SLD_basis`, width 110, SmallChange 1 and LargeChange 2. Each binds
+Left and pad LLeft to `Slider.DecreaseSmall` and Right and pad LRight to
+`Slider.IncreaseSmall`. All are repeat bindings to their own control. The
+PadAction values end in one space. The selected `Style_Slider` has an empty
+`SqwtIsAutoSetSkin` and one ValueChanged event trigger for
+`UILuaCommands.SliderValueChanged`. Its action declares no parameter. The
+[WidgetBase Lua adapter](https://github.com/XIVLegacy/xivl-client-scripts/blob/999063037d16ca2f46de6808ef336579938b9c59/docs/config-sound-widget-contract.md#inherited-sound-control-dispatch)
+reads and floors the current Value for this command.
 
 ### Selected resource with an empty TargetType
 
