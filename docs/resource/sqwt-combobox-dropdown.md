@@ -587,6 +587,67 @@ only the Log Cancel trigger's sound-1 action makes the selected list styles
 structurally equal. Keep decoded markup private. The native references above
 retain the executable identity, disassembly method and runtime limitations.
 
+### Selected noneditable font popup focus boundary
+
+STATIC. The focus request above can consult scope history before the
+requester's own mode `0x0F`. At `0x0091E563..0x0091E608`, this requires
+a matching retained scope entry, the requester equal to that scope, a
+different remembered recipient, and the remembered recipient's visibility
+and enabled gates. An admitted mode-`0x0F` candidate can receive a focus
+request and return before the requester's search at `0x0091E610`.
+These predicates do not establish that the selected Popup is its current
+scope or that any remembered recipient exists.
+
+The descendant search reads the current child enumerator at complete
+element `+0x254` through `0x0092D866..0x0092D8C8`. In the mode-`0x0F`
+arm, `0x0092E207..0x0092E243` skips an effectively invisible subtree,
+returns a child only after its Focusable, primary `+0xE4` and enabled
+gates return 1, or recursively searches it. Exhaustion returns null.
+The [ancestor and scope fallbacks](#recipient-after-the-popup-focus-request)
+still apply. The stored focus can therefore be a descendant, a redirected
+ancestor or fallback, or the Popup after a null or equal result and the
+remaining preview guards. The first or selected inline row is not fixed
+by the installed declarations.
+
+STATIC. Provider ordering is local to the visited input interface I.
+Construction clears `I+0x6C` at `0x0091E120`, and setter `0x0091CDA0`
+writes that field at `0x0091CDA4`. Standard non-Desktop form registration
+passes the resolved form root's input interface to that setter at
+`0x005387AC`. Parent attachment stores `I+0x60` and its attached flag at
+`0x0091E1B2..0x0091E1B5` without copying a provider. KeyDown checks the
+visited I's provider at `0x0091F46F..0x0091F499`, then its local collection
+at `0x0091F49E..0x0091F4A5`. This step performs no ancestor-provider lookup.
+INFERRED. With the Popup's constructor value retained, no local provider
+precedes its Escape binding. The earlier callback, command-associated
+matcher, preview handling and subsequent ancestor route remain separate
+gates. The current provider value and a route visiting this Popup are
+required before choosing Popup Escape over root Cancel.
+
+STATIC. Both selected font toggles declare Focusable False. A qualifying
+press still reaches `0x0092EBB7 -> 0x0092EA10`, whose ineligible-self arm
+can request an eligible ancestor through `0x0092EB0D..0x0092EB24` and
+`0x0092B150`. Focus before release is therefore conditional, rather than
+necessarily unchanged. After close, `0x009681A8..0x009681C1` explicitly
+requests focus only for a nonnull retained `PART_EditableTextBox`. This
+selected template has none. It declares no selected-index reset on close.
+Visibility notifications, handlers and the surviving focus route still
+qualify any restoration. The shared [Hide focus boundary](../input/sqwt-window-raise-links.md#focus-within-bit-across-a-hide)
+does not supply a guaranteed return recipient for this Popup.
+
+STATIC. Input destruction clears `0x01357020` only when it equals the
+destroyed interface (`0x0091DC83..0x0091DC97`). It also clears a matching
+remembered recipient in the scope-pair vector at
+`0x0091DCF1..0x0091DD2E`. These are destruction guards, not evidence that
+closing or replacing a retained part destroys it. Current part identity,
+attachment, scope history and focus remain required after replacement.
+Up, Down and Operate selection are outside this conditional Escape join.
+
+To reproduce, use the pinned executable above, Ghidra disassembly at the
+cited intervals and section-mapped PE instruction reads. Check the current
+part tables and authenticated Log template before joining the generic
+focus and key methods to these selected controls. No original execution,
+stored current focus or rendered result is established.
+
 ### Caption ToggleButton release and label press
 
 MEASURED. In the authenticated Log template above,
