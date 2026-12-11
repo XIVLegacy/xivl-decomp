@@ -824,6 +824,57 @@ the two Track dispatch cells, descriptor-name strings and call targets.
 Check the x87 status/parity branch for equality separately from the negative
 case. These static checks do not execute the client or observe a rail click.
 
+### Held reports on the default float Slider Track
+
+STATIC. The [stored-state provider](../input/sqwt-rapture-mouse-device.md#concrete-stored-state-virtual-methods)
+returns the primary-on mask through slot `+0x14` and the repeat mask through
+`+0x1C`. The [held-report producer](sqwt-listbox-constructed-parts.md#primary-hold-reports)
+uses the latter for separate PreviewMouseRepeat and MouseRepeat requests at
+`0x0091AB1F` and `0x0091AB3D`. The held loop constructs an argument with
+pressed byte 1, but assigns descriptors `0x013594C0` and `0x013593B4`,
+not MouseDown. Initializers `0x00F22B80` and `0x00F22BB0` associate those
+descriptors with ids `0x1B` and `0x1C`.
+
+Ghidra CLI disassembly and Python section-mapped PE reads qualify the
+following dispatch join. The generic id map at `0x0091D818` and jump table
+at `0x0091D760` select `0x0091D412` for id `0x1B` and `0x0091D424`
+for id `0x1C`. These arms call input slots `+0x9C` and `+0xA0`.
+The selected default chain has these cells:
+
+| Receiver | PreviewMouseRepeat cell | MouseRepeat cell |
+| --- | --- | --- |
+| Float Slider | `0x01079160 -> 0x0091C780` | `0x01079164 -> 0x0091C7B0` |
+| Track | `0x0107A4C0 -> 0x0091C780` | `0x0107A4C4 -> 0x0091C7B0` |
+| Thumb | `0x01084800 -> 0x0091C780` | `0x01084804 -> 0x0091C7B0` |
+
+STATIC. Both functions only forward the current event to the handler store
+when owner/store pointers exist and event stop byte `+0x17` is clear
+(`0x0091C780..0x0091C7A5`, `0x0091C7B0..0x0091C7D5`). They do not
+rewrite it to MouseLeftButtonDown or issue a page command. By contrast,
+the [RepeatButton repeat handler](sqwt-listbox-constructed-parts.md#primary-hold-reports)
+at cell `0x0107989C -> 0x00998890` has its own admitted Click call at
+`0x009988B2`. Track is not that RepeatButton path.
+
+The [handler matcher](sqwt-command-parameter-consumer.md#handler-matching)
+requires descriptor identity or a registered handler descriptor with id
+`0x59` (`0x005715C5..0x005715DB`). The page callback's subscription above
+uses MouseLeftButtonDown descriptor `0x013594F0`, id `0x0E`. It is neither
+repeat descriptor nor a wildcard registration.
+
+INFERRED. With this default Track/Thumb chain and page subscription retained,
+a repeat report that retains its descriptor cannot invoke that page callback.
+One admitted named down can request one large adjustment. Subsequent held
+reports introduce no automatic page request through the selected Track or
+Slider handlers. Extra registered handlers, descriptor mutation, replacement
+parts and further down transitions are outside this finding. Physical OS
+delivery and the complete current callback set remain UNKNOWN.
+
+To reproduce, authenticate the executable above, inspect the two descriptor
+initializers, producer requests, generic dispatch arms and handler-matching
+branch, and read the six input cells from the PE sections. Compare their
+target bodies with RepeatButton `0x00998890` and the page subscription
+`0x009974DB..0x009974F8`. These checks do not execute a held gesture.
+
 ### Float adjustment and ValueChanged
 
 STATIC. Float Slider input table `0x010790C4`, installed at
