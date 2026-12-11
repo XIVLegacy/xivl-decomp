@@ -542,13 +542,14 @@ first match. STATIC:
 The [named source result](player-movement-command-origin.md#named-source-result-and-row-blocks)
 owns the master selection. The game master `0x01030000` names the definition
 resources of these sheets through `infofile`: `189073651` for
-`xtx/_textCommand` and `189071519` for `xtx/_subCommand`. Both documents decode
-with `decode_document` from
+`xtx/_textCommand`, `189071383` for `xtx/command` and `189071519` for
+`xtx/_subCommand`. The documents decode with `decode_document` from
 [xivl-tools at fd4c97d](https://github.com/XIVLegacy/xivl-tools/blob/fd4c97d89eab3bbbf657021297e3d78156c63319/tools/research/census_sheet_stack.py).
 
 | Definition | Carrier bytes | Carrier SHA-256 | Decoded bytes | Decoded SHA-256 |
 | --- | ---: | --- | ---: | --- |
 | `189073651` | 3367 | ed438fe3babe55d5f9e57ac00a7e3ccb72f3453f1b49d658a0d51928f7f131d2 | 3366 | 0faab144d8250b32fa377b8aff31a0541c0e677c535719d4686965ab0416e12d |
+| `189071383` | 12993 | 99762442c38144d8ae82c83b24265c4b1afe3050aab769dc7ae2caddeb12b3e5 | 12992 | 46140f26d544e2302cee5a3e2bf2a2a1825f5bba1c1ec729726e0c34047011ca |
 | `189071519` | 2321 | 2a87b4280103bc26fe9ecb0eccd830cb0571c956e2e308afe36cb2b4f1638bbc | 2320 | 7269c7902e0b292a149427679b7eb32f5ef0011bb130509197fa210dc64588ff |
 
 Each document holds one `client` sheet for each of five languages. The
@@ -586,6 +587,27 @@ are not closed. With that link and the [provider join](#sheet-provider), a
 sub-command word is compared with the cell in the loaded language's column.
 That each row is compared on one cell only is STATIC in [table lookup
 compare](#table-lookup-compare) and does not depend on either link.
+
+### Action name columns
+
+STATIC. Each `xtx/command` language entry has an explicit `SHEET|DEF`
+value. The selected logical column is declared as `str` and is first in
+that entry's index order.
+
+| Language | Action name column |
+| --- | ---: |
+| `ja` | 1 |
+| `en` | 2 |
+| `de` | 8 |
+| `fr` | 16 |
+| `chs` | 131 |
+
+The [default column setter](../resource/logcontrol-text-lookup.md#default-column-configuration)
+stores that value at `ExcelSheet +0x0B`. The [lookup column](#lookup-column)
+copies the byte into the reader. INFERRED. With the same provider and
+retention links as the sub-command reader, kind 2 reads the declared action
+name cell of the loaded locale, cleans it and compares one cell per row.
+Logical column 0 is outside every `xtx/command` entry's declared index list.
 
 The language that a running client selects is UNKNOWN. Module initialization
 `0x00C97FC0` copies the dword behind its third stack argument into the language
