@@ -489,6 +489,99 @@ between the binding, ListBox trigger and root remain conditional.
 [Stock row](../net/target-command-handler.md#key-bindings).
 [System root and close](https://github.com/XIVLegacy/xivl-client-scripts/blob/008ae872632c3c6dee818d9c3ddd3baf5d03fb7b/docs/config-system-widget-contract.md#system-child-and-shared-close).
 
+## Installed Log font popup declarations
+
+MEASURED. The standard `widget/LogSettingWidget.form` imports
+`common/COMBasisLabel2.tpl`. Its two font owners, `ComboBox_Font_Win1` and
+`ComboBox_Font_Win2`, select `ControlTemplate_ComboBox`, style `COM_basis`
+and Width 108. Both declare Text `@1392` and no local
+`MaxDropDownHeight`. Each owns three inline ComboBoxItems, in this order:
+
+| Owner | Item names under `ComboBoxItem_FontSize1_` | Content selectors |
+| --- | --- | --- |
+| `ComboBox_Font_Win1` | 1, 2, 3 | `@1392`, `@1393`, `@1394` |
+| `ComboBox_Font_Win2` | 4, 5, 6 | `@1392`, `@1393`, `@1394` |
+
+Each item selects `ControlTemplate_ComboBoxItem`, with style `NULL`,
+IsTabStop False, IsHitTestVisible False and FontEdge True. The selected
+item template has one `Button_XXX`, style `BTN_basis_listboxSelect`,
+MinHeight 20 and MinWidth 100. Its Content binds OneWay to the templated
+parent's Content. The Button declares no Command or parameter.
+
+The selected `ControlTemplate_ComboBox` and `ControlTemplate_ComboBoxItem`
+nodes are structurally equal to those in the actual selected System carrier,
+`widget/ConfigSystemWidget.tpl`. This comparison preserves names, attributes,
+child order and non-whitespace text. It does not equate the whole files.
+The selected `Style_ListBox_Commands` differs only by the Log template's
+additional `SoundPlayerAction`, FileNumber 1, after its Cancel close action.
+The [System declarations](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/config-system-widget-contract.md#standard-frame-rate-popup-gestures-and-inline-source-lookup)
+record the common `COM_basis` arrow and list skin selection. The Log owners
+have three inline items rather than System's two.
+
+The common selected shape has a DockPanel with the childless right-docked
+ToggleButton `PART_DropDownButton`, the separate ToggleButton
+`PART_DropDownButton_Text` containing `PART_Label`, and `PART_Popup`
+containing `PART_ListBox`. Both toggles are Focusable False and bind
+IsChecked TwoWay to the owner's IsDropDownOpen. They declare neither Command
+nor ClickMode. The label binds Text OneWay to the owner, declares Height 16,
+FontSize 13 and Padding `2,-1,0,0`, and has the separate LeftClick binding
+for `ComboBox.OpenDropDown` with the templated parent as explicit target.
+The [arrow release and binding](#arrow-release-and-checked-state-binding)
+path qualifies the Toggle Click opening. It is distinct from that label
+binding and from the template's `ApplicationCommands.Operate` open trigger.
+
+The template's `Selection` event has SourceType ComboBox. Its actions are
+`UILuaCommands.Selection` with omitted target and parameter, followed by
+sound 3. This differs from the Journal template's SelectionChanged command.
+Popup binds IsOpen TwoWay, PlacementTarget to the owner and MaxHeight to
+owner MaxDropDownHeight. The latter two strings have the same omitted outer
+closing brace as the Journal declarations. The popup declares no Placement
+or Focusable override. Its Escape binding targets the owner with
+`ComboBox.CloseDropDown`. The selected ListBox Cancel trigger requests that
+same command and then sound 1. Neither close declaration requests Selection.
+
+STATIC. The [retained-part setup](#retained-template-parts),
+[target-relative rectangle](#target-relative-popup-rectangle),
+[default height](#effective-default-drop-down-height) and
+[visibility/focus sequence](#popup-visibility-and-focus-request) apply only
+when those current parts and bindings are admitted. They do not establish a
+new Desktop widget, additional modal ownership or an unconditional layer order.
+The installed declarations establish ordered inline contents, not a measured
+current popup rectangle or an assurance that all three rows fit.
+
+The [qualified inline Button contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/config-system-widget-contract.md#qualified-inline-button-hit-and-attached-input-route)
+checks child descent at `0x0097E0BE` before the parent leaf test, the Button's
+own hit gates at `0x0092B640`, and retained input parents through
+`0x009313C0 -> 0x0091E180`. Its conditional current Button-to-row-to-panel
+and Popup-to-ComboBox chain also applies to these same native types.
+The inline item's local False alone neither admits nor rejects its Button.
+Current panel order and recursive descendant lookup `0x009C3A30` must agree
+with the logical inline order before the [named release](#named-left-button-release)
+can request index 0, 1 or 2. Preview `0x0096ED00` can request Selection,
+including an equal valid index. Ordinary `0x00968A20` independently checks
+its current source before closing. The Lua work/receiver mapping is in
+[the font selector script contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/c70f7cd44d11b700ccc3c0ee080bf9341bc0f45c/docs/log-setting-widget-contract.md#font-selector-propagation).
+
+UNKNOWN. Current attachment, source, visibility, hit, handled and focus
+conditions remain required. No automatic sibling-popup close, guaranteed
+focus restoration, Escape-versus-root Cancel precedence or original rendered
+result is established. Displaying the installed options does not by itself
+establish physical row selection.
+
+| SQEX input below `client/sqwt` | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `widget/LogSettingWidget.form` | 29354 | `735fcbead763abf4027715579929cf8aec6a1d5515946d8e1c3421b0623840e8` |
+| `common/COMBasisLabel2.tpl` | 3607 | `e6b671d0ce096fcb9e807e0a2cef52df36ccdbc6ea19b7c1c7708644673bf043` |
+| `widget/ConfigSystemWidget.tpl` | 3561 | `7968c998152122313cd3e5e2dd001182222122a316745c419d5ff3afa4feca09` |
+
+To reproduce, authenticate these carriers and decode with
+`xivl-tools:tools/blowfish.py`, using each basename as the key. Select the
+named owner nodes, the two keyed ControlTemplates and Style_ListBox_Commands.
+Compare XML names, attributes, child order and non-whitespace text. Removing
+only the Log Cancel trigger's sound-1 action makes the selected list styles
+structurally equal. Keep decoded markup private. The native references above
+retain the executable identity, disassembly method and runtime limitations.
+
 ## Drop-down button style
 
 STATIC. The part setup at `0x009683C0` pairs string `PART_DropDownButton`
