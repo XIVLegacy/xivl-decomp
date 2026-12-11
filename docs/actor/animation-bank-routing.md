@@ -505,6 +505,11 @@ that does not return early advances the stage bits.
 | 14 | `0x0058a6e6` | posts `0x27 {2,type}` |
 | 15 | `0x0058a72e` | writes `0xffff` to `+0xe4` and 0 to `+0xe6`. Local: calls `0x00586fb0` with element `+0x7c` (`0x0058a778`) |
 
+The [stage-6 map readiness path](../net/seam-layout-staging.md#arrival-readiness-before-region-consumption)
+records the separate stage-2 timer/fade completion, stage-4 keyed reply,
+stage-5 advance and pending-region retry. It keeps those conditions distinct
+from arrival creation and scene scheduling.
+
 INFERRED. Every self `0x00ce` other than spawn type `0x16` moves the self
 actor to the message position. Types 11 to 14, type 0 and types past 24 do
 so at once through the posted messages. The other types do so in stage 3,

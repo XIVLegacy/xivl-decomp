@@ -149,6 +149,124 @@ default using nonzero `+0x94`, otherwise `+0xAC`. The reader does not require
 the pending weather byte `+0xBB` or a nonzero current region before returning
 either weather field.
 
+### Arrival readiness before region consumption
+
+STATIC, from Ghidra and LLVM instruction reads checked against the identified
+PE. Let A be the CharaElement, P its container at A+`0x7C`, and L the current
+MapLayoutElement returned through `0x004D7390` on P. The
+[received arrival arm](../actor/animation-bank-routing.md#receive-case-immediate-arm-and-arrival-stages)
+calls `0x0058ADC0`, then calls the arrival dispatcher `0x0058A090`
+immediately at `0x0058B35C`. This setup resets the stage bits only when the
+previous stored zoning flag A+`0xE6` is not 1. Its stored-flag-1 arm replaces
+the destination and retains the current type and stage.
+
+The dispatcher entry `0x0058A096..0x0058A0C2` returns for a negative signed
+type A+`0xE4`, nonzero byte A+`0xEC`, or a null P+`0x4CC` returned by
+`0x004D7340`. The supported type switch still applies. It determines local
+identity at `0x0058A0E2..0x0058A0F3` by comparing A with `0x004D86B0(P)`.
+That getter prefers P+`0x17838`, otherwise P+`0x17834`. These are current
+pointer conditions, not a conclusion based only on the packet's actor ID.
+
+Stage 0 falls through into stage 1 in the same call. Stage 1 requests the
+loading or fade path described below. Stages 2 through 5 each advance the
+stage bits and return when admitted. They do not loop through to stage 6
+inside one dispatcher call. CharaElement table cell `0x00FA7C68` selects
+slot 6 `0x0058DF90`, which calls the dispatcher at `0x0058DFBA` for later
+visits. The following table describes the local branch only.
+
+| Stage | Native entry | Gate or action before advancing |
+| ---: | --- | --- |
+| 2 | `0x0058A238` | Under A+`0xE8` bit `0x80`, waits while `0x004D70F0(P)` returns nonzero. Otherwise waits while `0x0055DB00` on P+`0x4CC` returns nonzero. |
+| 3 | `0x0058A274` | Stored zoning flag other than 1 clears A+`0xE8` bit 0, posts `0x27 {1,type}` and copies the destination through `0x005878A0`. Flag 1 skips these actions here. |
+| 4 | `0x0058A2EC` | Zoning flag 1 passes. Otherwise waits for A+`0xE8` bit 0. |
+| 5 | `0x0058A30E` | Stores `0x708` at global `0x01338D30`, then advances and returns. |
+| 6 | `0x0058A345` | Only type 1 or zoning flag 1 tests L+`0xBA` through `0x0059C960`. Zero returns at `0x0058A780` without advancing. Nonzero calls `0x0059E6D0` at `0x0058A383`, then advances to 7 and returns. Other types with flag other than 1 advance without that consumer. |
+
+The `0x708` counter is consumed by the later stage-9 loading wait. Stage 6
+does not decrement it or impose a deadline. The
+[SetMap branches](#static-repeated-setmap) supply L+`0xBA`: zero region sets
+it, and an admitted nonzero staged region sets it. Same-region suppression
+sets no new pending flag. The earlier arrival gates do not manufacture a
+pending region when this byte is zero.
+
+#### Loading timer or fade completion
+
+The [loading-bit contract](../actor/animation-bank-routing.md#loading-bit-and-the-temporary-gain)
+owns the type-dependent bit and stage-1 calls. For the bit-`0x80` path,
+`0x004D6FE0(1,1)` reaches `0x0056A5F0` on NowLoading N at P+`0x175A4`.
+A null N makes the wrapper do nothing, and stage-2 reader `0x004D70F0`
+returns zero without one. With N present, the reader calls `0x00569F40`,
+which returns N+`0x228`.
+
+At `0x0056A5F3..0x0056A61D`, an existing positive count N+`0x21C` and
+second argument 1 skip new setup. Otherwise the method increments the count
+and writes the first argument to N+`0x228`. The admitted positive-count,
+nonzero-first-argument arm records `GetTickCount` at N+`0x220`, clears
+N+`0x224` and resets the embedded timer with due 0 and period 33 ms at
+`0x0056A64B`. It does not turn a reused positive count into a fresh timer.
+
+Constructor `0x0056A4A0` builds TimerEx at N+`0x1B8` and installs table
+`0x00FA5880` there. TimerEx callback `0x00569B80` calls virtual `+4`, whose
+cell `0x00FA5884` is `0x0056A850`. Its receiver T is N+`0x1B8`.
+The callback returns while byte N+`0x34` is zero at `0x0056A859`.
+For positive N+`0x21C`, it computes the native `GetTickCount` difference
+from N+`0x220/+0x224`, divides by double 1000.0 at `0x00F91C48`, and stores
+the result as binary32. Only a result strictly above 1.0 stops the timer and
+clears T+`0x70`, which is N+`0x228`, at `0x0056A8D9`.
+This is a conditional timer completion, not a number of arrival visits.
+The producer and meaning of byte N+`0x34` are not traced here. Its current
+value, timer admission and clock history remain inputs. Clock rollover and
+presentation remain unqualified. The
+[timer dispatcher](../resource/sqwt-timer-label.md#timer-dispatch)
+owns the shared callback scheduling boundary.
+
+For the bit-clear arm, `0x0055DB00` returns the fade owner's byte `+0x244`.
+Stage 1's `0x005606B0` writes it from whether the requested frame count is
+positive. `0x0055DA80` clears it on selector `0x19`. The
+[PlaneFade route](../resource/plane-fade-scene-record.md#controller-update)
+records the conditional completion producer and its remaining return-route
+qualification. A guessed loading delay cannot substitute for either reader.
+
+#### Keyed stage-4 acknowledgement
+
+The stage-3 message `0x27 {1,type}` can take the CharaActor handler
+`0x00662D30`'s subtype-1 arm at `0x006631A0`. The
+[handler admission](../actor/chara-look-at-consumers.md#record-path)
+still requires its virtual slot 154 to return zero. On the retained table
+this is `0x00669650`, which reports actor+`0x2B70` bit 6.
+Outer table selection uses byte `0x00663C2F` and the corresponding entry of
+`0x00663AE8` to reach `0x00663171`. Subtype cell `0x00663C70` selects
+`0x006631A0`.
+
+That arm clears actor+`0x2B74` bit 3, calls actor virtual `+0x130` and,
+if its result is nonnull, clears result+`0x58` bit 2. It then sends local
+selector `0x5F`, size 1, through `0x00663ACF -> 0x007CE7B0`.
+The [local envelope transport](ferry-scene-notice-producer.md#native-result-producers-and-local-transport)
+uses actor+`0xDC` as its key, adds 3 to the selector and queues a copy.
+`0x004DAA10` resolves the key and dispatches element slot `+0x20`.
+If that resolves to A with retained CharaElement table `0x00FA7C50`, cell
+`0x00FA7C70` selects `0x0058E0C0`. Its selector-`0x5F` arm sets
+A+`0xE8` bit 0 at `0x0058E601`. The payload byte is not the completion
+value. This arm sets the bit regardless of that byte.
+
+The reply carries no arrival-generation comparison in the inspected setter.
+Key identity, actor and element lifetimes, handler admission and actual queue
+delivery remain conditions for this reply route. Zoning flag 1 bypasses the
+wait at stage 4 and defers its stage-3 actions to stage 7, so no such reply
+is required before stage 6 on that arm. The inspected stage-4 waiting arm
+has no local timeout. Actual timing and intervening state writers remain
+unobserved.
+
+Reproduce by decoding `0x0058A090..0x0058A787`, `0x0058ADC0`,
+`0x0058B2A0..0x0058B365`, `0x0058DF90`, the loading wrappers and
+`0x0056A4A0/0x0056BA60/0x00569B80/0x0056A5F0/0x0056A850`.
+Read stage table `0x0058A7A8`, loading cell `0x00FA5884`, the stated
+CharaActor tables, `0x006631A0..0x006631CD`, `0x00663ACD..0x00663AE7`
+and the local-envelope receiver through `0x0058E601`. Check decoded bytes
+against file-backed PE sections. The body and table checks establish
+conditional control flow, not actual timer visits, message delivery or a
+rendered loading transition.
+
 ### Arrival consumes the staged region
 
 At stage 6, the local/type/zoning gates above remain required.
