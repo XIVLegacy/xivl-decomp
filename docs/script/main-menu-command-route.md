@@ -31,6 +31,7 @@ such as `main/f76` name the direct children of the chunk root in listing order.
 | Logical script | Original client-relative LPB | Bytes | SHA-256 |
 |---|---|---:|---|
 | `widget/desktopwidget_connector` | `client/script/n1635q/65rzqvun1635q_7vww57qvs.le.lpb` | 213487 | `0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425` |
+| `widget/logwidget` | `client/script/n1635q/yv3n1635q.le.lpb` | 19090 | `d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7` |
 | `widget/mainmenuwidget` | `client/script/n1635q/x91wx5wpn1635q.le.lpb` | 19491 | `c0e1782a3ca183fcaa520a16320946f62d3fc861c74978cde19ea20fcd064b0a` |
 | `widget/communitymenuwidget` | `client/script/n1635q/7vxxpw1qlx5wpn1635q.le.lpb` | 1210 | `b64803fdfc9a8be150bc015af58b16a67b0edaa5395854705579dd96ac3adc14` |
 | `widget/widgetbaseclass` | `client/script/n1635q/n1635q89r57y9rr.le.lpb` | 4080 | `aad807a42296e93301582defc8f15e4003b8093af672794282cd54950cc556ad` |
@@ -39,6 +40,7 @@ such as `main/f76` name the direct children of the chunk root in listing order.
 | Logical script | Decoded chunk bytes | Decoded chunk SHA-256 |
 |---|---:|---|
 | `widget/desktopwidget_connector` | 213474 | `685a0a6dda2d4ae6fe06a9c684e57efd7e819938e145cb1a4a65df56555bd621` |
+| `widget/logwidget` | 19077 | `f40fdae854b956352b045242defcfbedf964944bd2219dc621f9f802600b9a91` |
 | `widget/mainmenuwidget` | 19478 | `185d856d406d46ba7416444ddc2212b68036f7d56d0ee62148be2567630c90b2` |
 | `widget/communitymenuwidget` | 1197 | `832761807f87d257c46d9fced14243f0c7226e85e34329ec1829cdb1bac384aa` |
 | `widget/widgetbaseclass` | 4067 | `11e5bab509c4dbbd7e2767d35cdf132a59b5c510c32c2e215f83cac713115140` |
@@ -250,9 +252,16 @@ OBSERVED. Desktop connector `init` `main/f0` PCs 343 to 345 registers
 29 creates primary `LogWidget` at static slot 2 with init operand 1, and
 `LogWidget2` at slot 3 with init operand 2.
 
-`processUICommandEvent` `main/f62` PCs 0 to 20 require `work.mode > 1`,
-nil current keyboard-focused widget for this command, and sender
-`_widget`. The `RaptureCommands.Chat` arm at PCs 55 to 85 then requires
+`processUICommandEvent` `main/f62` PCs 0 to 4 require `work.mode > 1`.
+After the keyboard widget read, the Lua 5.1 `EQ` with A=0 at PC 7
+takes the PC 8 jump to PC 18 for a nonnil result. With a nil result,
+PCs 9 to 17 return early only for `UILuaCommands.OpenUserMacro` or
+`UILuaCommands.ShortCutAction`. Both focus results reach the sender
+check at PCs 18 to 20 for `RaptureCommands.Chat`. The check requires
+`_widget`. This is the script entry branch. Whether the routed command
+reaches the Desktop store still depends on focus and handled state.
+
+The `RaptureCommands.Chat` arm at PCs 55 to 85 then requires
 `isShow()` and `getInputEnable()` each equal to true on static slot 2.
 It sends `Log.FadeIn` to slot 3, requests `changeFocusedWidget` on slot 2
 with false as the show operand, then calls `setKeyboardFocusToChatControl`
@@ -277,10 +286,25 @@ text write or prefill on this arm. The standard textbox declares no
 `setDeactiveBatch`, whose `main/f32` PCs 14 to 27 clear textbox text,
 hide the chat menu, reset history indices and cancel focus. Int 191, the
 default slash binding, alone requests append of `/` (`main/f62` PCs 80 to 85).
-`appendStringForChatControl` `main/f7` PCs 0 to 24 rechecks widget focus,
-appends to the existing text, and sends `ApplicationCommands.ImeOff`
-for this literal. This establishes the prefill after focus admission.
-`RaptureCommands.Chat2` and the channel shortcuts have separate arms.
+`appendStringForChatControl` `main/f7` PCs 0 to 24 rechecks widget focus
+and reads the current fixed text before concatenation at PC 9. It sends
+`ApplicationCommands.ImeOff` for the slash literal. The prefill follows
+focus admission. `RaptureCommands.Chat2` and the channel shortcuts have
+separate arms.
+
+OBSERVED. `LogWidget.getChatInputText` `main/f33` PCs 0 to 2 tail-calls
+`getFixedText` for `TextBox_ChatInput`. In `widgetbaseclass_common`
+`main/f92` PCs 0 to 3, that method reads `Text2` through
+`getControlProperty`.
+
+STATIC. LLVM objdump of the pinned 1.23b executable shows the Text2
+property reader taking index 0 at `0x0066A547`. It loads receiver
+`+0x1980` at `0x0066A55B` and selects the empty string object
+`0x01266B10` at `0x0066A565` if the pointer is null. The copy at
+`0x0066A56F` writes the destination and the reader returns success.
+The reconstruction and cache admission before the copy depend on the
+current document and retained records.
+[Text2 reconstruction and cache](https://github.com/XIVLegacy/xivl-client-structs/blob/5702b61da789bc112c2b04208d6fb80705a8e5af/docs/autotranslate-selection-contract.md#enter-action-and-text2-production).
 
 STATIC. On an admitted textbox focus change, `IsKeyboardFocusWithin`
 callback case 5 invokes complete receiver slot `+0x64` at `0x0093B92F`.
