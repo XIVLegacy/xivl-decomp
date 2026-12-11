@@ -376,13 +376,53 @@ interface. The separate Show call at `0x00925AFD` can reach
 Window's `+0x240` parent is null. Template retry starts from the requesting
 Window and uses its current parent chain.
 
-A separate native provider-registration handler `0x00985560` calls receiver
-virtual `+0x20` and stores its result at record `+0x19C` (`0x0098556F`).
-With that result and record `+0x18` both nonnull, it tailcalls
-`0x00930E90` at `0x00985583` using the retained owner. Binding this owner
-and provider to PcProfile remains UNKNOWN. The actual profile and ancestor
-provider vectors, cache state, retry timing, attached template and visible
-Check window remain open.
+### Binary and XML provider registration
+
+STATIC. PE RTTI, table reads and LLVM disassembly identify `0x00985560`
+as slot `+0x0C` of these binary-markup factories:
+
+| Factory | Table |
+| --- | --- |
+| `Sqwt::Markup::ResourceDictionaryFactor` | `0x00FA2BCC` |
+| `Application::Main::SqwtInterface::SsdDataReaderFactor` | `0x00FA2BF4` |
+| `Sqwt::Markup::XmlDataMakerFactor` | `0x01083608` |
+
+The first derives from `ConfigurationFactor`. The other two derive through
+`ResourceDictionaryFactor`. In this factory context, `ResourceFactor` table
+`0x010832F0` selects `0x00986050` at `+0x0C`. That handler takes the current
+control-stack top from the context's `+0x34/+0x38` vector and stores it at
+context `+0x18` (`0x009860A3`), under its vector bounds checks. Its end hook
+at `+0x14 -> 0x00985540` clears the owner at `0x00985544`.
+
+`0x00985560` calls factory virtual `+0x20` at `0x0098556B` and stores its
+result at context `+0x19C` (`0x0098556F`). With that result and owner
+`+0x18` both nonnull, it tailcalls `0x00930E90` at `0x00985583`. This
+establishes the owner within an admitted binary Resources scope. It does not
+bind that owner or returned provider to the profile Window.
+
+The ordinary XamlReader calls format test `0x00981050` at `0x0096A834`.
+The test compares the supplied payload's first word with `0x70DD` at
+`0x00981056`. A true result selects the binary reader through
+`0x0096A871 -> 0x009C6270`. Its node traversal `0x009808C0` dispatches the
+selected factory's `+0x0C` at `0x0098093B`, under node-count and skip-result
+guards. A false test branches at `0x0096A83E` to the textual path and calls
+`0x0096A580` at `0x0096A8A2`.
+
+MARKUP. The authenticated decoded profile payload above is XML and fails this
+word predicate. If those unchanged bytes reach the format test, the load takes
+the textual path rather than the binary-factory dispatch. The selected payload
+and any transformation or replacement before this test remain UNKNOWN.
+
+STATIC. The ordinary XML `.Resources` branch constructs `XamlResources`
+through `0x0094BA00 -> 0x0094E770` with the current markup element retained.
+Table `0x0106D980` routes its ResourceDictionary child to `0x0094A330`,
+which passes the owner through `0x0094A40C -> 0x00545F20` into wrapper
+`+0xD0`. The dictionary Source hook uses that owner for the separate
+`0x00946693 -> 0x00930E90` registration described above. This path leaves
+factory handler `0x00985560` outside the unchanged-XML load. Neither branch
+establishes a provider for the profile's exact Window template key. Current
+profile and ancestor providers, cache state, retry timing, root attachment and
+visible Check remain UNKNOWN.
 
 ## Job header and crystal boundary
 
