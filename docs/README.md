@@ -343,6 +343,8 @@ Each finding records its evidence and the limits of what it establishes.
   Retained weather input, fixed and contextual icons, and current-state limits.
 - [SystemTray connection labels](resource/system-tray-connection-label.md) -
   Selected Zone counters, cached decimal display, sample gate and retention.
+- [SystemTray connection light](resource/system-tray-connection-light.md) -
+  Tick-probe classification, qualified echo witnesses and installed sequences.
 - [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
   Inherited font copies and the deferred style application scope.
 - [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
