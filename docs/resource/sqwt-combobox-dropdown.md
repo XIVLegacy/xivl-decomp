@@ -319,9 +319,14 @@ On the ordinary branch, the matcher accepts event descriptor
 byte `+0x05 == 0x08` at `0x0094D9BD..0x0094D9C2`.
 After the common modifier and optional device-result checks,
 action zero selects `0x0094D9F8` through table `0x0094DAF8`.
-That case requires event byte `+0x24 == 1`. The producer of
-this event byte and the state that delivers the event to the
-Journal label remain open.
+That case requires event byte `+0x24 == 1`. The
+[mouse argument constructor](../input/sqwt-rapture-mouse-device.md#mouseeventargs-construction-fields)
+copies device byte `+0x08` there at `0x00545B96..0x00545B9A`.
+The selected provider writes bit 0 of its current `+0x48` dword to
+that byte at `0x00547FE1..0x00547FF8`. This is separate from
+MouseButtonEventArgs `+0x44`, whose device `+0x10(mask)` result
+drives the [double-click branch](../input/sqwt-pointer-route.md#double-click).
+Current delivery to the label remains conditional.
 
 ### Arrow release and checked-state binding
 
@@ -581,6 +586,57 @@ Compare XML names, attributes, child order and non-whitespace text. Removing
 only the Log Cancel trigger's sound-1 action makes the selected list styles
 structurally equal. Keep decoded markup private. The native references above
 retain the executable identity, disassembly method and runtime limitations.
+
+### Caption ToggleButton release and label press
+
+MEASURED. In the authenticated Log template above,
+`PART_DropDownButton_Text` selects `SqwtStyle=NULL` and directly owns
+`PART_Label`. The label also selects `SqwtStyle=NULL`, declares
+`IsTabStop=False` and supplies no `IsHitTestVisible` override.
+
+STATIC. The same ToggleButton interface slots 43 and 44 used by the
+[arrow release](#arrow-release-and-checked-state-binding) select
+`0x0097EFF0` and `0x0097F080` for the caption owner. Preview press
+requires the current handled byte clear and local hit bit set. Its
+eligible IsPressed update is at `0x0097F03F..0x0097F05A`. The default
+ClickMode 2 does not call Click on that press. On an admitted preview
+release, `0x0097F0A7..0x0097F11E` uses the prior pressed snapshot to
+request Click. Toggle Click changes IsChecked before any optional
+Command, and the attached TwoWay binding can transfer that value to the
+owner's IsDropDownOpen. Current property guards and binding attachment
+remain required. These methods do not require the routed original source
+to be the ToggleButton for the IsPressed update or release Click.
+
+STATIC. The label's separate LeftClick binding uses ordinary MouseDown
+id 8, after PreviewMouseDown and before the release producer. TextBlock
+interface cell `0x0106E7D8` selects `0x00936F70`, which calls the input
+binding consumer `0x0091F4B0` at `0x00936FA5`. Its local collection is
+processed at `0x0091F50E..0x0091F515`. The loop `0x009212A0` checks
+handled state, target eligibility, gesture and CanExecute before Execute
+at `0x009213C3`. For the declared binding the explicit target is the
+resolved templated parent. Successful execution and an unchanged collection
+version reach the gesture callback at `0x009213FD`, which sets the down
+event's handled byte through `0x005584F0`. This does not cancel an earlier
+preview press or establish the later release target.
+
+STATIC. TextBlock construction requests local IsHitTestVisible false at
+`0x0095595C..0x00955964`. Its primary hit cell `0x0106E87C` selects
+`0x0092B640`. The [constructor and ordinary hit gates](sqwt-listbox-constructed-parts.md#emote-list-row-press-and-the-next-vertical-key)
+separate that local value from descendant hits and query overrides.
+INFERRED. With the requested false value retained, no query override and
+no interactive descendant, the label supplies no ordinary self hit. A hit
+on its containing ToggleButton does not bubble downward into the label.
+The MouseBinding declaration alone therefore does not establish a physical
+caption press command. The containing ToggleButton's qualified preview
+release provides the distinct checked-state route above.
+
+Ghidra CLI disassembly and section-mapped PE instruction and table reads
+corroborate these branches. Reproduce with the pinned executable, the
+selected Log template and the cited constructor, input collection, matcher
+and ButtonBase intervals. Current hit receiver, handler mutations, target
+resolution, device state, property guards, release delivery and final popup
+state remain UNKNOWN. No original runtime or unconditional physical opener
+is established.
 
 ## Drop-down button style
 
