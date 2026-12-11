@@ -341,6 +341,8 @@ Each finding records its evidence and the limits of what it establishes.
   Clock-driven icon selection, installed resources and the standard control slot.
 - [SystemTray weather indicator](resource/system-tray-weather-indicator.md) -
   Retained weather input, fixed and contextual icons, and current-state limits.
+- [SystemTray connection labels](resource/system-tray-connection-label.md) -
+  Selected Zone counters, cached decimal display, sample gate and retention.
 - [Sqwt font property inheritance](resource/sqwt-font-property-inheritance.md) -
   Inherited font copies and the deferred style application scope.
 - [Sqwt text colour lanes](resource/sqwt-text-colour-lanes.md) -
