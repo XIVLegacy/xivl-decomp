@@ -112,13 +112,19 @@ The receive-side package-start decoder provides a matching cache path:
 | `0x0076BCC8-0x0076BCD7` | Selects the queue by routing identifier through `0x0076B950` and queues the package-start record through `0x0075F860`. |
 | `0x0089B359-0x0089B367` | The package-start command copies both record dwords, retaining the derived flag. Its execution slot at `0x01057154` points to `0x0089B3F0`. |
 | `0x0089B411-0x0089B41C` | Execution reaches `0x006F41A0` on the destination actor's item manager. |
-| `0x006F41D5-0x006F41EC`, `0x006F429A-0x006F42A0` | Uses record `+6` as the package key and retains record `+7` in the package's byte `+0x20` when creating a missing package. |
+| `0x006F41D5-0x006F41EC`, `0x006F429A-0x006F42A0` | Uses record `+6` as the package key and stores record `+7` in package byte `+0x20` when creating a missing package. |
+| `0x006F432B-0x006F4331`, `0x006F43B8-0x006F43BE` | An existing package replaced in mode `2` stores record `+7` in the new package's byte `+0x20`. |
+| `0x006F4402-0x006F4411`, `0x006EF1CE-0x006EF1D1` | A clone copies package byte `+0x20` from the committed package. |
+| `0x006F41EC`, `0x006F42C2`, `0x006F42FB`, `0x006F4444-0x006F4462` | When the committed package lookup succeeds, a staged package hit reuses its pointer and retains its `+0x20` byte. |
 
-The dispatcher selection is also recorded in
-[receive dispatcher ranges](../net/receive-dispatch-ranges.md).
-This is a static route for remote gear data, not a captured request/reply
-pair. The body `+0` field and dispatcher routing identifier are separate inputs;
-their equality must not be assumed.
+The [receive dispatcher ranges](../net/receive-dispatch-ranges.md) record the
+opcode selection. The [batch and package ownership trace](../net/player-trade-item-publication.md#received-package-keys)
+identifies the routing identifier as the normalized dequeued sub-event source.
+When End preserves that key, it selects the destination control and its item
+manager. Package construction stores the destination control at `+0` and the
+separate application body actor at `+0x0C`. Equal routing and context keys
+keep `0xF9` as the cache key, with the derived flag still set. Retail
+request/reply correlation remains unknown.
 
 The general cache can hold a direct item or a link to another package/slot.
 `0x006EE3E0` returns an existing item pointer at slot-record `+8`; if that is
@@ -142,13 +148,25 @@ staged packages through `0x006F7880` and processes dirty slots through
 `0x007034E0`, or defers that work. The normal branch calls `0x00702E30`
 at `0x00703675`. For nonempty dirty slots, `0x00702E30` constructs
 `_onUpdateItemPackage` using the string at `0x00FD49C8` and dispatches it at
-`0x00703045`. When package byte `+0x20` equals 1, it supplies Lua package
-`-1` (`0x00702EDA-0x00702F3D`). Otherwise it converts the native package to
-Lua numbering. Dirty slots are converted by adding 1 through `0x0078BCE0`
-at `0x00702FD5`. Thus the special callback identifier `-1`, native cache
-key `0xFE`, and incoming special package `0xF9` are different domains.
-The [item publication contract](../net/retainer-item-storage.md#refresh-and-packet-ordering)
-owns update ordering and deferred-publication limits.
+`0x00703045`. It takes the receiver from package `+0`
+(`0x00702E71-0x00702E7A`, `0x0070302C-0x00703045`). When package byte
+`+0x20` equals 1, it supplies Lua package `-1` (`0x00702EDA-0x00702F3D`).
+Otherwise it converts the native package to Lua numbering. Dirty slots are
+converted by adding 1 through `0x0078BCE0` at `0x00702FD5`. Thus the special
+callback identifier `-1`, native cache key `0xFE`, and incoming special
+package `0xF9` are different domains.
+
+When a remote `0xF9` start replaces an existing `0xFE` package in mode `2`,
+`0x006F43E1` marks the old occupied slots dirty through `0x006F40E0` even if
+no item records follow. With the same capacity, the empty replacement
+reports those old slots with package `-1` once it publishes. A fresh empty
+start adds no dirty indices. With no prior pending dirty entries it produces
+no callback. An individual `0xFE` clear leaves the dirty set unchanged.
+The [dirty-slot rules](../net/player-trade-item-publication.md#dirty-slot-publication)
+identify the occupied slots and the separate link and clear behavior. The
+[item publication contract](../net/retainer-item-storage.md#refresh-and-packet-ordering)
+owns deferred publication and the
+[limits on shrinking a replacement](../net/retainer-item-storage.md#silence-versus-a-framed-empty-package).
 
 `CharaBaseClass._onUpdateItemPackage` forwards `(actor,package,changedSlots)`
 to the desktop (`chara/charabaseclass.lua:1310-1324`). The connector calls
@@ -576,7 +594,11 @@ instruction ranges above in x86-32 mode. Confirm the data dwords
 `0x00FD846C`, and execution-table entry `[0x01057154] == 0x0089B3F0`.
 Select `0x0146` with the high dispatcher tables described in
 [receive dispatcher ranges](../net/receive-dispatch-ranges.md), then follow
-the listed direct calls and the retained record fields.
+the listed direct calls and the retained record fields. For the package flag
+and callback receiver, disassemble `0x006F41A0`, `0x006EF160`, and
+`0x00702E30` with LLVM 21.0.0 `llvm-objdump -d --x86-asm-syntax=intel`.
+Check both paths that store record `+7` and the clone path that preserves
+package `+0x20`.
 
 For Lua, inspect the cited functions in full, compare the explicit button
 map with the item-update dispatch, and search the two complete profile
