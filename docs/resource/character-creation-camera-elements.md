@@ -428,3 +428,59 @@ the same mounted focus input under the same actor, setup and refresh
 conditions. In key 2, `0x007F57DC` adds that input to the distance-scaled
 view vector before the first query. The key-2 query and final endpoint
 rules remain separate from the mounted focus input.
+
+## Moving key-0 Goobbue focus
+
+STATIC. Preserve the actor, provider and family-1 conditions of the
+[qualified ordinary c001 profile](#qualified-ordinary-c001-goobbue-focus).
+The key-0 worker refreshes its retained actor through context
+virtual `+0x10` when the result of `0x00616380` differs from context `+4`
+(`0x007F3BD5..0x007F3BE9`). A nonnull actor and a true actor virtual
+`+0x258` result remain required at `0x007F3BEB..0x007F3C02`.
+For the primary CharaActor table, cell `0x00FC0F8C` selects
+`0x006694E0`. That predicate requires actor `+0x2B70` bit `0x20`
+set and its low nibble zero. The focus helper separately requires
+the completed-setup bit `0x200`, as
+[the setup snapshot](#qualified-lookup-and-setup-snapshot) records.
+
+The worker calls `0x00664100` at `0x007F3E48` on the retained actor.
+The helper's state table maps actor byte `+0x1350` values 15 and 91
+to `0x006642AC`. With family `+0x2B9C` nonzero, the call at
+`0x006642EE` consumes the cached matrix at actor `+0x18C0`.
+This call site and selected helper arm have no requested-level-zero
+condition. The mounted walk and run
+[use separate movement levels and machine states](../actor/goobbue-mount-resolver.md#sustained-mounted-gait).
+Actor byte `+0x1350` is a separate input. This profile requires the same
+actor-state, family, setup and current-target conditions during movement.
+
+The matrix comes from the held setup result K. Setup queries actor virtual `+0x60` at `0x00664F0F`
+and copies its four returned rows to `+0x18C0..+0x18FF`
+at `0x00664F14/1F/2A/35`. The selected update arm reads that cache
+directly. It uses
+the current source actor scale and rotation, then adds the current
+actor position through virtual `+0x88` at `0x00664258`.
+The [root-space formula](#root-space-result-and-current-actor-basis)
+owns the multiplication order, position addition, W handling and
+qualified c001 values. The helper's origin is the source actor.
+
+INFERRED. While those conditions and K remain held, movement can change
+the helper's world result through the current source actor basis and
+position. Replacing K with the walking or running clip's current root
+matrix would change the input. Refreshes of K, the live setup pose and
+the instantaneous displayed focus remain separate observations.
+After the helper, the worker can ease the focus height through context
+`+0x70` while CameraActor `+0x1D4` is positive
+(`0x007F3E4D..0x007F3F38`). The
+[endpoint queries and smoothing](../actor/camera-transform-inputs.md#key-0-endpoint-queries-and-smoothing)
+and outer camera interpolation remain separate. Mounted radius, lens and
+whole-rider visibility remain open for this profile.
+
+Reproduce with the identified PE and Ghidra CLI disassembly of
+`0x007F3BA0`, `0x00664100`, `0x00664890` and `0x006694E0`.
+Read the primary table cell and both state-table entries from file-backed
+sections. Check the four setup stores, the cached-matrix operand and
+the final position addition. A private mutation from `+0x18C0` to
+`+0x1880`, or a change to the state-15 dispatch entry, must fail the
+corresponding check. For a held K, vary the current actor position
+separately from an authored current root pose. Only the former reaches
+this helper path. This is a static reproduction.
