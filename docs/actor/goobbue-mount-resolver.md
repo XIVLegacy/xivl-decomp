@@ -35,3 +35,41 @@ The resolver branch and 20-byte table records were checked directly in
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`).
 The listed model resources and native branch establish the bounded asset
 and grade observations; they do not establish a runtime model swap.
+
+## Resolved carrier association
+
+STATIC. Let `R` denote the source character and `M` the separately created carrier.
+`0x006667F0` reads family `R+0x2B9C` and grade `R+0x2BA0` and calls
+`0x0065E040` at `0x0066688A`. It requests an actor through `0x007C9110`
+with type `0x11` and ID argument `0xC0000000` at `0x006668CF`-`0x006668D7`.
+Only a nonnull result reaches `0x006627E0` at `0x006668E9`. The following
+copy installs the resolver's 29 dwords at `M+0x13C8`, then calls
+`0x0065D730` at `0x00666901`. The fixed family-1 record supplies
+the separate carrier's appearance.
+
+`0x006627E0` stores `R+0x2B94=M` at `0x006627FC` and, for a nonnull `M`,
+stores `M+0x2B98=R` at `0x0066281E`. It invokes `M` virtual slot `+0xC0`
+with `R`, selector 0 and pointers to two zero four-float vectors
+(`0x00662806`-`0x0066282E`). The call direction is carrier to source.
+The joint meaning and local offset remain open.
+
+The reciprocal getters check both sides. `0x00662880` returns `M` only
+when it is nonnull and `M+0x2B98=R`. `0x0065E020` returns `R` only when
+it is nonnull and `R+0x2B94=M`. A broken backlink returns null in either
+direction. Replacement in `0x006667F0` first invokes the previous carrier's
+virtual slot `+0xC4`, clears both links and submits that carrier to
+`[R+0x118]` virtual slot `+0x08` (`0x00666832`-`0x0066686A`).
+`0x00665FF0` performs the same detach, link clearing and owner call for
+removal (`0x00665FF4`-`0x0066602E`). The timing of deallocation remains open.
+
+To reproduce this association, disassemble `0x006667F0`, `0x006627E0`,
+`0x00662880`, `0x0065E020` and `0x00665FF0` from the executable identified
+above. Follow the nonnull creation branch and compare the two getter
+predicates with the writes and removal order. The tracked primary
+`CharaActor` table at `0x00FC0D34` places `0x00A60620` at slot 48
+(`+0xC0`) and `0x00A603D0` at slot 49 (`+0xC4`), as indexed in
+[`ffxivgame.vtable_slots.jsonl`](../../config/ffxivgame.vtable_slots.jsonl).
+The constraint update at `0x00A5FF60` and the source's matrix accessor
+`0x0065D480` are the next trace points.
+Visible mounted pose selection, attachment evaluation order, carrier readiness
+and a captured mounted frame remain open.
