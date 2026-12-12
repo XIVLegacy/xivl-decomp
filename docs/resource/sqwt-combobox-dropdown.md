@@ -876,13 +876,30 @@ therefore receive the ordinary guarded focus request. Different row and
 Button sizes, clipping or fractional offsets require checking
 their actual converted samples, extents and strict winner comparisons.
 
+INFERRED under the same geometry and guards, with current route and anchor
+on the middle Button and anchor visibility already 2. Down samples the
+middle Button at Y+7H/4 and the third candidate at Y+9H/4. The third
+Button has score H squared, the first is on the wrong side, and the
+middle yields no distinct candidate. The search can therefore return
+the third Button before an ancestor Cycle fallback. For the conditional
+H=20 witness its score is 400. Decide submits the selection separately.
+
+INFERRED under the same geometry and guards, with current route and anchor
+on the third Button and anchor visibility already 2. Up samples the third
+Button at Y+9H/4, the middle candidate at Y+7H/4 and the first at Y+3H/4.
+Their candidate scores are H squared and nine times H squared. The third
+yields no distinct candidate. The middle Button is the strict winner
+before an ancestor Cycle fallback. For H=20 the scores are 400 and 3600.
+Clipping, fractional offsets, competing descendants or changed ancestry
+require a separate check of the converted samples and candidate search.
+
 STATIC. Cycle is consulted only after the current child search returns
 null at `0x0092C9A3..0x0092C9AB`. Its current receiver is that logical
 parent. A matched Cycle and the caller's cycle flag permit the opposite
 direction traversal at `0x0092CA1F..0x0092CA87`. The selected ListBox's
 declaration does not establish that every endpoint reaches it or that
 all reverse searches remain admitted. Endpoint wrapping remains outside
-these positive first/middle steps. The requested focus change is separate
+these positive adjacent steps. The requested focus change is separate
 from selected-index submission, visibility changes, final anchor pixels
 and the later Decide contract.
 
@@ -1008,6 +1025,17 @@ both with Content `@1393`. A qualified Enter/Operate can therefore request
 owner index 1, closure and the ComboBox Selection for that middle row. The
 native consumer has no caller-specific first-row branch. Each Configuration
 or chat-menu opener must still establish its own admitted instance and route.
+
+INFERRED under the same current graph, shared-panel, source, route and
+property guards, a third Button descendant resolves to index 2 through
+`0x009C3AA0` in both receivers. Its row is `ComboBoxItem_FontSize1_3`
+for Win1 or `ComboBoxItem_FontSize1_6` for Win2, both with Content `@1394`.
+With the anchor already shown and the qualified third Button still focused,
+an admitted fresh Enter/Operate can take the same nested ListBox close and
+outer ComboBox Selection path for index 2, including an equal index.
+The script maps index 2 to size 18. Current input delivery and callbacks
+remain gates. Endpoint wrapping, post-close focus and rendered pixels remain
+open. [Font selector propagation](https://github.com/XIVLegacy/xivl-client-scripts/blob/c70f7cd44d11b700ccc3c0ee080bf9341bc0f45c/docs/log-setting-widget-contract.md#font-selector-propagation).
 
 MEASURED in the [default binding rows](../script/main-menu-command-route.md#key-bindings):
 Up/Down rows 1013/1031 have repeat column 6 equal to 1. Enter Operate and
