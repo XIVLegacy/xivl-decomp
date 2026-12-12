@@ -433,6 +433,65 @@ values remain UNKNOWN. The selected static object is not the unconditional
 same-name result. Full ICommand bodies, target fallback, stop policy, OS/input, session and
 scheduler behavior are outside this resolution join.
 
+#### Retained PushSlot construction and the no-gate route
+
+STATIC. Lookup `0x00928280` walks the current `0x01358728` pointer
+vector in order. The name comparison at `0x009282DD..0x009282EE`
+selects the first equal entry and returns that pointer unchanged at
+`0x0092830F..0x00928315`. The selected object keeps its existing family.
+Fallback `0x00928F90` rechecks lookup at `0x00928FD9`. Its hit arm
+retains that same pointer and returns it at `0x00929060`. Its miss arm
+calls `0x00928C90` at `0x00929096` after a successful allocation.
+The constructor installs `0x0106A78C` at `0x00928CFC`, copies the name
+to `+0x24`, clears `+0x78` at `0x00928D15` and appends the same object
+at `0x00928D5E`. A surviving unmodified result of that fallback keeps
+this RoutedCommand family and zero word when a later lookup reuses it.
+
+STATIC, bounded constructor census. Ghidra direct xrefs identify 177
+calls to `0x00928C90` and 34 to `0x00928D90`. At 206 static initializer
+calls, the preceding `0x00447260` construction supplies a literal name.
+The names and explicit `+0x78` arguments were checked against mapped
+original instructions and data. The 206 names exclude PushSlot. The other
+generic calls supply `PopupHelp.Show`, `PopupHelp.Close` and
+`PopupHelp.Closed` at `0x00924CA2`, `0x00924D06` and `0x00924D69`,
+fixed `ApplicationCommands.Null` at `0x00927D1D`, or the fallback above.
+The Null constructor changes its table at `0x00927D30`. The explicit
+constructor stores its argument at `0x00928E18`. Copy constructor
+`0x00928E90` copies the source name and `+0x78` word at
+`0x00928EF9..0x00928F1A`, installs `0x0106A78C`, and appends at
+`0x00928F64`. The direct xref and four-byte absolute image scans found zero references to
+that copy constructor. Indirect invocation and aliased
+registry, name, table or word mutation remain outside this census.
+
+STATIC. In the form handler, `0x005362F8..0x0053630A` bypasses the
+command-word reads when form `+0x27C` is null or its active byte `+8`
+is zero. The reads at `0x0053632D` and `0x005363F0` belong to the
+[active form-gate arm](#form-gate-object). The no-gate arm continues
+at `0x00536404`. An Executed subscription miss exits at `0x005365DC`,
+before the [six-command debounce](#generic-command-debounce).
+The no-gate path with a subscription miss exits without reading the
+RoutedCommand's `+0x78` value.
+
+INFERRED bounded use. The
+[standard ShopEdit ingress](sqwt-number-input-pointer-edit.md#earlier-layout0-slot-bindings-in-standard-shopedit)
+can use this no-gate condition with its checked subscriptions and ordinary
+ancestor route. Actual current registry membership and command family,
+preview admission, consumed lists, selected scope and additional handlers
+remain conditions. Lua's
+[ActionMenu registration](https://github.com/XIVLegacy/xivl-client-scripts/blob/d4ab5822362b7d90a0f6ddf44f6fb8c03ab6168e/docs/action-menu-page-controls.md#event-registration-and-page-dispatch)
+names subscriptions through `0x0053AB80`; its root arm attaches the form
+handler at `0x0053ABD0` and calls the map writer at `0x0053ABE5`.
+That subscription is distinct from the object selected by name lookup.
+
+Reproduce with the executable identified above, Ghidra CLI direct xrefs
+and disassembly of the named constructors and callers, and an independent
+PE32 section reader. Check each static caller's literal name construction
+and argument before classifying it. The executable has no ASCII or
+UTF-16LE `PushSlotPrev` or `PushSlotNext` literal. This verifies the
+static construction and gate branches. The current retained object and
+physical delivery still need qualification. Installed layout measurements
+are a separate input to the ShopEdit geometry conditions.
+
 ### IsHitTestVisible value and writers
 
 Initializer `0x00F22930` constructs descriptor `0x01359354` from ASCII
