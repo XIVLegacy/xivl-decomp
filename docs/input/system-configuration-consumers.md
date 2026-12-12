@@ -134,7 +134,7 @@ semantic name.
 | `C+0x3C` | Read VA `0x0040317B..0x00403183` (RVA `0x0000317B..0x00003183`); thunk target store VA `0x0041BCF4` / RVA `0x0001BCF4` | Passed unchanged through `FUN_004181D0` to global dword `0x01329888`. The target is a plain-`ret` cdecl callee. | No downstream semantic consumer established. High confidence for global store. |
 | `C+0x40` | Read VA `0x00403188..0x00403190` (RVA `0x00003188..0x00003190`); thunk target store VA `0x0041BCD4` / RVA `0x0001BCD4` | The dword, not a string pointer, is passed through `FUN_004181B0` to global dword `0x01329884`. | No range or meaning shown. High confidence for global store. |
 | `C+0x44` | Read VA `0x00403412..0x0040344C` (RVA `0x00003412..0x0000344C`); table VA `0x00403419..0x00403441` (RVA `0x00003419..0x00003441`) | Selects one of `[60, 30, 20, 15, 10]`, then writes that dword through `FUN_00443DD0` to `GameConfig` group 9, key 10. | No explicit index check. High confidence for per-user write; key meaning unresolved. |
-| `C+0x48` | Compare/store VA `0x00403168..0x00403178` (RVA `0x00003168..0x00003178`) | Equality to zero becomes a byte at fixed startup object `+0x4C`. | Boolean conversion only; producer associates this with its Sound page, but no sound semantic is proven. High confidence. |
+| `C+0x48` | Compare/store VA `0x00403168..0x00403178` (RVA `0x00003168..0x00003178`) | Equality to zero becomes a byte at fixed startup object `+0x4C`. A zero byte selects the [sound device disable arm](#sound-device-disable-arm). | High confidence for the startup gate and its source initialization refusal. |
 | `C+0x4C` | Compare/store VA `0x0040315E..0x0040316F` (RVA `0x0000315E..0x0000316F`); later test VA `0x00401D75` / RVA `0x00001D75` | Nonzero becomes byte global `0x013232B4` and bypasses master gain changes on window activation. Zero enables the [activation gain path](#window-activation-and-master-gain). | High confidence for the window-message gate and gain target. |
 | `C+0x50` | Compare, store and calls at VA `0x00402EB8..0x00402ED5` (RVA `0x00002EB8..0x00002ED5`, exclusive end); thunks VA `0x00418150` and `0x00418160` / RVAs `0x00018150` and `0x00018160` | Nonzero becomes byte global `0x013232B5`. The same span passes constants `1` and `0` to targets that store bytes at globals `0x01329883` and `0x01329881` by VA `0x0041BC74` and `0x0041BC94` (RVAs `0x0001BC74` and `0x0001BC94`). Global `0x013232B5` is read by `FUN_00401820` at VA `0x0040191D` / RVA `0x0000191D` and by `FUN_00401C20` at VAs `0x004021EE` and `0x0040223B` (RVAs `0x000021EE` and `0x0000223B`). | Boolean and constant stores are proven; mode or synchronization name unresolved. High confidence. |
 | `C+0x54` | Test VA `0x004031EC..0x004031F3` (RVA `0x000031EC..0x000031F3`) | Nonzero selects the string-and-value write path for `GameConfig` group 9, keys 3, 4, and 5. Zero selects the else path that writes empty/zero values for those keys. | Only a gate is proven; no semantic name. High confidence. |
@@ -250,9 +250,38 @@ at VA `0x00B68CB1`. The linear advance `FUN_00B56ED0`
 subtracts elapsed time from the remaining count and snaps to
 the target when the count expires.
 
-The `C+0x48` Disable Sound Device label comes from the utility.
-The traced game-side join for that separate field ends at the
-startup object's `+0x4C` byte.
+## Sound device disable arm
+
+STATIC. The [Config utility](config-utility-settings.md#remaining-settings-captions-options-and-timing)
+labels `C+0x48` Disable Sound Device. The game reader defaults it
+to zero. Startup writes 1 for zero and 0 for nonzero to field
+`+0x4C` of the object published through pointer `0x01323914`.
+The `FUN_004E8680` call at VA `0x004E86AB` reaches
+`FUN_00A49450`, which tail-jumps to
+`FUN_00A51E30`.
+
+`FUN_00A51E30` reads that exact object field at VA `0x00A51E35`.
+A nonzero byte selects `FUN_00B91B70` at VA `0x00A51E43`.
+A zero byte selects `FUN_00B91C40` at VA `0x00A51E5B`.
+Both pass the startup object's dwords `+0x50` and `+0x48`
+and call `FUN_00B91090(0x10, 0xFFFF)` after the selected initializer.
+This selects the second arm for any nonzero `C+0x48`.
+
+`FUN_00B91C40` calls the shared initializer `FUN_00B91B70`
+and unconditionally sets the bytes at `0x01367661` and
+`0x01367D71` to 1 at VA `0x00B91C54` and `0x00B91C59`.
+The shared initializer can also set both bytes after a failed
+provider check. A nonzero `0x01367661` sends native source
+initialization `FUN_00B8AE60` from VA `0x00B8AEAF` directly
+to its false result at VA `0x00B8B2DE`. The early branch
+skips the output device virtual call at VA `0x00B8B2D6`.
+The device's shared initialization runs before the disable flags
+are set. Resource scheduling under the disable flags and
+other output paths remain outside this trace.
+
+Reproduce the branch and call operands with `llvm-objdump`
+21.0.0 on the pinned game image. Ghidra call references
+join the startup caller and the source initialization callers.
 
 The focused normalized-block review covers VA `0x00402E7E..0x00403555`
 (RVA `0x00002E7E..0x00003555`, exclusive end). It does not cover the rest of
