@@ -570,6 +570,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Pack, ChunkRead, and ZiPatch architecture](resource/sqpack.md)
 - [Stronghold door owners](resource/stronghold-door-owners.md)
 - [Transmission Tower rendering](resource/transmission-tower-rendering.md)
+- [Transmission Tower shutter clock](resource/transmission-tower-shutter-clock.md)
 - [UI form path strings](resource/ui-form-path-strings.md)
 
 ## Lua and UI
