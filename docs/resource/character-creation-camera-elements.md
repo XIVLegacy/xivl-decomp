@@ -289,3 +289,120 @@ Read the strings at `0x00FC01F4..0x00FC026C`, `0x0104A234`, `0x0104A4B0..0x0104A
 `0x0104BC20..0x0104BC58`, `0x0104BD94..0x0104BDF8` and `0x0106C4EC..0x0106C514`,
 the bytes at `0x006643F0..0x0066445F`, `0x0085E888..0x0085E895`, the dwords at
 `0x0104BC74..0x0104BC8C` and the bytes at `0x012D171A..0x012D171E`.
+
+## Qualified ordinary c001 Goobbue focus
+
+STATIC. The ordinary unlocked key-0 update also uses the look-at helper.
+At `0x007F3E45` it loads the context's retained actor from `+4` into ECX,
+then calls `0x00664100` at `0x007F3E48`. The earlier actor resolution and
+virtual `+0x258` test remain conditions under
+[the endpoint writer](../actor/camera-transform-inputs.md#retail-endpoint-writers).
+For a current CharaActor with state byte `+0x1350` equal to 15 or 91,
+family `+0x2B9C` nonzero selects cached CAM_GB at `+0x18C0` through
+`0x006642AC..0x006642EE`. Family 1 is the selected
+[Goobbue resolver profile](../actor/goobbue-mount-resolver.md).
+This changes the source actor's focus input without redirecting the camera
+to the carrier actor.
+
+### Qualified lookup and setup snapshot
+
+The primary CharaActor table `0x00FC0D34` selects name resolver
+`0x0065D420` at `+0x54` and matrix accessor `0x00661FC0` at `+0x60`.
+Both first test actor slot `+0x2AC`, `0x006694B0`, which returns
+`(u32(actor+0x2B70) >> 4) & 1`. The
+[body load](../actor/body-resource-inputs.md#packing-count-and-exact-model-call)
+sets that bit before binding the model. The
+[completed-load setup](attribute-resource-and-scene-binding.md#group-flag-setters)
+reaches `0x00664890` from CharaVisual selector 3 after a successful
+CharaActor cast. These are current table, load and callback conditions.
+
+Setup resolves `EID_CAM_GB` through `+0x54` at `0x00664DF4`, retains
+the ID at actor `+0x16B4`, then queries it through `+0x60` at
+`0x00664F0F`. Stores `0x00664F14/1F/2A/35` cache the returned four rows
+at actor `+0x18C0..+0x18FF`. This is the setup query and retained result,
+not a demonstrated per-frame refresh of that matrix. Setup also sets
+`+0x2B70` bit `0x200` at `0x006650F9`. With that bit clear,
+`0x00664100` returns the previous `+0x1940` without recalculating it.
+
+The name resolver calls `0x00854F10` on actor `+0x143C` with selector
+9 and pair 0. The [auxiliary actor search and model provider](../actor/nameplate-layout-and-attachment.md#eid_name-model-record-and-world-position)
+remain ordered inputs. The following model result requires no earlier
+eligible auxiliary match and the actual ElementId compositor selecting the
+identified c001 row. A different provider or a fallback is not this result.
+
+### Installed row and three triples
+
+MEASURED. The installed `client/chara/pc/c001/skl/0001` is 54672 bytes,
+SHA-256 `d90a756fc1cba6f03bb8dc102b367feb905b5e57a00d209ff4fccddaa17cd031`.
+The [typed model member](../actor/nameplate-layout-and-attachment.md#installed-c001-example)
+at physical path `[3,1,0]` covers `[0x5B10,0x7D56)`, with type
+`0x00656C62` read at `0xD2C0`. Its 8774-byte payload SHA-256 is
+`d4d64ad56d65a25279ebff561b82d198612dce9183d03f718d8e4d0e97053a4c`.
+The version-3, endian-byte-zero table has 139 records and one exact
+`EID_CAM_GB` match, row 137. Its joint is `n_root`. The joint and
+attachment strings begin at whole-file offsets `0x7701/0x7D3F`.
+
+| Triple | Whole-file offset | Value | Selected role |
+|---|---|---|---|
+| Fixed record `+0x08` | `0x6C78` | `(0,2.869999885559082,0)` | Local translation |
+| Fixed record `+0x14` | `0x6C84` | `(0,0,0)` | No read in the selected matrix path below |
+| Separate row-137 triple | `0x731C` | `(0,0,0)` | Local rotation |
+
+The translation's Y has binary32 bits `0x4037AE14`. Parser table
+`0x0109ACC8` slot `+0x10` selects `0x00A46F90`, reading fixed record
+`+0x08`. Slot `+0x18`, `0x00A46E10`, returns a pointer to that same
+triple. Slot `+0x14`, `0x00A47000`, reads the separate rotation array,
+whose base is fixed-array end (`0x00A46F5E..0x00A46F6A`). The retained
+compositor's translation wrapper `0x00C51B40` uses its pointer getter
+`0x00C51E10`; rotation wrapper `0x00C51DC0` forwards to the selected
+parser's `+0x14`. This selected path does not interpret the zero triple
+at fixed record `+0x14` as another offset or a scale vector.
+
+### Root-space result and current actor basis
+
+STATIC. With a current Drawable, model slot `+0x10C`, `0x008DE8D0`,
+reaches name lookup `0x008DD880`. An ElementId hit receives tag
+`0x01000000`. Actor `+0x60` reaches `0x00855030`; with no auxiliary-selector
+bits set it uses `0x007CCF50 -> 0x00A5FE80`. Under the retained
+RaptureModelObject table, this calls model `+0x118`, `0x008DEE40`, then
+`0x008DE550`. Its tagged branch clears that tag and calls `0x008DE3B0`.
+A valid current provider and index reach `0x00A3ED80` at `0x008DE418`.
+
+Let G be the first four rows of the remapped joint's `0xA0`-stride output.
+`0x00A3ED90..0x00A3EDA1` obtains that address from the populated signed-short
+remap and skeleton output base. Calls `0x00A3EDB2/0x00A3EDF7` obtain the
+local translation and rotation. `0x00A3EE38` builds the local rotation,
+the fourth row is replaced with the translation and W=1, and
+`0x00A3EE6B` produces `L * G` in row-vector notation. Unlike the separate
+nameplate path through `0x00A3EC70`, this root-space accessor does not first
+multiply G by the skeleton/world matrix. Valid remap allocation, current
+joint output and unchanged provider remain required.
+
+INFERRED from those operands and `0x0061D050`. Let K be the cached setup
+result `L * G_setup`, S the diagonal XYZ scale obtained from actor `+0x9C`,
+and R the rotation matrix built from actor `+0x94`. Helper calls
+`0x00664206/0x006642EE` form `K * (S * R)`. It adds the current actor
+`+0x88` position to that product's translation at `0x00664258..0x006643AE`,
+then forces output W to zero and updates `+0x1940`. No homogeneous divide
+occurs. This uses the source actor's current scale, rotation and position.
+It does not use the carrier's current root height as the focus.
+
+For the installed row with identity `G_setup`, K is translation
+`(0,2.869999885559082,0)`. The paired c001 root's serialized constructor
+translation/quaternion/scale are `(0,0,0)`, `(0,0,0,1)` and `(1,1,1)`
+under the [constructor-pose contract](skeleton-constructor-pose.md#serialized-groups-and-selectors).
+Those inputs establish an identity constructor pose, not the root's state
+at every setup callback. With that identity snapshot and a level yaw-only
+actor rotation, focus XYZ is actor position plus
+`(0,2.869999885559082 * scaleY,0)`. A live setup snapshot need not be identity.
+
+Reproduce with section-mapped reads of the identified PE and LLVM i386 or
+Ghidra disassembly of the named accessors, setup and key-0 call. Verify the
+primary actor/model/parser/compositor cells. Select the installed member
+through its three physical rows, bound the selected views and type word,
+then verify row 137 and all three triples. An AUTHORED finite check uses
+identity G, scaleY=2 and actor Y=11, yielding binary32 focus Y
+`16.739999771118164`. Choosing CAM_CHO or omitting scale changes that result.
+Changing only the extra fixed triple leaves the two selected getter inputs
+unchanged. These checks do not execute the client or establish a live winner,
+setup-time pose, cache lifetime or displayed framing.
