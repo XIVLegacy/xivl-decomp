@@ -12,7 +12,8 @@ PE32 i386, base `0x00400000`, 15996808 bytes, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
 All addresses are VAs. Evidence IDs NI-POINTER-ROUTE, NI-POINTER-EDIT,
 NI-POINTER-COMMAND, NI-KEYBOARD-DIGIT, NI-DIRECTION-CANDIDATE and
-NI-DIGIT-FOCUS-RECIPIENT and NI-SHOP-DIGIT-KEY-INGRESS are STATIC. NI-POINTER-ASSET
+NI-DIGIT-FOCUS-RECIPIENT, NI-SHOP-DIGIT-KEY-INGRESS and
+NI-SHOP-DIGIT-VERTICAL-STOP are STATIC. NI-POINTER-ASSET
 and NI-POINTER-LUA are decoded client data. Ghidra CLI, Apple LLVM 21.0.0
 and an independent PE section reader establish the instruction and table
 identities.
@@ -693,6 +694,99 @@ gives each digit a column. Which control the full scan returns for
 each direction still requires the effective IsTabStop, layout and
 focus state. Physical ingress to the digit,
 repeat cadence and live delivery remain open.
+
+### A sufficient vertical stop inside standard ShopEdit
+
+STATIC. A failed search does not always ascend to the Window. In
+`0x0092C920`, the exact current logical parent supplies the
+DirectionalNavigation read at `0x0092C9AB..0x0092CA10`. After a non-Cycle
+result, `0x0092CAA9` tests that parent's membership in `0x013615B0`.
+With no membership, true Focusable at input `+4` and true IsTabStop at
+primary `+0xE4`, `0x0092CAB5..0x0092CAD8` returns null through
+`0x0092CAF4`. The ascent call at `0x0092CAED` is bypassed. The
+[scope registry](sqwt-qualified-property-lookup.md#actionmenu-stackpanel-focus-declarations)
+uses the exact owner. A Window scope alone does not give its numeric
+child membership. The scope-test option at `0x0092D304..0x0092D326` requires zero in
+event integer 7. The one-integer binding record retains that zero under
+the [ordinary record initialization](sqwt-command-parameter-grammar.md#parser-entry-and-record-layout).
+
+STATIC. Retain the [constructed numeric graph](sqwt-number-input-digit-grid.md#control-and-template-grid):
+NumberLabel D is a child of embedded Grid G, and G is the current template
+root attached beneath box C. The Control defaults on C are Focusable
+and IsTabStop true, as recorded under [focus before the quantity step](#focus-before-the-quantity-step).
+The separate attached FocusScope default is false. The digit arrows
+request Focusable false. C also requests false for its maximize and
+minimize Buttons at `0x0069D7D7` and `0x0069D7E8`, through
+`0x0093C3C0` and descriptor `0x0135975C`. These constructor and handler
+facts do not establish the current bounds, clipping, editor state,
+changed properties or child attachments.
+
+STATIC. On the ordinary rectangle path, `0x0092B030` takes rectangle
+left X at `0x0092B047..0x0092B04F` and height times 0.5 at
+`0x0092B051..0x0092B05B`. It does not take half the width. The search
+adds Visual offsets through the current `+0xA4` chain, storing each sum
+as binary32 before conversion (`0x0092C5E1..0x0092C612`). Keep that
+order when deriving references. A final rectangle plus half its height
+is not an independent proof of the same stored reference.
+
+STATIC. `0x009D6600` supplies a signed 32-bit result in EAX.
+With `0x0137B8E8` nonzero, `0x009D6612..0x009D661B` stores the input
+as double and uses CVTTSD2SI. The zero branch at
+`0x009D6636..0x009D66AA` obtains an x87 rounded integer, subtracts it
+from the original input and corrects by the residual sign and carry.
+For binary32 inputs of magnitude below 2^24 and normal return, both
+branches give the same truncation toward zero in EAX. The direct flag
+writer at `0x009F6600` takes the CPU/guarded-instruction probe result
+from `0x009F659B`. Static initialization does not establish the running
+flag or floating-point exception state.
+
+INFERRED sufficient geometry. Require the retained graph, a nonscope C
+with the two true eligibility flags and no Cycle value on G or C, the
+constructed child vectors with no foreign child, and no eligible
+focusable tab-stop descendant outside the generated digits. This
+includes inactive editor and ineligible arrow and limit subtrees.
+Require the ordinary clear-`+0x204`-mask-`0x20` rectangle path for G and
+the digits, fully visible unclipped rectangles with positive extents,
+and finite in-range inputs to the conversions above. Let (Xs,Rs) be D's
+converted left and vertical reference after the stored offset sums, and (Xj,Rj) those of
+G or another digit. Require each pair to differ from (Xs,Rs), excluding
+the immediate reference-equality arm at `0x00929E00`. Each nonnegative
+q is the truncated height from primary `+0xA8` with argument 1, shifted
+right by 2. That getter's clip intersection must preserve the supplied
+height. For Up require Rs-qs <= Rj+qj. For Down require Rj-qj <= Rs+qs.
+Require the signed additions and differences in range. The strict
+vertical-side test at `0x00929E36..0x00929E54` then rejects that
+candidate before descendant search. Both inequalities can hold with
+different heights and fractional positions or widths. Even widths are
+not required. The current D is skipped by identity. With all G and
+peer-digit candidates rejected, both searches are empty and C stops
+ascent. Done and Back, outside C, are not visited on this qualified path.
+
+STATIC. A false movement result makes FrameworkElement issue
+`ApplicationCommands.NotMovedFocus` (`0x01357DC8`) with the direction
+at `0x0092D330..0x0092D35C`. This nested command precedes return to
+NumberLabel and its separate configured value step. The ordinary
+NumberLabel, integer Slider, NumberInputBox, Window and Desktop arms
+do not assign a new focus for that command. The checked ShopEdit,
+common and Desktop connector chunks contain no NotMovedFocus name
+constant. The selected numeric and Window dictionaries and default
+style also contain no NotMovedFocus action, and the shipped consumed
+lists above omit it. Preservation on this path also requires the
+absence of a current additional handler, subscription, registry
+replacement or nested-command interceptor.
+
+The geometry conditions are current inputs. Verify them from the same
+credited layout and retained digit identities before admitting a key,
+and recheck the input owner before the value write and callback.
+The named callback still tests focus-within at delivery. Constructor
+facts alone do not establish this geometry, successful focus admission
+or a live ShopEdit key result. Reproduce the stop and ordering checks
+with Ghidra and section-mapped original instructions at
+`0x0092CA89..0x0092CAF6`, `0x0069D6E1..0x0069D7E8`,
+`0x0092AF70..0x0092B07F`, `0x00929E00..0x00929E54` and
+`0x0092D304..0x0092D378` and `0x009D6600..0x009D66AA`. The supplied
+finite geometry is a sufficient case. The native rectangle and focus
+target remain current inputs to verify.
 
 ## ShopEditWidget mode 12
 
