@@ -807,6 +807,90 @@ the cited addresses against the file-backed PE instructions. The selected
 Button style is in `common/default.style`, 353783 bytes, SHA-256
 `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`.
 
+### One qualified vertical font Button step
+
+STATIC. With the inline owners' null ItemsSource retained, the indexed
+preview scan above does not supply the step. When the current MoveFocus
+recipient is its row Button, input `+0x64` selects `0x0091CD60` and mode
+`+0x68` selects `0x0092E650`. Direction 4 is Down and direction 2 is Up.
+The anchor visibility test at `0x0092E672` precedes the directional call.
+Failure requests anchor visibility and returns no candidate. With that
+gate already open, `0x0092E808..0x0092E815` passes the complete current
+Button as both starting element and original geometry source to
+`0x0092C920`. A returned complete element is adjusted to its input
+interface at `0x0092E824` and can receive the ordinary focus request at
+`0x0091CD7F`. Focus preview and current eligibility remain required.
+
+STATIC. `0x0092C920` checks current primary `+0xB4`, then the logical
+parent at element `+0x240`. Button and ComboBoxItem cells `0x01073D60`
+and `0x010808B0` select constant-false `0x0092A0F0`. At each admitted
+level, `0x0092C99C..0x0092C99E` searches the parent's retained child
+vector at `+0x260`, keeping the original Button as the score source.
+The parent recursion at `0x0092CADA..0x0092CAED` keeps that same source.
+Current graph and stop predicates still qualify reaching the row panel.
+
+STATIC. The candidate walk checks effective visibility at
+`0x0092C675..0x0092C68A`. The ordinary clear-`+0x204`-mask-`0x20`
+arm builds source and candidate samples through `0x0092B030`,
+`0x0092AF70` and `0x0092AFD0`. It sums visual `+0x24/+0x28` along
+`+0xA4`, then converts through `0x009D6600`. Button and ComboBoxItem
+primary `+0xA8` cells `0x01073D54` and `0x010808A4` select
+`0x0092C140`, whose ordinary rectangle uses actual width `+0x1B4` and
+height `+0x1AC`. The candidate's ancestor extent from `0x0093F3C0`
+intersects that local rectangle at `0x0092C73B`. A zero resulting width
+or height skips it. This uses native geometry and clip extents. Effective height remains a
+current rectangle value.
+
+STATIC. Directional score `0x00929E00` rejects the wrong vertical side.
+The ordinary nonoverlap score uses `0x00929DB0`, with a weighted vertical
+delta and a horizontal delta, and saturates large results. Candidate
+comparison is at `0x0092C7DF..0x0092C805`. A candidate that is not itself
+Focusable, enabled and a tab stop is recursively searched at
+`0x0092C837..0x0092C852`. This permits the selected row's IsTabStop False
+while retaining an eligible Button descendant. A null descendant or the
+current anchor recipient is excluded at `0x0092C859..0x0092C869`.
+
+INFERRED sufficient first-step geometry. Retain the published selected
+graph and order, with the current keyboard route and anchor on the first
+Button. A sufficient concrete logical graph has the panel's current
+`+0x260` vector equal to the three rows, each row's vector equal to its
+one Button, and those current logical parent links in reverse. Require
+the three row boxes and their Buttons to be fully visible native rectangles
+with the same integer left X, positive width, common height H and tops Y,
+Y+H and Y+2H. Let H
+be positive and divisible by 4, with the conversions, score arithmetic
+and offsets in range. Require the ordinary rectangle arm, no competing
+eligible descendant, unchanged ancestry and no earlier interception.
+Then Down samples the first Button at Y+3H/4 and the next two candidates
+at Y+5H/4 and Y+9H/4. The second row's score is H squared and the third's
+is nine times H squared. The first row yields no distinct candidate.
+The search therefore returns the second Button before consulting an
+ancestor Cycle fallback. For an exact conditional H=20 fixture the two
+scores are 400 and 3600. The installed row height remains a runtime input.
+
+INFERRED under the same geometry and guards, with current route and anchor
+on the middle Button, Up samples it at Y+5H/4 and the first candidate at
+Y+3H/4. The first Button has score H squared, the third is on the wrong
+side, and the middle yields no distinct candidate. The first Button can
+therefore receive the ordinary guarded focus request. Different row and
+Button sizes, clipping or fractional offsets require checking
+their actual converted samples, extents and strict winner comparisons.
+
+STATIC. Cycle is consulted only after the current child search returns
+null at `0x0092C9A3..0x0092C9AB`. Its current receiver is that logical
+parent. A matched Cycle and the caller's cycle flag permit the opposite
+direction traversal at `0x0092CA1F..0x0092CA87`. The selected ListBox's
+declaration does not establish that every endpoint reaches it or that
+all reverse searches remain admitted. Endpoint wrapping remains outside
+these positive first/middle steps. The requested focus change is separate
+from selected-index submission, visibility changes, final anchor pixels
+and the later Decide contract.
+
+Reproduce with Ghidra 12.1.4 and the identified executable and carriers.
+Compare the cited branches with the file-backed instructions. For the
+conditional geometry witness, use the integer samples from the ordinary
+rectangle arm and compare both directions before applying focus.
+
 ### Caption ToggleButton release and label press
 
 MEASURED. In the authenticated Log template above,
