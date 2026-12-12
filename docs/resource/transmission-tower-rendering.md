@@ -274,9 +274,10 @@ argument is the retained vector when the hook is absent or preserves it.
 Clear flag `0x40` skips the scale dispatch.
 
 The shared [clip delta path](ferry-door-schedulers.md#conditional-ordinary-clip-delta)
-governs conditional update steps. These clips do not establish a Tower
-wall-clock duration, first or last visible sample, context side effects,
-simultaneous request arbitration, collision or audible output.
+governs conditional update steps. The [selected Tower clock](transmission-tower-shutter-clock.md)
+records the ordinary Layout rate, immediate zero-phase start and competing
+seek path. Wall-clock duration, delivered samples, context effects,
+simultaneous request arbitration, collision and audible output remain open.
 
 The offsets were recovered from a declaration-driven LYB and SCB walk
 with the [world layout format](https://github.com/XIVLegacy/xivl-tools/blob/fd4c97d89eab3bbbf657021297e3d78156c63319/docs/formats/world-layout.md)
