@@ -293,10 +293,10 @@ Recipe:
 
 ## Local levequest confirm dialog slots
 
-Same build identity and label as above ("runtime-confirmed, recomp build",
-recomp commit `77f6df6`, executable SHA-256
-`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, 15996808
-bytes).
+Runtime-confirmed on the macOS recomp build. The launch used the runner from
+checkout `77f6df69552804abb7ba2bc88f68b64971fb2435`. The received-parameter log
+and matching dialog captures establish the observations below. Build identity
+for this run is tied to the launch checkout.
 
 Static claim: `CraftJudge.confirmLeve` passes the leve id, the variant and the
 last four of its values to `DesktopWidget.askJournalDetailWidget` with selector
