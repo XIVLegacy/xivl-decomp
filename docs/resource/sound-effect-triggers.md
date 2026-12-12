@@ -34,6 +34,7 @@ paths below use the numeric form `data/BB/BB/BB/BB.DAT`.
 | The module keeps three request objects. The entry functions address the third, and not every effect play uses it | STATIC | [Number split](#number-split-and-category-table) |
 | The installation banks hold 83, 110, 425, 18 times 55 and 1 files | OBSERVED | [Installation banks](#installation-banks) |
 | Decoded markup holds 1012 actions in 200 template files with file numbers 1 through 82 | OBSERVED | [Markup census](#markup-census) |
+| The four ordinary localized standard Title Buttons select a template whose Button Click action requests file number 51 | OBSERVED | [Localized Title button sounds](#localized-title-button-sounds) |
 | The desktop root template maps six commands to file numbers 9, 8, 7, 6, 41 and 2 | OBSERVED | [Desktop root sounds](#desktop-root-sounds) |
 | The containers of file numbers 2, 6, 7, 8, 9, 41, 42 and 59 hold one stream each, no loop region and bus byte 4 | OBSERVED | [Desktop root sounds](#desktop-root-sounds) |
 | Two driver texts differ only in the VOICE bus number and the mode value picks one | STATIC | [Driver configuration](#driver-configuration) |
@@ -246,6 +247,88 @@ records one template that uses file number 3 for `MouseEnter` and
 `GotKeyboardFocus`, 4 for `Click` and `ApplicationCommands.Operate` and 1 for
 `UILuaCommands.Cancel`. The census generalizes that shape. The ActionMenu page
 commands below give a separate instance of a script-driven sound request.
+
+### Localized Title button sounds
+
+OBSERVED. The installed standard `system/bootup/TitlePhase.en.form` names
+`system/bootup/TitlePhase.en.tpl` at decoded line 5. Its `Button_Start`,
+`Button_Movie`, `Button_Credit` and `Button_Exit`, in that order at lines
+19-22, each explicitly select `ControlTemplate_SE`, `SqwtStyle=BTN_title`
+and `Anchor=None`. The template key at line 25 targets Button. Its sound-bearing triggers are:
+
+| Kind | Event or command | SourceType | FileNumber |
+| --- | --- | --- | ---: |
+| EventTrigger | MouseEnter | Button | 3 |
+| EventTrigger | GotAnchor | Button | 3 |
+| EventTrigger | Click | Button | 51 |
+| CommandTrigger | ApplicationCommands.Operate | Button | 51 |
+| CommandTrigger | UILuaCommands.Cancel | Omitted | 1 |
+
+The Click trigger at lines 82-84 contains only its SoundPlayerAction. Each
+listed action declares only FileNumber, so the native
+[defaults](#soundplayeraction) supply Index 0, Volume 1.0 and Priority 0.
+The focus cue belongs to GotAnchor. Physical delivery of Click, Operate
+and Cancel requires the corresponding runtime route.
+
+The Japanese, German and French standard forms select their own matching
+localized templates and the same four Button attributes. All four templates
+have the exact sound rows above and a Click trigger containing only the
+sound action. The English, German and French decoded template bodies have
+the same SHA-256. The authenticated SQEX carriers are below, with paths
+relative to `client/sqwt/system/bootup`.
+
+| Carrier | Bytes | SHA-256 |
+| --- | ---: | --- |
+| TitlePhase.ja.form | 4888 | b60f24ae75f96eee2f1e4ad6de665d7ce048f203799760dd429a237a08247f87 |
+| TitlePhase.en.form | 4888 | 952a6f918eacb11419e81417d73f0c3a019e001a2aae675201f77762c7f75f17 |
+| TitlePhase.de.form | 4888 | eac4585e7f9a96aedb1bf9b7d08b05424e832750f6fc0ffff5c1051f8dcdc8b2 |
+| TitlePhase.fr.form | 4888 | 322880082acbef0409751c85222b628abc6be3a3f154e3b8c5030eaf1ed9e5cf |
+| TitlePhase.ja.tpl | 7195 | 3eb2d7a85f96517dbe42e3105d743b46205b9ac0ee3654dfa05e744f044fb390 |
+| TitlePhase.en.tpl | 7241 | ddcd6447c9f4d801dbc32aae2d8fe6760a0de2f5613cb898f985c638ad6750dd |
+| TitlePhase.de.tpl | 7241 | fa8754b0f3b4da8c9191bb4355ca6af5d23a68ae4119bc82b1e25409adce2f64 |
+| TitlePhase.fr.tpl | 7241 | 81f32ea15deb54a52278ced54a89ccca217462f663bafff5827bfd8009d8bdd4 |
+
+The English decoded form is 4880 bytes, SHA-256
+`5f99103e6d82c365e2dde2fed2ae8d2f99cb1fcae6123128561dbb80817ed699`.
+Its decoded template is 7233 bytes, SHA-256
+`9d5edb63d710d30b70b57e0b31f0a362fa277bc4a975860a0841c36bab321993`.
+File number 51 selects category 0 index 51 and resource `0x035B0033` by the
+[number split](#number-split-and-category-table). The numeric-path install
+file `data/03/5B/00/33.DAT` is 117600 bytes, SHA-256
+`d9d0bb5678f7ddde58ec44518d34099046a3b5b89687155c26148d9ae7165205`,
+and has the SEDBSSCF signature. The formatter-mode qualification above still
+applies.
+
+STATIC. The [Title owner](bootup-phase-owners.md#title-screen) independently
+finds these four names and registers Click handlers. For Start, slot 4 at
+`0x010533BC` selects `0x00886900`, the name push is `0x0088694A`, and
+`0x0088727D` pushes Click descriptor `0x0135E624`. The initializer
+`0x00F25EB0` uses the Click name at `0x01075FD4`. Ghidra CLI instruction
+reads were compared with the pinned PE section mapping for this join.
+A Click admitted to the selected template can therefore request 51 through
+the nonnull interface and [pending request](#pending-request) path. Equal
+priority replacement still applies. This establishes a conditional sound
+request, with current attachment, physical delivery, callback order, update
+timing and audible playback awaiting observation.
+
+The unlocalized `TitlePhase.tpl` is a separate 1783-byte carrier, SHA-256
+`4ab02bdc2bed7321b832291807fcac1028774d3a30fb56a98b72973d63804422`.
+The localized sound template is declared in the four files above. The checked
+`system/bootup/CharacterSelectionPhase.form` (2507 bytes, SHA-256
+`94a4f819381de4b20ebb77b2e3fad4d7f2cf2370a9ab3c19940cdacc31996698`)
+Buttons name BTN_basis with no local Template. Its
+`system/common/default.style` entry supplies Frame skin properties.
+Character-select effective Button templates, their sound triggers and the SD
+Title variant require separate traces.
+
+Reproduce by checking the carrier digests, then use the SQEX decode method
+of `tools/census_sqwt_tab_scroll_text.py` with the published
+[Blowfish decoder](https://github.com/XIVLegacy/xivl-tools/blob/7f87e51fd3603b254f986f01a2c6297df37d0ee3/tools/blowfish.py).
+Parse the decoded documents in memory, resolve each explicit Template key
+through the form dictionary Source, and compare trigger kind, SourceType,
+event or command and the complete sound-action attributes. Check that the
+Click trigger has no sibling action. Changing the selected key or using the
+unlocalized template fails this exact profile.
 
 ### Desktop root sounds
 
@@ -1202,7 +1285,7 @@ A reimplementation of the UI sound path may rely on the following.
 
 ## Open boundaries
 
-- The event that fires each markup file number beyond the trigger kind counts.
+- Markup event-to-action joins beyond the selected declarations above.
 - The client unit of `Volume` 100 on two markup actions.
 - 3D placement, the SCD priority switch and the sound a bus past its input
   limit ends.
