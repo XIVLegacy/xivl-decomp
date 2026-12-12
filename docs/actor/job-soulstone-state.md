@@ -37,7 +37,9 @@ and stores zero to the job byte at `0x006ED77D`.
 The separate initializer at `0x006F0220` reads its input byte at `+0xC6`
 at `0x006F026E` and writes the actor's job byte at `+0xF1` at
 `0x006F0275`. That direct store bypasses the changed-job setter and its
-callback. These are distinct initialization and changed-value paths.
+callback. [Peer PlayerBase job initialization](peer-player-job-initialization.md)
+identifies the input from the NullActorImpl pending record and the separate
+queued and bound paths of the same opcode.
 
 The changed-job setter has these effects:
 
