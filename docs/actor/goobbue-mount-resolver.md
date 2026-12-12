@@ -501,3 +501,125 @@ call target or the walk name must fail its corresponding assertion. Family
 zero must leave `ch` unchanged, and family 1 must produce `gb` without changing
 the selected loop suffix. A retail mounted walk/run requires a separate runtime
 trace.
+
+## Qualified mounted stop to idle
+
+STATIC. Use C, S and H from [sustained mounted gait](#sustained-mounted-gait),
+with mounted machine P at `S+0x1D0`. Requested level 0 reaches
+`0x008B5C40` through `0x008BFA89`. This section qualifies a held forward
+walk loop, `P+0x2C=0xC`, or run loop, `P+0x2C=0x15`, whose final motion
+keys and effective current Cibm rows are the ones below. It does not qualify
+start, reverse, mounting or dismounting transitions.
+
+`0x007A4950` extracts an unsigned bound from bits 22..29 of current metadata
+word `H+0x258`. A zero bound returns false before reading `H+0xE8`.
+For a nonzero bound and finite scalar, it returns true only while
+`H+0xE8 < bound` (`0x007A4951..0x007A4984`). Equality is false. The false
+result at `0x008B5C88` selects `0x008B66F6`, whose tables
+`0x008B7178/0x008B7184` route prior `0xC` to `0x008B6713` and prior
+`0x15` to `0x008B6C37`. This arm uses neither a self/peer split nor the
+heading arguments computed by the upstream mounted callback. The true
+predicate takes a different branch and is outside this profile.
+
+The untimed arm calls `0x007A4A10`, which uses `0x007D0B70` on
+`C+0x2130`. Clear flag bit 1 at that component `+0x68` gives 0, and set
+bit 1 gives 1 (`0x007A4A10..0x007A4A26`). It is not an alternating
+counter. The arm copies current state to `P+0x30`, then stores the stop
+state below at `P+0x2C`. The mounted name table and family helper produce
+these compact keys before the separate name-override maps apply.
+
+| Held state | Flag result | Stop state | Family-1 key | State store |
+| --- | ---: | --- | --- | --- |
+| `0xC` | 0 | `0xD` | `cbnm_gb_01fstpl` | `0x008B69DD` |
+| `0xC` | 1 | `0xE` | `cbnm_gb_01fstpr` | `0x008B675B` |
+| `0x15` | 0 | `0x16` | `cbnm_gb_02fstpl` | `0x008B6F01` |
+| `0x15` | 1 | `0x17` | `cbnm_gb_02fstpr` | `0x008B6C7F` |
+
+OBSERVED. The two [installed bank inputs](#installed-idle-and-root-correspondence)
+contain these bounded metadata members. Whole-input offsets and physical RES
+rows use the directory recipe above.
+
+| Bank | RES name | Row | Offset | Length | SHA-256 |
+| --- | --- | ---: | ---: | ---: | --- |
+| c001 `act/cmn/rid/base/0000` | `cib\cibm\pc\c001\c001_gb_normal` | 32 | 123984 | 1246 | `5b7a8fd33b02473f054c2332dfbd4c902905d9bcffe27f6a69dff8e9b64f625e` |
+| m048 `act/cmn/rdd/base/0000` | `cib\cibm\mon\m048\m048_gb_normal` | 9 | 53836 | 1246 | `fdeaf394c74695cbd978699877307975425608ca7d9344e1b106dc24cb9dc6c7` |
+| c001 `act/cmn/rid/base/0000` | `cib\cibt\template\bt_small\cbnm_gb_id0` | 29 | 122212 | 84 | `51cdc73f7a30d604bc3c2a3a7fcc6aa91e05fac547be35f1ec5f106364b723ed` |
+| m048 `act/cmn/rdd/base/0000` | `cib\cibt\template\bt_small\cbnm_gb_id0` | 6 | 53704 | 84 | `51cdc73f7a30d604bc3c2a3a7fcc6aa91e05fac547be35f1ec5f106364b723ed` |
+
+Each Cibm has 27 rows under the [native Cibm loader and row layout](remote-actor-auto-move.md#cibm-metadata).
+In both, rows 11 and 20 name the walk and run loops. Rows 12/13 name the
+two walk stop keys and rows 23/24 the run stop keys. All six rows have
+`cbnm_gb_id0` as their second name. Decoder `0x00851770` packs their
+output word `V+0x24` as `0x80000000`, stored at current `H+0x258` by
+`0x007B1D40`. In this effective map profile the held loop therefore has
+bound 0. This arm does not depend on the producer or unit of `H+0xE8`.
+
+Before installing the stop row, `0x007B1D40` copies the current 0x28-byte
+metadata at `H+0x234` to previous metadata `H+0x25C`
+(`0x007B1E0B..0x007B1EAB`). The stop arm reads that previous word's bit 30
+through `0x007A4AA0`. Clear leaves its carried-phase field 0, and set would
+copy bits 6..13 of the new current metadata through `0x007A4A90`
+(`0x008B6A3E..0x008B6A6D` for walk result 0). The selected loop word has
+bit 30 clear. All four stop states also clear the request's loop and shared
+loop-phase flags because they are neither state 1 nor `0xC/0x15`.
+
+The level-0 handler issues this stop request without waiting for a walk/run
+completion callback. Playback request `0x007B9030` first probes an MCB key through
+`0x00665F60` and retries a failed `cbnm` key as `cbbm`
+(`0x007B90DE..0x007B913B`). Neither selected bank contains MCB or MTB
+members for the four stop keys or their `cbbm` variants. Under that lookup
+miss, the stop arm asks `0x007B1AA0` for the effective Cibm row's second
+name. It requests the returned `cbnm_gb_id0` on source `C+0x438` before
+requesting it on a nonnull reciprocal carrier `+0x438`.
+
+For walk result 0, the primary stop, fallback lookup, source idle retry and
+carrier idle retry calls are `0x008B6B08`, `0x008B6B27`, `0x008B6B60` and
+`0x008B6B9E`. For run result 0 they are `0x008B702C`, `0x008B704B`,
+`0x008B7084` and `0x008B70C2`. The two result-1 arms follow the same order
+at `0x008B6886/0x008B68A5/0x008B68DE/0x008B691C` and
+`0x008B6DAA/0x008B6DC9/0x008B6E02/0x008B6E40`. The idle retry passes
+curve 1, default blend count 0, the selected stop state, carried phase 0
+and scalar 1.0. Source success gates the carrier retry. Carrier success
+is not checked before continuing.
+
+The rider idle MCB is physical row 21 at offset 73588, length 1632,
+SHA-256 `2f2ccb26ac3e501d69109e88384aeb5c59fb172dc967041a53f137565be89755`.
+The carrier idle MCB is row 1 at offset 20520, length 528,
+SHA-256 `ccafd6f77637060445719df5d15aa1be46905266ba32a832d840c445e0e271fc`.
+Their `cbnm_gb_id0` MTB members are independently identified in the
+[installed idle section](#installed-idle-and-root-correspondence).
+
+The packed count is not the final selected blend. With these incoming-idle
+CIBT members, a retained previous motion name of `cbnm_gb_01f_lp0` selects
+count 15, curve 2 and flag 1, while `cbnm_gb_02f_lp0` selects count 20,
+curve 2 and flag 1. These are CIBT rows 1 and 2 in both members. The
+[existing CIBT and running-blend consumer](locomotion-selection.md#cibt-override)
+applies those records, including retention of the outgoing motion. A running
+blend can replace the curve. These counts do not establish seconds.
+
+A delivered primary completion for any of the four stop states reaches
+`0x008AC073..0x008AC07F` in `0x008ABF70`, requesting state 1 through
+`0x008B5840` with force 1, default blend count 10 and phase 0. State 1
+selects the idle loop and the existing paired-request path. If the stop
+request and metadata retry both fail, the stop arm can invoke its nonnull
+completion delegate immediately with phase 0 rather than wait for a clip.
+A completion delivery is distinct from the fallback idle request succeeding.
+
+This qualifies the stop-key fallback and selected blend under the stated
+effective metadata and lookup conditions. The installed directory establishes
+the idle MCB/MTB members and the absent stop members in these banks. It does
+not exclude a different retained provider node or name override winning a
+lookup. Current registrations, actual callbacks, completed poses and a retail
+stop frame remain separate observations.
+
+Reproduce with the identified PE, Ghidra CLI 0.2.2, LLVM objdump 21.0.0 and
+section-backed reads. Read the gate, foot flag, dispatch tables, four arm
+stores and retry call sites. Disassemble the untimed arm directly from
+`0x008B66F6` through `0x008B7156`, independently of a function body's known
+ranges. Decode both bounded Cibm members with the published 0x2E-byte layout,
+then the idle CIBT members with the [20-byte blend layout](../resource/motion-resource-request.md#cibt-blend-records).
+Changing a stop fallback, loop bound or carry bit in a private in-memory
+copy must break the selected profile. Changing the carrier retry call target
+must break its native join. Check bound 0, a finite value below a positive
+bound and exact equality separately. No retail execution is part of this
+static recipe.
