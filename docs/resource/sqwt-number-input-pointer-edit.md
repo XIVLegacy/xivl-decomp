@@ -488,8 +488,10 @@ An [existing same-name registry hit](sqwt-command-parameter-consumer.md#command-
 retains its current object and has no equivalent fresh-construction guarantee.
 
 INFERRED bounded fallthrough. With the generated ContentLabel as the
-retained ShopEdit recipient, the attached ordinary ancestor route, fresh
-generic slot commands, unchanged shipped subscriptions and consumed lists,
+retained ShopEdit recipient, the attached ordinary ancestor route,
+slot commands of the
+[qualified RoutedCommand family and no-gate route](sqwt-command-parameter-consumer.md#retained-pushslot-construction-and-the-no-gate-route),
+unchanged shipped subscriptions and consumed lists,
 and no ActionMenu scope or additional interceptor, an unhandled PushSlot
 attempt permits the later MoveFocus binding. Live key delivery and initial
 digit focus remain unobserved. The NumberLabel's executed
