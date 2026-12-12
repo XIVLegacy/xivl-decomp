@@ -135,7 +135,7 @@ semantic name.
 | `C+0x40` | Read VA `0x00403188..0x00403190` (RVA `0x00003188..0x00003190`); thunk target store VA `0x0041BCD4` / RVA `0x0001BCD4` | The dword, not a string pointer, is passed through `FUN_004181B0` to global dword `0x01329884`. | No range or meaning shown. High confidence for global store. |
 | `C+0x44` | Read VA `0x00403412..0x0040344C` (RVA `0x00003412..0x0000344C`); table VA `0x00403419..0x00403441` (RVA `0x00003419..0x00003441`) | Selects one of `[60, 30, 20, 15, 10]`, then writes that dword through `FUN_00443DD0` to `GameConfig` group 9, key 10. | No explicit index check. High confidence for per-user write; key meaning unresolved. |
 | `C+0x48` | Compare/store VA `0x00403168..0x00403178` (RVA `0x00003168..0x00003178`) | Equality to zero becomes a byte at fixed startup object `+0x4C`. | Boolean conversion only; producer associates this with its Sound page, but no sound semantic is proven. High confidence. |
-| `C+0x4C` | Compare/store VA `0x0040315E..0x0040316F` (RVA `0x0000315E..0x0000316F`); later test VA `0x00401D75` / RVA `0x00001D75` | Nonzero becomes byte global `0x013232B4`. `FUN_00401C20` gates calls to `FUN_004419F0` at VA `0x00401D84` and `0x00401D9D` (RVAs `0x00001D84` and `0x00001D9D`) on that byte. | Concrete branch edge; no named audio API, mute, volume, device, or other sound meaning is proven. High confidence for gate. |
+| `C+0x4C` | Compare/store VA `0x0040315E..0x0040316F` (RVA `0x0000315E..0x0000316F`); later test VA `0x00401D75` / RVA `0x00001D75` | Nonzero becomes byte global `0x013232B4` and bypasses master gain changes on window activation. Zero enables the [activation gain path](#window-activation-and-master-gain). | High confidence for the window-message gate and gain target. |
 | `C+0x50` | Compare, store and calls at VA `0x00402EB8..0x00402ED5` (RVA `0x00002EB8..0x00002ED5`, exclusive end); thunks VA `0x00418150` and `0x00418160` / RVAs `0x00018150` and `0x00018160` | Nonzero becomes byte global `0x013232B5`. The same span passes constants `1` and `0` to targets that store bytes at globals `0x01329883` and `0x01329881` by VA `0x0041BC74` and `0x0041BC94` (RVAs `0x0001BC74` and `0x0001BC94`). Global `0x013232B5` is read by `FUN_00401820` at VA `0x0040191D` / RVA `0x0000191D` and by `FUN_00401C20` at VAs `0x004021EE` and `0x0040223B` (RVAs `0x000021EE` and `0x0000223B`). | Boolean and constant stores are proven; mode or synchronization name unresolved. High confidence. |
 | `C+0x54` | Test VA `0x004031EC..0x004031F3` (RVA `0x000031EC..0x000031F3`) | Nonzero selects the string-and-value write path for `GameConfig` group 9, keys 3, 4, and 5. Zero selects the else path that writes empty/zero values for those keys. | Only a gate is proven; no semantic name. High confidence. |
 | `C+0x60` | Address VA `0x004031F5..0x0040321F` (RVA `0x000031F5..0x0000321F`); helper VA `0x00448730` / RVA `0x00048730`; string writer VA `0x00443E00` / RVA `0x00043E00` | The UTF-16LE buffer address is copied through the helper and written as a string to `GameConfig` group 9, key 3 when `C+0x54` is nonzero. The zero branch writes an empty value instead. | Gate-controlled string path; no file or setting name inferred. High confidence for write path. |
@@ -203,14 +203,56 @@ is a concrete continuation into records in the caller's object. The records'
 later uses and any eventual renderer/window or Direct3D API join remain
 unresolved here.
 
-## Sound and remaining unresolved joins
+## Window activation and master gain
 
-The producer associates `C+0x48` and `C+0x4C` with its Sound page. The game
-side proves only the byte conversion, the global gate, and the later branch
-to `FUN_004419F0`; it does not prove mute, volume, device, or another sound
-semantic. The next static edge for `C+0x48` is a search of the fixed object
-published at `0x01323914`; the next edge for `C+0x4C` is the branch body at
-`FUN_00401C20`.
+STATIC. The following VAs come from `llvm-objdump` 21.0.0 and Ghidra
+instruction and PE data reads on the image identified above. The
+[Config utility](config-utility-settings.md#remaining-settings-captions-options-and-timing)
+labels `C+0x4C` Play sound when application is in background. The game
+reader seeds it with zero.
+
+`FUN_00401C20` selects window message `0x0006` (`WM_ACTIVATE`) through
+VA `0x00401CF4..0x00401D02`. The arm masks the activation operand to
+its low word at VA `0x00401D51..0x00401D59`. When
+`0x013232B4` is zero, a zero low word calls `FUN_004419F0(1)` at
+VA `0x00401D84`. A nonzero low word calls `FUN_004419F0(0)` at
+VA `0x00401D9D` if the original high word is zero. A nonzero
+`0x013232B4` skips both calls.
+
+`FUN_004419F0` sends gain 0 for operand 1 and the product of
+floats at `0x01266890` and `0x0126688C` for operand 0. Both
+floats begin at 1.0. The store at VA `0x00441A09` or
+`0x00441A3C` remembers the operand at `0x0132CA94`.
+`FUN_00441A50` always saves its gain argument at `0x0126688C`.
+Its branch at VA `0x00441A65` withholds the gain publication
+while the saved byte at `0x0132CA94` is nonzero.
+
+Both activation arms pass duration 10 to `FUN_00B8FD70`. Its
+virtual `+0x7C` call on the SoundDriver at `0x01367D74` resolves
+through cell VA `0x0113D8D0` to `FUN_00E37F90`. The latter
+forwards to `FUN_00B57760`, which calls `+0x0C` of the master
+bus at `0x01366220`. Its `MasterBusXA2` cell VA
+`0x010AF054` resolves to `FUN_00B68B40`. There is no pause,
+stop or channel restart on this path.
+
+The nonzero duration arm at VA `0x00B68B4B..0x00B68B5D` sets the
+master bus's gain ramp through `FUN_00B570D0` on its
+`+0x0C` member. Duration 10 selects linear interpolation and
+stores 10 as the remaining count. The driver update
+`FUN_00E398D0` sends the difference between two
+`FUN_00555B20` readings to `FUN_00B57420` at VA `0x00E398F1`.
+`FUN_00555B20` calculates the performance counter times 1000
+divided by its frequency, so this count is in milliseconds.
+VA `0x00B5752C..0x00B57538` forwards it to the master bus update
+through cell VA `0x010AF04C`. `FUN_00B68C60` advances the
+same gain member before publishing the resulting output volume
+at VA `0x00B68CB1`. The linear advance `FUN_00B56ED0`
+subtracts elapsed time from the remaining count and snaps to
+the target when the count expires.
+
+The `C+0x48` Disable Sound Device label comes from the utility.
+The traced game-side join for that separate field ends at the
+startup object's `+0x4C` byte.
 
 The focused normalized-block review covers VA `0x00402E7E..0x00403555`
 (RVA `0x00002E7E..0x00003555`, exclusive end). It does not cover the rest of
