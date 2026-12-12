@@ -747,6 +747,90 @@ ancestry, style and command/event trigger collections. This verifies the
 static route. A presented click with the current keyboard focus still needs
 observation.
 
+### Named Main list focus can redirect to its row
+
+STATIC. The named request in `setFocusMainMenu` above does not establish
+that the ListBox itself becomes the keyboard recipient. The common
+[wrapper](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/item-list-open-focus.md#initialization-focus-requests)
+calls `_setKeyboardFocusedControl(nil, name)`. Its
+[default-container native path](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/talk-native-contract.md#keyboard-focus)
+reaches `0x005386D0`. After resolving the control and casting it to
+FrameworkElement, `0x00538718..0x0053872A` calls input `+0x38`. The ListBox
+cell `0x01072124` selects focus request `0x0091E3E0`.
+Past its focusability, visibility and current-scope gates, the
+changed-recipient path calls input `+0x68` with mode `0x0F` at
+`0x0091E610..0x0091E61E`. A nonnull result different from the requester
+receives its own focus request at `0x0091E62F`, and the original request
+returns that result. A null or identical result continues toward the
+requester's preview and commit gates. The [commit](../input/sqwt-press-focus-script-query.md#focus-commit)
+updates the scope pair before storing the current recipient at
+`0x0091E75C`. Later notifications can change focus again.
+
+STATIC. ListBox input cell `0x01072154` selects `0x00961760`. Its mode-15
+row branch requires input `+0xA8` mask `0x20` set, input `+0x27E` mask
+`0x20` clear, `SqwtFocusedIndex` at input `+0x2D4` unequal to -1, and
+nonnull ItemsSource at input `+0x2A0` (`0x00961770..0x00961794`). A
+nonnegative index within the realized-record vector uses its eight-byte
+record through `0x009664A0` at `0x009617C7`, with the clamp against input
+`+0x2CC` at `0x009617AB..0x009617C4`. A nonnull container returns its input
+at `0x009617EA..0x009617F2`. A null container returns zero at
+`0x009617CE..0x009617D5`. The other indexed arm calls the current provider
+at input `+0x2B4`, slot `+0x0C` (`0x009617D8..0x009617E4`). Failed outer
+gates and a null provider result use generic selection `0x0092E650` at
+`0x00961801`. These branches distinguish a request on the ListBox from a
+current ListBox recipient. They do not establish the live provider result
+or materialization order during Activated.
+
+MEASURED. The selected `DataTemplate_ListBoxItem_Main` has an unnamed
+`IsTabStop=False` Setter, a Grid and one `Button_Command`. The Button omits
+local Focusable, IsTabStop, Style and Template. Its SqwtStyle is
+`BTN_basis_listboxSelect`, and IsEnabled reads `MainEnable`. The
+[realized-container and Setter path](../resource/sqwt-listbox-constructed-parts.md#emote-list-row-press-and-the-next-vertical-key)
+stores generated ListBoxItem containers in the complete list's `+0x3D0`
+vector (`0x00964E7A..0x00964E7C`). Generator cell `0x01071E20` calls
+`0x0096D0A0`, which constructs the ListBoxItem at `0x0096D0E4`.
+With this DataTemplate admitted, its unnamed Setter targets the container,
+and the Button is a separate template child. The false tab-stop value does
+not inherit to that Button through the
+[focus-property inheritance gate](../input/sqwt-button-focus-recipient.md#setter-admission).
+
+INFERRED. For that current generated container, admitted selected template
+and retained child graph, mode `0x0F` can resolve `Button_Command` as its
+eligible descendant. The [generic self test](../input/sqwt-button-focus-recipient.md#plain-button-gates)
+at `0x0092E5F0` selects an enabled, Focusable tab stop before searching
+children. Thus a row Button retaining those values can select itself and
+receive the ordinary focus commit. A separate pointer entry is an
+unhandled preview left press whose original source is that same Button.
+The [plain Button press](../input/sqwt-button-focus-recipient.md#plain-button-gates)
+requests the eligible Button itself. Both entries require the current
+visible, enabled, attached row and admitted focus request. Neither entry
+asserts that focus survives the release: ListBox
+[selection on release](../input/sqwt-pointer-route.md#selection-on-release)
+can invoke the script and open another modal owner.
+
+STATIC. A current row Button adds no WidgetClose-specific native arm.
+Its input dispatch cell `0x01073BB8` selects `0x0097ECE0`, which gives
+only Click id `0x38` its extra handling and forwards other ids to
+`0x00935380` at `0x0097ED96`. Preview cell `0x01073C84` is base
+`0x0091CC10`. Executed cell `0x01073C88` selects `0x0097EDB0`, which calls
+FrameworkElement execution at `0x0097EDDE` and only then tests unhandled
+Operate at `0x0097EDF0`. The distinct WidgetClose can continue through the
+current parent route. INFERRED for the selected row join: a title Close
+may reach this same retained menu's `_widget` subscription from the current
+`Button_Command` when its scope pair and input ancestry still identify that
+menu, and the earlier routing and subscription gates above admit delivery.
+A row ordinal, a named-focus return value or an earlier paint alone does
+not establish this current recipient.
+
+Reproduce with the pinned executable and authenticated MainMenu carriers
+above. Compare section-mapped instruction bytes for `0x005386D0`,
+`0x0091E60C..0x0091E767`, `0x00961760`, `0x0092E5F0`, `0x0097ECE0`
+and `0x0097EDB0`, and read the cited input-table cells. Follow the existing
+container and Setter proof with the selected Main DataTemplate. This
+verifies conditional row redirection and a pointer focus entry. The actual
+returned row, current input ancestry, subsequent focus changes and
+presented title gesture still need observation.
+
 ## Community menu close
 
 OBSERVED. In `widget/mainmenuwidget` `main/f1`, row 9 calls
