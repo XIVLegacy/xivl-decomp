@@ -680,6 +680,97 @@ from a delivered Operate to the editor update. Earlier Enter handlers,
 the first actual focus recipient, live sound and settlement remain
 unobserved.
 
+### MainMenu CommonAsk modal show
+
+MEASURED. The selected standard `widget/CommonAskWidget.form` names
+`Window_CommonAskWidget` at line 1. Lines 5-6 import
+`common/WINBasis.tpl` and `widget/CommonAskWidget.tpl`. Lines 10-12
+select `ControlTemplate_Window_WINBasis` for the root Window. The form
+sets `SqwtStyleFile="common/default.style"` and `SqwtStyle="WIN_basis"`.
+`xivl 0.1.0 extract-resource --as sqwt` uses basename-keyed Blowfish
+decoding. Parsing its XML output gives these identities.
+
+| Resource below client/sqwt | Raw bytes and SHA-256 | Decoded bytes and SHA-256 |
+| --- | --- | --- |
+| widget/CommonAskWidget.form | 2758, `3ee8c02df94bc09075a6306e309deba94a5ecd135da2eef9e4ababc447febc9d` | 2750, `5d7661e52a4126d8932a59393f5caaaf6808fb31a71884ec53a0fe995d682288` |
+| widget/CommonAskWidget.tpl | 836, `7e7ff663fa55ab1d267da02b506844198f7d7eda116f079db978a5258aeebfc5` | 828, `dc0a349aff6da743346037f577a451ac011a827981f8239e2739886f1b1666d1` |
+| common/WINBasis.tpl | 6278, `27d03aca012d1554a3cf8ecd1b5e8da22cc7c815c6f92a1d6d0557dad3bcc5aa` | 6270, `d3227d9200d301ba715250e393d8e09c0ca2d39080754e1ed517692fa7d50700` |
+| common/default.style | 353783, `632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0` | 353775, `33bb178c3b172c62eeb65e8bcaf94f701a0ec3921564e27a619516900896d9f6` |
+
+The Window root and its selected common template at lines 2-113 have no
+`Focusable`, `IsTabStop`, `LogicalFocus` or `SqwtModalGroup` override.
+The selected `WIN_basis` style at default-style lines 27-34 supplies Frame
+skin and font-color properties. The complete style file declares none of
+those four focus properties. The form's `ListBox_Answers` instead declares
+`Focusable=False` at line 22. The item template's `IsTabStop=False` Setter
+at widget-template line 3 targets the ListBoxItem. Its child Button
+`TemplateButton_Answer` at line 4 has command `UILuaCommands.Operate`
+and no local `Focusable` or `IsTabStop` override. These child declarations
+do not set the Window root's focus properties.
+
+STATIC. The [CommonAsk initializer](https://github.com/XIVLegacy/xivl-client-scripts/blob/2b06ec51f354a307d84b1d06cacdd1dab32c2c34/docs/common-ask-text-request.md#original-initializer-contract)
+requests `setModal(true)` at `root/proto0` PC 10 and subscribes the
+item-template answer part to `UILuaCommands.Operate` with priority 5 at
+PC 18. Composed with the selected common `setModal` implementation in the
+[modal show path above](#itemselectwidget-modal-show-and-cancel), this
+requests root `IsModal`. The [MainMenu opener and answer-focus contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/2b06ec51f354a307d84b1d06cacdd1dab32c2c34/docs/ask-widget-answer-focus.md#commonask-opening-from-the-main-menu)
+puts an admitted CommonAsk in root slot 3 and supplies default answer 1.
+Slot occupancy alone proves neither show nor focus because the connector
+stores the slot before its enable and visibility returns.
+
+On an admitted common `show()` Anime request, this root follows the
+[ordinary ShowInactive branch](sqwt-anime-property.md#show-and-hide-routines).
+The selected Window name differs from the branch's `Window_LogWidget`
+name. LLVM disassembly of the pinned PE confirms the Visibility request at
+`0x00925B17`, Window selection and focus processing through
+`0x009237D0` at `0x00925B23`, then the native Shown raise at
+`0x00925B85`. Shown starts `OpeningAnimation` in the selected template at
+lines 9-13. Its later `UILuaCommands.Shown` completion has separate clock
+and delivery gates.
+
+The [modal selection](#itemselectwidget-modal-show-and-cancel) and
+[focus transfer](#focus-transfer-and-refresh) guards apply to this Window.
+If selection returns this Window, incoming byte 1 is retained,
+IsKeyboardFocusWithin is clear and Focusable is set, `0x00923889` requests
+focus through its input slot `+0x38`. The checked Control constructor
+requests Focusable true at `0x0093905C..0x00939063`. It explicitly sets
+IsTabStop value bit `0x20` at `0x00938F51..0x00938F53`. With those values
+retained, the [mode-0x0F candidate search](sqwt-command-parameter-consumer.md#window-focus-candidate-search)
+can return the root interface at `0x0092E628` after its visibility and
+virtual admission checks. Failure can enter the descendant search at
+`0x0092E635`. The constructor request does not override later live values.
+
+The common show method calls `processAfterShow` after the Anime request
+returns. CommonAsk `root/proto2` PCs 0-9 then requests
+`_setKeyboardFocusedControl("Item_Answers"..default,"TemplateButton_Answer")`.
+The [native named-control contract](https://github.com/XIVLegacy/xivl-client-structs/blob/66ae6352587c75cc17bd2596d2e4b809716809ce/docs/talk-native-contract.md#keyboard-focus)
+resolves the container and part before requesting input slot `+0x38` at
+`0x0053872A`. The checked Button cell `0x01073BBC` and Window cell
+`0x01069FCC` both select `0x0091E3E0`. The actual named part and admitted
+recipient still depend on materialization and current state.
+
+The admitted new-target arm passes the same target input at `0x0091E75B`
+that it stores in `0x01357020` at `0x0091E75C` to `0x0091B890` at
+`0x0091E762`. The anchor update's store at `0x0091B949` precedes its new
+recipient notification gate. This is a conditional focus producer before
+Shown and before the later named-answer request. A success-valued AL alone
+is insufficient because preview cancellation can return without that store.
+Another visible modal Window can win selection, and redirects, disabled or
+invisible inputs, changed focus properties and callbacks can prevent this
+arm. The current registration winner, native form binding, resulting
+keyboard interface and anchor-derived widget identity remain unobserved.
+Neither a visible root-slot CommonAsk nor an incumbent Desktop getter
+result proves authority to replace the current focus recipient.
+
+To reproduce this section, decode the four named resources with their
+original basenames, check both digests and inspect the selected XML nodes.
+Read the show and focus intervals above, the candidate interval
+`0x0092E5F0..0x0092E63A`, the named-part request at
+`0x005386D0..0x0053872C` and both checked input cells. Wrong basename,
+root-template key, item Setter receiver and Focusable-mask controls reject
+the corresponding decode or assertion. These are static verification
+controls, without retail execution.
+
 ## Property Trigger and shared event flags
 
 Original Trigger primary table +8 cell 0x0107D0E0 selects 0x009B0620.
