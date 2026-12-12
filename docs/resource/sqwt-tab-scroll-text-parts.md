@@ -2232,6 +2232,78 @@ then follow the fit return to fitted record `+4` and row `+8`.
 The separate Completion and Line readers belong to other document
 metrics.
 
+### Qualified primary-log Control+R
+
+STATIC. In the authenticated `key_config.csv` identified by the tell contract,
+row 37 selects `UILuaCommands.ReplayTell`. Type 0 and the unchanged inline
+`KeyResponseTell1` default supply `R Control`. The separate modifier cell is
+`**`. The row selects key-down, no repeat and no handled-events override,
+kind 0 parameters and the anchor option. Columns 12 through 15 repeat that
+default. Row 8 instead selects `RaptureCommands.MoveCharacterAutoRun` with
+plain `R`. Both rows lie in the first enabled range `(1,262)`.
+
+The [profile and group loader](../input/player-movement-command-origin.md)
+applies the selected configuration and substitution conditions. For current profile
+0, group 0 is the Desktop collection. An unchanged substitution and successful
+parse/installation are required. An omitted target remains null only without
+another property supplying one. The inline parser maps Control to modifier 2
+at `0x00946FE9..0x00946FF3`. Single-key matcher `0x0068C5D0` rejects repeat
+when disallowed (`0x0068C60E..0x0068C618`), compares the key at
+`0x0068C66F..0x0068C672`, and requires exact current modifier equality at
+`0x0068C674..0x0068C67C`. Thus modifier 2 can match the default reply gesture
+and cannot match row 8's plain-R modifier 0. This comparison qualifies only the two default bindings above.
+
+STATIC. The selected standard `LogWidget.form` editor is `TextBox_ChatInput`,
+with local `Style_TextBox` and `SqwtStyle=TEB_chat_input`. The authenticated
+form, template and the two named default-style definitions contain no R
+KeyBinding. Native TextBoxBase activation `0x0097BDF0..0x0097D275` has 19
+single-key constructor calls to `0x0068C550`, covering arrows, Home, End,
+Delete, V, C, X, A, PageUp and PageDown, with no R or nonzero range end.
+The census covers these selected declarations and constructor calls.
+
+For input interface I of the standard RaptureTextBox, vtable cells
+`0x00FC1500/0x00FC1504` select `0x0091C750/0x0066BB40` for PreviewKeyDown
+and KeyDown. The preview handler forwards its current store only when I+0x64
+and I+0x4C are nonnull and the route-stop byte is clear. With I+0x19B0 zero,
+R bypasses the Tab completion arm and reaches TextBoxBase `0x0097A380` at
+`0x0066BCD9`. After the generic handler `0x0091F440` at `0x0097A3AC`, the
+built-in printable-key suppression requires both unhandled input and
+`[0x01356FC8] & 0xB == 0` (`0x0097A3B1..0x0097A3C7`). Control=2 skips this
+suppression. The later A-Z test and handled store at `0x0097A462` therefore
+do not consume this qualified Control+R merely because the editor is focused.
+Nonzero completion and other current handlers remain separate conditions.
+
+The admitted descendant-before-ancestor route may reach Desktop's group-0
+binding. The [keyboard consumer](../input/keyboard-movement-bindings.md) supplies
+the current preview, matcher, provider ordering and handled gates.
+A matching untargeted RoutedCommand uses the current focus scope through
+`0x00927FA0 -> 0x0091F590 -> 0x0091EE90`. Delivery to Desktop's subscribed
+root still requires the current registered scope/ancestor chain and unblocked
+[command routing](sqwt-command-parameter-consumer.md).
+
+OBSERVED in authenticated bytecode. Desktop connector `init`, `main/f0`
+PCs 403-405, registers `UILuaCommands.ReplayTell` through the shared
+`setUICommandCondition` root helper. The published helper requests `_widget`
+and priority 5. `processUICommandEvent`, `main/f62`, requires `work.mode > 1`
+and the root sender before its reply arm. PCs 135-155 require shown static
+widget 2 and literal-true input enable, then request its widget focus, chat
+control focus and `setReplayTellHistroyChatMode` in that order. The tell
+contract owns the received-history walk and temporary mode 3 effects.
+
+INFERRED. Under those current profile, unchanged-default, zero-completion,
+shown/input-enabled primary-log and unblocked route conditions, one ordinary
+nonrepeat Control+R down can invoke the stock primary reply walk while the
+standard editor holds keyboard focus. Current profile/substitution, focus
+registration, inherited callback effects and physical delivery remain open.
+Received text and history enter through the separate
+[LogControl row trigger](logcontrol-talker-name.md#receivetell-on-a-processed-logwidget-row).
+
+Compare the cited instructions and dispatch cells against the identified
+executable using Ghidra 12.1.4. The authenticated
+[script and binding inputs](https://github.com/XIVLegacy/xivl-client-scripts/blob/4f9ae78f0a028f5521923fa2918bb1c81972fd95/docs/tell-chat-mode-and-reply-contract.md#source-identity-and-method)
+identify the key export and Desktop LPB whose selected rows and functions
+support this route.
+
 ## Reproduction
 
 Run `python tools/verify_sqwt_tab_scroll_text.py`, adding `--exe
