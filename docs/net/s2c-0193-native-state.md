@@ -114,7 +114,7 @@ and `0x0058907F` inside `0x00589030`.
 | `0x0058A090` | The tick. `0x004D86B0` on `[C+0x7C]` is compared with C and the result kept in BL (`0x0058A0E2..0x0058A0F3`). Phase 1 calls `0x00589000` only with BL set (`0x0058A1DD..0x0058A1E7`). Phase `0xC` stores `0x14` at byte `C+0xEA` (`0x0058A684`). Phase `0xD` decrements that byte while it is nonzero and then calls `0x00589030` (`0x0058A6A0..0x0058A6BC`). Phase `0xF` stores `0xFFFF` in the state word (`0x0058A737`) and, with BL set, calls `0x00586FB0` (`0x0058A778`) |
 | `0x0058A7F0` | Called from the state setter `0x0058ADC0` (`0x0058AE62`) and from `0x0058E860`. When the state word is not `0xFFFF` it stores 1 at `0x01338D28`, stores `0xFFFF` in the state word (`0x0058A80D`) and posts internal message `0x27` with `{2, 0}`. With C equal to the `0x004D86B0` result it then calls `0x00589030` (`0x0058A8C6`), which therefore passes `0xFFFFFFFF`. It ends by clearing the phase bits (`0x0058A8CB`) |
 | `0x008A4410` | After the `_onPreWarp` firer `0x006FEDE0` it calls setup-all `0x0075B300` (`0x008A44B3`). That call is not conditional on the firer branch |
-| `0x008A44D0` | Calls teardown-all `0x0075B360` first (`0x008A450E`). When byte `+0x166` of the object at receiver `+0xC` is set it calls `0x0075B330` and clears bytes `+0x166` and `+0x165` (`0x008A4516..0x008A452E`). It then calls the `_onPostWarp` firer `0x006FEF10` and `0x00703F60`. For state 4 or `0x10` it calls `0x0075B4C0` with 0 (`0x008A4597..0x008A45A7`) |
+| `0x008A44D0` | Calls teardown-all `0x0075B360` first (`0x008A450E`). When byte `+0x166` of the context-resolved current player P below is set it calls `0x0075B330` and clears bytes `+0x166` and `+0x165` (`0x008A4516..0x008A452E`). It then conditionally calls the `_onPostWarp` firer `0x006FEF10` and calls `0x00703F60`. For state 4 or `0x10` it calls `0x0075B4C0` with 0 (`0x008A4597..0x008A45A7`) |
 
 `0x00586FB0` is the c2s `0x0007` emitter in
 `xivl-client-structs:manifests/c2s_emit_sites.json`. The slot 41 and 42
@@ -133,18 +133,113 @@ Direct callers of the three group helpers:
 | `0x0075B330` | `0x008A44D0`, `0x008A4720`, `0x006E32A0` |
 | teardown-all `0x0075B360` | `0x00576020`, `0x008A44D0` |
 
-INFERRED. The value of subopcodes 0x14 and 0x15 lies in the domain of the
-state word. With the flag byte set by a 0x14, the end routine `0x00589030`
-of a held warp state releases it through the same guard as 0x15 unless the
-state word is 0, 0x15 or 0x16. The phase-1 call to `0x00589000` runs before
-the phase-`0xF` call to the `0x0007` emitter, and so does the phase-`0xD`
-release. The pre and post warp gates pair one setup-all with one
-teardown-all around the warp.
+### CharaElement implementation and current control owner
 
-Not traced: the receiver class at `[C+0x80]` and which implementation its
-slots 41 and 42 reach at runtime, the conditions that move the tick from
-phase 1 to phase `0xC`, the object at receiver `+0xC` of `0x008A44D0`, and
-the meaning of `0x0075B330` and of the `0x0075B4C0` call.
+STATIC. Let L be the holder at `[C+0x80]` and D its current pointee.
+`0x00574ED0` reloads D and dispatches slot 41 at table offset `+0xA4`
+without a null-pointee check (`0x00574ED0..0x00574EDA`). `0x00574EE0`
+also reloads D. It returns when D is null, otherwise dispatching slot 42
+at `+0xA8` (`0x00574EE0..0x00574EF0`). Neither thunk retains the
+implementation selected by an earlier call. Both preserve the supplied
+32-bit state argument W.
+
+The file-backed complete-object locators identify these zero-offset tables.
+The [actor-implementation construction](../input/chara-selection-producers.md#selected-actor-implementation-handle-and-slot23)
+records the same D/L ownership.
+
+| D table and RTTI | Slot 41 cell and target | Slot 42 cell and target |
+| --- | --- | --- |
+| `0x00FE02AC`, `.?AVNullActorImpl@Client@Script@Lua@Application@@` | `0x00FE0350 -> 0x0075AE30` | `0x00FE0354 -> 0x0075AEA0` |
+| `0x00FDFB2C`, `.?AVLuaActorImpl@Client@Script@Lua@Application@@` | `0x00FDFBD0 -> 0x00759BB0` | `0x00FDFBD4 -> 0x00759C20` |
+
+The CharaElement constructor reaches `0x004DAB50`, whose call at
+`0x004DABAC` constructs L through `0x005752D0` and stores it at C+`0x80`
+at `0x004DABB1`. That builder requires a nonzero context word at
+`0x005752FE` and successful allocations. It constructs NullActorImpl
+through `0x00574700 -> 0x00769FD0`. NullActorImpl stores the supplied
+context word at D+4 (`0x0076A011..0x0076A013`). Successful conditional
+binding through `0x0076C8D0` passes the old D+4 context and the new script
+control to `0x00759510` (`0x0076C9FA..0x0076CA33`). That constructor
+copies the context word to new D+4 and the control to new D+8
+(`0x0075954F..0x0075955D`). Completion publishes the new D through the
+same L at `0x005748CE`. Request submission alone does not establish that
+binding, and reset can select NullActorImpl again.
+
+The Lua pre and post wrappers pass `(D+4, W)` to `0x008A4410` and
+`0x008A44D0` at `0x00759BF2` and `0x00759C62`. The Null pre wrapper
+passes the same operands to `0x008A4410` at `0x0075AE72`. Its post slot
+`0x0075AEA0` is exactly `RET 4`. These wrappers use the address of the
+context word, not the actor control at D+8. Their temporary gate receiver
+is separate from D and the context-derived owner below.
+
+Both gates pass that context to `0x00CC7510`, dereference the returned
+cell and read the resulting object's +4 pointer as Y
+(`0x008A4434..0x008A4441`, `0x008A44F5..0x008A4502`). The thunk
+`0x00CC7510` dereferences its receiver and reaches `0x00CD7910`, which
+returns that object's +`0x220` cell. Y is the aggregate whose +`0x0C`
+contains the current MyPlayer P, as in the
+[profile accessor owner join](../event/player-profile-work-accessors.md#owner-join).
+The group helpers receive G=`[Y+8]`. They dereference G and call
+`0x004D7580`, returning that container's RaptureUserControl at +`0x17758`
+(`0x0075B300..0x0075B308`, `0x0075B360..0x0075B368`). The aggregate
+constructor creates this G holder at `0x007732FB..0x0077331D`.
+This identifies the accessed owner, without proving that a later callback
+retains the setup context or the same container as `[C+0x7C]`.
+
+Pre first calls `0x006F94D0(P, W)` when P is nonnull. It then looks up
+key `0xC0000024` through the supplied context. A nonnull lookup is cast
+from LuaControl to DesktopWidget using type descriptors `0x01270B4C`
+and `0x012C2108` at `0x008A4499`. The cast result has no null check.
+Its byte +`0x5C` must be nonzero to call `0x006FEDE0` with that
+DesktopWidget as receiver and `(context, W)` at `0x008A44AB`.
+Setup-all on G follows at `0x008A44B3` on normal return even when the
+lookup is null or the +`0x5C` branch skips the firer.
+
+Post calls teardown-all on G at `0x008A450E` before the Desktop lookup.
+It reads P=`[Y+0x0C]` without a null guard. If P+`0x166` is nonzero it
+calls `0x0075B330(G)` and clears P+`0x166` and P+`0x165`.
+The nonnull Desktop lookup uses the same cast and calls `0x006FEF10`
+with `(context, W)` at `0x008A4589`, without a +`0x5C` test or a
+null-cast guard. The later `0x00703F60` and state-4/`0x10` branch remain
+as described above.
+
+The firers append W through the
+[signed-int32 result helper](../event/user-data-receiver.md#first-tag-and-materialized-arguments)
+`0x00585020` at `0x006FEE8B` and `0x006FEFC4`. They submit the selected
+DesktopWidget, method name and result collection through `0x00CC7A90`
+at `0x006FEEBF` and `0x006FEFF8`. The method literals are `_onPreWarp`
+at `0x00FD4800` and `_onPostWarp` at `0x00FD480C`. On normal return
+from submission, pre sets DesktopWidget+`0x7B` to 1 at `0x006FEED5`.
+Post returns without submission when that byte is zero
+(`0x006FEF3F..0x006FEF42`) and otherwise clears it after submission at
+`0x006FF00E`. This latch belongs to the selected DesktopWidget, not C
+or D. These instructions do not establish successful Lua handler execution.
+
+INFERRED. Subopcodes 0x14 and 0x15 use the state-word domain. With the
+flag byte set by 0x14, `0x00589030` releases it through the same guard as
+0x15 unless W is 0, `0x15` or `0x16`. The phase-1 pre call and phase-`0xD`
+release precede the phase-`0xF` `0x0007` emitter. Under valid retained
+context ownership and a LuaActorImpl post dispatch, the gates pair one
+setup-all with teardown-all, whose per-group operation decrements once
+only when the count is positive. It does not drain counts to zero.
+
+UNKNOWN. A retained NullActorImpl pre followed by its Null post does not
+reach that teardown. These sites alone do not close its early setup/release
+balance. The effective D and context at each call, successful binding before
+post, pointer lifetime and Desktop latch state require current ownership.
+The [same-zone continuation](seam-layout-staging.md#same-zone-continuation-through-stage-12)
+owns the separate phase gates. Further effects of `0x006F94D0`,
+`0x00703F60` and `0x0075B4C0` remain outside this finding. No ordinary
+Play timing, input readiness or live callback recipient is established.
+
+The slot cells, RTTI locators, callback literals and cited instruction ranges
+were read with Ghidra CLI and checked against section-mapped bytes of the
+pinned PE. LLVM objdump independently decoded the two gates. Reproduce the
+holder and table joins with `ghidra disasm 0x00574ED0 -n 20`, the four
+slot targets above, constructors `0x00769FD0` and `0x00759510`, and binding
+`0x0076C8D0`. Follow each gate's `0x00CC7510` call, then inspect
+`0x006FEDE0`, `0x006FEF10`, `0x0075B300` and `0x0075B360` through
+the return boundaries cited above.
 
 Reproduction:
 
