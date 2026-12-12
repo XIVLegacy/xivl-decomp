@@ -406,3 +406,25 @@ identity G, scaleY=2 and actor Y=11, yielding binary32 focus Y
 Changing only the extra fixed triple leaves the two selected getter inputs
 unchanged. These checks do not execute the client or establish a live winner,
 setup-time pose, cache lifetime or displayed framing.
+
+## Mounted focus in the wheel context
+
+STATIC. Commands 40 through 42 request key 2 for the ordinary unlocked key-0
+family before storing the wheel or drag item. The held-movement and lock
+checks still apply. [Camera input chain](../actor/camera-input-chain.md#update-pipeline-and-command-receiver).
+
+The [key-2 endpoint producer](../actor/camera-endpoint-calculation.md#producer-dataflow)
+loads its current object receiver from context `+0x04` at `0x007F57A2` and
+calls the same focus helper `0x00664100` at `0x007F57AD`. Key 2 supplies the
+scalar from `0x00F62F60` at `0x007F579B`. Key 0 supplies the scalar computed
+at `0x007F3E2F..0x007F3E44`.
+
+For the qualified current state-15 or state-91 Goobbue actor, the CAM_GB arm
+calls the matrix helper at `0x006642EE` and jumps at `0x006642FC` to
+`0x0066424D`. It reads actor position through slot `+0x88`, then goes to the
+vector sum at `0x006643AE` and stores the cache at `0x006643C4`. This path
+bypasses the scalar load at `0x0066433E`. Consequently both contexts supply
+the same mounted focus input under the same actor, setup and refresh
+conditions. In key 2, `0x007F57DC` adds that input to the distance-scaled
+view vector before the first query. The key-2 query and final endpoint
+rules remain separate from the mounted focus input.
