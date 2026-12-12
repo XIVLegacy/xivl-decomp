@@ -749,11 +749,11 @@ The descendant search `0x0092E020` enumerates immediate children through
 `+0x5C` is skipped with its subtree. A visible child is returned directly
 only when input slot `+4`, primary slot `+0xE4` and input slot `+0x0C`
 all return 1 at `0x0092E214..0x0092E235`. Otherwise the search recurses
-into that child at `0x0092E23A`. The ListBox's Focusable false and the
-ListBoxItem's IsTabStop false prevent their direct admission with the
-selected declarations retained. The search may still recurse to an eligible
-answer Button below them. The native child order and admission of an answer
-before Shown remain unobserved.
+into that child at `0x0092E23A`. The ListBox declaration and the successful
+named row Focusable write exclude their respective containers directly.
+[Standard answer attachment and order](sqwt-commonask-initial-focus.md)
+identifies the conditional first answer under the retained template,
+attachment and focus gates.
 
 The common show method calls `processAfterShow` after the Anime request
 returns. CommonAsk `root/proto2` PCs 0-9 then requests
