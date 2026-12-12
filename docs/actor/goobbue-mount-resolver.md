@@ -291,3 +291,126 @@ for query-9 offset `+0x40` changes the c001 result. The default-arm cases for ve
 Actual source/carrier current scales, the selected Cibb winner, retained
 hierarchy identity and same-frame update completion remain runtime inputs.
 A mounted frame remains to be verified.
+
+## Resolver record and selected carrier appearance
+
+STATIC. The mounted creator calls appearance initializer `0x005670D0`
+at `0x00666870`, then passes that same local block to `0x0065E040` at
+`0x0066688A`. The initializer clears dwords 0 through 27. At
+`0x0056712A`-`0x00567133`, flag dword 28 becomes
+`(previous & 0xFFFFFFFA) | 2`. Thus flag bits 0/1/2 are 0/1/0, while
+higher bits are preserved. This does not establish the whole flag word as 2.
+
+The family-1 table's model field 48 goes through `0x006B5520` at
+`0x0065E08A`. Its add at `0x006B5524` is 10000. The store at
+`0x0065E08F` therefore writes base-model dword 0 as 10048. Packer
+`0x00630760`, called at `0x0065E0A2`, ignores its first numeric argument
+and writes `((B & 0x3FF) << 10) | (C & 0x3FF)`. With the selected
+table fields `(A,B,C)=(0,2,0)`, this is 2048, stored as dword 14 at
+`0x0065E0AE`. Dword 1 is 2. Dwords 2..13 and 15..27 remain zero.
+This is the generated 29-dword request under the retained local-storage
+and successful carrier-creation conditions.
+
+The copy at `0x006668EE`-`0x006668FD` transfers 29 dwords to
+`M+0x13C8`. The subsequent `0x0065D730` backfills zero first-bank fields,
+including `M+0x1400 -> M+0x138C` at `0x0065D85F/0x0065D865`, and arms
+phase 1. The [appearance apply path](appearance-dirty-apply.md#event-to-renderer-handoff)
+owns queue readiness and fallback. On its reached apply, `0x00665E40`
+copies the selected 29 dwords at `0x00665EF0`-`0x00665EFB` and calls
+the current helper's slot `+0x64` at `0x00665F0D`.
+The helper constructed by `0x00664814 -> 0x006B7600`, retained at
+`M+0x2B5C` by `0x00664827`, installs table `0x00FD3ED4` at
+`0x006B764E`. Its `+0x64` cell is `0x006B7840`. The same requested
+dword 14 goes from input `+0x38` to helper `+0x9C` at
+`0x006B78F8/0x006B78FB`.
+
+Under these current-record and helper conditions, the
+[path decoder](appearance-path-decoder.md#base-model-split) splits 10048
+as category 1 and model 48. Dword 14 is top gear slot 1, whose E lane is
+`(2048 >> 10) & 0x3FF = 2`. The model pass consequently attempts
+`/client/chara/mon/m048/equ/e002/top_mdl/0001`, not e001.
+The [resource registration](appearance-resource-slots.md#bank-numbers)
+uses model index 3, bank 5 and flag 2. Skeleton bank 1 still selects
+`/client/chara/mon/m048/skl/0001`. File lookup success, current registrations
+and resource completion remain conditions. The e001 inspection above is an
+independent structural probe, not evidence that this resolver selects it.
+
+## Selected texture row and startup override
+
+STATIC plus installed row observation. For category 1, model 48, top kind
+0, E=2, P=0 and Q=0, the
+[row-key arithmetic](appearance-path-decoder.md#row-keys-requested-by-0x006b6850)
+requests `var_equip` key 1048002000. In the authenticated installed sheet,
+that row is enabled and occupies data span `[424,636)`. Its logical
+columns `0x6C/0x6D` map to physical columns 108/109, both s32 zero,
+at data offsets 624/628. The schema has 92 f16, 16 bool and 3 s32
+columns, giving a 212-byte row with identity column mapping.
+
+| Installed resource ID | Role | Size | SHA-256 |
+|---|---|---:|---|
+| `0x03A70001` | `var_equip` definition | 45854 | `4ae3ee1136256fa456c453a96d8bed853f74cc0824f61e24655ff202391bb547` |
+| `0x03A7015B` | Data | 636 | `ad3b456219ecd95b5c69256e5bdc2476f58e756478a44714c476aeb3d412b0be` |
+| `0x03A7015D` | Offsets | 4004 | `d89ee450a20fbc044586616271c02616d0a3bbc4ed9275e6e9e8b52a0c553ea8` |
+| `0x03A7015C` | Enable ranges | 24 | `4086419bd33450df3b2c4fb6ea4f56582e81d0989a42eec404a7a74e4c03f86a` |
+
+The block begins at key 1048001000 and covers 1001 slots. Column `0x6C=0`
+takes `0x006B7BDB`, retaining model number 48 rather than looking up a
+`var_tex_path` redirect. Column `0x6D=0` supplies texture entry 0000 at
+`0x006B7C08`. The top texture registration is bank `0x12`, flag 0.
+
+The initialized flag bit 0 alone does not settle its suffix. At
+`0x00665E58`, apply calls `0x004181E0 -> 0x0041BD00`, reading global
+`0x01329888`. The signed comparison at `0x00665E5D/0x00665E60` forces
+input flag bit 0 to 1 for a result below 2, before copying and dispatching
+the block. It restores the input bit at `0x00665F41`-`0x00665F4B` after
+helper dispatch. Helper `0x006B7840` maps that effective bit to `+0x40`
+bit 13. The [texture path builder](appearance-path-decoder.md#texture-directory-paths)
+reads that bit at `0x006B7C30`, selecting `_tex2/` for 1 and `_tex1/`
+for 0. With the unchanged generated record, the two cases are:
+
+| Current signed startup value | Selected top texture path |
+|---|---|
+| Below 2 | `/client/chara/mon/m048/equ/e002/top_tex2//0000` |
+| At least 2 | `/client/chara/mon/m048/equ/e002/top_tex1//0000` |
+
+The doubled slash is the native formatter's result. The retained
+[startup consumer](../input/system-configuration-consumers.md#reader-widths-and-consumer-defaults)
+joins current `config.sys` block `C+0x3C` through `0x00403183`,
+`0x004181D0` and `0x0041BCF4` to that global. The reader writes default
+0 at `0x00405D2E` before opening the file. If no file replaces that
+default and the startup publication remains current, this selected apply
+uses tex2. A supplied current block must use its actual value. This is
+separate from SystemConfig group 7 key 30 `character_texture_resolution`
+and does not assign that setting's default to the mounted creator.
+
+## Installed e002 inputs and reproduction
+
+Read-only PWIB directory and bounded WRB model inspection identifies the
+following resources relative to the installation. Both texture banks have
+the selected numeric entry. Existence does not establish GPU admission.
+
+| Resource | Size | SHA-256 |
+|---|---:|---|
+| `client/chara/mon/m048/equ/e002/top_mdl/0001` | 282016 | `1772e5378c9886d260b3a7f59fc8cb3042666cdf7051dc0617fd68377228518c` |
+| `client/chara/mon/m048/equ/e002/top_tex1/0000` | 419312 | `4b564dbcefc6433d2fd00defed957340c255096a87e2d64f7756ccfb3005d88e` |
+| `client/chara/mon/m048/equ/e002/top_tex2/0000` | 1672688 | `094cc71debba56b8f5d7eae599587dbdc84bd72f1d9c24d8e96371ad0bfe91d0` |
+
+The model's physical RES row 0 covers `[144,281807)`, length 281663,
+and identifies `m048e002`. Its bounded `wrb-model` parse yields 4 meshes,
+8 streams and 1 resource. All three whole-file lengths equal their PWIB
+declared totals. The common skeleton and mounted animation banks retain
+their separately pinned identities above.
+
+Reproduce with the identified PE, Ghidra CLI or LLVM i386 disassembly of
+`0x005670D0`, `0x0065E040`, `0x006B5520`, `0x00630760`, the carrier copy,
+`0x00665E40`, `0x006B7840` and both path builders. Check the helper table
+cell, the effective flag before the copy and its later restoration. Decode
+the pinned sheet definition in memory, walk offset and enable arrays for key
+1048002000, then read its two mapped s32 columns. Hash the three installed
+e002 resources and inspect the bounded model child. A wrong E shift of 12
+must fail the expected model number 2. Startup values 1 and 2 must select
+different suffixes without changing e002 or entry 0000.
+
+This fixes the selected model and the conditional texture paths. It does not
+prove current record preservation, the caller's current startup value,
+successful asset publication, a completed mounted pose or a displayed frame.
