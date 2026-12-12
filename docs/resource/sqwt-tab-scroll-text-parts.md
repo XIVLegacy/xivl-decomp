@@ -2191,6 +2191,47 @@ reader to section-mapped PE instructions. Check the service cell
 `0x00FA2DE0` and editing cell `0x00FC16B0` before joining the runtime
 call to the existing [selection edit](#edits-of-a-plain-selected-range).
 
+#### Current plain row Paste capacity
+
+STATIC. Paste reads the current document at complete editor `+0x1978`
+and calls its virtual `+0x34` at `0x0095AD08..0x0095AD13`. The normal
+retained Wrap table cell `0x01077CA0` selects `0x0098C2B0`, which
+returns Wrap `+0x60`. This integer is member `+0x30` of the embedded row
+container at Wrap `+0x30`. Its constructor initializes the member to
+zero at `0x0098E854`.
+
+STATIC. Row append calls row virtual `+0x10` and adds the result to the
+total at `0x0098E646..0x0098E64D`. WrapTextElement cell `0x01077BBC`
+selects `0x0098C230`, which returns row `+8`. Row construction copies
+fitted record `+4` into that field at `0x0098C3D9..0x0098C3DC`. The
+rebuild constructs and appends that row at `0x0098D5C4..0x0098D5DE`.
+Removal subtracts the same per-row counts at `0x0098E539`.
+
+STATIC. The successful native fit return at `0x00CC228B` becomes the
+fitted byte count through `0x0055B8FC`, or `0x0055B930`, and the record
+setter at `0x005566CC`. The zero-return fallback at
+`0x0055B93D..0x0055B93F` applies a separate rule. For a successful
+plain row, the no-wrap count at `0x00CC0BEA -> 0x00CC0A10` counts one
+byte for each printable ASCII unit and for the terminal `0x7F`. The
+terminal row constructor begins at `0x0098BE5B` and its append is at
+`0x0098BEA4`.
+
+INFERRED for the current successfully realized single plain row with its
+terminal unit. A draft of N printable bytes contributes N+1. A realized
+empty row contributes 1. Paste evaluates capacity before erasing the
+selection, so MaxLength 512b gives room 512, 508 and 0 for current
+drafts of length 0, 4 and 512, respectively. A fresh Wrap with no
+realized rows still reads zero from its initialized total. The Latin
+single-row relation requires current realization. General formatting,
+multiple rows and the timing of realization relative to key dispatch
+remain open.
+
+Reproduce with the authenticated executable above. Read the two
+dispatch cells, the Wrap constructor and append and removal stores,
+then follow the fit return to fitted record `+4` and row `+8`.
+The separate Completion and Line readers belong to other document
+metrics.
+
 ## Reproduction
 
 Run `python tools/verify_sqwt_tab_scroll_text.py`, adding `--exe
