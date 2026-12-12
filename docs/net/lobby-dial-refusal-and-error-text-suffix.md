@@ -17,6 +17,8 @@ PE32 image base `0x00400000`. Addresses are VAs. Ghidra 12.1.4 disassembly,
 cross references, string search and memory reads through the `ghidra` CLI
 supplied the instructions and data. STATIC means read from instructions or
 data. INFERRED means concluded from a STATIC read without tracing the use.
+LLVM objdump 21.0.0 also disassembled the ErrorDialogManager route below.
+Direct mapped-PE reads checked its instruction bytes and pointer cells.
 
 ## Queue routine
 
@@ -61,6 +63,100 @@ the code and then `0x004D9560(code, receiver+8, detail)`. The code `0x3A99`
 INFERRED. Row 15001 is a request refusal row with one detail per call site.
 The classification of an asynchronous lobby loss was not traced. No call site
 pushes a 13000 row (`0x32C8` through `0x32D2`) as an immediate.
+
+## ErrorDialogManager form and Button result
+
+STATIC. The wrappers `0x004D9440` and `0x004D9560` reach the
+ErrorDialogManager through owner `+0x175A0`, calling `0x00570180` or
+`0x00570460`. The latter adds the detail argument to the queued parameters.
+The queue record preserves the row and receiver in its first two dwords
+(`0x00572CE0..0x00572CF3`, `0x00572DE2..0x00572DF9`). The drain at
+`0x0056FCE1..0x0056FD18` passes them to `0x0056FAB0`, which stores the
+original row at manager `M+0xF0`, the lookup row at `M+0xF4`, the receiver
+at `M+0xEC`, and clears the text pointer and mode.
+
+STATIC. `0x0056FB00` obtains the `_text_error_type` reader at `M+0x68`.
+For an admitted pending row, its virtual `+0x18` supplies the row object at
+`0x0056FB77`. Column 0 is read through row virtual `+8`, narrowed to an
+unsigned byte and stored as the dword mode at `M+0xF8`
+(`0x0056FB88..0x0056FB94`). Column 1 is likewise stored at `M+0xFC`
+(`0x0056FBA3..0x0056FBAF`). This reader uses column 0 directly. The
+[message dialog reader](#error-text-suffix) below subtracts one and is a
+separate route. When the row is unavailable, a nonzero lookup-row remainder
+modulo 1000 is removed for a later lookup. An unavailable multiple of 1000
+uses the Ok child directly (`0x0056FC03..0x0056FC40`).
+
+The manager constructor `0x005705B0` stores the successfully constructed Ok
+child at `M+0xE4` and YesNo child at `M+0xE8`
+(`0x00570773..0x005707C1`). Their constructors and subtype tables are:
+
+| Raw mode | Constructor / vtable | Form | Named Buttons / result commands |
+| ---: | --- | --- | --- |
+| 1 | `0x0056FDE0` / `0x00FA6718` | `system/errordialog/ErrorDialogOk.form` | `Button_Ok` / `ErrorDialogResults.Ok` |
+| 2 | `0x0056FEB0` / `0x00FA6750` | `system/errordialog/ErrorDialogYesNo.form` | `Button_Yes`, `Button_No` / `ErrorDialogResults.Yes`, `ErrorDialogResults.No` |
+
+STATIC. The form strings are at `0x00FA61AC` and `0x00FA6260`. The
+constructors append the named Button records through `0x0056FD30`, binding
+the command objects at `0x01338680`, `0x01338720` and `0x013387C0`.
+Their initializers `0x00F0CCC0`, `0x00F0CD40` and `0x00F0CDC0` supply the
+three result names. With nonnull text, nonzero mode, a pending request and
+child byte `+0x34` set, `0x0056FC56..0x0056FC96` selects
+`[M+0xE0+4*mode]` and calls child virtual `+0x30` with the original row,
+receiver, text and parameters. It then clears the pending request byte at
+`M+0x100`. Other mode values and failed child construction are outside this
+qualified branch. The stored values in
+`xivl-client-data:docs/boot-select-and-error-rows.md`, "Stored values",
+give mode 1 for row 15001. That row therefore selects Ok when this reader
+and its display prerequisites succeed.
+
+STATIC. The shared load callback `0x0056F8F0` resolves the named Buttons and
+registers the Click handler through Button virtual `+0x28` at
+`0x0056FA4A..0x0056FA5F`. Its thunk `0x00570840`
+dispatches dialog virtual `+0x2C`, which is `0x0056F190` in both subtype
+tables. Show clears dialog `D+0x1DC` and retains the original row at
+`D+0x1D8` and receiver at `D+0x1D4` (`0x0056F32C..0x0056F34D`). The
+click callback rejects an already-set `D+0x1DC` and sets it before matching
+Button records (`0x0056F1BC..0x0056F1CF`). A match executes that record's
+result command at `0x0056F279`. The payload built by `0x0052D3A0` has type
+2 and two dwords: the original row and dialog virtual `+0x24` result.
+The latter is 0 for Ok (`0x00AB7340`) and 1 for YesNo (`0x007254A0`).
+The command identity distinguishes Yes from No. After its record scan
+the callback invokes
+dialog virtual `+0x28` at `0x0056F2B1`. That cleanup removes the retained
+receiver bindings, clears `D+0x1D4`, calls `0x006A4DB0`, clears the message
+TextBox and clears manager byte `+0x84` (`0x0056F060..0x0056F152`).
+
+### Qualified BootupManager receiver
+
+STATIC. `0x006A51C0` constructs an ErrorBase receiver `R` whose embedded
+handler `R+8` retains `R` and callback `0x006A4320`
+(`0x006A51EC..0x006A5200`, `0x006A57F5..0x006A5806`). Show attaches the
+retained receiver to each Button CommandBinding
+(`0x0056F388..0x0056F3A1`). The command-match handler `0x005713F0` and
+receiver dispatch `0x006A66A0` lead to `0x006A4320`, which passes the row,
+dialog kind and command identity to `R` virtual `+4`
+(`0x006A432A..0x006A4339`). This requires the retained binding and normal
+command delivery. Physical focus, hit admission and reentrant mutation still require a
+runtime trace.
+
+For the BootupManager constructed at `0x006B3210`, its table
+`0x00FD25FC` supplies virtual `+4 = 0x006B2710` and
+`+8 = 0x006B2850`. The error helpers `0x006A4340` and `0x006A43A0`
+call virtual `+8` before submitting the dialog request. On this exact
+receiver, `0x006B2850` unconditionally calls `0x006AF200(0x19, 0)`.
+The selector-minus-one table cell `0x006B00F8` selects `0x006B0065`.
+That arm calls `0x004D70B0(0)` and `0x004D6F00(0)` on manager `+4`, then
+stores selector `0x19` at `+0x1C98` (`0x006B0065..0x006B0079`). The arm
+finishes after the selector write. This request precedes text availability,
+form readiness and any Button result.
+
+STATIC. For a delivered result on this BootupManager, `0x006B2710` reads
+the row argument. Rows 15000 through 15002 take
+`0x006B27F7..0x006B2803 -> 0x006B2830`, returning directly. The row alone
+determines this branch. The external continuation after a 15001 result
+remains open, including the title and process lifetime. Other ErrorBase
+implementations have different virtual recipients. The native classification
+and error-row mapping of a lobby `s2c 0x0002` failure remain open.
 
 ## Error text suffix
 
@@ -110,7 +206,10 @@ the registry the getter walks are in the
 
 - The classification of an asynchronous lobby loss.
 - The writers of `[this+0x24]` and `this+0x20` of the NetworkModule.
-- The ErrorDialogManager form and text handling behind `0x004D9560`.
+- The current text provider, receiver lifetime and physical Button admission
+  for a presented ErrorDialogManager request.
+- The external continuation after a BootupManager 15001 Button result and
+  the native classification of a lobby failure packet.
 
 ## Reproduction
 
@@ -123,6 +222,16 @@ ghidra disasm 0x006B16EA -n 4
 ghidra disasm 0x006A9660 -n 36
 ghidra disasm 0x006A96B0 -n 30
 ghidra disasm 0x0059B000 -n 110
+ghidra disasm 0x0056FB00 -n 170
+ghidra disasm 0x005705B0 -n 180
+ghidra disasm 0x0056FDE0 -n 130
+ghidra disasm 0x0056F190 -n 100
+ghidra disasm 0x0056F2D0 -n 170
+ghidra disasm 0x006A51C0 -n 25
+ghidra disasm 0x006A4320 -n 18
+ghidra disasm 0x006B2710 -n 100
+ghidra disasm 0x006B2850 -n 4
+ghidra disasm 0x006B0065 -n 8
 ghidra disasm 0x006C5460 -n 40
 ghidra disasm 0x00700680 -n 50
 ghidra x-ref to 0x006A43A0
@@ -132,3 +241,8 @@ ghidra x-ref to 0x00FD8574
 
 Read the strings at `0x00FA9E74`, `0x00FA9E88` and `0x00FA9E98`, and the RTTI
 locator one dword before the vtable `0x00FD41E4`.
+For the ErrorDialogManager route, also read the two form strings, result
+names at `0x00FA61E0`, `0x00FA61F8` and `0x00FA6210`, the subtype tables
+at `0x00FA6718` and `0x00FA6750`, BootupManager table `0x00FD25FC` and
+selector cell `0x006B00F8`. Compare the Ghidra instruction bytes with the
+mapped file ranges for the stated VAs before interpreting the dispatch.
