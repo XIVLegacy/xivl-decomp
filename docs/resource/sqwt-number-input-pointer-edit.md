@@ -721,24 +721,46 @@ minimize Buttons at `0x0069D7D7` and `0x0069D7E8`, through
 facts do not establish the current bounds, clipping, editor state,
 changed properties or child attachments.
 
-INFERRED sufficient geometry. Require that retained graph, a nonscope C
+STATIC. On the ordinary rectangle path, `0x0092B030` takes rectangle
+left X at `0x0092B047..0x0092B04F` and height times 0.5 at
+`0x0092B051..0x0092B05B`. It does not take half the width. The search
+adds Visual offsets through the current `+0xA4` chain, storing each sum
+as binary32 before conversion (`0x0092C5E1..0x0092C612`). Keep that
+order when deriving references. A final rectangle plus half its height
+is not an independent proof of the same stored reference.
+
+STATIC. `0x009D6600` supplies a signed 32-bit result in EAX.
+With `0x0137B8E8` nonzero, `0x009D6612..0x009D661B` stores the input
+as double and uses CVTTSD2SI. The zero branch at
+`0x009D6636..0x009D66AA` obtains an x87 rounded integer, subtracts it
+from the original input and corrects by the residual sign and carry.
+For binary32 inputs of magnitude below 2^24 and normal return, both
+branches give the same truncation toward zero in EAX. The direct flag
+writer at `0x009F6600` takes the CPU/guarded-instruction probe result
+from `0x009F659B`. Static initialization does not establish the running
+flag or floating-point exception state.
+
+INFERRED sufficient geometry. Require the retained graph, a nonscope C
 with the two true eligibility flags and no Cycle value on G or C, the
-corresponding constructed child vectors with no foreign child, and
-no eligible focusable tab-stop descendant outside the generated digits.
-This includes inactive editor and ineligible arrow and limit subtrees.
+constructed child vectors with no foreign child, and no eligible
+focusable tab-stop descendant outside the generated digits. This
+includes inactive editor and ineligible arrow and limit subtrees.
 Require the ordinary clear-`+0x204`-mask-`0x20` rectangle path for G and
-the digits, fully visible unclipped rectangles with one common top Y
-and height H, integer coordinates within exact conversion range,
-positive even widths and positive integer H. Require the source D's
-converted horizontal centre to differ from that of G and each other
-digit. Their converted vertical centre is the same R. The horizontal
-distinction excludes the immediate zero-score arm at `0x00929E00`.
-The quarter helpers use q=H shifted right by 2. Up samples D at R-q
-and those candidates at R+q. Down reverses the pair. The strict
-vertical-side test at `0x00929E36..0x00929E54` rejects both cases,
-including q=0, before descendant search. The current D is skipped by identity.
-Both searches are empty, then C's eligibility stops ascent. Done and
-Back, outside C, are not visited on this qualified path.
+the digits, fully visible unclipped rectangles with positive extents,
+and finite in-range inputs to the conversions above. Let (Xs,Rs) be D's
+converted left and vertical reference after the stored offset sums, and (Xj,Rj) those of
+G or another digit. Require each pair to differ from (Xs,Rs), excluding
+the immediate reference-equality arm at `0x00929E00`. Each nonnegative
+q is the truncated height from primary `+0xA8` with argument 1, shifted
+right by 2. That getter's clip intersection must preserve the supplied
+height. For Up require Rs-qs <= Rj+qj. For Down require Rj-qj <= Rs+qs.
+Require the signed additions and differences in range. The strict
+vertical-side test at `0x00929E36..0x00929E54` then rejects that
+candidate before descendant search. Both inequalities can hold with
+different heights and fractional positions or widths. Even widths are
+not required. The current D is skipped by identity. With all G and
+peer-digit candidates rejected, both searches are empty and C stops
+ascent. Done and Back, outside C, are not visited on this qualified path.
 
 STATIC. A false movement result makes FrameworkElement issue
 `ApplicationCommands.NotMovedFocus` (`0x01357DC8`) with the direction
@@ -762,8 +784,9 @@ or a live ShopEdit key result. Reproduce the stop and ordering checks
 with Ghidra and section-mapped original instructions at
 `0x0092CA89..0x0092CAF6`, `0x0069D6E1..0x0069D7E8`,
 `0x0092AF70..0x0092B07F`, `0x00929E00..0x00929E54` and
-`0x0092D304..0x0092D378`. The supplied finite geometry is a sufficient
-case and does not select an unobserved native rectangle or focus target.
+`0x0092D304..0x0092D378` and `0x009D6600..0x009D66AA`. The supplied
+finite geometry is a sufficient case. The native rectangle and focus
+target remain current inputs to verify.
 
 ## ShopEditWidget mode 12
 
