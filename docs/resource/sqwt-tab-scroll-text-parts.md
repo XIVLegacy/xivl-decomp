@@ -2232,6 +2232,93 @@ then follow the fit return to fitted record `+4` and row `+8`.
 The separate Completion and Line readers belong to other document
 metrics.
 
+### Ordinary Control+C Copy in the LogWidget editor
+
+STATIC. In the pinned executable, TextBoxBase activation constructs gesture
+`0x0135CB98` with key C (`0x43`), modifier word 2 (Control), zero range end
+and up flag, and repeat allowance 1 at `0x0097CAF0..0x0097CB12`. Binding
+`0x0135CAC0` receives command `0x0135DE18`, a null target and a clear
+handled-events option at `0x0097CB86..0x0097CBA6`, then joins the current
+editor collection at `0x0097CBEC`. Initializer
+`0x00F25BF9..0x00F25C19` names the command `TextBoxBase.Copy` from literal
+`0x01074D40`. The ordinary single-key matcher requires exact modifier word 2
+and key C. Its repeat rejection is bypassed by allowance 1. Current-focus,
+preview, prior handlers and command admission remain required, as for the
+other editor commands on this page.
+
+STATIC. The current RaptureTextBox Executed cell
+`0x00FC1570 -> 0x0066A3C0` forwards Copy through `0x0066A425` to
+`0x0095A980`. After the inherited handler and handled check
+(`0x0095A9C9..0x0095A9D4`), the Copy arm at
+`0x0095AE87..0x0095AEF2` requires nonnegative SelectionStart and nonzero
+signed SelectionLength. It passes the current start S and S+L to
+`0x00957E30`, then requests the clipboard writer `0x00956540` with flag 0.
+The local eligibility tests for this arm use the current selection start
+and length. Earlier route and handler gates still apply.
+
+The range helper orders the supplied nonnegative endpoints
+(`0x00957E89..0x00957E9E`) and maps both to rows through the current document
+at complete editor `+0x1978`, virtual `+0x20`. In the same-row arm,
+`0x00957ECE..0x00957F2D` obtains each endpoint's byte offset through
+`0x00956C20` and copies the intervening bytes. That helper reads the row
+start and row text through virtual `+0x28/+0x48`, then constructs a prefix
+layout for the character count from row start
+(`0x00956C77..0x00956CF6 -> 0x00988730`). The prefix constructor exports
+the fitted prefix byte length at `0x0098889C..0x009888A1`. For a successfully
+realized, unmarked printable-ASCII row, one character contributes one byte.
+Both endpoints must be valid positions in that row. Multibyte and
+multiline extraction remain open.
+
+STATIC. `0x00956540` obtains the current SqwtInterface through
+`0x00974220`, whose getter reads `0x0135C2AC`. A null pointer skips the
+service call. Flag 0 bypasses the optional `0x0097FBC0` transformation
+(`0x00956589..0x00956596`, `0x009565E1..0x009565E3`). It forwards the
+extracted string through service slot `+0x50` at `0x009565A8..0x009565B0`.
+The constructor-selected RaptureSqwtInterface cell
+`0x00FA2DDC` selects `0x00548630`, adjacent to the separate Paste reader.
+The previously documented service installation remains a current-state
+condition.
+
+The selected writer passes the string through the service's current
+formatter at `+8` using `0x00C99E40` with flags `(1,0,1)`
+(`0x00548678..0x00548687`). Its ordinary text-run path copies bytes until
+NUL or format byte `0x02` (`0x00C99CF0..0x00C99D09`). The zero second
+flag skips the word-filter call, and the selected U+3000-to-space
+replacement does not change printable ASCII. The writer requests
+OpenClipboard with a null owner, EmptyClipboard, and UTF-8 codepage
+65001 conversion through MultiByteToWideChar. It allocates and locks the
+Unicode buffer, includes the source NUL by passing input length -1, then
+requests SetClipboardData format 13, CF_UNICODETEXT
+(`0x0054868C..0x005486F0`). It frees the allocation when SetClipboardData
+returns null, then requests CloseClipboard. Platform success is unobserved.
+
+STATIC. After the clipboard helper returns, the Copy arm requests
+SelectionStart -1 through `0x00958340` at `0x0095AEFA..0x0095AF02`.
+This happens without checking clipboard success, including the null-service
+return. With accepted property notification, callback
+`0x00958F13..0x00958F48` sets both selected-row caches to -1, requests
+SelectionLength 0 through `0x00958370`, and requests TextArea redraw.
+The arm then marks the command handled at `0x0095B3B4`. The no-selection
+branches also mark it handled, but skip extraction, service and selection
+writes.
+
+INFERRED for one admitted current focused standard editor with a valid
+nonempty selection in one successfully realized, unmarked printable-ASCII
+row with successful prefix fitting and the selected constructed service.
+Completion, composition and intervening observers stay outside this route. In `abcd`, either `(S,L)=(1,2)` or `(3,-2)`
+requests Unicode text `bc`. With accepted selection writes it leaves draft
+`abcd` and CaretIndex unchanged, clears the selection to `(-1,0)`, and
+removes its selection rectangle. The redraw follows the selection write. A repeated admitted Copy after that clearing has no
+selection and requests no second clipboard write. The same native Copy arm
+permits read-only state. Physical delivery, current focus/service/formatter,
+platform clipboard success and final pixels remain unobserved. Cut is a
+separate command arm.
+
+Reproduce with Ghidra 12.1.4 and the identified executable and selected
+LogWidget carriers. Verify the Copy command registration and the current
+clipboard service cell, range helper and selection callback against
+file-backed instructions.
+
 ### Qualified primary-log Control+R
 
 STATIC. In the authenticated `key_config.csv` identified by the tell contract,
