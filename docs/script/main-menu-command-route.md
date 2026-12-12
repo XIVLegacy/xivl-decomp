@@ -675,6 +675,78 @@ handles `UILuaCommands.Activated` by calling
 `init` leaves `work.mainMenuIndex` at -1, so the `Activated` arm sets no focus
 until a selection or a close has stored an index.
 
+### Title Close with a current Main list recipient
+
+STATIC. The [null command route](../input/sqwt-button-local-focus-flags.md#null-route-and-the-stores-it-visits)
+also admits a same-Window ListBox start. At `0x0091EE90`, the current focus
+interface and event descriptor must exist. A copied scope pair must match the
+current focus scope. Its recipient supplies source and original source at
+`0x0091F0F0..0x0091F115`. For Executed, that pair runs first. The call at
+`0x0091F199` passes the pair's recipient to `0x0091E1C0` with the focus-pair
+flag true. That flag admits every current input ancestor through `+0x60`,
+rather than requiring interface `+0x70` bit 1 on each ancestor. A stored pair
+for another Window, a missing pair, or a different current recipient does
+not establish this selected route.
+
+STATIC. The native ListBox input table at `0x010720EC` has dispatch slot
+`+0x34` at `0x01072120`, preview slot `+0x100` at `0x010721EC`, and executed
+slot `+0x104` at `0x010721F0`. These fields select the following handlers:
+
+| Handler | Selected command behavior |
+| --- | --- |
+| `0x0096EA60` | Only event id `0x3C` takes its extra callback. PreviewExecuted `0x29` and Executed `0x2A` continue to Control dispatch `0x00938BA0` at `0x0096EA89`. |
+| `0x009641E0` | Calls the base preview store at `0x00964223`. Its later native branch requires unhandled state, input `+0x3C8` mask `0x04`, a current ItemsSource at input `+0x2A0`, and command `ApplicationCommands.MoveFocus` at `0x0096424F`. |
+| `0x0096ED40` | Calls FrameworkElement execution at `0x0096ED7E`. The remaining command comparisons are `ApplicationCommands.Operate` at `0x0096ED86` and `Selector.SelectIndex` at `0x0096EE26`. |
+
+The distinct WidgetClose object is `0x0133B8D8`, as recorded in the
+[generic command table](../resource/sqwt-command-parameter-consumer.md#generic-command-debounce).
+Neither selected ListBox command arm handles it. FrameworkElement execution
+calls the base store at `0x0092D235` before its native command comparisons.
+Those comparisons through `0x0092D631` also exclude WidgetClose. The ordinary
+Grid input table at `0x0107442C` uses FrameworkElement dispatch
+`0x0092D060`, base preview `0x0091CC10` and execution `0x0092D1F0`.
+Window dispatch `0x00922030` forwards these two event ids through
+`0x00935380` and Control dispatch. Window execution `0x00926320` calls the
+same FrameworkElement execution at `0x0092634A`. Thus its root store is
+visited before the Window-specific command handling.
+
+MEASURED. The authenticated standard MainMenu carriers above place
+`ListBox_MainMenu` directly under `Grid_MainMenu`, then the outer Grid and
+`Window_MainMenuWidget`. The ListBox has no local trigger collection. Its
+selected `Style_ListBox` contains only the SelectionChanged event action
+described above. The template contains no PreviewExecuted or Executed
+EventTrigger, and its only CommandTrigger matches
+`ApplicationCommands.Operate`. The Window's declared ConsumedCommand is
+`UILuaCommands.ActionMenu`, distinct from WidgetClose. These declarations
+provide no selected WidgetClose interceptor before the root subscription.
+They do not establish current input-parent pointers or exclude additional
+runtime handlers. Control and FrameworkElement dispatch still visit their
+attached event collections after base dispatch
+(`0x00938BE6..0x00938C62`, `0x0092D070..0x0092D15D`).
+
+INFERRED. A bounded title Close can therefore use the current
+`ListBox_MainMenu` recipient when its stored scope pair belongs to this same
+retained Window and its current input ancestry reaches that Window. The
+Button still needs its eligible Click and null-target branch. Preview must
+admit the ordinary pass, which must reach the root unhandled and without a
+stopped route. The current root subscription must admit delivery. Under
+those conditions, the root store sends `_widget` to the existing close
+handler even though the routed
+source is the ListBox. The [subscription gates](../resource/sqwt-command-parameter-consumer.md#handler-matching),
+including the [shared per-frame command latch](../resource/sqwt-command-parameter-consumer.md#generic-command-debounce), still apply. This does not
+admit a row Button, the System list, an internal template part, automatic
+first-open focus, or a replacement Window from a stale pair.
+
+Reproduce with Ghidra disassembly of the cited handlers and null route in
+the pinned `ffxivgame.exe` above. Map each instruction to the PE file's
+section and compare its bytes. Read the three ListBox table cells, the Grid
+table's corresponding cells and Window cells at
+`0x01069FC8/0x0106A094/0x0106A098`. Decode only the two authenticated
+MainMenu carriers with the repository SQWT recipe and inspect the selected
+ancestry, style and command/event trigger collections. This verifies the
+static route. A presented click with the current keyboard focus still needs
+observation.
+
 ## Community menu close
 
 OBSERVED. In `widget/mainmenuwidget` `main/f1`, row 9 calls
