@@ -419,6 +419,74 @@ against file-backed PE sections. The body and table checks establish
 conditional control flow, not actual timer visits, message delivery or a
 rendered loading transition.
 
+#### Fresh character admission to the keyed reply
+
+STATIC. The [ordinary character construction route](../resource/attribute-resource-and-scene-binding.md#container-command-39-and-non-cut-activation)
+joins the self packet's type-8 CharaElement to a type-`0x11` scene actor
+request. Case 2 requests the element at `0x004DCC34` and retains the same
+packet key through `0x004DCC41`. CharaElement construction calls
+`0x005876D0` at `0x0058BA8C`. Its record contains type `0x11`.
+For an absent actor key, the container can call `0x007C9110`. Factory
+dispatch `0x007A02D0` selects type `0x11` at index 6. Registration
+`0x007A05D3` supplies factory `0x0079FAE0`, which allocates `0x2BB0`
+bytes and calls CharaActor constructor `0x0065F180` at `0x0079FB34`.
+An existing-key command 13 skips this construction branch.
+
+STATIC. This constructor clears EBX at `0x0065F1E7`, installs primary
+table `0x00FC0D34` at `0x0065F1FD` and stores zero to the entire word
+C+`0x2B70` at `0x0065F7F1`. Primary cell `0x00FC0F9C` selects getter
+`0x00669650`, so that fresh stored value returns zero to the record
+handler's `+0x268` call. This is an explicit initialization, independent
+of allocation contents. The [movement-wait contract](https://github.com/XIVLegacy/xivl-client-structs/blob/6b435b3d5a8c802760e390dff3ba03ccca0cdc07/docs/action-movement-wait.md#native-boundary)
+records the separate timer wrappers that use the same gate.
+
+STATIC. An independent LLVM objdump 21.0.0 linear sweep of the pinned
+PE found 44 direct literal dword stores to `[register+0x2B70]`. The zero
+initialization and bit-6 setter store `0x00669640` can change bit 6.
+The other 42 preserve it, including the low-nibble countdown stores at
+`0x0066676D/0x00666779`. Primary cell `0x00FC0F98` selects setter
+`0x00669630`. Teardown `0x007CEF20` calls the current `+0x264` slot
+with 1 at `0x007CEF2D`, before its `0x007C9740` removal call at
+`0x007CEF3A`. That removal clears container self C only when it still
+matches the retiring pointer. Direct literal stores and recorded xrefs
+do not exhaust computed setter calls, aliased or bulk writes, or a
+replacement vptr. Current actor identity and lifetime remain conditions.
+
+STATIC. After the record handler's getter returns zero, subtype 1 at
+`0x006631A0` does not read the second payload dword containing arrival
+type `0x0F`. Its primary `+0x130` cell is `0x00FC0E64 -> 0x007CD4E0`,
+a getter for C+`0x18`. Null skips the pointed-to flag clear and still
+reaches the reply. The inspected subtype arm has no timer test.
+`0x007CE7B0` additionally requires the current provider's `0x0060B2A0`
+result to be nonnull (`0x007CE7F5..0x007CE7FE`) before it queues the
+keyed local envelope. Successful handler admission alone does not prove
+that this envelope was queued or delivered.
+
+INFERRED. A current type-`0x0F`, flag-0 local arrival can use this
+acknowledgement without an additional actor timer when its scene record
+resolves to the same constructed, nonretiring CharaActor, the primary
+getter still returns zero under the stated writer domain, and the local
+reply resolves to the same current CharaElement. Stage 3 clears its bit
+before posting the request. Its stage-4 wait remains until a delivered
+selector `0x5F` sets the bit. The reply has no arrival-generation test, so
+a same-key reply from an overlapping or earlier opening is not evidence
+of this opening's completion. The stage-5 `0x708` counter is stored only
+after stage-4 admission. It supplies no stage-4 timeout. The earlier
+stage-2 loading gate and later stage-9 counter remain separate.
+
+Verify current gate state and keyed delivery separately from the arrival
+type. Queue latency and live retail completion remain open.
+
+Reproduce using the identified executable, Ghidra CLI 0.2.2 and LLVM
+objdump 21.0.0 in Intel x86 syntax. Compare the cited windows and table
+cells with section-mapped PE bytes. For the bounded writer check, select
+instructions whose first operand is a dword at register plus `0x2B70`,
+then inspect each store's mask or source. Keep constructor initialization,
+current virtual dispatch, scene-key resolution and main-key resolution
+as separate checks. The [record route](../actor/chara-look-at-consumers.md#record-path)
+and [local envelope transport](ferry-scene-notice-producer.md#native-result-producers-and-local-transport)
+supply the intervening queues.
+
 #### Same-zone continuation through stage 12
 
 STATIC. The 16 dwords at `0x0058A7A8` select stages 8 through 12 as
