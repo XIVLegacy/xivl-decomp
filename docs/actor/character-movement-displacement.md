@@ -231,9 +231,32 @@ the successful measured path emits 0 to 300,000 count units before
 callback dispatch. The corresponding actor input is 0 to 30 only if
 the callback reads that value and the actor route admits it. A zero
 incoming carry with a maximal sample instead gives 301,000 before
-retaining -1,000. This is arithmetic. Initial or reset carry,
-intervening writes through the count pointer, actual callback cadence,
-stall recovery, and final movement remain UNKNOWN.
+retaining -1,000. This is arithmetic. The selected initialization below
+establishes the zero carry. Intervening writes through the count pointer,
+actual callback cadence, stall recovery and final movement remain UNKNOWN.
+
+#### Selected scene clock initialization
+
+STATIC. The selected SceneThread H stores the result of its SceneThreadImpl constructor `0x004EA870` at H+0x38 (`0x004EAD17..0x004EAD25`). Call that result T. The normal update reloads T as ECX at `0x004E9371` and invokes `0x00A49B10` at `0x004E9377`. The signed 64-bit carry read and updated at `0x00A49EE1..0x00A49F23` is T+0x40 (low dword) and T+0x44 (high dword). The updater adds the sign-extended measured count and writes back the remainder before postprocessing the local count.
+
+STATIC. Successful Framework initialization gives that carry a zero baseline. T slot 7, cell `0x00F931F0 -> 0x004E9E60`, passes the same receiver into Framework initialization `0x00A49810` at `0x004E9F1F`. On normal completion, the callee stores zero to T+0x40 at `0x00A49AFB` and T+0x44 at `0x00A49AFE` after its initialization calls. These are scene initialization stores. An admitted shutter request supplies scheduler phase to its own LayScheduler.
+
+STATIC. Construction of T calls Framework constructor `0x00A4A730` at `0x004EA89C`. That constructor constructs embedded ApplicationConfiguration A=T+0x20 at `0x00A4A763..0x00A4A76C -> 0x00A559A0`. T slot 5 cell `0x00F931E8 -> 0x008DDB90` returns this address.
+
+| A field | Selected value and writer | Clock consumer |
+| --- | --- | --- |
+| +0x04, configured rate | f32 30.0 at `0x004E9F14 -> 0x00A558B0` | Configuration slot 2 `0x00A558C0` |
+| +0x08, optional cap rate | f32 0.0 at `0x004E9EF8 -> 0x00A558D0` | Slot 4 `0x00A558E0` at `0x00A49F2F`. Zero leaves the quantized count selected. |
+| +0x0C, measured choice | byte 1 at `0x004E9EE0 -> 0x00A558F0` | Slot 6 `0x00A55900` at `0x00A49FB9`. Nonzero selects the processed count. |
+| +0x0F, zero gate | byte 0 at `0x00A559D6` | Cell `0x0109BEC0 -> 0x00A55960` at `0x00A4A012`. Byte zero gives multiplier 1. |
+| +0x10, one-shot addend | dword 0 at `0x00A559D9` | Cell `0x0109BED0 -> 0x00A55970` returns its address at `0x00A4A049`. The dword is added at `0x00A4A04F` and cleared at `0x00A4A09F` via cell `0x0109BED4 -> 0x00A559F0`. |
+| +0x14, scale | f32 1.0 from `0x00F54F70` stored at `0x00A559DC` | Cell `0x0109BED8 -> 0x00A55990` at `0x00A4A061`. |
+
+Separate setters `0x00A55950`, `0x00A559F0`, and `0x00A55980` can write the last three fields. With their selected defaults retained, the zero gate and scale conversions preserve the quantized count exactly throughout its measured range.
+
+DERIVED. Following the retained zero initialization stores, the first successful normal quantization with measured M in [0, 300000] yields X in [1000, 301000] in multiples of 1000 and establishes a carry in [-1000, -1]. Entry thereafter with carry in [-1000, -1] produces X in [0, 300000] in multiples of 1000 and preserves that carry interval. Input pairs (M, carry) of (0, 0), (300000, 0), (0, -1000) and (300000, -1) yield (X, next carry) of (1000, -1000), (301000, -1000), (0, -1000) and (300000, -1) respectively. The upper endpoints are bounds under the measured sample conditions, including the one-second cap. The pointer passed at `0x00A4A118` makes the callback count conditional on intervening writes. The time of the first admitted update and its measured sample are unobserved.
+
+Reproduce with the 1.23b PE (15996808 bytes, SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base `0x00400000`), section-mapped tables and literals, and LLVM i386 disassembly over the listed intervals. The [Framework callback](../resource/action-queue-scheduler-handoff.md#framework-callback-entry) records the selected update producer.
 
 ## Target-facing update
 
