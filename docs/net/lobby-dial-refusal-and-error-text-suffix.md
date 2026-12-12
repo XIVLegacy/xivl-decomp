@@ -158,6 +158,59 @@ remains open, including the title and process lifetime. Other ErrorBase
 implementations have different virtual recipients. The native classification
 and error-row mapping of a lobby `s2c 0x0002` failure remain open.
 
+### Selector, command and busy-flag consumers
+
+STATIC. Let B be the complete BootupManager and S = B `+0x34` its update
+receiver. The constructor installs table `0x00FD25E0` at S
+(`0x006B324D..0x006B3266`). Its update cell `0x00FD25E8` is
+`0x006B0220`. That update reads phase selector B `+0x1C98` as
+`[S+0x1C64]` at `0x006B03CC`. The range dispatch at
+`0x006B03D2..0x006B03E9` admits selectors 12 through 18 to its roster idle
+branches. Selector `0x19` takes the out-of-range target `0x006B0496`.
+
+The same update separately reads command B `+0x78` as `[S+0x44]`, subtracts
+one and dispatches through `0x006B25EC` (`0x006B0683..0x006B0692`). Cell
+`0x006B264C` selects `0x006B1224` for command `0x19`. This arm reads the
+first dword of the current command data at `[S+0x48]`, calls
+`0x006A4DB0` on that menu when nonnull, and reaches the command/counter
+clears at `0x006B2593..0x006B259F`. Command `0x19` and phase selector
+`0x19` therefore have distinct storage and dispatch. The error notification
+in the preceding section writes the phase selector through `0x006AF200`.
+
+STATIC. The constructor stores its mode at B `+0x4180`
+(`0x006B3657..0x006B3661`). Mode 1 queues commands `0x15` and 1 before its
+lobby dial (`0x006B3AE7..0x006B3AFD`). The command-1 initialization arm has
+readiness, elapsed-time and activation guards. Once those pass,
+`0x006B0952..0x006B0959` compares `[S+0x414C]`, the same mode, with 1.
+Equality skips to the command clears at `0x006B2593`. The other branch
+requests `0x006AF200(1, 0)` at `0x006B0965`. Its selector-1 table cell
+`0x006B0098 -> 0x006AF34C` reaches the retained menu at B `+0x1C30`.
+When absent, the allocation-success path calls `0x00885DC0` at
+`0x006AF45A`, whose table write at `0x00885DFB` identifies the
+[TitlePhase](../resource/bootup-phase-owners.md#title-screen). The arm
+queues command `0x18` for it at `0x006AF492`. Mode 1 skips this initialization request on the dial-refusal path that
+raises 15001 detail 1010.
+
+STATIC. Let W be the owner of the ErrorDialogManager M. Its successful
+construction calls `0x005705B0` and stores M at W `+0x175A0`
+(`0x004D7B0D..0x004D7B22`). `0x004D8F70` reads that exact pointer and tests
+M `+0x84` (`0x004D8F73..0x004D8F80`). A set byte selects the zero return
+at `0x004D8FEB`. A clear byte proceeds to the remaining predicates before it can return 1.
+
+The checked caller `0x005614B0` belongs to `ScreenshotManagerElement`, whose
+table `0x00FA4C08` has update cell `0x00FA4C20 = 0x005614B0` and RTTI
+`.?AVScreenshotManagerElement@System@Element@Main@Application@@`. In its
+countdown path, `0x00561A95..0x00561AAA` decrements its own `+0x1A4` and
+resets its interval to 1000. A nonzero remaining count calls `0x004D8F70`
+through its owner `+0x7C` at `0x00561AB5`. A result other than 1 returns
+through `0x00561AFF`. A zero count or result 1 reaches the bookkeeping
+clears and `0x0055E600` at `0x00561ABE..0x00561ADF`. This is a screenshot
+consumer of M `+0x84`, distinct from a BootupManager phase continuation.
+
+UNKNOWN. The request or retained-menu lifecycle that connects dismissal of
+the 15001 dialog to a subsequent title presentation or process end remains
+unjoined. A separate trace is needed for the resulting retained-menu lifetime.
+
 ## Error text suffix
 
 STATIC. The type 3 message handler `0x0059B000` (see the airship page)
@@ -209,7 +262,9 @@ the registry the getter walks are in the
 - The current text provider, receiver lifetime and physical Button admission
   for a presented ErrorDialogManager request.
 - The external continuation after a BootupManager 15001 Button result and
-  the native classification of a lobby failure packet.
+  the native classification of a lobby failure packet. The checked
+  [selector, command and busy-flag consumers](#selector-command-and-busy-flag-consumers)
+  preserve this boundary.
 
 ## Reproduction
 
@@ -232,6 +287,13 @@ ghidra disasm 0x006A4320 -n 18
 ghidra disasm 0x006B2710 -n 100
 ghidra disasm 0x006B2850 -n 4
 ghidra disasm 0x006B0065 -n 8
+ghidra disasm 0x006B03CC -n 10
+ghidra disasm 0x006B0683 -n 5
+ghidra disasm 0x006B1224 -n 7
+ghidra disasm 0x006B0952 -n 8
+ghidra disasm 0x004D8F70 -n 42
+ghidra x-ref to 0x004D8F70
+ghidra disasm 0x00561A8B -n 25
 ghidra disasm 0x006C5460 -n 40
 ghidra disasm 0x00700680 -n 50
 ghidra x-ref to 0x006A43A0
@@ -246,3 +308,6 @@ names at `0x00FA61E0`, `0x00FA61F8` and `0x00FA6210`, the subtype tables
 at `0x00FA6718` and `0x00FA6750`, BootupManager table `0x00FD25FC` and
 selector cell `0x006B00F8`. Compare the Ghidra instruction bytes with the
 mapped file ranges for the stated VAs before interpreting the dispatch.
+For the continuation frontier, also read command cell `0x006B264C` and the
+RTTI locator at `[0x00FA4C08-4]`, then its type descriptor name. Verify the
+constructor's mode store and the shifted update offsets on the same B.
