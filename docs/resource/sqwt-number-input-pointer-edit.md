@@ -12,7 +12,7 @@ PE32 i386, base `0x00400000`, 15996808 bytes, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
 All addresses are VAs. Evidence IDs NI-POINTER-ROUTE, NI-POINTER-EDIT,
 NI-POINTER-COMMAND, NI-KEYBOARD-DIGIT, NI-DIRECTION-CANDIDATE and
-NI-DIGIT-FOCUS-RECIPIENT are STATIC. NI-POINTER-ASSET
+NI-DIGIT-FOCUS-RECIPIENT and NI-SHOP-DIGIT-KEY-INGRESS are STATIC. NI-POINTER-ASSET
 and NI-POINTER-LUA are decoded client data. Ghidra CLI, Apple LLVM 21.0.0
 and an independent PE section reader establish the instruction and table
 identities.
@@ -436,6 +436,75 @@ NumberInputBox's `IsKeyboardFocusWithinChanged` callback
 `0x0069C230` when C+`0x15D` bit 5 is set. Its constructor
 registration is at `0x0069DBCC..0x0069DBF1`, on descriptor
 `0x01359468` with name `0x0106BE24`.
+
+### Earlier Layout0 slot bindings in standard ShopEdit
+
+MEASURED. The authenticated `key_config` replay pinned by
+[Layout0 vertical focus](sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus)
+puts `UILuaCommands.PushSlotPrev` at row 1007 and
+`UILuaCommands.PushSlotNext` at row 1025, before MoveFocus rows 1013 and
+1031. They share the corresponding unmodified Up and Down defaults.
+Their parameter kind is 0, and repeat is enabled. These are distinct from
+the Desktop's Shift-modified, group-0
+[ActionBarSlot aliases](sqwt-command-parameter-consumer.md#actionmenu-keyboard-aliases).
+
+STATIC. Keyboard collection walker `0x00921110` calls command slot `+8`
+at `0x00921233` and compares AL with 1 at `0x00921235`. Only that exact
+result reaches gesture reset at `0x0092126D`. A different result reaches
+the next entry through `0x0092126F..0x00921276`. The walker can reach a later
+matching MoveFocus binding after an unhandled match.
+The [RoutedCommand result](sqwt-command-parameter-consumer.md#executed-event-delivery)
+is the last routed event's handled byte.
+
+MEASURED. The standard ShopEdit form identified below has no root
+`ConsumedCommand` attribute. Its selected template
+`widget/ShopEditWidget.tpl` is 577 bytes, SHA-256
+`874bfe4f44bd57ab43d574e2b94b5173a5f6a7414ede1477bbfe844eca45ac57`,
+with decoded SHA-256
+`67bc6670e6e1d12b408b7629870c899ff2cd5a7143b9ad54356c1977eb5e5bf1`.
+It supplies the numeric ValueChanged action and no PushSlot action.
+ShopEdit `root/proto0` registers root Cancel at PC 51, Done and Back
+Operate at PCs 54 and 57, their Cancel subscriptions at PCs 60 and 63,
+and numeric ValueChanged at PC 71. The corresponding decoded byte
+positions are 873, 885, 897, 909, 921 and 953. The original ShopEdit,
+`widgetbaseclass_common` and Desktop connector chunks contain no PushSlot
+name constants. The [common consumed-list rewrite](../input/escape-key-routing.md#who-handles-cancel)
+and the authenticated `common/Desktop.form` consumed list also omit both
+PushSlot names. Computed registration and later property changes remain
+outside the declaration and operand census.
+
+STATIC. ShopEdit is outside the
+[form gate factory's selected names](sqwt-command-parameter-consumer.md#form-gate-object).
+The ordinary handler's
+[subscription miss](sqwt-command-parameter-consumer.md#subscription-gate)
+returns without a Lua call. Desktop input cell `0x01069328` selects
+`0x0091A170`, which handles only Window Close, MoveWindow and ResizeWindow
+before delegating to `0x00926320` (`0x0091A17F..0x0091A19F`). The latter
+has the ordinary [Window command arms](sqwt-anime-property.md#window-handler).
+These native arms do not identify the PushSlot commands. A fresh fallback
+RoutedCommand clears its native gate word `+0x78` at `0x00928D15`.
+An [existing same-name registry hit](sqwt-command-parameter-consumer.md#command-name-resolution)
+retains its current object and has no equivalent fresh-construction guarantee.
+
+INFERRED bounded fallthrough. With the generated ContentLabel as the
+retained ShopEdit recipient, the attached ordinary ancestor route, fresh
+generic slot commands, unchanged shipped subscriptions and consumed lists,
+and no ActionMenu scope or additional interceptor, an unhandled PushSlot
+attempt permits the later MoveFocus binding. Live key delivery and initial
+digit focus remain unobserved. The NumberLabel's executed
+Up or Down step above still uses its original D after its base call, even
+if that call moved focus. Preserving focus is a separate claim, and the
+ShopEdit callback still tests current focus-within when it runs.
+
+Reproduce by verifying the pinned executable, decoding the selected SQWT
+carriers with exact re-encryption, and reading the original LPBs with
+`xivl-client-scripts:tools/retail_script.py` and `ChunkReader` from
+`tools/build_quest_contracts.py`. Match the script manifest digests before
+reading the PCs. Compare Ghidra disassembly and section-mapped original
+instructions for `0x00921110..0x0092128D`, `0x0091A170..0x0091A19F`,
+`0x00926320` and `0x00928C90..0x00928D18`. Current profile substitutions,
+same-name registry reuse, modified handlers, current scope selection and
+the base directional candidate remain admission conditions.
 
 ### A requested digit gives focus to its ContentLabel
 
