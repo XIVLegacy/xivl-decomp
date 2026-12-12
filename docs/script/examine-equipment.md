@@ -211,6 +211,115 @@ items 2001001, 2001002 and 2001003 only to set `materialiseVisible`
 (`:1537-1563`). They are not the soul-crystal IDs 2000201-2000207 and do
 not supply the examined actor's gear or a crystal icon.
 
+## Ordinary Lua standard profile resource
+
+STATIC. The ordinary Lua Check entry requests the standard profile name. This
+is a separate path from the native C++ constructor's compact filename below.
+The installed LPBs were decoded in memory with
+`xivl-client-scripts:tools/retail_script.py:decode_lpb` and read with
+`tools/build_quest_contracts.py:ChunkReader` from that repository. PCs are
+one-based and offsets are bytes from the start of the decoded Lua chunk.
+
+| Install-relative LPB below `client/script/` | Source bytes / SHA-256 | Decoded bytes / SHA-256 |
+| --- | --- | --- |
+| `n1635q/65rzqvun1635q_7vww57qvs.le.lpb` | 213487 / `0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425` | 213474 / `685a0a6dda2d4ae6fe06a9c684e57efd7e819938e145cb1a4a65df56555bd621` |
+| `n1635q/u7usv41y5n1635q.le.lpb` | 20753 / `eb706b7357a0cda1966a5e1bd4838868c1ef788782f7e31a82d17ae981cc4c6c` | 20740 / `f137e531aa325255df6a7c3130fc21af700cee52a460f14d9e4667d269e37000` |
+| `n1635q/n1635q89r57y9rr_7vxxvw.le.lpb` | 32996 / `c549f746370366f9827570ee22201516e07a05d91829ca643a2e2ec0c73bcf3c` | 32983 / `7c45426b1a9f168557d84e420c5767c6fdea4abf90b976b276546af4e6a5de5f` |
+| `n1635q/n1635q89r57y9rr.le.lpb` | 4080 / `aad807a42296e93301582defc8f15e4003b8093af672794282cd54950cc556ad` | 4067 / `11e5bab509c4dbbd7e2767d35cdf132a59b5c510c32c2e215f83cac713115140` |
+
+The registry maps these carriers to Desktop connector, PcProfileWidget,
+WidgetBaseClass common and WidgetBaseClass, respectively. The selected joins
+are:
+
+| Script / prototype | PC / decoded offset | Observed operation |
+| --- | --- | --- |
+| Desktop connector `root/proto283`, `executePlayerCheck` | 1-9 / `0x1F61C..0x1F63C` | Reads the main target and refuses when `isOtherPlayer` returns false. |
+| Same prototype | 10-14 / `0x1F640..0x1F650` | Calls `openMainMenuRootWidget` with literal `PcProfileWidget`, nil parent and that target. |
+| Desktop connector `root/proto538`, `openMainMenuRootWidget` | 1-9 / `0x32B2E..0x32B4E` | Refuses while static widget 17 reports shown. |
+| Same prototype | 10-16 / `0x32B52..0x32B6A` | Forwards to `openRootWidget(3, name, parent, true, ...)`. |
+| WidgetBase common `root/proto2`, `getFormName` | 1 / `0x2019` | The one-parameter function returns its nil register 1. PcProfileWidget installs no override of this method. |
+| WidgetBase common `root/proto0`, `initCommon` | 27-40 / `0x1A62..0x1A96` | Calls `getFormName`. On nil, removes a directory from the supplied widget name with `gsub(".+/", "")`, then passes that name to `loadFormData`. |
+| WidgetBase `root/proto3`, `loadFormData` | 1-5 / `0x87F..0x88F` | Calls `_setFilename(name)` and `_loadForm()` on the same receiver. |
+
+INFERRED. When the requested Lua widget reaches this initialization with the
+supplied name, the bare name is `PcProfileWidget`. The
+[native loader](../resource/sqwt-form-locale-resolution.md#lua-entry) writes
+that filename at the resolved FormElement's `+0x110`. Its admitted load arm
+appends `.form` and tests directory modes in order. Mode 0 prefixes
+`\widget\`, so the standard resource is the first path candidate. These
+directory modes are not display-resolution modes. The inspected script chain
+does not select a compact or `.sd` name. Actual creation, current receiver,
+negative request ID and successful file opening remain conditions.
+
+### Standard declared providers
+
+MARKUP. The installed standard form and its two direct merged dictionaries
+were decoded with `xivl-tools:tools/blowfish.py:Blowfish`, using the exact
+case-sensitive basename after the eight-byte SQEX header. Re-encrypting the
+decoded body reproduced every source body. Python `xml.etree.ElementTree`
+parsed the decoded bytes without rewriting them. The inspected installation
+has no `ja`, `en`, `de`, `fr`, `chs` or `cht` variant of the standard form.
+The [locale probe order](../resource/sqwt-form-locale-resolution.md) therefore
+reaches the plain form when its other opening conditions hold. Its `Source`
+attributes name the two verified plain dictionaries directly.
+
+| Install-relative source | Source bytes / SHA-256 | Decoded bytes / SHA-256 |
+| --- | --- | --- |
+| `client/sqwt/widget/PcProfileWidget.form` | 10189 / `12ec5f950942601df0a83289b5fe5400701807a91bb6737082d2797ca448d70e` | 10181 / `c294b0cb3e08db1c5d34b45b4e52660cdeec750ec844b2ba7ef6b242d4985782` |
+| `client/sqwt/widget/PcProfileWidget.tpl` | 5885 / `90e9ccd92c1c06fc9bf236828e20de4d843e8ae8522c1dfb4a9bce675b42f8a2` | 5877 / `494e04feb368cb6c35025232dfaaa0aa87521db9a4d0497ac7faf80e2e16fb48` |
+| `client/sqwt/common/WINBasisWithTitle_noGrayout.tpl` | 5245 / `4ecf2b8bdfbbb55aebb6bfed289ff879e16a395182442883cbaee932c74b7301` | 5237 / `faec4ec60a0319b4f78b45a62c967e816302ca474d70480221588b4e6151eca0` |
+
+The standard root is `Window_PcProfileWidget`. Form lines 5-6 import
+`common/WINBasisWithTitle_noGrayout.tpl` followed by
+`widget/PcProfileWidget.tpl`. Its `Window.Template/StaticResource` at line 11
+requests `ControlTemplate_Window_WINBasisWithTitle`. The first dictionary
+declares that exact Window template. The profile dictionary declares
+`ControlTemplate_Label_Parameter`, `ControlTemplate_Button_EquipIcon` and
+`ControlTemplate_GrandCompany`. Neither dictionary declares a further Source
+import. The form names `common/default.style` and declares 22 gear Buttons.
+This is a present declared provider graph, not observation of materialization,
+font/skin admission, current attachment, Shown delivery or rendered pixels.
+
+To reproduce the route check, authenticate the four LPBs, decode them, inspect
+the listed instructions and verify the absence of a PcProfile `getFormName`
+registration. Then decode the three SQEX files, round-trip their encrypted
+bodies and compare the selected key with the first dictionary's declaration.
+A private literal mutation replacing the Check call's `PcProfileWidget`
+constant with `OtherProfile` fails the exact route assertion. A different
+filename or missing template key does not qualify as this standard graph.
+
+### Windows PSN label initialization
+
+MARKUP. Standard form lines 29-30 declare the empty custom controls
+`CustomControl_PSNIDNameLabel` of type `PSNIDNameLabel` and
+`CustomControl_PSNIDLabel` of type `PSNIDLabel`. Neither node supplies a
+Visibility attribute. PcProfile `setPSNID`, `root/proto21`, PCs 1-12 at
+`0x28BC..0x28E8`, requests `setUserWorkInt(1, nil, control, 1)` on both
+named controls. That work write is
+not itself proof of rendered text or a Visibility change.
+
+STATIC. Ghidra disassembly checked against the identified PE bytes, with LLVM
+disassembly of the constructor's setter arguments, establishes these Windows
+entry points:
+
+| Location | Observed operation |
+| --- | --- |
+| `0x00549989..0x005499C1` | The custom-control factory compares `PSNIDNameLabel` at `0x00FA160C`, allocates `0x358` bytes and calls constructor `0x006A25B0` when allocation succeeds. |
+| `0x005499ED..0x00549A25` | The next arm compares `PSNIDLabel` at `0x00FA161C`, allocates `0x358` bytes and calls constructor `0x006A2490` when allocation succeeds. |
+| `0x006A24BF`, `0x006A25DF` | Both constructors call shared base constructor `0x006A23F0`. |
+| `0x006A2418` | The base first calls TextBlock constructor `0x00955800`. |
+| `0x006A2429..0x006A2459` | On the same complete receiver, the base prepares a zero value byte with trailing arguments 0 and 1, then calls Visibility setter `0x0093C2A0`. The [Visibility enum](../resource/sqwt-anime-property.md#visibility-and-anime) maps zero to Collapsed. |
+| `0x00FCEEEC + 0x118`, `0x00FCF14C + 0x118` | Primary slot 70 selects `0x006A2540` for PSNIDLabel and `0x006A2660` for PSNIDNameLabel. |
+| `0x006A2480` | Shared primary slot 6 is `RET 4`. |
+
+The first slot-70 helper constructs an output string from its supplied pointer
+through `0x00447260` at `0x006A257B`. The second uses fixed literal pointer
+`0x00FCEA04` through the same helper at `0x006A269B`. These are separate text
+outputs, not evidence that an ID is populated. Initial Collapsed state does
+not prove permanent invisibility. Later property writes, the caller and input
+of slot 70, Work-triggered refresh and actual rendered visibility remain
+untraced here. This does not establish a PlayStation runtime path.
+
 ## Declared profile resource
 
 The native constructor at `0x0052B810` pushes the string
