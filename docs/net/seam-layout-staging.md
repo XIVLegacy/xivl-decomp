@@ -419,6 +419,121 @@ against file-backed PE sections. The body and table checks establish
 conditional control flow, not actual timer visits, message delivery or a
 rendered loading transition.
 
+#### Same-zone continuation through stage 12
+
+STATIC. The 16 dwords at `0x0058A7A8` select stages 8 through 12 as
+`0x0058A419`, `0x0058A484`, `0x0058A4D3`, `0x0058A517` and
+`0x0058A5CD`. The following observations retain the local/current-object
+and dispatcher gates above. Type `0x0F` with stored zoning flag 0 reaches
+these entries. Stage 6 skips its pending-region consumer on that arm,
+and stage 7 advances without repeating the stage-3 move. Each admitted
+stage below advances once and returns. A wait returns without advancing.
+
+| Stage | Local continuation |
+| ---: | --- |
+| 8 | At `0x0058A421..0x0058A432`, only stored zoning flag 1 waits again for A+`0xE8` bit 0 and reloads `0x01338D30` with `0x708` on admission. Both flag arms then resolve L. If L+`0xBC` is nonzero, `0x0058A451` calls `0x0059CA00`, which posts local record `0x14` with size 0. `0x0058A45A` always calls `0x0059CEB0(1)`, then advances to 9. |
+| 9 | `0x0058A48C..0x0058A49B` resolves current L and tests L+`0xB9`. Zero advances to 10. Nonzero decrements the dword at `0x01338D30` by one at `0x0058A4A1` and waits unless the result is exactly zero. |
+| 10 | `0x0058A4DB..0x0058A4EC` calls `0x004D7470(P)` and predicate `0x00575400`. Zero waits. Nonzero advances to 11. The predicate is detailed below. |
+| 11 | `0x0058A51F..0x0058A526` waits for bit `0x04` of byte A+`0x26D`. Once set, it takes the conditional heading and helper calls below, then advances to 12. |
+
+Stages 8 and 9 read through the L returned by `0x004D7390` directly.
+They require a live layout pointer as well as the dispatcher's
+nonnull drawing context.
+
+The [map-loading writer and reply chain](../event/airship-scene-sequence.md#map-loading-state-and-writers)
+owns `0x0059CEB0`, the conditional MapLayoutActor zero reply, and the
+keyed receiver `0x0059E660`. The setter stores its argument byte at
+L+`0xB9` at `0x0059CEB4` and posts the same byte as record `0x2C`.
+Stage 8 therefore raises this wait even for zoning flag 0. That arm uses
+the `0x708` written in stage 5 at `0x0058A316`. The visit counter is a
+shared dword. The whole-image LLVM
+listing has direct absolute references at those two reloads and the
+stage-9 decrement. This search does not exclude aliased stores. With no
+intervening writer, `0x708` admitted stage-9 visits with the byte still
+nonzero exhaust it. A clear byte advances immediately without decrement.
+No seconds, frame rate, initial byte value or renderer completion is
+established by that count.
+
+STATIC. `0x004D7470` returns P+`0x510`. Call that route state H and
+its owner aggregate Y=`[H+4]`, whose setup and current MyPlayer publication
+are traced in [profile work accessors](../event/player-profile-work-accessors.md#owner-join).
+Predicate `0x00575400..0x005754D8` admits only all of the following:
+
+- The script lookup through `[H]`, `0x00CC9500`, key `0xC0000024` and
+  `0x00CC7A50` returns a nonnull control, with its byte `+0x5C` nonzero
+  (`0x00575427..0x00575470`). This is the
+  [local DesktopWidget key](../actor/actor-instantiation-and-self-player.md#local-desktopwidget).
+- The dword at `[[Y+0x0C]+0x128]` equals the current sentinel dword
+  `[0x0130C778]` (`0x00575472..0x00575484`). The native does not test
+  Y or Y+`0x0C` for null on this branch. The separate
+  [MyPlayer fade override](#nowloading-end-opacity-and-same-owner-rearm)
+  can reset this field at `0x006E3326`. Its current value remains an input.
+- Byte Y+`0xD4` is zero (`0x00575486..0x0057548D`). This is byte `+0xBC`
+  of the [current-area list](../actor/current-area-master-list.md#the-list)
+  constructed at Y+`0x18`. Its constructor clears the byte.
+  The [0x0007 trim](../actor/current-area-master-list.md#trim-on-0x0007)
+  can set it for one retained area, and the next admitted area insertion
+  clears it before evicting the old first entry. A bound Desktop alone
+  therefore does not establish stage-10 admission.
+
+STATIC. Stage 11 reads the retained element bit. Its
+[event-0x55 producer](../resource/minimap-marker-entries.md#actor-entries)
+posts a four-byte value 1 from `0x0065FDA0` at `0x0065FF37`, under its
+controller-change flag and decrement gates. Admitted element event `0x55`
+reaches table cell `0x0058E6DC -> 0x0058E3EC`, invokes the inline NamePlate
+callback and sets bit `0x04` at `0x0058E407`. An appearance post clears that
+bit at `0x00585DF5`. The stage-11 code neither sets the bit nor checks a
+reply generation. The producer's current request, later clears and keyed
+delivery remain prerequisites. Model residency and the stage-4 completion
+bit have separate checks.
+
+At `0x0058A536`, helper `0x00585E50` returns 1 only when
+`u8(A+0xE9) & 0x3F` lies in `0x15..0x21` or equals `0x23`.
+The dispatcher sets EDX to 1 at `0x0058A18B`. Neither the stage-11
+prefix nor this helper changes EDX. `0x0058A53B` subtracts EDX from
+EAX, and `0x0058A53D` jumps to `0x0058A58C` when the result is nonzero.
+A helper result of 0 therefore skips the heading write. Result 1 falls
+through to `0x0058A53F`, and `0x0058A54A` reads the accumulated
+heading through `0x004DD8B0(A,1)`, including the parent when A+`0x98`
+is nonnull. It adds the binary64 constant
+`3.1415927410125732` at `0x00F62F48`, rounds that sum to binary32,
+and passes it to normalizer `0x005850D0`. That helper uses zero at
+`0x01086650` and the binary64 period `6.2831854820251465` at
+`0x00F62FE0`. It uses the signed half-period adjustment before truncating
+the quotient. At `0x0058A582`, the vector supplied to `0x0058F1B0`
+is `(0, normalizedHeading, 0, 0)` with argument 1. That setter updates
+A+`0xAC`, normalizes it again and posts local heading record `0x24` of
+size `0x10`.
+Nonfinite inputs, out-of-range integer conversion and exact cross-platform
+floating-point fidelity are outside this interpretation.
+
+The dispatcher also retained D=`0x004D7340(P)` and helper C=`[P+0x4C4]`
+at entry. It sampled D+`0x248` through `0x0055DF90` at `0x0058A0CC`.
+The result-1 heading branch clears the copied helper byte. With nonnull C,
+`0x0058A597` calls `0x00563BD0` with that byte. A zero byte returns,
+while nonzero calls `0x005636B0`, whose effects are not established here.
+Call `0x0058A5A3` supplies the original sampled byte to `0x0055DFD0`,
+which is `RET 4` in this executable. Neither call adds a wait in the
+inspected stage-11 arm. Stage 12 then uses the already traced
+[form-completion and loading-end gates](#nowloading-end-opacity-and-same-owner-rearm).
+
+INFERRED. A type-`0x0F`, flag-0 arrival can advance from the stage-4
+acknowledgement to the stage-8 loading request on the current region.
+Stage 9 advances when the current L+`0xB9` reaches zero or the visit
+counter is exhausted. Stage 10 and stage 11 require their own predicates.
+The current owner must survive across visits. The actual retained values
+and callback order in Play remain UNKNOWN.
+
+Reproduce with Ghidra CLI 0.2.2 and LLVM objdump 21.0.0 on the identified
+PE. Read table `0x0058A7A8`, decode `0x0058A17A..0x0058A196` and
+`0x0058A3AD..0x0058A5CC`, and follow `0x0059CA00`, `0x0059CEB0`,
+`0x004D7470`, `0x00575400`, `0x00585E50`, `0x004DD8B0`,
+`0x005850D0`, `0x0058F1B0`, `0x00563BD0` and `0x0055DFD0`.
+Check the stated instructions, table cells and constants against their
+section-mapped file bytes. Recheck the linked area-list and event-0x55
+writers rather than substituting an initialized or rendered-state default.
+No original client execution or dynamic timing is established.
+
 ### Arrival consumes the staged region
 
 At stage 6, the local/type/zoning gates above remain required.
