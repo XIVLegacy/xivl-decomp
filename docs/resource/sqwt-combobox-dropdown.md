@@ -891,6 +891,140 @@ Compare the cited branches with the file-backed instructions. For the
 conditional geometry witness, use the integer samples from the ordinary
 rectangle arm and compare both directions before applying focus.
 
+### Pointer open, anchor reveal and the next vertical request
+
+STATIC. AnchorElement A is published at `0x01356F34`. Predicate
+`0x0091B7B0..0x0091B7C6` returns AL=1 exactly when A is nonnull and raw
+Visibility A+`0x158` equals 2. It does not inspect the keyboard-focus
+interface or anchor recipient. The separate recipient R is retained at
+`0x01356FCC`, and R+`0x64` denotes its complete source element.
+[Directional visibility](../input/sqwt-pointer-route.md#directional-movement-and-anchor-visibility).
+
+STATIC. The ordinary Desktop mouse path requests Visibility 0 on its
+retained AnchorElement at `0x0091A9F7`, before routed press and release.
+Desktop construction retains the published A at D+`0x458` at
+`0x00919FDA`. The hide and later predicate address the same object only
+while those current identities agree. Setter `0x0093C2A0` targets
+A+`0x158` through Visibility descriptor `0x013596BC`. After any query
+refresh, its zero-second-argument arm requires holder byte A+`0x159`
+mask `0x02` clear. An unequal admitted value stores at `0x009BCBB8`.
+Equal values skip the changed callback. This qualifies the hide request.
+
+MEASURED. The authenticated Log form and `COMBasisLabel2.tpl` above
+contain no SqwtShowAnchor attribute, DropDownOpened trigger or
+NotMovedFocus command declaration. The selected two toggles omit Command
+and ClickMode. Their checked-state bindings can take the
+[qualified pointer-open path](#arrow-release-and-checked-state-binding).
+The selected row Button style supplies its Frame parts. These declarations
+establish no additional local anchor reveal.
+
+STATIC. The admitted Popup opening callback requests input focus at
+`0x0096815B`. Under the
+[qualified descendant join](#qualified-log-font-popup-descendant-and-input-parent-join),
+that request can resolve to the first eligible Button. A successful
+focus commit stores its input at `0x01357020` at `0x0091E75C`, then calls
+`0x0091B890`. That helper publishes R at `0x0091B949`. It reads A's raw
+Visibility to gate LostAnchor and GotAnchor, and leaves that value
+unchanged. The generic commit events and their callbacks remain live
+between this publication and a later key. The focus request alone does
+not establish that A is visible.
+
+STATIC. For modes 2 and 4, `0x0092E672` tests the predicate before the
+geometric search. A false result requests separate cursor hide, calls
+`0x0091B530(1)` at `0x0092E684` and returns null at `0x0092E68C`.
+The reveal helper requests Visibility 2 on the current nonnull A through
+the same guarded setter. The input move helper receives no candidate
+and skips its focus call at `0x0091CD7F`. The FrameworkElement arm has
+already marked the MoveFocus event handled and can separately request
+NotMovedFocus on this failure. If that command reaches container handler
+`0x004D9E70`, direction 4 skips its direction-`0x0A` focus call and only
+marks the command handled. Other observers remain conditions.
+
+STATIC. A successful changed show can deliver AnchorVisibleChanged at
+`0x0091BACB`, followed by GotAnchor at `0x0091BBB3`. The latter uses the
+recipient reloaded after the earlier callback. Descriptor, route, current
+recipient and property guards still apply. The ordinary binding walker
+can also request reveal after Execute returns exactly 1, only when binding
+flags mask `0x02` is set (`0x0092121F..0x00921246`). This follows command
+execution. It does not move the earlier visibility test ahead of the
+movement helper. A handled result can also follow the reveal-only branch.
+The standard Down binding supplies this option.
+[Vertical bindings](sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus).
+
+INFERRED for a current pointer-open Log popup, with the first Button as
+the committed focus and anchor recipient, an admitted retained mouse hide,
+and no intervening visibility, focus, owner or command mutation. The first
+ordinary Down requests reveal of A and supplies no directional movement
+candidate. If the reveal is admitted and callbacks retain the same recipient,
+it can leave the first Button focused and anchored with A+`0x158=2`.
+A subsequent admitted Down can take the already qualified first-to-middle
+step. The qualified H=20 witness gives the middle and last candidates
+scores 400 and 3600 only after this visible gate admits the search. If the
+gate is already true before the first Down, that first request can take
+the step instead. The same reveal-versus-search distinction applies
+to an Up request on the middle Button.
+[Qualified first/middle steps](#one-qualified-vertical-font-button-step).
+
+The visible predicate, current recipient and requested events are separate
+outputs. They do not establish an anchor graphic, arrow geometry or final
+pixels. Current property/query state, selected input route, earlier handlers,
+part and binding attachment, scope history and reentrant callbacks remain
+conditions. The open-to-key rule is inferred from those static conditions.
+Endpoint wrap and generic anchor rendering remain open.
+
+#### Current middle Button, Decide and repeat eligibility
+
+STATIC. The ordinary KeyBinding reader clears Key and KeyTo at reader
+`+0x174/+0x176` at `0x0094A7C7/0x0094A7CF`. A plain default Up or Down
+supplies Key and leaves KeyTo zero. Construction copies KeyTo to gesture
+`+0x1A` at `0x0068C59B`. The matcher tests that word at `0x0068C61A..0x0068C62C`.
+Zero skips the key-range parameter replacement at `0x0068C63C..0x0068C66D`,
+retaining the configured direction. It still records repeat in argument
+`+0x74` at `0x0068C688`. CanExecute and preview dispatch can run handlers
+before movement. Those handlers remain gates. The inspected default binding
+code supplies neither an earlier reveal nor a range substitution.
+
+STATIC. A successful first-to-middle focus commit republishes R through
+`0x0091B890` without directly changing A+`0x158`. With the same current A
+still shown and no callback writer, that commit preserves the visibility
+gate for a subsequent qualifying middle-Up. The published H=20 witness then
+selects the first Button with score 400. A pointer event between those keys
+can separately request hide and make that Up reveal-only instead. Neither
+a focus commit nor a second key is itself a new hidden-anchor default.
+
+STATIC. Selector Operate uses its current event source at `0x0096ED91`
+and the lookup result from `0x00960DE0`. At `0x0096EDDF`, it copies that
+result into the fresh SelectIndex payload. With null ItemsSource, dispatch
+`0x00960FC7..0x00960FE1` reaches the current generator. Function
+`0x009C3A30` scans its current panel children, returns the matching child's
+index at `0x009C3AA0`, and returns -1 on failure. The
+[current-row Decide chain](#qualified-font-row-decide-and-separate-vertical-focus)
+still supplies the shared-panel, source, event and property guards.
+
+INFERRED. Under those same guards and current declared order, a middle
+Button descendant resolves to index 1 in both receivers. For Win1 this is
+`ComboBoxItem_FontSize1_2`, and for Win2 it is `ComboBoxItem_FontSize1_5`,
+both with Content `@1393`. A qualified Enter/Operate can therefore request
+owner index 1, closure and the ComboBox Selection for that middle row. The
+native consumer has no caller-specific first-row branch. Each Configuration
+or chat-menu opener must still establish its own admitted instance and route.
+
+MEASURED in the [default binding rows](../script/main-menu-command-route.md#key-bindings):
+Up/Down rows 1013/1031 have repeat column 6 equal to 1. Enter Operate and
+MoveFocus rows 11/12 have it equal to 0. All four have show-anchor column
+11 equal to 1. Native matcher `0x0068C60E..0x0068C618` rejects a repeat
+event when the gesture repeat byte is zero. Thus these arrows admit repeats,
+and these Enter bindings require a fresh press. Repeat cadence,
+exactly-once script effects and endpoint behavior remain open.
+
+Reproduce against the identified executable and authenticated carriers above.
+Compare file-backed instructions for `0x0091B530`, `0x0091B7B0`,
+`0x0091B890`, `0x0092E650..0x0092E68C`, `0x0092121F..0x00921246`,
+`0x0068C60E..0x0068C688` and `0x009C3A30..0x009C3AC0`. Check the input
+cells `0x01073BE8/0x01073BEC` and generator cells `0x01070A2C/0x01071E14`.
+Keep the raw-visibility branch, focus publication and actual candidate focus
+call separate when replaying an open-to-key sequence.
+
 ### Caption ToggleButton release and label press
 
 MEASURED. In the authenticated Log template above,
