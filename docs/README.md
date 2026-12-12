@@ -164,8 +164,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Package-5 item presentation boundary](net/loot-item-presentation.md)
 - [Recomp-observed pilot](net/recomp-observed-pilot.md) -
   Item use 0x012D, craft quest reply 0x012E, local levequest pick, sub-target
-  medicines and Lua native grand company rank, runtime-confirmed on the recomp
-  build.
+  medicines, Lua native grand company rank and the local levequest confirm
+  dialog slots, runtime-confirmed on the recomp build.
 - [Player trade item publication](net/player-trade-item-publication.md)
 - [Confirmation work publication boundary](net/confirm-work-publication.md)
 - [Raise and warp offer timeout evidence](net/confirm-offer-timeout-evidence.md)
