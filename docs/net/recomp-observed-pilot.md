@@ -225,8 +225,10 @@ of the 14 net events for both names found no match. Both are server-issued
 calls, so the client never sends them.
 
 Verdict: REFINED. The local leve pick uses the same wire shape as a scenario
-craft pick, and the local leve branch skips `confirmLeve` and goes straight to
-the start widget. Synthesis and the post-craft `askContinueLocalleve` were not
+craft pick. The server build used here skipped `confirmLeve` and went straight
+to the start widget. The
+[confirm dialog slots](#local-levequest-confirm-dialog-slots) were observed
+with a server that sends it. Synthesis and the post-craft `askContinueLocalleve` were not
 run because they need materials and a recipe.
 
 Recipe:
@@ -288,3 +290,79 @@ Recipe:
    cap list (0, 11, 13, 15, 17 and so on).
 4. `xivprobe.py trace +_getGrandCompanyRank --raw 0`, then open Main Menu and
    Attributes and read the Grand Company tab.
+
+## Local levequest confirm dialog slots
+
+Runtime-confirmed on the macOS recomp build. The launch used the runner from
+checkout `77f6df69552804abb7ba2bc88f68b64971fb2435`. The received-parameter log
+and matching dialog captures establish the observations below. Build identity
+for this run is tied to the launch checkout.
+
+Static claim: `CraftJudge.confirmLeve` passes the leve id, the variant and the
+last four of its values to `DesktopWidget.askJournalDetailWidget` with selector
+7, and omits the item value
+([caller table](https://github.com/XIVLegacy/xivl-client-scripts/blob/11a4fa76b5fc0467e89c0bf767d6a748a2f13cb3/docs/guildleve-journal-lifecycle.md#L590)).
+
+The server sent `delegateCommand` `confirmLeve` with seven values after the
+command actor. A scratch change to the server took the values from a file read
+on each call, so one client session could show each tuple. The seeded leve was
+120007 variant 1. The values are numbered in send order.
+
+| Value | `confirmLeve` argument | Observed effect in the Journal dialog |
+|---|---|---|
+| 1 | A3, leve id | Selects the leve text |
+| 2 | A4, variant | Selects the target count and the reward |
+| 3 | A5, item | No visible effect |
+| 4 | A6 | Number after "Items Complete" |
+| 5 | A7 | Number after "Remaining Materials" |
+| 6 | A8 | Greater than 0 shows the Progress block |
+| 7 | A9 | No visible effect |
+
+The argument names follow the static page, where A1 is the first argument after
+self.
+
+Observed tuples, all with leve 120007 variant 1:
+
+| Values 1 to 7 | Progress block |
+|---|---|
+| `120007,1,0,0,4,1,0` | Items Complete 0, Remaining Materials 4 |
+| `120007,1,0,3,7,9,0` | 3 and 7 |
+| `120007,1,0,0,4,1,99` | 0 and 4 |
+| `120007,1,0,3,7,9,5` | 3 and 7 |
+| `120007,1,8030420,0,4,1,0` | 0 and 4 |
+| `120007,1,0,3,7,-1,0` | Not shown |
+| `120007,1,0,3,7,1,1` | 3 and 7 |
+| `120007,1,0,0,4,0,0` | Not shown |
+| `120007,1,0,2,0,1,0` | 2 and 0 |
+
+Target and reward came from the client. With only the leve id and the variant
+changed, the dialog showed:
+
+| Leve id | Variant | Target | Reward |
+|---|---|---|---|
+| 120007 | 1 | Maple Lumber x 2 | Bronze Saw x 1 |
+| 120007 | 2 | Maple Lumber x 3 | Hempen Kurta x 1 |
+| 120007 | 3 | Maple Lumber x 4 | Hempen Halfgloves x 1 |
+| 120007 | 4 | Maple Lumber x 5 | Sheepskin Shoes x 1 |
+| 120202 | 2 | Hempen Dalmatica x 3 | Hempen Kurta x 1 |
+| 120202 | 4 | Hempen Dalmatica x 5 | Sheepskin Shoes x 1 |
+
+The title, description, issuer, class, location and delivery name also followed
+the leve id, though none of them was sent.
+
+Verdict: REFINED. The static forwarding is consistent with the dialog, and
+values 4, 5 and 6 now have visible meanings. "No visible effect" covers only
+the values tried for value 3 (0 and 8030420) and value 7 (0, 1, 5 and 99). It
+does not show that the client ignores them. The
+`askJournalDetailWidget` call itself was not traced at runtime. Nil and
+non-integer values are not covered by this claim.
+
+Recipe:
+
+1. Seed a level 1 carpenter as in
+   [Local levequest pick](#local-levequest-pick).
+2. Make the local server send the chosen seven values with `confirmLeve` after
+   the pick, and launch the recomp with `XIV_PROBE=<port>` and `XIV_NETLOG=1`.
+3. Press key 1, click Requested Items, then click the leve row.
+4. Capture the dialog with `act input line="+0 shot <name>"`, press Return,
+   and pick the row again for the next tuple.
