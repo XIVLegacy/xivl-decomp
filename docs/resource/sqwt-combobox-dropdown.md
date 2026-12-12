@@ -715,6 +715,98 @@ to file-backed PE instructions. Check the Popup mode cell
 `0x0107BDCC`, ListBox cell `0x01072154` and the four tab-property cells
 against the PE table values.
 
+### Qualified font row Decide and separate vertical focus
+
+STATIC. For the selected inline font graph above, both the ComboBox and
+ListBox Executed cells matter. ComboBox cell `0x01070B88` selects
+`0x00968AA0`, which first calls Selector `0x0096ED40`. ListBox cell
+`0x010721F0` selects that Selector directly. The Selector's Operate arm
+has no local handled test. It resolves the original source through
+`0x00960DE0` at `0x0096ED9B`, then issues a fresh kind-1 SelectIndex
+to its own input interface at `0x0096EE02`, with a null parent event.
+The selected Button's preceding Operate arm raises Click and marks the
+original Operate handled at `0x0097EE41`, then raises Click at `0x0097EE90`.
+[Operate on a source row](../input/sqwt-pointer-route.md#operate-on-a-source-row).
+
+STATIC. The no-ItemsSource lookup uses each current generator's `+0x10`
+cell. Both ComboBox cell `0x01070A2C` and ListBox cell `0x01071E14`
+select `0x009C3A30`. ItemsPanel notification supplies the current panel
+to generator `+0x24` at `0x009631BB..0x009631D1`. Both selected cells
+`0x01070A40` and `0x01071E28` select `0x009C3BD0`, which retains it at
+generator `+8`. The selected owner/part setup shares the ListBox panel
+with the ComboBox. With the same current panel and child order retained,
+the Button descendant of the first declared font row resolves to index 0
+in both receivers. The other rows resolve to 1 and 2. Missing panel,
+membership or successful realization does not receive that inference.
+
+STATIC. A self-targeted SelectIndex does not retain the outer Button as
+its source. With the new event's source initially null, the explicit route
+`0x0091F590 -> 0x0091E1C0` fills event `+8` from target input `+0x68`
+at `0x0091E20F..0x0091E217`. The nested ListBox SelectIndex therefore
+has the complete ListBox as source. Its own Selector requests SelectedIndex
+and Selection before setting handled at `0x0096EE45`. When that command
+continues to the ComboBox, the base SelectIndex setter arm skips the
+handled event. The ComboBox's later comparison with its retained ListBox
+at `0x00968BBF..0x00968BCE` is outside that handled gate. Its guarded
+open-state arm clears IsDropDownOpen at `0x00968C18`, then calls the
+property notification at `0x00968C1A`.
+
+STATIC. Handled alone does not end the already-built outer Operate route.
+`0x0091D210` stops on event byte `+0x17`. If that route still visits the
+owning ComboBox, its Operate arm can issue its own fresh SelectIndex,
+again without inheriting the original handled state. The current source
+lookup then requests the same owner index. `0x0096EC53..0x0096ECA5`
+requests Selection for every requested index other than -1, including an
+equal index. The selected template's SourceType ComboBox excludes the
+ListBox's earlier Selection from this font action. An equal SelectedIndex suppresses the property change callback. The separate
+Selection event still runs.
+[Selection events](#selector-payload-and-events).
+
+STATIC. The selected template also has the separate Operate OpenDropDown
+action. Control dispatch invokes native handlers before its template
+collection at `0x00938BE3..0x00938C5E`. ExecuteCommandAction passes the
+original event as parent at `0x009B2B7E`. RoutedCommand copies a handled
+parent into the new preview at `0x0092801B..0x00928023`. If that preview
+stays handled, `0x00928099..0x009280AA` skips the new Executed dispatch.
+Under that retained state, this action does not undo the earlier close.
+Trigger processing can clear the original handled value only after the
+action returns at `0x009B1996..0x009B19A7`, then restores its handled
+result at the end of the action traversal. Earlier handlers, preview
+writers and reentrant Selection or visibility callbacks remain conditions.
+
+INFERRED for an admitted ordinary Enter/Operate whose current source is
+the first eligible Button under `ComboBoxItem_FontSize1_1` or
+`ComboBoxItem_FontSize1_4`, with the qualified popup input chain, both
+generators retaining the same realized panel, surviving preview/route and
+property gates, and no intervening mutation. The ListBox request uses 0,
+the nested source-qualified branch requests close, then the outer owner
+request uses 0 and sends the ComboBox Selection used by the font script.
+The selected inline row and Button declare no competing Operate or Click
+action. Physical delivery, final pixels, post-close focus and external
+Selection observers remain open. The ordinary close requires the retained
+ListBox join.
+
+STATIC. Ordinary unmodified Up and Down remain distinct. Their default
+MoveFocus parameters are 2 and 4. The shared PreviewExecuted handler
+`0x009641E0` requires nonnull ItemsSource at complete receiver `+0x354`
+before the published indexed scan. Both selected inline owners declare no
+ItemsSource. With a retained null value, that scan cannot provide an
+ordinal step. The ordinary FrameworkElement arm instead uses
+`0x0091CD60 -> 0x0092E650`. Its anchor-hidden arm can reveal the anchor
+without choosing a new recipient. With that gate open, it can reach
+`0x0092C920 -> 0x0092C540`, using current geometry, sibling/descendant
+eligibility and ancestry. The selected PART_ListBox explicitly declares
+KeyboardNavigation.DirectionalNavigation Cycle. That declaration does not
+turn the excluded indexed scan into a modulo-three rule. The next Button and endpoint cycling depend on the current geometric
+search inputs and admitted ancestor mode. The exact focus step and its
+boundaries remain open.
+
+Reproduce with the identified executable and the authenticated Log Settings
+carriers above. Check the dispatch cells with Ghidra 12.1.4 and compare
+the cited addresses against the file-backed PE instructions. The selected
+Button style is in `common/default.style`, 353783 bytes, SHA-256
+`632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`.
+
 ### Caption ToggleButton release and label press
 
 MEASURED. In the authenticated Log template above,
