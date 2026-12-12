@@ -40,7 +40,9 @@ PCs below are zero-based.
 ## Explicit answer construction before the show request
 
 STATIC. [MainMenu Warp](https://github.com/XIVLegacy/xivl-client-scripts/blob/11a4fa76b5fc0467e89c0bf767d6a748a2f13cb3/docs/ask-widget-answer-focus.md#commonask-opening-from-the-main-menu)
-uses `root/proto16` PCs 29 and 46 with default answer 1.
+uses `root/proto16` PC 69 for command 24304 with default answer 1.
+[Confirmed Warp caller](https://github.com/XIVLegacy/xivl-client-scripts/blob/11a4fa76b5fc0467e89c0bf767d6a748a2f13cb3/docs/confirm-prompt-client-contracts.md#pending-work-and-prompt-presentation)
+records its `work.castingSystemCommand` write at PC 52 before opening.
 The [answer request](https://github.com/XIVLegacy/xivl-client-scripts/blob/11a4fa76b5fc0467e89c0bf767d6a748a2f13cb3/docs/common-ask-answer-list.md#selected-helper-contract)
 adopts the caller's three Warp operands 1131, 1132 and 1136. The CommonAsk
 initializer at `root/proto0` PC 28 passes the complete tail. The selected
