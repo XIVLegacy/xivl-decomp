@@ -2111,6 +2111,86 @@ fields, see the open questions.
 - UNKNOWN. When the caret draw phases are visible in the composed frame and
   what happens when the current document has no realized row.
 
+### Ordinary Control+V Paste in the LogWidget editor
+
+STATIC. TextBoxBase activation constructs gesture `0x0135CC98` with
+key V (`0x56`), modifier word 2 (Control), zero range end and up flag,
+and repeat allowance 1 at `0x0097C9DC..0x0097C9FE`. Binding
+`0x0135CBC0` receives command `0x0135E1D8`, a null target and a clear
+handled-events option at `0x0097CA72..0x0097CA92`, then joins the
+editor's collection at `0x0097CAD8`. Command initialization at
+`0x00F25B79..0x00F25B99` names it TextBoxBase.Paste. The ordinary
+single-key matcher and current-focus PreviewExecuted/Executed route
+remain required, as for the other editor commands above.
+
+STATIC. After its inherited handled check, the RaptureTextBox's base
+Executed handler compares this command at `0x0095ABC6`. Its Paste
+arm requires composition-start `+0x1730` negative and IsReadOnly
+clear (`0x0095ABD9..0x0095ABF2`). It calls clipboard helper
+`0x00956520` at `0x0095AC11`. The helper requires the current
+SqwtInterface pointer at `0x0135C2AC` and calls its slot `+0x54`.
+RaptureSqwtInterface construction installs that pointer through
+`0x0054E1BB -> 0x009741F0`, then table `0x00FA2D8C` at
+`0x0054E1D8`. Its slot cell `0x00FA2DE0` selects `0x00548740`.
+
+STATIC. The selected clipboard reader requests OpenClipboard with a
+null owner, then GetClipboardData format 13 at `0x00548793..0x00548795`.
+This is CF_UNICODETEXT. With a nonnull handle and usable GlobalLock
+result, it scans 16-bit units until NUL. Units below `0x20`, except LF
+and CR, become U+0020 (`0x005487B0..0x005487D1`). It converts through
+`0x00448980 -> 0x00445AE0`, unlocks and closes. The scan ends at the first NUL. Clipboard success, lock validity and
+termination are runtime conditions.
+
+The following converter's ordinary text segment copies bytes until NUL or
+format byte `0x02` (`0x00C99CF0..0x00C99D09`). Its selected space
+replacement targets the multibyte U+3000 sequence, so short printable ASCII
+without formatting or line breaks passes that stage unchanged. The editor's
+allowed-character transforms at `0x0095AC2D..0x0095AC8B` remain separate.
+With no current allowed-character property, `0x0098B880` supplies `0xFF`
+and both transforms skip. The attached InputMethod.IsInputMethodEnabled
+must read True, and InputMethod.SqwtInputMethodStatus must be absent or
+nonzero at `0x0095AC90..0x0095ACD3`. TextBoxBase construction requests
+the enabled value through `0x0097D6B6 -> 0x0098B5B0`. Later writers and
+the current attached-property values remain conditions.
+
+STATIC. The current positive MaxLength path checks capacity before
+selection removal. In byte mode it reads document virtual `+0x34`
+at `0x0095AD13`, computes `MaxLength - result + 1`, refuses a result
+below 1, and compares the incoming byte length with the available count.
+The fitting-input branch calls editor virtual `+0x11C` at `0x0095AD45`.
+RaptureTextBox cell `0x00FC16B0` selects `0x00958C80`. Its separate
+`+0x184` hook at `0x0095ACF1` selects `0x0066A430`, which returns zero.
+The capacity calculation uses the document before selection removal.
+Exact over-limit prefix behavior and other limit modes remain open.
+
+The existing plain selected-range erase and document insertion contract
+then applies through `0x009586C0`. The edit begins with current CaretIndex.
+A nonzero signed selection calls `0x009585D0`, which orders S and S+L
+through the CompletionDocument erase and uses the lower endpoint for
+insertion. The admitted edit clears the selection and publishes the
+returned insertion index at `0x00958DCF`. With composition start -1,
+`0x00958E40 -> 0x00958A80` synchronizes the document to Text and its
+TextChanged route. Downstream handlers remain conditional.
+
+INFERRED for an admitted current focused, writable standard LogWidget editor,
+successful Unicode clipboard input, short printable ASCII fitting the
+current byte capacity, no marked records, composition, filtering, earlier
+interception or intervening observer mutation. Pasting XY into abcd at caret
+2 yields abXYcd and caret 4. Selecting [1,3) in either direction then
+pasting XY yields aXYd, caret 3 and no selection. A nonempty selection supplies the lower insertion point.
+
+MEASURED. The authenticated selected form declares CharacterCasing Normal
+and MaxLength 512b. The current read-only and attached InputMethod values
+come from constructed editor state. Current focus, physical key delivery
+and successful platform service calls remain unmeasured. The admitted
+command changes the draft. Multiline, marked text and IME remain open.
+
+Reproduce with the executable and three authenticated carriers above.
+Compare the activation and Paste spans, service setup and clipboard
+reader to section-mapped PE instructions. Check the service cell
+`0x00FA2DE0` and editing cell `0x00FC16B0` before joining the runtime
+call to the existing [selection edit](#edits-of-a-plain-selected-range).
+
 ## Reproduction
 
 Run `python tools/verify_sqwt_tab_scroll_text.py`, adding `--exe
