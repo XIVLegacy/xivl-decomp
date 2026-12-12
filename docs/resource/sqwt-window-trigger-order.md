@@ -733,12 +733,27 @@ The [modal selection](#itemselectwidget-modal-show-and-cancel) and
 If selection returns this Window, incoming byte 1 is retained,
 IsKeyboardFocusWithin is clear and Focusable is set, `0x00923889` requests
 focus through its input slot `+0x38`. The checked Control constructor
-requests Focusable true at `0x0093905C..0x00939063`. It explicitly sets
-IsTabStop value bit `0x20` at `0x00938F51..0x00938F53`. With those values
-retained, the [mode-0x0F candidate search](sqwt-command-parameter-consumer.md#window-focus-candidate-search)
-can return the root interface at `0x0092E628` after its visibility and
-virtual admission checks. Failure can enter the descendant search at
-`0x0092E635`. The constructor request does not override later live values.
+requests Focusable true at `0x0093905C..0x00939063` and sets IsTabStop
+value bit `0x20` at `0x00938F51..0x00938F53`. The derived Window constructor
+then requests IsTabStop false at `0x00924B5A..0x00924B60` through
+`0x00937FC0`, whose descriptor is `0x01359268`. This overrides the Control
+default through the [Window constructor](../input/sqwt-button-focus-recipient.md#plain-button-gates).
+The selected CommonAsk resources retain the constructed value.
+With those constructed values retained, the root fails the
+[mode-0x0F candidate search](sqwt-command-parameter-consumer.md#window-focus-candidate-search)
+IsTabStop check at `0x0092E622` and enters descendant search at
+`0x0092E635`. Later live values can change this outcome.
+
+The descendant search `0x0092E020` enumerates immediate children through
+`0x0092D860`. At `0x0092E207..0x0092E20B`, a child that fails input slot
+`+0x5C` is skipped with its subtree. A visible child is returned directly
+only when input slot `+4`, primary slot `+0xE4` and input slot `+0x0C`
+all return 1 at `0x0092E214..0x0092E235`. Otherwise the search recurses
+into that child at `0x0092E23A`. The ListBox's Focusable false and the
+ListBoxItem's IsTabStop false prevent their direct admission with the
+selected declarations retained. The search may still recurse to an eligible
+answer Button below them. The native child order and admission of an answer
+before Shown remain unobserved.
 
 The common show method calls `processAfterShow` after the Anime request
 returns. CommonAsk `root/proto2` PCs 0-9 then requests
