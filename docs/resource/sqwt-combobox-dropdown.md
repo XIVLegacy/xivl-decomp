@@ -648,6 +648,73 @@ part tables and authenticated Log template before joining the generic
 focus and key methods to these selected controls. No original execution,
 stored current focus or rendered result is established.
 
+### Qualified Log font Popup descendant and input-parent join
+
+STATIC. Popup Child descriptor `0x01361484` selects the property callback
+at `0x009A4EEF..0x009A4F40`. It detaches the previous child at Popup `+0x2C0`
+and takes the current child at `+0x2BC` through visual attachment at
+`0x009A4F38 -> 0x00940B30` and logical attachment at
+`0x009A4F40 -> 0x009313C0`. Logical attachment supplies the input parent
+at `0x009313EF..0x00931405` and appends the child to the logical vector at
+`0x00931478..0x00931482`. The ComboBox part setup retains the resolved
+`PART_Popup` at complete owner `+0x4C8` and attaches it logically at
+`0x00968710..0x0096871B`. It also supplies the retained ListBox's ItemsPanel
+to the ComboBox ItemsPanel setter at `0x00968641..0x0096864B`. These joins
+require the current successful part resolution, property and item admission.
+
+STATIC. The Popup mode-0x0F descendant search calls `0x0092E020` and
+recurses directly at `0x0092E23A`. The separate explicit OpenDropDown
+ListBox request dispatches through input cell `0x01072154 -> 0x00961760`.
+That special mode-0x0F arm requires a current ItemsSource at ListBox
+`+0x354` and its flag and index guards. Failure proceeds to the ordinary
+mode helper at `0x00961801`.
+
+STATIC. The ComboBoxItem constructor installs primary table `0x010807FC`.
+Cells `0x010808E0` and `0x010808E4` at `+0xE4` and `+0xE8` read
+IsTabStop and TabIndex through `0x00936F50` and `0x00936F60`. Button
+cells `0x01073D90` and `0x01073D94` use the same readers. The selected
+inline rows declare IsTabStop False. The descendant walk can still inspect
+their attached content.
+
+INFERRED. If the current Popup, PART_ListBox and constructed panel own
+the realized inline rows in retained order, the first eligible Button can
+win the search. The candidate is `Button_XXX` inside
+`ComboBoxItem_FontSize1_1` for Win1 and `ComboBoxItem_FontSize1_4` for
+Win2. This requires equal default TabIndex, clear child-order rotation,
+effective visibility, the current selected template, the Button's focus
+and enabled gates, and absence of an earlier eligible child. A failed
+condition leaves the generic descendant, ancestor and scope fallbacks.
+
+STATIC. The remembered candidate shortcut compares the requester with the
+input returned by `0x0091C370` at `0x0091E574..0x0091E57B`. When the
+retained chain reaches the registered Desktop, that helper follows
+`I+0x60` at `0x0091C39E` and returns the interface immediately below
+Desktop. For a Popup below that form root, the equality fails. A distinct
+descendant result receives a request at `0x0091E62F`. A successful request
+after preview and other guards commits focus at `0x0091E75C` to
+`0x01357020`.
+
+STATIC. The ordinary key route reads `0x01357020` at
+`0x0091EEBD..0x0091EEF4` and builds the current input ancestor chain
+through `I+0x60` at `0x0091E267..0x0091E2BD`. A committed Button
+whose chain contains this exact PART_Popup can reach
+[Popup Escape](#escape-on-the-popup-route), subject to earlier preview,
+local handlers and route stops. The noneditable template lacks the part
+that permits the explicit close focus request at
+`0x009681A8..0x009681C1`. Current focus after Hide remains open.
+
+The Configuration child and chat-menu root openers each require their
+own retained graph and modal admission. Live realization order, the
+committed initial recipient, post-close focus and Up, Down and Decide
+remain unverified.
+[Script openers](https://github.com/XIVLegacy/xivl-client-scripts/blob/88638b5cb64cb5107cf20709ef9cde8be0ba2f5a/docs/log-setting-widget-contract.md#opening-callers).
+
+Reproduce with the authenticated executable and carriers above. Compare
+the selected part setup, Child property callback and input/focus spans
+to file-backed PE instructions. Check the Popup mode cell
+`0x0107BDCC`, ListBox cell `0x01072154` and the four tab-property cells
+against the PE table values.
+
 ### Caption ToggleButton release and label press
 
 MEASURED. In the authenticated Log template above,
