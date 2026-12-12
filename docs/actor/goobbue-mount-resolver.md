@@ -71,8 +71,9 @@ predicates with the writes and removal order. The tracked primary
 [`ffxivgame.vtable_slots.jsonl`](../../config/ffxivgame.vtable_slots.jsonl).
 The constraint update at `0x00A5FF60` and the source's matrix accessor
 `0x0065D480` are the next trace points.
-Visible mounted pose selection, attachment evaluation order, carrier readiness
-and a captured mounted frame remain open.
+The [sustained mounted gait](#sustained-mounted-gait) section below owns the
+qualified walk/run names and paired requests. Attachment evaluation order,
+carrier readiness and a captured mounted frame remain open.
 
 ## Qualified hierarchy matrix and zero local placement
 
@@ -162,8 +163,8 @@ Matrix callback `0x00A62630` can run `0x00A61780` directly or submit it
 through the selected backend. Wait callback
 `0x00A612A0 -> 0x004233C0` dispatches backend slot `+0xA4`.
 Worker completion and resource admission require separate evidence. Other
-offsets, intervening record mutations, moving rider clips, later nonzero
-local vectors and a mounted frame remain open.
+offsets, intervening record mutations, completed moving rider poses, later
+nonzero local vectors and a mounted frame remain open.
 
 Reproduce from the identified PE by disassembling `0x00855070`,
 `0x00A5FEF0`, `0x006693C0` and `0x00A5FF60`, then checking the helper
@@ -414,3 +415,89 @@ different suffixes without changing e002 or entry 0000.
 This fixes the selected model and the conditional texture paths. It does not
 prove current record preservation, the caller's current startup value,
 successful asset publication, a completed mounted pose or a displayed frame.
+
+## Sustained mounted gait
+
+STATIC. This section qualifies the selected mounted machine and steady walk/run
+names. `C` is the source CharaActor, `S=C+0x590` its posture object and
+`H=C+0xBF0` its movement helper. For selected byte `S+0x5A8=0x0F`, installer
+`0x007AC5A0` uses index table `0x007AC78C` and target table `0x007AC75C`
+to reach `0x007AC6D3`. It calls `0x008C0AD0` on `S+0x1D0` at
+`0x007AC6EE`. That installer builds a delegate for callback `0x008BF9D0` with
+`0x008C4B50` and passes it to `0x007A78B0` at
+`0x008C0B22..0x008C0B44`, retaining it at `H+0x298`.
+
+Movement update `0x007AFD90` passes requested level `H+0x1A0` to that
+delegate at `0x007B0136..0x007B0145`. The later applied-level store at
+`0x007B0208` is separate. In the mounted callback, level 1 reaches walk
+handler `0x008B71A0` at `0x008BFA7D`, level 2 reaches run handler
+`0x008B95A0` at `0x008BFA63`, and level 0 reaches stop handler
+`0x008B5C40` at `0x008BFA89`. This run rule applies to level 2. The [local selector and remote move-state paths](locomotion-selection.md)
+own their distinct upstream admissions. The mounted callback itself uses
+its retained actor and has no self/peer identity test in this level dispatch.
+
+The primary motion completion callback `0x008ABF70` maps finished walk-start
+states 6 through 11 to state `0xC` at `0x008AC03F..0x008AC04E`, and finished
+run-start states 15 through 20 to state `0x15` at `0x008AC059..0x008AC068`.
+Both call common transition `0x008B5840` with force 1, blend count 10 and
+the supplied phase. The walk and run handlers also switch from the other
+speed's loop to their own loop on the forward heading arm, at
+`0x008B85D0..0x008B8624` and `0x008BA9D6..0x008BAA2A`. Reverse-heading,
+start, stop, mounting and dismounting branches remain separate from this
+sustained-only qualification.
+
+Mounted name table `0x008AA6F0` selects a 16-byte row by state index.
+State `0xC` selects `cbnm_ch_01f_lp0`, copied from `0x01059D80`, and
+state `0x15` selects `cbnm_ch_02f_lp0`, copied from `0x01059E10`.
+The table calls `0x00666090(C,name)` at `0x008AABE2` before consuming
+the result through `0x007B1960`. With `C+0x2B9C` zero, the helper returns
+the input pointer. With that family dword nonzero, it copies 16 bytes to
+shared buffer `0x0133F074` and replaces bytes 5 and 6 with `g` and `b`
+at `0x006660B6..0x006660BD`. Under the independently qualified family-1
+resolver this yields `cbnm_gb_01f_lp0` and `cbnm_gb_02f_lp0`. The helper accepts any nonzero family. Its output lives in a shared buffer.
+
+On the successful primary request branch, `0x008B5840` first requests the
+selected motion through `0x007B9030` on `C+0x438` at `0x008B5A3A`.
+It then calls the [reciprocal carrier getter](#resolved-carrier-association)
+`0x00662880` at `0x008B5B1E`. A nonnull carrier receives the same name,
+blend count, phase and loop flags through `0x007B9030` on carrier `+0x438`
+at `0x008B5B4C`. Primary request failure takes a separate metadata fallback
+before any paired retry. The branch proceeds independently of the carrier request result. Provider
+resolution and completed poses require separate evidence. The transition marks states 1, `0xC` and `0x15`
+with the loop flag at `0x008B59CA..0x008B59E3`, and marks a previous and new
+`0xC/0x15` pair with the separate shared-phase flag at
+`0x008B59E8..0x008B5A0B`. The [playback argument contract](locomotion-selection.md#playback-arguments-0x007b9030)
+owns these flags and the still-unresolved role of the float argument 1.0.
+
+### Installed two-role loop members
+
+Read-only PWIB/RES and bounded MTB inspection of the two bank identities
+[listed above](#installed-idle-and-root-correspondence) finds these
+members. Rows are physical zero-based RES rows, and offsets count from the
+whole bank input. The Header values below are payload `+0` and `+4`, using
+[the MTB section and Header layouts](../resource/mtb-container-framing.md#header-and-tables).
+
+| Role and bank | Motion | Row | Offset | Length | Header values | Member SHA-256 |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| c001 `act/cmn/rid/base/0000` | `cbnm_gb_01f_lp0` | 26 | 116260 | 5901 | 30.0, 40.0 | `d8feb651544f8d6e36a0d6be35b365842c4160d0ee3aaa5895542cfc9ed0525c` |
+| m048 `act/cmn/rdd/base/0000` | `cbnm_gb_01f_lp0` | 2 | 21048 | 17655 | 30.0, 40.0 | `e18cc06e2c0764f223bc011891d78dd3f9ab298af439a2ca29b274e062888bdf` |
+| c001 `act/cmn/rid/base/0000` | `cbnm_gb_02f_lp0` | 22 | 75220 | 5629 | 30.0, 26.0 | `5d63a77ea03a5aff73b9752ccac25d89b6024ef3a33548076375ea6a77fcbf2f` |
+| m048 `act/cmn/rdd/base/0000` | `cbnm_gb_02f_lp0` | 4 | 39232 | 13943 | 30.0, 26.0 | `b5a13c513d3294d1136894a413a5c4e411dcccb43f46bce970e47fc8ea5ef1ed` |
+
+The installed rider and carrier have the same selected walk/run names and
+matching Header extents for each speed. The current bank lookup, travel speed,
+wall-clock duration and synchronized rendered pose require independent evidence. Keep the [wire applied-level observations](locomotion-wire-move-states.md)
+and displacement separate from these clip extents.
+
+Reproduce from the identified PE with Ghidra CLI disassembly and section-backed
+reads of the installer tables, `0x008BF9D0`, `0x008ABF70`, the two heading
+handlers, `0x008AA6F0`, `0x00666090` and `0x008B5840`. Compare both requested
+motion receivers and follow the successful primary branch. Hash both whole
+banks, then use the [bank directory recipe](locomotion-bank-census.md#identity-and-method)
+to select the four bounded members by row and full name suffix. Read their
+Header section through the MTB tables rather than searching arbitrary floats.
+A private in-memory mutation of the helper's `g` literal, the carrier getter
+call target or the walk name must fail its corresponding assertion. Family
+zero must leave `ch` unchanged, and family 1 must produce `gb` without changing
+the selected loop suffix. A retail mounted walk/run requires a separate runtime
+trace.
