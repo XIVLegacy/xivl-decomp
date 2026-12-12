@@ -1,8 +1,8 @@
 # `config.sys` consumers in `ffxivgame.exe`
 
 This page records a bounded set of game-side consumers for the normalized
-`config.sys` block. It covers concrete display, window, graphics, per-user
-`GameConfig`, and sound/control joins that can be stated from instructions in
+`config.sys` block. It covers concrete display, window, graphics,
+`SystemConfig`, and sound/control joins that can be stated from instructions in
 the pinned game image. It does not assign user-facing names to fields whose
 code-level use is still opaque.
 
@@ -65,7 +65,7 @@ whose first code unit is 0, so its seed is empty (source loaded at VA
 `0x00405D64`, loop VA `0x00405D70..0x00405D7C`). STATIC from ghidra-cli
 disassembly and the PE bytes. `MS UI Gothic` is a Windows font face name.
 INFERRED. When `C+0x54` is nonzero and the file leaves `C+0x60` unchanged,
-the `GameConfig` group 9, key 3 write described below carries that seed.
+the `SystemConfig` group 9, key 3 write described below carries that seed.
 INFERRED. With the reader default `C+0x54=0` it writes the empty value.
 
 An absent file keeps the seeded block. The `\config.sys` suffix at VA
@@ -110,11 +110,13 @@ explicit caller cleanup.
 
 ## Direct startup joins
 
-The table gives the exact consumer instruction and the strongest claim
-supported by it. `GameConfig` rows are writes into per-user `GameConfig`
-records; they do not by themselves establish the separate text-file
-persistence route or turn a `config.sys` source field into a user-facing
-semantic name.
+The group-9 rows write to the `SystemConfig` instance at `Main+0x3A0`.
+`FUN_00402B30` saves its receiver in EBP at VA `0x00402B7B` and
+forms that member address in ESI at VA `0x00402C01`. The startup
+path retains ESI through the group-9 setters and the interface call
+at VA `0x00403546..0x0040354B`. Each group-9 setter receives ESI in
+ECX. The same receiver reaches the scene constructor through the
+[retained SystemConfig input](../resource/scene-frame-rate-setting.md#retained-systemconfig-input).
 
 | Current field | Consumer and instruction locator | Observed operation | Bounds and confidence |
 |---|---|---|---|
@@ -125,25 +127,25 @@ semantic name.
 | `C+0x14` | Clamp VA `0x00402E93..0x00402E9C`; main object stores VA `0x00402F25..0x00402F3C`; fixed object store VA `0x00403375..0x0040337C` (RVAs `0x00002E93..0x00002E9C`, `0x00002F25..0x00002F3C`, and `0x00003375..0x0000337C`) | The current value is clamped to an unsigned minimum of `0x400`; the reader default is `0x500`; the result is copied to main startup object `+0x3D8`, fixed object `+0x24`, and the first `FUN_00402A30` argument at VA `0x00403061` / RVA `0x00003061`. | Lower bound 1024; no upper bound. Integer dimension path; pixel use is proven by the later USER32 call below. High confidence. |
 | `C+0x18` | Clamp VA `0x00402EA8..0x00402EB1`; main object stores VA `0x00402F1E..0x00402F2F`; fixed object store VA `0x0040337F..0x00403386` (RVAs `0x00002EA8..0x00002EB1`, `0x00002F1E..0x00002F2F`, and `0x0000337F..0x00003386`) | Default and lower bound are `0x2D0`; the result is copied to main startup object `+0x3DC`, fixed object `+0x28`, and the second `FUN_00402A30` argument at VA `0x0040305A` / RVA `0x0000305A`. | Lower bound 720; no upper bound. Integer dimension path. High confidence. |
 | `C+0x1C` | `FUN_00402B30` VA `0x00403389..0x004033CE` (RVA `0x00003389..0x000033CE`); table stores VA `0x0040331A..0x00403362` (RVA `0x0000331A..0x00003362`) | The index selects one of ten constants `[30, 40, 50, 60, 70, 80, 90, 100, 150, 195]`. Each selected value is multiplied by `C+0x14` or `C+0x18` with 32-bit `imul` (low 32 bits retained), then passed through an unsigned reciprocal-multiply path. Without 32-bit wrap, the nominal result is selected value times dimension divided by 100. Setters VA `0x00406620` / RVA `0x00006620` and VA `0x00406640` / RVA `0x00006640` store the results at fixed object `+0x18` and `+0x1C`. | Ten entries are present; no explicit index check precedes either indexed load, and dimensions have no upper clamp. High confidence for modulo-32-bit arithmetic and stores; option meaning unresolved. |
-| `C+0x20` | Read VA `0x004033D3` / RVA `0x000033D3`; table and writer VA `0x004033DA..0x0040340D` / RVA `0x000033DA..0x0000340D` | Selects one of `[20, 40, 60, 80, 100]`, then writes that dword through `FUN_00443DD0` to `GameConfig` group 9, key 9. | No explicit index check. High confidence for per-user write; key meaning unresolved. |
+| `C+0x20` | Read VA `0x004033D3` / RVA `0x000033D3`; table and writer VA `0x004033DA..0x0040340D` / RVA `0x000033DA..0x0000340D` | Selects one of `[20, 40, 60, 80, 100]`, then writes that dword through `FUN_00443DD0` to `SystemConfig` group 9, key 9. | No explicit index check. High confidence for the write. Key meaning unresolved. |
 | `C+0x24` | Read/store VA `0x00403195..0x0040319C` (RVA `0x00003195..0x0000319C`) | After the `S0-0x8` correction, the dword is copied to fixed startup object `+0x14`. | No range or meaning shown. High confidence for store. |
 | `C+0x28` | Read VA `0x0040319F` / RVA `0x0000319F`; subtract VA `0x004031A6` / RVA `0x000031A6`; thunk VA `0x00418200` / RVA `0x00018200`; target store VA `0x0041BD14` / RVA `0x0001BD14` | The value is decremented by one and passed to the plain-`ret` target, which stores it in global dword `0x0132988C`. Caller cleanup is the `add esp, 0xC` at VA `0x004031B6` / RVA `0x000031B6`. | No input bound is shown; subtraction can underflow. High confidence for transformed global store. |
 | `C+0x2C` | Read/shift VA `0x00403451..0x0040345F` (RVA `0x00003451..0x0000345F`); comparison VA `0x00403462..0x0040346F` (RVA `0x00003462..0x0000346F`) | Computes `0x100 << C+0x2C` and stores it at fixed object `+0x30`. If `C+0x2C <= 1`, it also writes zero to fixed object `+0x3C`; values above 1 skip that zeroing path. | No explicit shift-count bound is shown; x86 shift-count behavior applies. High confidence for operations, meaning unresolved. |
-| `C+0x30` | Read/write VA `0x00403499..0x004034A6` (RVA `0x00003499..0x000034A6`) | Writes the dword through `FUN_00443DD0` to `GameConfig` group 9, key 0. | Writer has no field semantic; high confidence for per-user write. |
-| `C+0x34`, `C+0x38` | Reads/writes VA `0x004034AB..0x004034CC` (RVA `0x000034AB..0x000034CC`) | Writes the dwords through `FUN_00443DD0` to `GameConfig` group 9, keys 1 and 2. | No range check or key names recovered. High confidence for per-user writes. |
+| `C+0x30` | Read/write VA `0x00403499..0x004034A6` (RVA `0x00003499..0x000034A6`) | Writes the dword through `FUN_00443DD0` to `SystemConfig` group 9, key 0. | High confidence for the write. Downstream use unresolved. |
+| `C+0x34`, `C+0x38` | Reads/writes VA `0x004034AB..0x004034CC` (RVA `0x000034AB..0x000034CC`) | Writes the dwords through `FUN_00443DD0` to `SystemConfig` group 9, keys 1 and 2. | No range check or key names recovered. High confidence for the writes. |
 | `C+0x3C` | Read VA `0x0040317B..0x00403183` (RVA `0x0000317B..0x00003183`); thunk target store VA `0x0041BCF4` / RVA `0x0001BCF4` | Passed unchanged through `FUN_004181D0` to global dword `0x01329888`. The target is a plain-`ret` cdecl callee. | No downstream semantic consumer established. High confidence for global store. |
 | `C+0x40` | Read VA `0x00403188..0x00403190` (RVA `0x00003188..0x00003190`); thunk target store VA `0x0041BCD4` / RVA `0x0001BCD4` | The dword, not a string pointer, is passed through `FUN_004181B0` to global dword `0x01329884`. | No range or meaning shown. High confidence for global store. |
-| `C+0x44` | Read VA `0x00403412..0x0040344C` (RVA `0x00003412..0x0000344C`); table VA `0x00403419..0x00403441` (RVA `0x00003419..0x00003441`) | Selects one of `[60, 30, 20, 15, 10]`, then writes that dword through `FUN_00443DD0` to `GameConfig` group 9, key 10. | No explicit index check. High confidence for per-user write; key meaning unresolved. |
+| `C+0x44` | Read VA `0x00403412`, table VA `0x00403419..0x00403441`, writer VA `0x0040344A..0x0040344C` (RVAs `0x00003412`, `0x00003419..0x00003441`, `0x0000344A..0x0000344C`) | Selects one of `[60, 30, 20, 15, 10]` and writes the dword through `FUN_00443DD0` to `SystemConfig` group 9, key 10. The reader default is index 0, which selects 60. SceneThreadImpl takes its [startup rate](../resource/scene-frame-rate-setting.md#startup-rate-and-type-6-replacement) from that record. | No explicit index check. High confidence for the startup rate join. |
 | `C+0x48` | Compare/store VA `0x00403168..0x00403178` (RVA `0x00003168..0x00003178`) | Equality to zero becomes a byte at fixed startup object `+0x4C`. A zero byte selects the [sound device disable arm](#sound-device-disable-arm). | High confidence for the startup gate and its source initialization refusal. |
 | `C+0x4C` | Compare/store VA `0x0040315E..0x0040316F` (RVA `0x0000315E..0x0000316F`); later test VA `0x00401D75` / RVA `0x00001D75` | Nonzero becomes byte global `0x013232B4` and bypasses master gain changes on window activation. Zero enables the [activation gain path](#window-activation-and-master-gain). | High confidence for the window-message gate and gain target. |
 | `C+0x50` | Compare, store and calls at VA `0x00402EB8..0x00402ED5` (RVA `0x00002EB8..0x00002ED5`, exclusive end); thunks VA `0x00418150` and `0x00418160` / RVAs `0x00018150` and `0x00018160` | Nonzero becomes byte global `0x013232B5`. The same span passes constants `1` and `0` to targets that store bytes at globals `0x01329883` and `0x01329881` by VA `0x0041BC74` and `0x0041BC94` (RVAs `0x0001BC74` and `0x0001BC94`). Global `0x013232B5` is read by `FUN_00401820` at VA `0x0040191D` / RVA `0x0000191D` and by `FUN_00401C20` at VAs `0x004021EE` and `0x0040223B` (RVAs `0x000021EE` and `0x0000223B`). | Boolean and constant stores are proven; mode or synchronization name unresolved. High confidence. |
-| `C+0x54` | Test VA `0x004031EC..0x004031F3` (RVA `0x000031EC..0x000031F3`) | Nonzero selects the string-and-value write path for `GameConfig` group 9, keys 3, 4, and 5. Zero selects the else path that writes empty/zero values for those keys. | Only a gate is proven; no semantic name. High confidence. |
-| `C+0x60` | Address VA `0x004031F5..0x0040321F` (RVA `0x000031F5..0x0000321F`); helper VA `0x00448730` / RVA `0x00048730`; string writer VA `0x00443E00` / RVA `0x00043E00` | The UTF-16LE buffer address is copied through the helper and written as a string to `GameConfig` group 9, key 3 when `C+0x54` is nonzero. The zero branch writes an empty value instead. | Gate-controlled string path; no file or setting name inferred. High confidence for write path. |
-| `C+0x58` | Read VA `0x00403238..0x00403246` (RVA `0x00003238..0x00003246`) | In the `C+0x54 != 0` branch, writes the dword through `FUN_00443DD0` to `GameConfig` group 9, key 4; the zero branch writes zero. | No range or meaning shown. High confidence for per-user write. |
-| `C+0x5C` | Read VA `0x0040324B..0x00403296` (RVA `0x0000324B..0x00003296`) | In the `C+0x54 != 0` branch, writes the dword through `FUN_00443DD0` to `GameConfig` group 9, key 5; the zero branch writes zero. | No range or meaning shown. High confidence for per-user write. |
+| `C+0x54` | Test VA `0x004031EC..0x004031F3` (RVA `0x000031EC..0x000031F3`) | Nonzero selects the string-and-value write path for `SystemConfig` group 9, keys 3, 4, and 5. Zero selects the else path that writes empty/zero values for those keys. | Only a gate is proven; no semantic name. High confidence. |
+| `C+0x60` | Address VA `0x004031F5..0x0040321F` (RVA `0x000031F5..0x0000321F`); helper VA `0x00448730` / RVA `0x00048730`; string writer VA `0x00443E00` / RVA `0x00043E00` | The UTF-16LE buffer address is copied through the helper and written as a string to `SystemConfig` group 9, key 3 when `C+0x54` is nonzero. The zero branch writes an empty value instead. | Gate-controlled string path; no file or setting name inferred. High confidence for write path. |
+| `C+0x58` | Read VA `0x00403238..0x00403246` (RVA `0x00003238..0x00003246`) | In the `C+0x54 != 0` branch, writes the dword through `FUN_00443DD0` to `SystemConfig` group 9, key 4; the zero branch writes zero. | No range or meaning shown. High confidence for the write. |
+| `C+0x5C` | Read VA `0x0040324B..0x00403296` (RVA `0x0000324B..0x00003296`) | In the `C+0x54 != 0` branch, writes the dword through `FUN_00443DD0` to `SystemConfig` group 9, key 5; the zero branch writes zero. | No range or meaning shown. High confidence for the write. |
 | `C+0xA0` | UTF-16 scan VA `0x004034DA..0x004034F8` and nonempty path VA `0x004034F8..0x0040351E` (RVAs `0x000034DA..0x000034F8` and `0x000034F8..0x0000351E`) | After the one outstanding `FUN_0041BA10` argument is accounted for, the NUL-terminated UTF-16LE buffer is scanned. A nonempty value is copied through `FUN_00448730` and passed to `FUN_004B6BC0`; no user-facing meaning is proven. | Empty/nonempty branch only. High confidence for string path. |
 
-`FUN_00443DD0` computes the per-user record index as `(group << 5) +
+`FUN_00443DD0` computes the receiver's record index as `(group << 5) +
 (key & 0x1F)`, then stores a dword in the in-memory record at offset `+0x60` by VA
 `0x00443DD0..0x00443DF2` (RVA `0x00043DD0..0x00043DF2`). Its string sibling
 `FUN_00443E00` stores through the corresponding in-memory string slot at
@@ -290,7 +292,7 @@ entry points. All producer-mapped scalar and string fields from `C+0x04`
 through `C+0xA0` are accounted for in the direct table. `C+0x00` selects the
 reader's magic dispatch. The layout and semantics of the block's remaining
 bytes beyond the mapped strings are unresolved here. The
-`GameConfig` writes for current offsets `0x20`, `0x30`, `0x34`, `0x38`,
+`SystemConfig` writes for current offsets `0x20`, `0x30`, `0x34`, `0x38`,
 `0x44`, `0x58`, `0x5C`, and `0x60` are separate from `GameConfig` group 0,
 key 9, which stores `input_mode` at the locations documented in the startup
 page. These published group-9 joins do not establish a `config.sys` to

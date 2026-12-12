@@ -1,10 +1,10 @@
 # Scene frame-rate setting consumer
 
-A type-6 ScenePacket updates the SceneThreadImpl rate read by its bound
-INTERVAL_FRAMEWORK_SWAP callback. For an admitted positive rate, the callback
-computes an integer microsecond period and waits against timeGetTime. The
-packet consumer and callback do not establish a measured display cadence or
-an unconditional D3D Present boundary.
+At startup, SceneThreadImpl copies the selected `config.sys` rate from
+SystemConfig. A type-6 ScenePacket can replace that rate. The bound
+INTERVAL_FRAMEWORK_SWAP callback computes an integer microsecond period from
+the selected positive rate and waits against timeGetTime. Measured display
+cadence and the D3D Present boundary remain outside this trace.
 
 ## Input and method
 
@@ -101,9 +101,8 @@ After its wait and timestamp update, the callback calls `0x00A48A70` at
 actor container (`0x004E8F95..0x004E8FAA`).
 This finding does not identify a D3D Present call or result at either edge.
 The [final gamma blit](present-gamma-blit.md) is a separate rendering contract.
-Its complete ordering against this callback, utility selector 0x44,
-fullscreen selection, display synchronization and device blocking remains
-outside this proof. No observed frame rate is inferred from the period.
+Its complete ordering against this callback, fullscreen selection, display
+synchronization, device blocking and other renderer limits remain open.
 
 ## Retained SystemConfig input
 
@@ -140,9 +139,37 @@ can write a parsed fourth token there at `0x00444B4A`. A current writer or overr
 The [Lua config targets](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/user-config-store-contract.md#record-model)
 resolve GameConfig.
 
-SceneThreadImpl also initializes `T+0x424` from this System store's
-group 9/key 10 at `0x004EA96E..0x004EA973`. That `scene_frame_rate`
-record and the later GameConfig `draw_frame_rate` packet remain distinct.
+## Startup rate and type-6 replacement
+
+STATIC. The [startup consumer](../input/system-configuration-consumers.md#direct-startup-joins)
+uses normalized `config.sys` offset `0x44` as an index into
+`[60, 30, 20, 15, 10]` at `0x00403412..0x00403441`. The writer at
+`0x0040344C` passes the selected dword to `0x00443DD0` with group 9,
+key 10 and the SystemConfig receiver in ECX. Its receiver is the same
+`Main+0x3A0` member passed to the scene constructor. SceneThreadImpl
+reads its group 9/key 10 `scene_frame_rate` through `0x00443E40` at
+`0x004EA96E` and stores the result to `T+0x424` at `0x004EA973`.
+At `0x004E98BC` and `0x004E98C9`, the type-6 consumer replaces that
+same dword. The ordinary callback arm at `0x004E8D97` reads the
+current dword directly. The applied packet value controls that wait even
+when it exceeds the startup rate.
+
+The [GameManager publication contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/d4ab5822362b7d90a0f6ddf44f6fb8c03ab6168e/docs/config-system-widget-contract.md#gamemanager-publication-of-the-frame-rate-setting)
+identifies the separate GameConfig `draw_frame_rate` producer. The constructor
+stores 60 in the producer's cache at `0x00560133`. Table slot 6 at
+`0x00FA4AC0` selects `0x005628E0`, which calls `0x00560FE0` at
+`0x005628E5`. Given the initialized cache and an admitted call, a stored
+60 takes the equality skip at `0x00561035`. A stored 30 updates the
+cache at `0x00561040` and submits one type-6 packet. Repeated 30 skips
+publication. A later changed 60 can publish again and, when applied by
+the scene thread, replace the rate.
+
+For example, utility index 2 seeds the scene rate to 20. With the admitted
+GameManager samples 60, 30, 30, 60 and application of each submitted
+packet, the traced rate field takes the values 20, 30, 30, 60. This is a
+static sequence for the named paths. Initial slot admission, the
+ordering of its first sample against scene updates and wait callbacks,
+and other renderer limit paths remain open.
 
 ## Registered media query
 
@@ -182,8 +209,12 @@ Authenticate the executable, then inspect `0x004E9700`, table
 through the PE import descriptors. Read the rate stores and division operands
 from their instructions, keeping the packet type, inline-size branch,
 receiver identity, retained config predicate and current rate distinct.
-Follow the Main-to-SceneThreadImpl constructor arguments and the System
-record registration. Check the media factory, player table, byte initialization and getter.
+Follow ESI from `0x00402C01` to the startup setter and the
+Main-to-SceneThreadImpl constructor arguments. Compare the constructor
+store at `0x004EA973` with the two type-6 stores and the callback load.
+Check the GameManager cache seed, slot pointer and equality branch.
+Check the System record registration, media factory, player table, byte
+initialization and getter.
 A synthetic rate sequence 60,30,30,60 can test changed publication separately
 from the two positive-rate period calculations. It cannot establish original
 runtime task delivery, OS scheduling or historical display cadence.
