@@ -92,8 +92,8 @@ at the equivalent offsets:
 - `+0x68` is a **4-byte pointer** - `MOV EAX, [ECX+0x68]`
 
 So the trigger-box variant stores a bounding-box reference at +0x68
-and a size/count word at +0x6c, rather than a center-point float
-and radius like Circle/Fan.
+and a size/count word at +0x6c, rather than the two floats that
+Circle and Fan read.
 
 The handler's forwarding of both values to the attachment helper is recorded in
 [Trigger-box reactions](trigger-box-reactions.md), which does not adopt the
