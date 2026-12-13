@@ -24,46 +24,58 @@ differs between variants.
 | `SetPushEventConditionWithFanReceiver` | `0x49dc90` | 96 B | `FUN_006f2c30` | 11 | 3 |
 | `SetPushEventConditionWithTriggerBoxReceiver` | `0x49de20` | 80 B | `FUN_006f2d00` | 9 | 1 |
 
-## Circle receiver field layout (recovered)
+## Circle receiver field layout
 
-```c
-struct SetPushEventConditionWithCircleReceiver {
-    void*  vtable;            // +0x00
-    char   pad[0x54];         // +0x04..+0x57
-    float  pos_x;             // +0x58 - passed as &pos_x (pointer)
-    byte   flags1[3];         // +0x59 - passed as &flags1 (pointer to first byte)
-                              //         (flags1[0/1/2] occupy +0x59/+0x5a/+0x5b)
-    int    condition_id;      // +0x5c - passed by value
-    float  pos_y;             // +0x60 - passed by value (after FSTP)
-    byte   flags2_lo;         // +0x64
-    byte   flags2_mid1;       // +0x65
-    byte   flags2_mid2;       // +0x66
-    byte   flags2_hi;         // +0x67
-    float  radius;            // +0x68 - passed by value (after FSTP)
-};
+The executable is FINAL FANTASY XIV 1.23b `ffxivgame.exe`, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
+`0x00400000`. Addresses below are VAs. The layout is a static read of the
+factory `0x00761F30`, the constructor `0x0089D9E0` and the receive method
+`0x0089DB00`.
 
-// Receive (slot 1, 80 B):
-int Receive(Receiver *this, Caller *caller) {
-    // The actual asm is hand-written and the C++ equivalent is roughly:
-    return FUN_006f2b70(
-        this + 4,             // arg: bumped this (after ADD ECX, 4)
-        &this->pos_x,         // arg: pointer to pos_x
-        &this->flags1,        // arg: pointer to flags1
-        this->condition_id,   // arg: value
-        this->pos_y,          // arg: float value
-        this->flags2_lo,      // arg: byte
-        this->flags2_mid1,    // arg: byte
-        this->flags2_mid2,    // arg: byte
-        this->flags2_hi,      // arg: byte
-        this->radius,         // arg: float value
-        caller                // arg from stack - the "Caller" passed to Receive
-    );
-}
-```
+The factory builds the receiver from a condition payload.
+
+| Payload offset | Read | Receiver field |
+| ---: | --- | --- |
+| `+0x00` | float | `+0x68` |
+| `+0x04` | dword | `+0x5C` |
+| `+0x08` | float | `+0x60` |
+| `+0x10` | bits 0 and 1 | `+0x64` |
+| `+0x10` | bit 2, bit 3, bit 4 | `+0x65` to `+0x67`, one bit each |
+| `+0x11` | block type byte, passed through `0x0075AEE0` | `+0x58` |
+| `+0x12` | class selector byte, copied by `0x0078DDE0` | `+0x59` |
+| `+0x13` | condition name | name string at `+0x04` |
+
+`+0x58` and `+0x59` are single bytes. The receive method passes their
+addresses, the values at `+0x5C` to `+0x68` and the name to `0x006F2B70`. The
+names of the two floats are not established by this read.
+
+## Circle condition block type
+
+`0x006F2B70` calls `0x006F2310`, which compares the class selector byte with
+the byte at `0x0134C3FE`. That byte lies in the zero-filled part of `.data`.
+
+- When they are equal it constructs a `PushBlock` object through
+  `0x00892980`. The constructor stores the block type byte at object `+0x64`.
+- Otherwise it constructs a `PushNonBlock` object through `0x00892B40`, which
+  takes no block type byte.
+
+The virtual slot at index 8 of each condition returns the block type.
+
+| Condition | Getter | Value returned |
+| --- | --- | --- |
+| PushBlock | `0x00899900` | object `+0x64` |
+| TalkBlock, NoticeBlock, CommandBlock | `0x008999D0` | object `+0x5C` |
+| EmoteBlock | `0x00899350` | object `+0x60` |
+| NonBlock variants | `0x008993C0` | the byte at `0x01355296`, zero-filled `.data` |
+
+A circle condition whose selector differs from zero therefore reports block
+type 0 whatever the payload byte says, unless code writes either zero-filled
+byte at run time. Writers of those two bytes and the consumers of the returned
+block type were not traced.
 
 ## Fan receiver - adds 2 extra floats (angle / radius2)
 
-`SetPushEventConditionWithFan` (96 B) has the same Circle layout PLUS:
+`SetPushEventConditionWithFan` (96 B) reads the Circle offsets and also:
 - `+0x6c` float (semantic not established; candidate `inner_radius` or `angle_start`)
 - `+0x70` float (semantic not established; candidate `angle_end` or `direction`)
 

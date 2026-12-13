@@ -155,8 +155,9 @@ the row argument. Rows 15000 through 15002 take
 `0x006B27F7..0x006B2803 -> 0x006B2830`, returning directly. The row alone
 determines this branch. The external continuation after a 15001 result
 remains open, including the title and process lifetime. Other ErrorBase
-implementations have different virtual recipients. The native classification
-and error-row mapping of a lobby `s2c 0x0002` failure remain open.
+implementations have different virtual recipients. The classification of a
+lobby `s2c 0x0002` failure is in
+[lobby reply errors](lobby-reply-error-classification.md).
 
 ### Selector, command and busy-flag consumers
 
@@ -261,8 +262,8 @@ the registry the getter walks are in the
 - The writers of `[this+0x24]` and `this+0x20` of the NetworkModule.
 - The current text provider, receiver lifetime and physical Button admission
   for a presented ErrorDialogManager request.
-- The external continuation after a BootupManager 15001 Button result and
-  the native classification of a lobby failure packet. The checked
+- The external continuation after a BootupManager 15001 Button result. The
+  checked
   [selector, command and busy-flag consumers](#selector-command-and-busy-flag-consumers)
   preserve this boundary.
 
