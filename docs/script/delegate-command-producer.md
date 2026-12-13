@@ -343,6 +343,16 @@ emitter. The call sites of `0x00894090` are `0x00894B65`, `0x00894C7C`,
 `0x008970ED` and `0x0089722B`. No reporter, handler slot, `0x0076F120` or
 `0x0076E270` calls `0x00894090` or `0x0075E670` directly.
 
+RUNTIME-CONFIRMED, statically recompiled macOS build of the same executable,
+not a retail session. A server bound a Director to the class path
+`/Director/Guildleve/GuildleveContentArea`, which names no client script. The
+client sent two `0x012D` records with event type 127 and chunk indexes 0 and 1.
+Their text begins `#1 ***** Client Script ERROR ***** lpb version: 50463`,
+reports `/Director/Guildleve/GuildleveContentArea not found` with a
+`_luaGameEngineRequire()` frame, and the client then showed error 40000. With
+the Director bound to `/Director/Quest/QuestDirectorMan0g001` the same run
+produced neither.
+
 OBSERVED. `0x00CCFFE0` returns one for an error record (the call at
 `0x00CCF042`) and the caller stores the result in a local byte (`0x00CCF04D`).
 `0x00CF39C0` returns one only when the Lua thread status equals one, so it
