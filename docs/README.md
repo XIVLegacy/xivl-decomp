@@ -679,6 +679,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Main menu command route](script/main-menu-command-route.md)
 - [ExpPopup raise and form](script/exp-popup-raise.md)
 - [Timed inform widgets](script/timed-inform-widgets.md)
+- [Craft recipe list after a declined confirm](script/craft-recipe-selection.md) -
+  the unresponsive list on the recomp build, its bytecode cause and the local
+  levequest quantity relation.
 
 ## Type notes
 
