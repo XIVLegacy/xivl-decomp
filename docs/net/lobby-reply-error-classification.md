@@ -1,8 +1,8 @@
 # Lobby reply errors and the name confirmation screen
 
 This page follows an `s2c 0x0002` error reply to a character operation and
-shows which of its fields the name confirmation screen displays. The name
-request side is in
+shows which of its fields the name confirmation screen displays and what the
+screen keeps drawn afterwards. The name request side is in
 [draft world and registration requests](../input/sqwt-creation-menu-pointer.md#draft-world-and-registration-requests).
 
 ## Binary and method
@@ -14,7 +14,7 @@ cross references through the `ghidra` CLI supplied the instructions. LLVM
 objdump 21.0.0 decoded the switch arms at `0x0088E78F..0x0088E80C` and the
 result arms at `0x006B2793..0x006B27F4`. Direct mapped-PE reads supplied the
 table cells and RTTI names. Every statement here is static unless marked
-INFERRED.
+INFERRED or labelled "runtime-confirmed, recomp build".
 
 ## Error reply to the operation
 
@@ -115,10 +115,49 @@ row 100275 with zero.
 The name request function `0x00866500` also rejects a bad length locally with
 `xtx/_text_ui` rows 100465 and 100466.
 
+## What a rejection leaves drawn
+
+For `textId` 13004 or 13005 and an `errorCode` outside 1002 to 1006 and 3035,
+accepting the dialog runs `0x006B2710`. Its arm at `0x006B27C5` calls
+`0x006AC890`, then `0x006AA250`, then `0x006AF200(0x15, 0)`.
+
+`0x006AA250` is a hide routine over the BootupManager's forms. At
+`0x006AA27C..0x006AA286` it loads B `+0x1BA8` and, when nonnull, calls the
+Hide helper `0x006A4DB0` on it. That pointer is the
+[BootupBg form](../resource/character-select-status-block.md#bootup-background).
+
+The NamePhase arm of `0x006AF200`, `0x006AFE6D..0x006AFF06`, does not read
+B `+0x1BA8` and does not call the BootupBg constructor `0x008838A0`. The
+constructor's callers are `0x006AF2BE` (selector 3), `0x006AF4C6` (in the
+selector 1 arm, when B `+0x1BA8` is null) and `0x006B23EE`.
+
+INFERRED: BootupBg stays hidden on the return to name entry.
+
+For an `errorCode` of 1002 to 1006 or 3035 the callback raises no dialog, so
+this handler does not run for the reply.
+
+### Recompiled build observation
+
+The label for this result is "runtime-confirmed, recomp build", with the build
+described in [recomp-observed pilot](recomp-observed-pilot.md#build-identity).
+It is not retail-captured evidence. A local server answered a name
+confirmation with `s2c 0x0002`.
+
+| `textId` | `errorCode` | Dialog | Name screen after closing it |
+| ---: | ---: | --- | --- |
+| 13004 | 13004 | Row 13004 with the code and status 0 | The light background around the scene is black |
+| 13004 | 1 | Row 13004 with the code and status 0 | The light background around the scene is black |
+| 13004 | 1003 | Row 100275 of `xtx/_text_ui` | Unchanged |
+| 13005 | 1003 | Row 100275 of `xtx/_text_ui` | Unchanged |
+
+In the 13004 case the location step reached from that name screen also had the
+black background. Leaving to the title screen and entering again drew it.
+
 ## Not established
 
-- Delivery and timing on a live client, including what is drawn behind a
-  requested error dialog on the name confirmation screen.
+- Delivery and timing on a retail client, including what is drawn behind a
+  requested error dialog on a retail client.
+- Whether a later Show of BootupBg exists outside the traced NamePhase arm.
 - Whether another writer of B `+0x1BB0` can run while the name command is
   pending.
 - The handling of the same fields by operations other than character creation.
@@ -140,8 +179,14 @@ ghidra disasm 0x00866640 -n 80
 ghidra disasm 0x00889E60 -n 60
 ghidra x-ref to 0x00866640
 ghidra x-ref to 0x00889E60
+ghidra disasm 0x006AA250 -n 60
+ghidra disasm 0x006A4DB0 -n 12
+ghidra x-ref to 0x008838A0
+llvm-objdump -d --start-address=0x6AF200 --stop-address=0x6AF500 ffxivgame.exe
+llvm-objdump -d --start-address=0x6AFE6D --stop-address=0x6AFF0B ffxivgame.exe
 ```
 
 Read the callback switch tables at `0x0088E858` and `0x0088E84C`, the result
-tables at `0x006B2840` and `0x006B2838`, the two virtual tables named above and
-command cell `0x006B2610`.
+tables at `0x006B2840` and `0x006B2838`, the two virtual tables named above,
+command cell `0x006B2610` and the `0x006AF200` selector table at
+`0x006B0098`.
