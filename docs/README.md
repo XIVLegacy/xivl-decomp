@@ -207,6 +207,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
 - [Friend list and blacklist requests and replies](net/friend-and-blacklist-replies.md)
 - [Friend list and ignore list window rows](net/friend-and-ignore-list-rows.md)
+- [Friend list and blacklist add and remove](net/friend-and-blacklist-edits.md)
 - [Rapture container walk gates](net/rapture-walk-gate-state.md)
 - [Map 0x00E2 selector and state writes](net/e2-selector-state.md)
 - [Map 0x00E3 state index](net/e3-state-index.md)
