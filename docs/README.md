@@ -327,6 +327,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt NumberInputBox digit grid and assets](resource/sqwt-number-input-digit-grid.md)
 - [Sqwt NumberInputBox button frames](resource/sqwt-number-input-button-frames.md)
 - [Sqwt NumberInputBox row measurement](resource/sqwt-number-input-row-measure.md)
+- [Sqwt Grid column span measurement](resource/sqwt-grid-column-span-measure.md)
 - [Sqwt NumberInputBox pointer edit](resource/sqwt-number-input-pointer-edit.md)
 - [Sqwt layout scale for the character creation windows](resource/sqwt-layout-scale.md) -
   Global and Window factor writers, and the two links behind scale 1.
