@@ -106,7 +106,7 @@ runs the handler on every step.
 |---|---|
 | 2 | Writes `IntData.Value3` 0 to `Button_Add`, calls `0x004B7EF0`, sets the entry to 3 (`0x004CC078..0x004CC14B`) |
 | 3, A is `0x1A` | Sets the entry to 5 and A to 0 |
-| 3, A is 0 | Reads `Button_Add.IntData.Value2`. The value `0x1F` or `0x15` starts the add or remove request with `Button_Add.StringData.Value2` |
+| 3, A is 0 | Reads `Button_Add.IntData.Value2`. The value `0x1F` or `0x15` starts the add or remove request with `Button_Add.StringData.Value2` ([builders and results](friend-and-blacklist-edits.md)) |
 | 3, A is `0x14` and byte `R+0xC61` is 1, or A is `0x16` and byte `R+0xC88` is 1 | Sets the entry to 5 and A to 0, so the rows are written again after an add or remove |
 | 3, A is `0x14` or `0x16` otherwise | Writes `Button_Add.IntData.Value2` as its read value plus 2 and sets A to 0 |
 | 5 | Writes the rows below, then sets the entry to 3 |
