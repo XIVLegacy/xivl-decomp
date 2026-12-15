@@ -247,7 +247,8 @@ Every matched command sets the handled byte. STATIC.
 
 Integer 0 of an Anime record is 0, so `MoveWindow` and `ResizeWindow` take code
 0, which subtracts 1.0 from one window float and applies it. The effects of
-`Close`, `DestroyWindow` and `ShowWindow` beyond their calls are UNKNOWN.
+`Close`, `MoveWindow`, `ResizeWindow` and `ShowWindow` are decoded on the
+[Window command effects](sqwt-window-command-effects.md) page.
 
 ## Show and hide routines
 
@@ -429,7 +430,7 @@ marks `PreviewExecuted` handled suppresses the Window effect.
 |---|---|
 | INFERRED | The owner-qualified name resolution inside 0x00912850 and the property lookup 0x00910F60 are not traced. The join from the engine call to the info setter 0x0095F6B0 rests on the registration at 0x00991FDB and on the descriptor test in the change handler. |
 | INFERRED | The chain from the Window element's slot 13, 0x00922030, to the generic dispatcher follows direct call edges through 0x00935380, 0x00938BA0, 0x0092D060 and 0x00939800. The branches inside those functions that could skip the dispatcher are not decoded. |
-| UNKNOWN | The effects of 0x0091DEC0, 0x0092ABC0, 0x00921B00, 0x00926250 and 0x0093CC70 remain open. |
+| UNKNOWN | The effects of 0x0091DEC0 and the calls inside 0x0093CC70 remain open. The other routines are on the [Window command effects](sqwt-window-command-effects.md) page. |
 | UNKNOWN | The trigger action walk can set the Hiding cancel byte through event +0x14. Delivery of the trigger in a running client and any other writer of event +0x14 or +0x1C are not traced. |
 | INFERRED | No store to FormElement +0x9C other than the constructor is found by the instruction scan, so the receiver byte is read as constantly 1. An indirect store is not excluded. |
 | UNKNOWN | Window slot +0x34, 0x00922030, forwards each Executed event to the object at window +0x3A8 when it is set. That object is not identified. |
