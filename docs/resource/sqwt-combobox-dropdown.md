@@ -85,6 +85,34 @@ That routine has a path that dispatches `SelectionChanged` at `0x0096F3E9`.
 The index setter `0x00926E80` compares the stored and incoming values at
 `0x00926ED7` and skips its write and callback on equality.
 
+### SelectedIndex callback to SelectionChanged
+
+STATIC. Callback `0x0096F440` switches on the property id at
+`[argument +0x70] +0x14` (jump table `0x0096F5B0`). Case 0 is
+`SelectedIndex`. At `0x0096F489` it compares the ItemsPanel field at
+`+0x35C` with zero and leaves without a call when it is null. Otherwise it
+passes the written index at `+0x480` to `0x0096F080` at `0x0096F49F`.
+The ItemsPanel field is supplied by the part setup that retains
+`PART_ListBox` (see Retained template parts), so a ComboBox whose
+template retains no list never reaches the call.
+
+STATIC. `0x0096F080` clamps the index to the item count minus one
+(count from `0x00960760` on `+0x3A0`, `0x0096F0BA..0x0096F0CE`). It
+swaps the previous notified index at `+0x4A0` for the clamped one at
+`0x0096F0DE`. A nonnegative previous index is appended to a first list at
+`0x0096F112`, which the loop at `0x0096F2FC..0x0096F302` passes to
+`0x00961480` with flag 0. A nonnegative new index is appended to a
+second list at `0x0096F128`, which the loop at `0x0096F36A..0x0096F370`
+passes with flag 1. Both lists are tested at `0x0096F267..0x0096F274` and
+`0x0096F27A..0x0096F287`, and both empty skips to `0x0096F41E`. Otherwise
+the routine builds `SelectionChangedEventArgs` over the event object
+`0x0135B5CC` and dispatches it from the ComboBox's own routing cell at
+`+0xB4` through `0x0091F1E0` at `0x0096F3E9`. The property setter's
+equality skip at `0x00926ED7` means a write of the held index reaches
+neither callback nor event, and a write that changes the index between
+two nonnegative values or to or from -1 dispatches exactly one
+`SelectionChanged`. The routine does not construct `Selection`.
+
 ## Named left-button release
 
 STATIC. The [paired Desktop release](../input/sqwt-mouse-preview-producer.md#preview-production-and-specialization)
