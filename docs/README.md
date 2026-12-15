@@ -289,6 +289,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Bitmap font multibyte numeric key handoff](resource/bitmap-font-multibyte-key-consumers.md)
 - [Bitmap font metric consumers](resource/bitmap-font-metric-consumers.md)
 - [Bitmap font scalar advance consumers](resource/bitmap-font-scalar-advance-consumers.md)
+- [Bitmap font tab advance](resource/bitmap-font-tab-advance.md)
 - [Bitmap font runtime bridge consumers](resource/bitmap-font-runtime-bridge-consumers.md)
 - [Bitmap font source request](resource/bitmap-font-source-request.md)
 - [Sqwt FontSize property bridge](resource/sqwt-font-size-property-bridge.md)
