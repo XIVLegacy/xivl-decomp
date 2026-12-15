@@ -152,6 +152,33 @@ with indices `1..8`, then system bits `16..18`, emitting
 path but no icon branch in `judgeNameplate`. The packet's retained
 `SetActorIconPacket` name does not mean it transmits a decimal icon ID.
 
+## Net status change callbacks
+
+Each differing bit builds a fresh argument vector with three appenders
+(OBSERVED, disassembly of `0x006FA980`). The user path calls the int appender
+`0x00585020` with the index (call at `0x006FAA8A`), then the boolean appender
+`0x00748BF0` with the new bit (`0x006FAA98`) and the old bit (`0x006FAAA6`),
+and raises through `0x00CC7A90` (`0x006FAADD`). The three system paths use
+the same order, with the index calls at `0x006FABAC`, `0x006FACCA` and
+`0x006FADD8` and the raises at `0x006FAC00`, `0x006FAD17` and `0x006FAE25`. The appenders are the
+operator types in
+[the operator vector](../event/event-base-callback-arguments.md#operator-vector),
+so Lua receives the receiver, then an integer index, then the new bit and
+the old bit as booleans: `_onChangeNetStatUser(self, index, new, old)` and
+`_onChangeNetStatSystem(self, index, new, old)`. Both match the contract
+arity 4 of the shipped `charabaseclass` declarations
+(`xivl-client-structs:manifests/lua_callback_contract.json`).
+
+The user bits are visited in ascending order (index N is bit `N+7`), then
+system bits 16, 17 and 18 (index N is bit `N+15`). The comparison reads the
+stored word before the replacement, and a record that never received a word
+holds 0 (INFERRED from the record's constructor value, as in the getter
+section above). Every differing bit raises its own call. The raise is gated
+by the fourth argument of `0x006FA980`, which receiver `0x0089C990` passes as
+true. The receiver of each call is INFERRED to be the actor that owns the
+status record, because `0x00CC7A90` resolves the first object argument to a
+Lua table and the record is per receiver.
+
 ## Other controls and native state icons
 
 The secondary-right slot has a separate Lua marker tree
