@@ -207,6 +207,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
 - [Friend list and blacklist requests and replies](net/friend-and-blacklist-replies.md)
 - [Friend list and ignore list window rows](net/friend-and-ignore-list-rows.md)
+- [Friend list and blacklist add and remove](net/friend-and-blacklist-edits.md)
 - [Rapture container walk gates](net/rapture-walk-gate-state.md)
 - [Map 0x00E2 selector and state writes](net/e2-selector-state.md)
 - [Map 0x00E3 state index](net/e3-state-index.md)
@@ -288,6 +289,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Bitmap font multibyte numeric key handoff](resource/bitmap-font-multibyte-key-consumers.md)
 - [Bitmap font metric consumers](resource/bitmap-font-metric-consumers.md)
 - [Bitmap font scalar advance consumers](resource/bitmap-font-scalar-advance-consumers.md)
+- [Bitmap font tab advance](resource/bitmap-font-tab-advance.md)
 - [Bitmap font runtime bridge consumers](resource/bitmap-font-runtime-bridge-consumers.md)
 - [Bitmap font source request](resource/bitmap-font-source-request.md)
 - [Sqwt FontSize property bridge](resource/sqwt-font-size-property-bridge.md)
@@ -368,6 +370,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TextBlock Margin inputs](resource/sqwt-textblock-margin-inputs.md)
 - [Sqwt TextBlock padding in EquipWidget](resource/sqwt-textblock-padding.md)
 - [Sqwt Anime property](resource/sqwt-anime-property.md)
+- [Sqwt Window command effects](resource/sqwt-window-command-effects.md) -
+  Close, MoveWindow, ResizeWindow, ShowWindow and the Rapture position and size names.
 - [UIElement IsVisible cell at +0x135](resource/uielement-isvisible-cell.md)
 - [Sqwt property change delivery to style Triggers](resource/sqwt-property-change-delivery.md)
 - [Sqwt name lookup cache](resource/sqwt-name-lookup-cache.md) -
@@ -478,6 +482,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Preview event and callback arguments](resource/cut-preview-event-consumer.md)
 - [Cut scheduler clip class census](resource/cut-scheduler-clip-class-census.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
+- [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
 - [Cut scheduler ActionCall clip](resource/cut-action-call-clip.md)
 - [Cut scheduler clip payloads](resource/cut-scheduler-clip-payloads.md)
 - [Cut scheduler clip payloads, ranks 7 to 13](resource/cut-scheduler-clip-payloads-ranks-7-13.md)
@@ -618,6 +623,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqex mouse numeric callback and repeat state](input/sqex-mouse-numeric-callback.md)
 - [Text command parser core](input/text-command-parser.md)
 - [Popup help show and close call sites](input/popup-help-call-sites.md)
+- [Popup help type 2](input/popup-help-type-2.md)
 - [Config utility settings and controls](input/config-utility-settings.md)
 - [Config file and selection error handling](input/config-file-error-handling.md)
 - [Config System Information collection](input/config-system-information.md)

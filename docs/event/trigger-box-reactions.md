@@ -36,11 +36,18 @@ bytes and built by `0x006F02C0` when the slot is null (`0x006F2571`,
 `0x006F2580`..`0x006F25AD`). The reader of the records steps by `0x5C`
 (`0x00706F60`), which is the record size.
 
-INFERRED, one link: the tag is the first four bytes of the argument 3 string.
-The code stores the string result of `0x0071CE70` in EBX (`0x006F24F9`), calls
-`0x00445210` on it (`0x006F2566`, which returns the first dword of its
-argument) and loads the dword that result points at (`0x006F256F`) before
-storing it as the tag. Four characters fit the dword exactly.
+STATIC: the tag is the first four bytes of the argument 3 string. The string
+variant read `0x0071CE70` returns the string object pointer P (the name
+argument 0 takes the same route and P feeds the record copy `0x00447200`
+through `0x007167C0`). `0x00447200` builds that string object with the
+character pointer in dword 0, the capacity in dword 1 and the length in dword 2
+(`0x00447200`: `*param_1 = param_1 + 0x12`, `param_1[1] = 0x40`, the copy
+length from `param_2[2]`). The native stores P in EBX (`0x006F24F9`) and
+`0x00445210` is `MOV EAX,[ECX]` (`0x00445210`), so it returns the character
+pointer. `0x006F256F` loads the dword at that pointer and the record keeps it
+as the tag, which is the first four characters. `door` gives `0x726F6F64` and
+`tb01` gives `0x31306274`. A string shorter than four characters would read
+bytes past its terminator, and the installed names are four characters.
 
 The same native then asks `0x0075C800` whether the actor already has a BG
 attachment (actor part `+0xB2C` non-null) and calls `0x0075C7D0` with the
@@ -178,13 +185,11 @@ The block flag the handler tests (`0x006F2D2D`) is the byte at `+0x59`.
 RETAIL: the one tracked sample (below) decodes to `P+0x00` = 3322, `P+0x04`
 word = 321, `P+0x08` = 4, `P+0x0C` float 0, `P+0x14` = 0, `P+0x15` = 3,
 `P+0x16` = 0 and the name `in`. Its tag dword is 4. The tag the
-`_setReactionTriggerBox` record stores is read through a three step pointer
-chain from the box string argument (`0x006F24F9`..`0x006F256F`) and whether
-that chain yields the four characters of `door` is INFERRED (see Reaction
-record). A tag of 4 cannot equal the dword of the ASCII text `door`
-(`0x726F6F64`), so this sample's condition would not match a `door` record
-through the status apply route. Whether the sample belongs to a `DoorStandard`
-actor is not established.
+`_setReactionTriggerBox` record stores is the first four characters of the box
+string argument (see Reaction record). A tag of 4 cannot equal the dword of any
+four character ASCII text (`door` is `0x726F6F64`), so this sample's condition
+would not match a `door` or `tb01` record through the status apply route. Whether the sample
+belongs to a `DoorStandard` actor is not established.
 
 RETAIL: the one tracked s2c `0x0175` sample
 (`xivl-captures:derived/payload_samples.json`, `samples.s2c.0x0175`, capture
@@ -281,7 +286,31 @@ The config table builder `0x004B8640` registers the key
 next to `enable_create_field_layout` and the other layout creation keys. The
 listener's slot 1 (`0x008C80D0`) only forwards through its own slot 3, which
 returns a value from the object behind `0x00624430`. No code in the listener
-or the manager was found that reaches an actor implementation.
+or the manager was found that reaches an actor implementation. The listener
+cells are `0x008C82D0` (first cell), `0x008C80D0`, `0x008C80F0`, `0x008C8100` and
+`0x008C8130`. Cell 2 `0x008C80F0` is an empty function, so the listener carries
+no enter or leave hook, and cells 3 and 4 return object fields.
+
+## Circle gate shape
+
+STATIC. The circle conditions have the same gate shape as the trigger-box ones,
+so the missing gate writer is shared by both. The status apply `0x00894D30`
+requires `+0x62` non-zero for its circle transitions as well (`bVar1` and `bVar3`
+paths calling `0x008A41E0` and `0x008A4150`). The circle apply routines reach the
+circle start request `0x006ED140` through `0x006ED560` (from `0x008A41E0`,
+`0x008A4237`) and `0x006ED2D0` (from `0x008A4150`, `0x008A41A7`), and
+`0x006ED140` is the only caller of the circle gate write `0x0071D840` besides the
+unreferenced wrapper `0x006E9A60`. Retail uses circle push conditions
+(s2c `0x016F`), so the circle gate also has a first writer that is not among
+the status apply paths. The actor implementation vtables hold the trigger-box
+receiver factories at slots 19 and 20 (`NullActorImpl` base `0x00FE02AC`,
+`LuaActorImpl` base `0x00FDFB2C`). A scan of `.text` for direct calls `FF /2`
+with a disp8 found none for slot 19 (`0x4C`) and slot 18 (`0x48`) and two for
+slot 17 (`0x44`, at `0x004D6F2D` and `0x0061275D`, not read). The load form
+scan for `0x4C` has 597 sites in 385 functions. The 18 of them that call with
+two arguments were read as decompiler text and the ones at `0x007CBCC0`,
+`0x00C0F4B0` and `0x00CD4EE0` are not receiver factories. The remaining sites
+were not read one by one.
 
 ## Unknowns
 
