@@ -106,11 +106,27 @@ constructor `0x005297E0` pushes `\widget_c\ActionEquipWidget.form`
 that arm and receive a drag in those templates are in
 `xivl-client-data:docs/sqwt-hover-and-drag-census.md`.
 
+The factory `0x0066DD00` selects its arm through the byte table `0x0066E8F0`
+and the address table `0x0066E7F8`. Kind `0x28` selects the arm at
+`0x0066E1CF`, which requests 0xCF0 bytes and calls the `EquipWidget`
+constructor at `0x0066E1F2`. Kind `0x02` selects the arm at `0x0066DDF1`,
+which requests 0xE70 bytes and calls the `ActionEquipWidget` constructor at
+`0x0066DE14`. STATIC. The factory callers `0x0066ECA0` and `0x0066ED80` and
+the wrapper `0x004F52A0` were scanned for a push or move of kind `0x28` or
+`0x02` in the 24 bytes before each call site and none was found, so what
+passes either kind is not established. The only creator located that is
+reachable from a C++ widget slot is the `ConfigWidget` slot `0x00508780`,
+which passes other kinds
+([native widget notes](../resource/ui-form-path-strings.md#native-logsettingwidget-carrier)).
+
 ## Boundary
 
 The consumers of the visual slots `+0xA8` and `+0xAC`, any drop highlight, the
 inheritance of `DragDrop` values from a template container to the Button
 inside it and the script that receives `UICommands.Dropped` were not traced.
+Whether the client ever creates the `EquipWidget` or `ActionEquipWidget` class
+in a mouse and keyboard session is not established. The `widget/` forms
+declare no DragDrop value.
 No live retail session was observed.
 
 ## Reproduction
