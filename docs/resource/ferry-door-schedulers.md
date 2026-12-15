@@ -236,6 +236,81 @@ item stores at `0x00A030D9..0x00A030EB`, ring insertion at
 and object retention across intervening calls. This is static ownership
 and dispatch evidence, without an original runtime observation.
 
+## Voyage door leaf rotations
+
+STATIC (file decode). The region table DAT `0x03C00000` (`data/03/C0/00/00.DAT`,
+SHA-256 `c04b0d998aea4c1b13ed322292a5aa5af45485c698da2315171c3c024bcb9a74`)
+holds root 805 (`srt_o0`) at `0xB170`, whose [row
+layout](region-weather-resource-rows.md#selected-non-weather-resource-rows)
+is the one the selector reads. The root's 15 child rows follow it. Two of
+them own the voyage layouts:
+
+| Row offset | Child key | Type | Resource key | Token |
+| ---: | ---: | ---: | --- | --- |
+| `0xB410` | 5142 | `0x4001` | `0x89ED0003` | `srt_o0_lin01` |
+| `0xB440` | 5143 | `0x4001` | `0x89ED0004` | `srt_o0_lin02` |
+
+The other layout rows of region 805 are `srt_o0_low_w0` (5145), `srt_o0_low_s0`
+(5144) and `srt_o0_low` (5141), all type `0x1000` with keys `0x89ED0000`,
+`0x89ED0001` and `0x89ED0002`. The root has no type `0x2000`, `0x2001`,
+`0x2002`, `0x2003` or `0x3000` child. Types 0 and 1 are the only ones the
+[normal construction](map-layout-selector.md#normal-construction-and-name-resolution)
+leaves out, so the two `0x4001` rows are submitted with the region. INFERRED: bindings
+323 and 326 of these layouts exist only while region 805 is loaded. What
+selects region 805 and what sends the map-object packets are not established
+by this page.
+
+The decoded leaf timelines of the four voyage-door SCBs follow. Each
+timeline has block 1 with length 450000, one `LaySEClip`, two
+`LayCollisionOnOffClip` records and the transform clips below. Every transform
+clip has start 0, end 450000, mode 0, rotation flags `0x28` at `+0x18`, curve
+extent 45 at `+0x1C`, raw value 0, a nine-lane TransForm group (mask `0xE077`)
+whose only non-constant lane is rotation Y (lane mask `0x4000`) and a
+`MoveRatio` linear curve with pairs (0, 0) and (45, 1). Each leaf is a fixed
+curve whose keys are (x, y degrees, incoming tangent, outgoing tangent). The
+tangent magnitude is 1.7333333 on every middle key and zero on the end keys.
+
+| Binding | Alias | Leaf (member key, name) | Clip actor / curve ordinal | Keys (x: degrees) |
+| ---: | --- | --- | --- | --- |
+| 323 | `open` | 8 `_ro`, 7 `_ri` | 3 / 0, 2 / 1 | 0: 0, 24: 64, 45: 78 |
+| 323 | `open` | 5 `_li`, 6 `_lo` | 0 / 2, 1 / 3 | 0: 0, 24: -64, 45: -78 |
+| 323 | `clos` | 8 `_ro`, 7 `_ri` | 3 / 0, 2 / 1 | 0: 78, 25: 18, 45: 0 |
+| 323 | `clos` | 5 `_li`, 6 `_lo` | 0 / 2, 1 / 3 | 0: -78, 25: -18, 45: 0 |
+| 326 | `open` | 6 `_r` | 1 / 0 | 0: 0, 24: -64, 45: -78 |
+| 326 | `open` | 5 `_l` | 0 / 1 | 0: 0, 24: 64, 45: 78 |
+| 326 | `clos` | 6 `_r` | 1 / 0 | 0: -78, 25: -18, 45: 0 |
+| 326 | `clos` | 5 `_l` | 0 / 1 | 0: 78, 25: 18, 45: 0 |
+
+The middle tangents carry the sign of the slope: open keys 24 use +1.7333333
+for positive leaves and -1.7333333 for negative leaves, and close keys 25 use
+-1.7333333 for positive leaves and +1.7333333 for negative leaves. Layouts 5142
+and 5143 give the same keys for every row. The member keys are the `+0x20`
+key of each clip's `LayUnitMemberActor` record. In the d1 tree they join
+`grp_l/grp_l_set` children `_li` (5, `0x7FA0`) and `_lo` (6, `0x7FD0`) and
+`grp_r/grp_r_set` children `_ri` (7, `0x8030`) and `_ro` (8, `0x8060`) for
+layout 5142. In the d2 tree they join `grp_l/grp_l_set` child `_l` (5,
+`0x81B0`) and `grp_r/grp_r_set` child `_r` (6, `0x8210`) for layout 5142. The
+other children of those groups are the collision boxes `_box_l` and `_box_r`
+that the collision clips address.
+
+The embedded SCB of each timeline in layout 5142 starts at `0xE740` (323 open),
+`0xF380` (323 clos), `0xFFC0` (326 open) and `0x107F0` (326 clos). Layout 5143
+starts them at `0xE570`, `0xF1B0`, `0xFDF0` and `0x10620`. The 326 SCBs are
+2,096 bytes. Their transform clips start at `0x10270` and `0x10290` (open) and
+`0x10AA0` and `0x10AC0` (close) in layout 5142.
+
+INFERRED. The clips use the same `LayTransformClip` class, flags and curve
+shape as the 323 open leaves, so the native sample and dispatch described
+above apply to the new rows. No separate native read of the close or 326
+clips was made. The two collision clips and the sound clip are not decoded
+here. The wall-clock duration, the time unit the packet offset uses and the
+visible result remain unobserved.
+
+Reproduce the rows with a layout parser that walks the unit tree groups, the
+actor records and the `@FCURVE` entries of each embedded SCB. The key read at
+actor `+0x20`, the clip curve ordinal at `+0x1A` and the Y rotation curve of the
+TransForm group are the only inputs.
+
 ## Docked-ship boundary
 
 Bindings `196/456` and `496/456` expose `spin`, `spot`, `_ex_show`,
