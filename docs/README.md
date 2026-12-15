@@ -481,6 +481,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Preview event and callback arguments](resource/cut-preview-event-consumer.md)
 - [Cut scheduler clip class census](resource/cut-scheduler-clip-class-census.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
+- [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
 - [Cut scheduler ActionCall clip](resource/cut-action-call-clip.md)
 - [Cut scheduler clip payloads](resource/cut-scheduler-clip-payloads.md)
 - [Cut scheduler clip payloads, ranks 7 to 13](resource/cut-scheduler-clip-payloads-ranks-7-13.md)
