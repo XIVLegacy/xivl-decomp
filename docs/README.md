@@ -621,6 +621,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqex mouse numeric callback and repeat state](input/sqex-mouse-numeric-callback.md)
 - [Text command parser core](input/text-command-parser.md)
 - [Popup help show and close call sites](input/popup-help-call-sites.md)
+- [Popup help type 2](input/popup-help-type-2.md)
 - [Config utility settings and controls](input/config-utility-settings.md)
 - [Config file and selection error handling](input/config-file-error-handling.md)
 - [Config System Information collection](input/config-system-information.md)
