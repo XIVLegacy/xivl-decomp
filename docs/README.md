@@ -369,6 +369,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt TextBlock Margin inputs](resource/sqwt-textblock-margin-inputs.md)
 - [Sqwt TextBlock padding in EquipWidget](resource/sqwt-textblock-padding.md)
 - [Sqwt Anime property](resource/sqwt-anime-property.md)
+- [Sqwt Window command effects](resource/sqwt-window-command-effects.md) -
+  Close, MoveWindow, ResizeWindow, ShowWindow and the Rapture position and size names.
 - [UIElement IsVisible cell at +0x135](resource/uielement-isvisible-cell.md)
 - [Sqwt property change delivery to style Triggers](resource/sqwt-property-change-delivery.md)
 - [Sqwt name lookup cache](resource/sqwt-name-lookup-cache.md) -
