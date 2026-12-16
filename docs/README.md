@@ -191,6 +191,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)
 - [Map serverbound 0x0001 application producer](net/periodic-map-0001.md)
+- [Zone tick receive cases 1, 2, 0x0E and 0x11](net/zone-tick-cases.md)
 - [Zone value-2 record construction](net/zone-value-two-record.md)
 - [Zone outbound opcode header binding](net/zone-outbound-header.md)
 - [Map serverbound 0x0003 emitter](net/map-0003-emitter.md)
