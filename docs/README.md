@@ -331,6 +331,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt ToggleButton layout minimum](resource/sqwt-toggle-button-minimum.md)
 - [Sqwt NumberInputBox row measurement](resource/sqwt-number-input-row-measure.md)
 - [Sqwt Grid column span measurement](resource/sqwt-grid-column-span-measure.md)
+- [Sqwt arrange size and Grid star rows](resource/sqwt-arrange-slot-clamp.md)
 - [Sqwt NumberInputBox pointer edit](resource/sqwt-number-input-pointer-edit.md)
 - [Sqwt layout scale for the character creation windows](resource/sqwt-layout-scale.md) -
   Global and Window factor writers, and the two links behind scale 1.
