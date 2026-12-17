@@ -2,9 +2,9 @@
 
 This page records how a typed ASCII character reaches the name boxes of the
 standard `widget/AddressListNamingWidget.form` and which characters the boxes
-keep. It covers the character restriction and the keyboard focus the name box
-needs. No client ran, so no statement here is a live observation except the one
-marked HOST RUN.
+keep. It covers the character restriction, the keyboard focus the name box
+needs, the Tab bindings and the read of an unwritten Text. No client ran, so
+no statement here is a live observation except those marked HOST RUN.
 
 ## Input and method
 
@@ -94,8 +94,51 @@ INFERRED, link 2. When the window takes the keyboard, the control the script's
 `setLogicalFocus` left on the root `LogicalFocus` becomes its keyboard-focused
 control, so `TextBox_Name` holds keyboard focus with no pointer press.
 
-UNKNOWN. Tab, Enter and the Decide route of the focused name box. Insertion,
+UNKNOWN. Enter and the Decide route of the focused name box. Insertion,
 caret and Backspace follow the
 [plain TextBox facts](log-setting-opener-press-links.md#title-field-edit-profile)
 for the same `TEB_basis_input` style (INFERRED: the name box template and
 bindings were not compared with the title box).
+
+## Tab and Shift+Tab
+
+MARKUP. The standard `widget/AddressListNamingWidget.form` and its `.sd` form
+declare two `Window.InputBindings` entries on the root Window. A `KeyBinding`
+of Key `Tab` names `UILuaCommands.TabNext` and a `KeyBinding` of Key `Tab`
+with Modifiers `Shift` names `UILuaCommands.TabPrevious`. The strings
+`TabNext` and `TabPrevious` are in no part of `ffxivgame.exe` (the Ghidra
+string search for both is empty), so the commands are named by markup and by
+the shipped script alone.
+
+HOST RUN. After the shipped `init` of mode 0 ran, the script held command
+conditions for `UILuaCommands.TabNext` and `UILuaCommands.TabPrevious` on
+`TextBox_Name`, `TextBox_Name_2`, `Button_Decide` and `Button_Cancel`, and for
+`ApplicationCommands.Operate` on both text boxes.
+
+INFERRED, link 3. A Tab press while a text box holds the keyboard focus
+reaches the Window binding and raises the command with the focused control as
+the event control. The
+[contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/address-list-naming-widget-contract.md)
+`processUICommandDefault` then maps `TextBox_Name` to `TextBox_Name_2` and
+`TextBox_Name_2` to `Button_Decide` for TabNext. The binding walker that runs
+a Window binding is the one recorded in
+[Escape routing](escape-key-routing.md#two-commands-in-row-order).
+
+## Read of a TextBox Text nothing wrote
+
+STATIC. The WidgetBase `_getProperty` entry `0x006EBA80` hands its name and
+property arguments to `0x0075B870` or `0x0075B8A0`, which call `0x00538500`
+or `0x00538130`. `0x00538130` reads the property text through `0x00537FA0`
+and the descriptor type tag through `0x00537AF0`. A descriptor lookup that
+fails leaves the tag at 1 or 0xFF. The tag switch pushes an int for tags 2 and
+3, a float for 4, a Boolean for 6, vectors for 7 to 0xB, and calls the string
+callback with the property text for 0xC and 0x14. No other tag pushes a value,
+so the script reads nil.
+
+UNKNOWN. The type tag of the TextBox `Text` descriptor and the text a string
+read returns while no write has stored one.
+
+INFERRED, link 4. The `Text` read is the string kind and an unwritten box
+reads the empty string. The shipped `getInputName` compares the read with `""`
+and passes any other value to `convertNameText`, whose `sub` refuses nil, so a
+nil read would raise an error on every Accept of a box nothing was typed into.
