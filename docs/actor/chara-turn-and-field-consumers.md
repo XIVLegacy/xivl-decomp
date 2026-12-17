@@ -103,8 +103,8 @@ The CharaActor case `0x00662F94` reads the word at payload `+6`, maps it
 through the table `0x00FC0B78` (0, 0, 1, 2, 3 for the words 0 to 4, and 0 above)
 and calls `0x0065C220` with the angle, that value and 1. `0x0065C220` calls the
 turn start `0x007B0530`. Record `0x30` takes the same path with a zero last
-argument, and record `0x31` goes through `0x0065C250` to `0x007B1520`, which was
-not traced.
+argument, and record `0x31` goes through `0x0065C250` to `0x007B1520`
+([player turn request](#player-turn-request)).
 
 `0x007B0530` takes an angle in radians, a mode and a flag.
 
@@ -161,6 +161,56 @@ search of every writer. Which way the heading value increases on screen, and
 what runs the chase, were not traced.
 The [chase page](chara-turn-chase.md) traces the chase, the range of `+0x1AC` for the
 frame order and the delta unit that the UNPROVED and CALIBRATION rows leave open.
+
+## Player turn request
+
+STATIC. The local player native `_turn`
+(`xivl-client-structs:docs/trophy-group-native-contract.md`, "_turn") reaches
+`0x00587AC0` with the mode 3, or 4 when the target identity equals the dword at
+`+0x88` of the turn object. That routine stores the angle between the two actor
+positions at `+0xAC` and posts record `0x31`, size 8, with the float angle at
+payload `+0` and the mode as the word at payload `+6`. The CharaActor case at
+`0x00662F6C` loads the angle and the word and calls `0x0065C250` with a zero
+last argument. `0x0065C250` maps the word through the table at `0x00FC0B78`
+(the word 3 gives 2 and the word 4 gives 3) and calls `0x007B1520` with the
+angle and the mapped mode.
+
+STATIC. `0x007B1520` returns 1 and starts nothing unless all of these hold: the
+actor byte `+0xB3D` is 0 or above `0x0D`, the actor bytes `+0xB39` and `+0xB3A`
+are equal, bit 3 of the actor byte `+0xB7D` is clear and the predicate
+`0x007AA710` is false. It then acts on the mapped mode:
+
+- Mode 3 sets flag `0x80` in controller `+0x04` and returns 0. It starts no turn.
+- Mode 2 skips the object call at controller `+0x2C0`. Any other mode calls
+  slot 1 of that object and returns 1 when it clears its byte argument.
+- It then calls the turn start `0x007B0530` with the angle, the mapped mode and
+  the save flag 0, and on success sets bit 0 of `+0x04` and stores the global at
+  `0x00F62F80` in `+0x20` and `+0x24`.
+
+STATIC. A turn to a target other than the anchor therefore runs the mode 2 turn
+start with the save flag 0. Mode 2 stores the heading at `+0x70`, sets flag
+`0x80` and zeroes the duration at `+0x1C4`, so the first chase step reaches the
+target ([chase](chara-turn-chase.md#chase)). The heading apply then stores the
+angle in the actor rotation unless bit 3 of `+0xB7D` is set.
+
+STATIC. `0x007AA710` returns true, which refuses the turn, unless bit `0x200`
+of the actor dword at `+0x2B70` is set and actor slot 150 returns nonzero, and
+the float at controller `+0x1CC` or `+0x1D4` (by bit 2 of `+0x04`) and, for the
+container's own player actor, the float at `+0x34` are at or below the global at
+`0x00FA4460`, and the dword at `+0x1EC` is 0, and bit 1 of actor `+0xB7D` is
+clear. It then reads the controller bytes `+0x5A9`, `+0x5AA` and `+0x5AC`
+through `0x007A4060`, `0x007A4080` and `0x007A3EA0`, and for equal `+0x5A9` and
+`+0x5AA` that are neither 1 nor 3, with `+0x5AC` 0, it returns whether
+`0x007A8170` is 0. `0x007A8170` returns 1 when the dword at `+0x0C` is -1.
+
+INFERRED. A standing player on the ground passes the gate, so a `_turn` turns
+it at once. The byte values for a standing player are not read.
+
+INFERRED. The rotation the heading apply stores is the rotation the next c2s
+`0x00CA` carries for the local player.
+
+UNKNOWN. Whether the object at `+0x2C0` and the global at `0x00F62F80` change
+the outcome for mode 2.
 
 ## Turn completion
 
