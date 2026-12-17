@@ -64,6 +64,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Atomos and Deepvoid presentation](actor/atomos-deepvoid-presentation.md)
 - [Actor battle regimen](actor/battle-regimen.md)
 - [Battle NPC body-part state](actor/battle-npc-body-parts.md)
+- [State ring serials and the kick clip drain](actor/part-break-state-drain.md) -
+  Which ring entry type carries the breakage byte, the shared serial counter,
+  the three drain callers and the kick clip frames of monster banks.
 - [Battle Regimen combination and target modes](actor/battle-regimen-combination.md)
 - [Cast timing clock and force override](actor/cast-timing-clock.md)
 - [Crafting presentation routing](actor/crafting-presentation.md)
