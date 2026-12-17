@@ -618,7 +618,8 @@ Each finding records its evidence and the limits of what it establishes.
   Script keyboard focus route, focus within bit across a Hide, modal
   registration effects and the links each raise route still needs.
 - [AddressListNamingWidget name box text entry](input/address-list-naming-text-entry.md) -
-  Character restriction of the name boxes and the keyboard focus they need.
+  Character restriction of the name boxes, the keyboard focus they need, the
+  Tab bindings and the read of an unwritten Text.
 - [Log setting window openers and their press links](input/log-setting-opener-press-links.md) -
   Markup and script facts around the two openers, their route start class and
   the unproved links to the script call.
