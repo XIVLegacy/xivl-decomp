@@ -438,6 +438,41 @@ from `0x0104BAD8` and calls the text setter at `0x0086331D`.
 The binder and updater establish the bound fields and value source.
 Phase-specific Show, desktop attachment and live visibility remain open.
 
+### STATIC TribeStatus value table
+
+The record index passed to the wrapper is dword `+0x00` of the tribe
+record. The fifteen `0x2C`-byte tribe records at `0x012BEAF0` carry
+indices 0 through 14 in dword `+0x00` and tribe keys 1 through 15 in
+dword `+0x04`, so the index is the tribe key minus one. The fifteen
+`0x3C`-byte value records at `0x012BE318` read as follows from the
+file-backed `.data` section. Dwords 0 through 5 of a record's fourteen
+bind STR through PIE and dwords 7 through 12 bind FIRE through WATER.
+Dwords 6 and 13 meet the two null owner slots and hold 90 in every
+record.
+
+| Index | STR | VIT | DEX | INT | MND | PIE | FIRE | ICE | WIND | EARTH | THUNDER | WATER |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 16 | 15 | 14 | 16 | 13 | 16 | 16 | 13 | 15 | 15 | 15 | 16 |
+| 1 | 16 | 15 | 14 | 16 | 13 | 16 | 16 | 13 | 15 | 15 | 15 | 16 |
+| 2 | 18 | 17 | 15 | 13 | 15 | 12 | 15 | 16 | 14 | 14 | 18 | 13 |
+| 3 | 14 | 13 | 18 | 17 | 12 | 16 | 12 | 14 | 18 | 17 | 14 | 15 |
+| 4 | 14 | 13 | 18 | 17 | 12 | 16 | 12 | 14 | 18 | 17 | 14 | 15 |
+| 5 | 15 | 14 | 15 | 18 | 15 | 13 | 14 | 16 | 12 | 17 | 15 | 16 |
+| 6 | 15 | 14 | 15 | 18 | 15 | 13 | 14 | 16 | 12 | 17 | 15 | 16 |
+| 7 | 13 | 13 | 17 | 16 | 15 | 16 | 14 | 13 | 15 | 16 | 17 | 15 |
+| 8 | 13 | 13 | 17 | 16 | 15 | 16 | 14 | 13 | 15 | 16 | 17 | 15 |
+| 9 | 12 | 12 | 15 | 16 | 17 | 18 | 17 | 12 | 16 | 18 | 15 | 12 |
+| 10 | 12 | 12 | 15 | 16 | 17 | 18 | 17 | 12 | 16 | 18 | 15 | 12 |
+| 11 | 16 | 15 | 17 | 13 | 14 | 15 | 18 | 15 | 13 | 15 | 12 | 17 |
+| 12 | 13 | 12 | 16 | 14 | 18 | 17 | 13 | 18 | 15 | 14 | 16 | 14 |
+| 13 | 17 | 18 | 13 | 12 | 16 | 14 | 13 | 17 | 17 | 12 | 13 | 18 |
+| 14 | 15 | 16 | 12 | 15 | 17 | 15 | 18 | 14 | 16 | 13 | 14 | 15 |
+
+The updater formats each value with `%d`, so a panel shows the plain
+decimal text of its cell. Reproduce the cells with LLVM objdump on the
+executable identified above. No Show caller of the embedded form was
+found, so the phases that display it remain open.
+
 ### OBSERVED indicator command sender and earlier phase requests
 
 The authenticated standard and SD templates identified above supply the
