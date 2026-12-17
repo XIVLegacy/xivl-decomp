@@ -73,6 +73,25 @@ type 0 whatever the payload byte says, unless code writes either zero-filled
 byte at run time. Writers of those two bytes and the consumers of the returned
 block type were not traced.
 
+## Selector cell references
+
+The cell `0x0134C3FE` is the byte the Talk, Emote, Push and UI command
+receivers compare their selector with. Ghidra 12.1.4 cross-references to the
+address list ten sites and every one is a read: the functions at
+`0x006EB6A0`, `0x006EB870`, `0x006F1380`, `0x006F1C20`, `0x006F2310`,
+`0x006F29B0`, `0x006F2A90`, `0x006F2D00`, `0x006F2E80` and `0x006F5640`
+(read sites `0x006EB7F4`, `0x006EBA04`, `0x006F13B5`, `0x006F1C55`,
+`0x006F2342`, `0x006F29E5`, `0x006F2AC5`, `0x006F2D2D`, `0x006F2EB5` and
+`0x006F569D`). The only other reference in the 4-byte neighbourhood to the
+cell's dword is a push of the address `0x0134C3FC`, two bytes below the cell
+(`0x00894B53`), which is not an access to the cell. OBSERVED: no instruction
+references the cell as a store target.
+
+INFERRED, the one link: the cell keeps its zero-fill load value at run time,
+so selector 0 equals it. An indirect store through a computed pointer is not
+excluded by cross-references and was not searched for. The same reading
+applies to the other readers listed above.
+
 ## Fan receiver - adds 2 extra floats (angle / radius2)
 
 `SetPushEventConditionWithFan` (96 B) reads the Circle offsets and also:
