@@ -29,7 +29,8 @@ contract](wrb-vertex-declaration.md#api-array-conversion) and its primary Micros
 citations. The [seasonal model and material
 bindings](seasonal-model-material-bindings.md#indexed-model-libraries) own the common
 indexed-library and native material context. The [legacy geometry
-page](vfx-legacy-model-geometry.md) describes a separate version-2.2 representation.
+page](vfx-legacy-model-geometry.md) describes a separate version-2.2 representation. The
+[morph-target page](vfx-morph-model-geometry.md) records the stride 68 layouts.
 
 ## Selected frame
 

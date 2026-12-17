@@ -570,6 +570,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [VFX matrix modes 1 and 3](resource/vfx-matrix-camera-modes.md)
 - [Legacy VFX model geometry](resource/vfx-legacy-model-geometry.md)
 - [Modern VFX model geometry](resource/vfx-modern-model-geometry.md)
+- [VFX morph-target model geometry](resource/vfx-morph-model-geometry.md) -
+  Stride 68 declaration, full semantic and usage maps, morph frame program reads,
+  selector defaults and the cube-sampler texture word.
 - [VFX model material values and texture requests](resource/vfx-model-material-values.md)
 - [VFX model name records](resource/vfx-model-name-records.md)
 - [Qix emitters and generated motion](resource/vfx-generate-emitters.md)
