@@ -627,6 +627,49 @@ needed to establish the visible effect. A border-only publication exposes
 the API partition; it does not establish that any of the four flags was
 set or that a model scheduler ran.
 
+### The mode change callback
+
+**Answer:** `_onChangeSubStatMode` is raised only when the mode byte of a
+`0x0144` differs from the stored one. Its arguments are the getter result
+shape of the new byte followed by the same shape of the old byte. The count
+byte that `_getSubStatMode` reads is the mode border.
+
+Original-PE listings (`0x00588C50`, `0x00575290`, `0x0075AA20`,
+`0x008A3310`, `0x007084E0`, `0x006F1100`) establish:
+
+1. `0x00588C5A-0x00588C79` stores the dword at application `+0x00` at
+   CharaElement `+0xF8`, zero extends the byte at `+0x04` into the word at
+   `+0xFC` and stores the word at `+0x06` at `+0xFE`. It keeps the previous
+   word at `+0xFC` in `EDI`.
+2. `0x00588C80-0x00588C92` publishes the border first (`0x00575280`).
+   `0x00588CA4-0x00588CA6` then pushes the new `+0xFC` byte and the old word
+   and calls `0x00575290`, so the second argument of the change slot is the
+   old value. The slot chain `+0x15C`, `0x0075AA20`, `0x008A3310` keeps the
+   order and `0x007084E0` receives (receiver, new, old).
+3. `0x007084E0:0x00708511-0x0070851F` returns when the two bytes are equal.
+   Otherwise it reads the border byte at the mode helper `+0x18`
+   (`0x006EEC00`), which is the byte `0x006EECB0` stored, and runs
+   `0x006F1100` twice.
+4. The first run takes the new byte and the second the old byte. Each run
+   appends one boolean per border step, from mask `0x80` down, and returns
+   the byte masked by the table at `0x00FD616C` indexed by the border.
+   The number is pushed through `0x00585020` only when the border is not 8
+   (`0x007085CC`, `0x00708687`). The booleans are pushed through
+   `0x0074F7C0` and the vector is erased between the runs
+   (`0x0070865A-0x00708666`).
+5. `0x007086E4-0x0070871A` prepares the name `_onChangeSubStatMode` at
+   `0x00FD458C` and calls it with that argument list.
+
+In general the arguments are `[new remainder (border not 8), new booleans
+(border of them), old remainder (border not 8), old booleans]`. With border 4
+a mode byte moving from `0x00` to `0x90` gives `(0, true, false, false,
+true, 0, false, false, false, false)`.
+
+Unproven: the Lua receiver (the packet's actor is the natural reading, as
+for `_getSubStatMode`), the placement of the remainder before the booleans
+on the shared Lua stack (the getter `0x00707FB0` pushes in that order), and
+the mode word at `+0xFC` of a chara that has had no `0x0144`.
+
 ## Break and recovery presentation
 
 The scene dispatcher `0x00662D30` maps subtype `0x3B` through its
