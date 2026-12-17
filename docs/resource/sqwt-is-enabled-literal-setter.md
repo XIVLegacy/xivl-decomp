@@ -245,3 +245,33 @@ callback mutation nor post-notification preservation. The completed Window
 construction byte and the effects of prior attributes, earlier Setters and
 reached callbacks remain unresolved. No event delivery, input acceptance or
 rendering effect follows.
+
+## Join agreement Setter
+
+MEASURED. The standard `client/sqwt/widget/RetainerDismissalWidget.form`,
+the form `Ask/GrandCompanyOfficialJoinWidget` loads through `getFormName`, is
+2684 bytes with SHA-256
+`5cb51130f58d67faacaf3e8ed8a25b83a7266ceb7caa56086615e4b2adb78f99`. Its
+decoded 2676 bytes have SHA-256
+`b2d1b17c5611f6ed830d1c94fe9ee0c952183030c7802d6d11326dae061c2961`. Line 13
+opens an unnamed Grid with `Margin` 2 and `IsHitTestVisible` False directly
+under the root Window. Line 23 places `Grid_DismissalAgree` under it, and line
+28 places `CheckBox_DismissalAgree` in that grid with `Style_CheckBox`. Line
+32 places `Grid_Button` under the same unnamed Grid, and line 37 declares the
+only `Button_Yes` with `IsEnabled` False.
+
+MEASURED. The selected `RetainerDismissalWidget.tpl` is 586 bytes with
+SHA-256 `133bcabf4dd769099262bec1a5144421dd700ee467d0bf06c3b6d7f222ea923f`.
+Its decoded 578 bytes have SHA-256
+`c76aad368469c861fe42d5e63d3162b7daac46c7e6835d3794e00ece7a32764c`.
+Lines 4 to 9 bind the two IsChecked trigger values to matching IsEnabled
+Setter values with TargetName `Button_Yes`.
+
+INFERRED. The topology matches the ItemEdit one: the checkbox grid and the
+button grid are siblings under one grid below the form root. The lookup rule
+and the CheckBox constructor, frame and click routes above name no form, so
+the same inference applies. A lookup from the CheckBox misses its own subtree
+and `Grid_DismissalAgree`, then finds `Button_Yes` from the unnamed Grid.
+Native materialization, an earlier same-name match in a modified tree and the
+actual target of a live action remain conditions. The keyboard focus order and
+the physical gesture on the form are not recovered.
