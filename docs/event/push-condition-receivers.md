@@ -92,6 +92,32 @@ so selector 0 equals it. An indirect store through a computed pointer is not
 excluded by cross-references and was not searched for. The same reading
 applies to the other readers listed above.
 
+The address `0x0134C3FC` that `0x00894AB0` pushes reaches the packet builder
+`0x0075E670` as a `char *` argument. That function reads one byte at
+`0x0134C3FC` into a field of a `0x12E` record and stores nothing through the
+pointer, so it does not write the cell at `+2`.
+
+## Fan factory payload layout
+
+The fan receiver reads its fields from the factory `0x00762060`, which builds
+the condition through the constructor `0x0089DB50`. The factory has the circle
+factory's shape with the two fan floats in front.
+
+| Payload offset | Read | Use |
+| ---: | --- | --- |
+| `+0x00`, `+0x04` | dwords | the last two constructor arguments |
+| `+0x08` | dword | read and not passed on |
+| `+0x0C`, `+0x10` | dwords | the circle's `+0x04` and `+0x08` arguments |
+| `+0x18` | bits 0 and 1, then bits 2 to 4 | flag bits, as `+0x10` of the circle |
+| `+0x19` | block type byte, passed through `0x0075AEE0` | block type |
+| `+0x1A` | class selector byte, copied by `0x0078DDE0` | selector |
+| `+0x1B` | condition name | name string |
+
+The fan handler `0x006F2C30` calls `0x006F2310` with the converted selector, the same
+routine the circle handler `0x006F2B70` calls. The Block or NonBlock choice
+under "Circle condition block type" therefore applies to a fan with its
+selector at payload byte `+0x1A`.
+
 ## Fan receiver - adds 2 extra floats (angle / radius2)
 
 `SetPushEventConditionWithFan` (96 B) reads the Circle offsets and also:
