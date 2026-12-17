@@ -376,8 +376,10 @@ Equal candidates retain the earlier hit. It copies the
 record point and normal, which the camera helper returns
 at `0x0061421F` and `0x00614227` (STATIC).
 
-Live shape selection, initial overlap details and the result
-semantics of other primitive types remain UNKNOWN.
+The [camera query filter page](camera-collision-query-filter.md) joins
+these tests to the layout shapes and their groups. Live shape selection,
+initial overlap details and the result semantics of other primitive types
+remain UNKNOWN.
 
 ### Region 103 nominal tavern segment
 
