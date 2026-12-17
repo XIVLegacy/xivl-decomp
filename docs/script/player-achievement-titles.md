@@ -271,6 +271,47 @@ agreement. Only recomputation with the pinned retail inputs establishes the
 static native derivation. It does not execute the client or establish server
 award criteria.
 
+### Initializer category and master rule
+
+STATIC: [the parent table](../../config/achievement_initializer_rule.json) holds
+the result of category-parent helper `0x0057ED40` for every id. The helper
+accepts ids `0x65` up to but excluding `0x65 + 0x7BE`, dispatches through the
+pointer table at `0x0057EDA4`, and returns signed `-1` at `0x0057ED9D` for any
+other id and for ids the table leaves unparented. The generator
+[`tools/build_achievement_initializer_rule.py`](../../tools/build_achievement_initializer_rule.py)
+evaluates it with the bounded evaluator of the title map generator. Every
+returned parent is a master id, no master id has a parent, and the table holds
+729 parented ids. Every proven `achievement.csv` id except the 12 masters has a
+parent.
+
+STATIC: initializer `0x006EDB70` takes the 128-byte vector of the 0x019A
+message. It visits each set bit in byte order, most significant bit first,
+which yields the ordinal `8 * byte_index + bit_index`, and maps it to an
+achievement id through `0x0057ABB0`. The 283 ordinals no achievement owns map
+to 0. The master ids are 100, 200, 400, 500, 600, 700, 900, 1000, 1200, 1300,
+1400 and 1500. The function makes two passes over the vector:
+
+| Pass | Entry | Rule for each set incoming bit |
+|---|---|---|
+| 1 | `0x006EDB70` | A master id sets its completion bit in the state, at the ordinal as dword `ordinal / 32`, mask `1 << (ordinal % 32)` (`0x006EDC39`). Every other id is skipped |
+| 2 | `0x006EDC91` | A master id goes straight to the title step. Any other id takes the parent `0x0057ED40` at `0x006EDD72` |
+
+STATIC: in pass 2 a non-master id with parent `-1` is skipped, so it neither
+sets a bit nor reaches the title step. A non-master with a parent maps the
+parent through `0x0070AB40`. If that master's bit is set in the state, which
+only pass 1 can have done, the id's own completion bit is set. The id reaches
+the title step whether or not the bit was set. The title step calls whitelist
+`0x0070F580` and, for an admitted id, looks the id up in map `0x0134B578`.
+It inserts a nonzero result in the title tree through `0x007213F0`
+(`0x006EDE45-0x006EDE4B`). The initializer selects no title. An ordinal at or
+above 1024 reaches `0x006B4AF0`, and a parent ordinal at or above 1024 returns
+from the function through the same call.
+
+INFERRED: the incoming bit order is the reverse of the state bit order of the
+writer `0x006EDEE0`, as the ordinal section above records. The artifact
+establishes the parent table and the master set. It does not establish which
+bits a server sends.
+
 ### Unmapped rows and native alternatives
 
 INFERRED: rows 1107, 1108, 1109, 1110 and 1221 are unused development

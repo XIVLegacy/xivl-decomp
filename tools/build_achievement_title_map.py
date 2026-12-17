@@ -153,7 +153,7 @@ class NativeMappings:
                 return registers["eax"], va_text(pc)
             if mnemonic in ("mov", "movzx"):
                 put(operands[0], get(operands[1]))
-            elif mnemonic in ("add", "sub", "xor", "cmp"):
+            elif mnemonic in ("add", "sub", "xor", "or", "cmp"):
                 left, right = get(operands[0]), get(operands[1])
                 bits = operands[0].size * 8
                 mask, sign = (1 << bits) - 1, 1 << (bits - 1)
@@ -166,6 +166,8 @@ class NativeMappings:
                     result = (left - right) & mask
                     carry = left < right
                     overflow = bool(((left ^ right) & (left ^ result)) & sign)
+                elif mnemonic == "or":
+                    result, carry, overflow = left | right, False, False
                 else:
                     result, carry, overflow = left ^ right, False, False
                 flags = {

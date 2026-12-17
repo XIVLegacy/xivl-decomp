@@ -92,6 +92,8 @@ jobs:
         run: python tools/test_achievement_title_map.py
       - name: Test achievement completion ordinals
         run: python tools/test_achievement_completion_ordinals.py
+      - name: Test achievement initializer rule
+        run: python tools/test_achievement_initializer_rule.py
       - name: Test emote and animation catalog
         run: python tools/test_emote_animation_catalog.py
       - name: Test class registration extractor
