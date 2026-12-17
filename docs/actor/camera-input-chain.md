@@ -428,6 +428,45 @@ actor instead while it is set, and which state applies during walking is
 unresolved, so a client should keep orbit as the default and label the actor
 turn path CALIBRATION.
 
+## Key 2 entry
+
+STATIC. The key 2 context vtable `0x00FF1204` holds the tick at `+0x1C`
+`0x007F5450`, the drag method at `+0x20` `0x007F7D40`, the wheel method at
+`+0x24` `0x007F7EF0` and the endpoint producer at `+0x28` `0x007F56B0`. Its
+`+0x08` slot `0x007F59C0` takes the camera and the previous key as stack
+arguments. The key 0 vtable `0x00FF10BC` has `0x007F46A0` in the same slot.
+
+STATIC. The slot stores the object receiver from `0x00616380` at ctx `+0x04`.
+For previous keys 0, 4 and 6 it calls the focus helper `0x00664100` with the
+float 0.5 (`0x00F62F60`) and forms `D`, the camera vector at `+0x330` minus
+the helper result (`0x007F5AB5..0x007F5AD8`). For previous keys 1 and 3 it
+forms `D` from the vectors at camera `+0x330` and `+0x340`
+(`0x007F59FC..0x007F5A1E`). Then ctx `+0x08` is the negated result of the
+CRT dispatch `0x009DAEBA` on `D.y` and the length of `D` with its y lane
+cleared, and ctx `+0x0C` is the same dispatch on `D.x` and `D.z`
+(`0x007F5A5E..0x007F5A85`, `0x007F5B15..0x007F5B3C`). INFERRED. The dispatch
+is the two argument arctangent, which the sign of the pitch and the
+[endpoint producer rows](camera-endpoint-calculation.md) agree with: a yaw
+`atan2(x, z)` of the eye offset turns `(0,0,1)` back onto that offset through
+the rows of `0x0060D290`.
+
+STATIC. For any other previous key the slot calls the vtable slot `+0x10`
+`0x007F5B80`. Without an object it stores the float `0x00FF1250` at ctx
+`+0x08` and `-0.1745329` (`0x00FF124C`) at ctx `+0x0C`. With one it stores the
+same float at `+0x08` and the actor heading lane `+4` minus pi at `+0x0C`.
+
+STATIC. Neither the enter slot nor the endpoint producer reads the key 0 eye
+distance. The endpoint producer places the eye at ctx object vector plus slot
+0 times the rotated `(0,0,1)`, so the eye keeps the direction of `D` and takes
+the slot 0 radius. The drag method `0x007F7D40` limits ctx `+0x08` to
+`+-0.7853982` after every add, even for a zero `dy`, so a seed beyond 45
+degrees moves to the limit on the first drag. The wheel method `0x007F7EF0`
+leaves ctx `+0x08` alone, so a wheel notch keeps the seeded pitch.
+
+UNKNOWN. The identity of the caller that passes the previous key, and the
+value `0x00664100` returns for the 0.5 argument. The client may read the focus
+as the look-at.
+
 ## Follow tick
 
 INFERRED. The key 2 tick `0x007F5450` runs when the actor's helper predicate
