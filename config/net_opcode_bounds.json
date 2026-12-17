@@ -1,0 +1,3460 @@
+{
+ "meta": {
+  "binary": "ffxivgame.exe",
+  "binary_sha256": "9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9",
+  "size": 15996808,
+  "image_base": "0x00400000",
+  "tools": "zword (search_constants, instructions_at, xrefs, callers, function_at), ghidra CLI disasm, Python capstone reads of the PE",
+  "evidence_tier": "STATIC (disassembly only; no capture or runtime evidence)",
+  "zone_down_slot_stub_sha256": "146a54e86545284fdc3e7ba75edb8da454099f692238380dd95966d444bee751",
+  "coverage_note": "lower bound from static references: zword index leaves 7992065 unexplored executable bytes in 16020 ranges (start_sweep did not enlarge it); raw E8/E9/abs32 scan covers all executable bytes but not computed or indirect transfers",
+  "shared_receiver_0x4DCFFF": {
+   "count": 91,
+   "path_A": [
+    "0x000F",
+    "0x00CC",
+    "0x00CD",
+    "0x00CE",
+    "0x00CF",
+    "0x00D0",
+    "0x00D3",
+    "0x00D4",
+    "0x00D5",
+    "0x00D6",
+    "0x00D7",
+    "0x00D8",
+    "0x00D9",
+    "0x00DA",
+    "0x00DB",
+    "0x00DC",
+    "0x00DD",
+    "0x00DE",
+    "0x00DF",
+    "0x00E0",
+    "0x00E1",
+    "0x00E2",
+    "0x00E3",
+    "0x00E4",
+    "0x00E5"
+   ],
+   "path_B": [
+    "0x0144",
+    "0x0145",
+    "0x0157",
+    "0x0158",
+    "0x0159",
+    "0x015A",
+    "0x015B",
+    "0x015C",
+    "0x015D",
+    "0x015E",
+    "0x015F",
+    "0x0160",
+    "0x0161",
+    "0x0162",
+    "0x0163",
+    "0x0164",
+    "0x0165",
+    "0x0166",
+    "0x0167",
+    "0x0168",
+    "0x0169",
+    "0x016A",
+    "0x016B",
+    "0x016C",
+    "0x016F",
+    "0x0170",
+    "0x0175",
+    "0x0177",
+    "0x0179",
+    "0x017B",
+    "0x018E",
+    "0x0192",
+    "0x0194",
+    "0x0195",
+    "0x0197",
+    "0x0199",
+    "0x019A",
+    "0x019B",
+    "0x019C",
+    "0x019D",
+    "0x019E",
+    "0x019F",
+    "0x01A0",
+    "0x01A1",
+    "0x01A2",
+    "0x01A4",
+    "0x01A5",
+    "0x01A6",
+    "0x01A7",
+    "0x01A8"
+   ],
+   "path_C_0x12E_0x13D": [
+    "0x012E",
+    "0x012F",
+    "0x0130",
+    "0x0131",
+    "0x0132",
+    "0x0133",
+    "0x0134",
+    "0x0135",
+    "0x0136",
+    "0x0137",
+    "0x0138",
+    "0x0139",
+    "0x013A",
+    "0x013B",
+    "0x013C",
+    "0x013D"
+   ],
+   "miss_behavior": "actor lookup miss at 0x4DCFFF -> je 0x4DD3A9 silent drop",
+   "evidence": "STATIC-DISASM"
+  }
+ },
+ "channels": {
+  "zone": {
+   "down": {
+    "dispatcher": "0x00DBFD10 (DummyCallback only, all slots RET 0Ch)",
+    "range": "0x0001..0x01F6",
+    "byte_table": "0x00DC1274",
+    "dword_table": "0x00DC0F5C",
+    "vtable": "0x01128B4C",
+    "real_switches": [
+     "0x004DC690",
+     "0x004CE190 (pre-switch 0x1C3..0x1E1, same [edi+54Bh]/0x575740 gate)",
+     "pump 0x004E20A0 (opcodes 1..0x11)"
+    ],
+    "slots": [
+     {
+      "opcode": "0x0001",
+      "slot": 2,
+      "stub": "0xdb84f0",
+      "consumer": "ping/keepalive reply in pump 0x004E20A0 (name INFERRED)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM slot; consumer role INFERRED (pump 0x004E20A0 case 1, ping)"
+     },
+     {
+      "opcode": "0x0002",
+      "slot": 3,
+      "stub": "0xdb8500",
+      "consumer": "FUN_004DC690 case target 0x4dcc2c",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0003",
+      "slot": 4,
+      "stub": "0xdb8510",
+      "consumer": "FUN_004DC690 case target 0x4dc750",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0004",
+      "slot": 5,
+      "stub": "0xdb8520",
+      "consumer": "FUN_004DC690 case target 0x4dcd4c",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0005",
+      "slot": 6,
+      "stub": "0xdb8530",
+      "consumer": "FUN_004DC690 case target 0x4dcbf7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0006",
+      "slot": 7,
+      "stub": "0xdb8540",
+      "consumer": "FUN_004DC690 case target 0x4dc7d6",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0007",
+      "slot": 8,
+      "stub": "0xdb8550",
+      "consumer": "FUN_004DC690 case target 0x4dc8dc",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0008",
+      "slot": 9,
+      "stub": "0xdb8560",
+      "consumer": "FUN_004DC690 case target 0x4dc7e6",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0009",
+      "slot": 10,
+      "stub": "0xdb8570",
+      "consumer": "FUN_004DC690 case target 0x4dc82d",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000A",
+      "slot": 11,
+      "stub": "0xdb8580",
+      "consumer": "FUN_004DC690 case target 0x4dc869",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000B",
+      "slot": 12,
+      "stub": "0xdb8590",
+      "consumer": "FUN_004DC690 case target 0x4dc89d",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000C",
+      "slot": 13,
+      "stub": "0xdb85a0",
+      "consumer": "FUN_004DC690 case target 0x4dcc12",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000D",
+      "slot": 14,
+      "stub": "0xdb85b0",
+      "consumer": "FUN_004DC690 case target 0x4dcbf7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000E",
+      "slot": 15,
+      "stub": "0xdb85c0",
+      "consumer": "FUN_004DC690 case target 0x4dcc65",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000F",
+      "slot": 16,
+      "stub": "0xdb85d0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0010",
+      "slot": 17,
+      "stub": "0xdb85e0",
+      "consumer": "FUN_004DC690 case target 0x4dcbf7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0011",
+      "slot": 18,
+      "stub": "0xdb85f0",
+      "consumer": "FUN_004DC690 case target 0x4dcc92",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CA",
+      "slot": 19,
+      "stub": "0xdb8600",
+      "consumer": "FUN_004DC690 case target 0x4dccbf",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CB",
+      "slot": 20,
+      "stub": "0xdb8610",
+      "consumer": "FUN_004DC690 case target 0x4dccf6",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CC",
+      "slot": 21,
+      "stub": "0xdb8620",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CD",
+      "slot": 22,
+      "stub": "0xdb8630",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CE",
+      "slot": 23,
+      "stub": "0xdb8640",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CF",
+      "slot": 24,
+      "stub": "0xdb8650",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D0",
+      "slot": 25,
+      "stub": "0xdb8660",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D2",
+      "slot": 26,
+      "stub": "0xdb8670",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D3",
+      "slot": 27,
+      "stub": "0xdb8680",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D4",
+      "slot": 28,
+      "stub": "0xdb8690",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D5",
+      "slot": 29,
+      "stub": "0xdb86a0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D6",
+      "slot": 30,
+      "stub": "0xdb86b0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D7",
+      "slot": 31,
+      "stub": "0xdb86c0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D8",
+      "slot": 32,
+      "stub": "0xdb86d0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00D9",
+      "slot": 33,
+      "stub": "0xdb86e0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00DA",
+      "slot": 34,
+      "stub": "0xdb86f0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00DB",
+      "slot": 35,
+      "stub": "0xdb8700",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00DC",
+      "slot": 36,
+      "stub": "0xdb8710",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00DD",
+      "slot": 37,
+      "stub": "0xdb8720",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00DE",
+      "slot": 38,
+      "stub": "0xdb8730",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00DF",
+      "slot": 39,
+      "stub": "0xdb8740",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00E0",
+      "slot": 40,
+      "stub": "0xdb8750",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00E1",
+      "slot": 41,
+      "stub": "0xdb8760",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00E2",
+      "slot": 42,
+      "stub": "0xdb8770",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00E3",
+      "slot": 43,
+      "stub": "0xdb8780",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00E4",
+      "slot": 44,
+      "stub": "0xdb8790",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00E5",
+      "slot": 45,
+      "stub": "0xdb87a0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x012C",
+      "slot": 46,
+      "stub": "0xdb87b0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x012E",
+      "slot": 47,
+      "stub": "0xdb87c0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x012F",
+      "slot": 48,
+      "stub": "0xdb87d0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0130",
+      "slot": 49,
+      "stub": "0xdb87e0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0131",
+      "slot": 50,
+      "stub": "0xdb87f0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0132",
+      "slot": 51,
+      "stub": "0xdb8800",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0133",
+      "slot": 52,
+      "stub": "0xdb8810",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0134",
+      "slot": 53,
+      "stub": "0xdb8820",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0135",
+      "slot": 54,
+      "stub": "0xdb8830",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0136",
+      "slot": 55,
+      "stub": "0xdb8840",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0137",
+      "slot": 56,
+      "stub": "0xdb8850",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0138",
+      "slot": 57,
+      "stub": "0xdb8860",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0139",
+      "slot": 58,
+      "stub": "0xdb8870",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x013A",
+      "slot": 59,
+      "stub": "0xdb8880",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x013B",
+      "slot": 60,
+      "stub": "0xdb8890",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x013C",
+      "slot": 61,
+      "stub": "0xdb88a0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x013D",
+      "slot": 62,
+      "stub": "0xdb88b0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0143",
+      "slot": 63,
+      "stub": "0xdb88c0",
+      "consumer": "FUN_004DC690 case target 0x4dd021",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0144",
+      "slot": 64,
+      "stub": "0xdb88d0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0145",
+      "slot": 65,
+      "stub": "0xdb88e0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0146",
+      "slot": 66,
+      "stub": "0xdb88f0",
+      "consumer": "FUN_004DC690 case target 0x4dd1ca",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0147",
+      "slot": 67,
+      "stub": "0xdb8900",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0148",
+      "slot": 68,
+      "stub": "0xdb8910",
+      "consumer": "FUN_004DC690 case target 0x4dd1de",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0149",
+      "slot": 69,
+      "stub": "0xdb8920",
+      "consumer": "FUN_004DC690 case target 0x4dd1f2",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x014A",
+      "slot": 70,
+      "stub": "0xdb8930",
+      "consumer": "FUN_004DC690 case target 0x4dd206",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x014B",
+      "slot": 71,
+      "stub": "0xdb8940",
+      "consumer": "FUN_004DC690 case target 0x4dd21a",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x014C",
+      "slot": 72,
+      "stub": "0xdb8950",
+      "consumer": "FUN_004DC690 case target 0x4dd22e",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x014D",
+      "slot": 73,
+      "stub": "0xdb8960",
+      "consumer": "FUN_004DC690 case target 0x4dd242",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x014E",
+      "slot": 74,
+      "stub": "0xdb8970",
+      "consumer": "FUN_004DC690 case target 0x4dd256",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x014F",
+      "slot": 75,
+      "stub": "0xdb8980",
+      "consumer": "FUN_004DC690 case target 0x4dd26a",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0150",
+      "slot": 76,
+      "stub": "0xdb8990",
+      "consumer": "FUN_004DC690 case target 0x4dd27e",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0151",
+      "slot": 77,
+      "stub": "0xdb89a0",
+      "consumer": "FUN_004DC690 case target 0x4dd292",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0152",
+      "slot": 78,
+      "stub": "0xdb89b0",
+      "consumer": "FUN_004DC690 case target 0x4dd2a6",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0153",
+      "slot": 79,
+      "stub": "0xdb89c0",
+      "consumer": "FUN_004DC690 case target 0x4dd2ba",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0154",
+      "slot": 80,
+      "stub": "0xdb89d0",
+      "consumer": "FUN_004DC690 case target 0x4dd2ce",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0155",
+      "slot": 81,
+      "stub": "0xdb89e0",
+      "consumer": "FUN_004DC690 case target 0x4dd2e2",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0156",
+      "slot": 82,
+      "stub": "0xdb89f0",
+      "consumer": "FUN_004DC690 case target 0x4dd2f6",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0157",
+      "slot": 83,
+      "stub": "0xdb8a00",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0158",
+      "slot": 84,
+      "stub": "0xdb8a10",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0159",
+      "slot": 85,
+      "stub": "0xdb8a20",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x015A",
+      "slot": 86,
+      "stub": "0xdb8a30",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x015B",
+      "slot": 87,
+      "stub": "0xdb8a40",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x015C",
+      "slot": 88,
+      "stub": "0xdb8a50",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x015D",
+      "slot": 89,
+      "stub": "0xdb8a60",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x015E",
+      "slot": 90,
+      "stub": "0xdb8a70",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x015F",
+      "slot": 91,
+      "stub": "0xdb8a80",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0160",
+      "slot": 92,
+      "stub": "0xdb8a90",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0161",
+      "slot": 93,
+      "stub": "0xdb8aa0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0162",
+      "slot": 94,
+      "stub": "0xdb8ab0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0163",
+      "slot": 95,
+      "stub": "0xdb8ac0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0164",
+      "slot": 96,
+      "stub": "0xdb8ad0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0165",
+      "slot": 97,
+      "stub": "0xdb8ae0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0166",
+      "slot": 98,
+      "stub": "0xdb8af0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0167",
+      "slot": 99,
+      "stub": "0xdb8b00",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0168",
+      "slot": 100,
+      "stub": "0xdb8b10",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0169",
+      "slot": 101,
+      "stub": "0xdb8b20",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x016A",
+      "slot": 102,
+      "stub": "0xdb8b30",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x016B",
+      "slot": 103,
+      "stub": "0xdb8b40",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x016C",
+      "slot": 104,
+      "stub": "0xdb8b50",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x016D",
+      "slot": 105,
+      "stub": "0xdb8b60",
+      "consumer": "FUN_004DC690 case target 0x4dd30a",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x016E",
+      "slot": 106,
+      "stub": "0xdb8b70",
+      "consumer": "FUN_004DC690 case target 0x4dd31e",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x016F",
+      "slot": 107,
+      "stub": "0xdb8b80",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0170",
+      "slot": 108,
+      "stub": "0xdb8b90",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0171",
+      "slot": 109,
+      "stub": "0xdb8ba0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0172",
+      "slot": 110,
+      "stub": "0xdb8bb0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0173",
+      "slot": 111,
+      "stub": "0xdb8bc0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0174",
+      "slot": 112,
+      "stub": "0xdb8bd0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0175",
+      "slot": 113,
+      "stub": "0xdb8be0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0176",
+      "slot": 114,
+      "stub": "0xdb8bf0",
+      "consumer": "FUN_004DC690 case target 0x4dd32b",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0177",
+      "slot": 115,
+      "stub": "0xdb8c00",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0179",
+      "slot": 116,
+      "stub": "0xdb8c10",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x017A",
+      "slot": 117,
+      "stub": "0xdb8c20",
+      "consumer": "FUN_004DC690 case target 0x4dd147",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x017B",
+      "slot": 118,
+      "stub": "0xdb8c30",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x017C",
+      "slot": 119,
+      "stub": "0xdb8c40",
+      "consumer": "FUN_004DC690 case target 0x4dd044",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x017D",
+      "slot": 120,
+      "stub": "0xdb8c50",
+      "consumer": "FUN_004DC690 case target 0x4dd067",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x017E",
+      "slot": 121,
+      "stub": "0xdb8c60",
+      "consumer": "FUN_004DC690 case target 0x4dd077",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x017F",
+      "slot": 122,
+      "stub": "0xdb8c70",
+      "consumer": "FUN_004DC690 case target 0x4dd087",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0180",
+      "slot": 123,
+      "stub": "0xdb8c80",
+      "consumer": "FUN_004DC690 case target 0x4dd097",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0181",
+      "slot": 124,
+      "stub": "0xdb8c90",
+      "consumer": "FUN_004DC690 case target 0x4dd0a7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0182",
+      "slot": 125,
+      "stub": "0xdb8ca0",
+      "consumer": "FUN_004DC690 case target 0x4dd0b7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0183",
+      "slot": 126,
+      "stub": "0xdb8cb0",
+      "consumer": "FUN_004DC690 case target 0x4dd0c7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0184",
+      "slot": 127,
+      "stub": "0xdb8cc0",
+      "consumer": "FUN_004DC690 case target 0x4dd0d7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0185",
+      "slot": 128,
+      "stub": "0xdb8cd0",
+      "consumer": "FUN_004DC690 case target 0x4dd0e7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0186",
+      "slot": 129,
+      "stub": "0xdb8ce0",
+      "consumer": "FUN_004DC690 case target 0x4dd0f7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0187",
+      "slot": 130,
+      "stub": "0xdb8cf0",
+      "consumer": "FUN_004DC690 case target 0x4dd137",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0188",
+      "slot": 131,
+      "stub": "0xdb8d00",
+      "consumer": "FUN_004DC690 case target 0x4dd107",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0189",
+      "slot": 132,
+      "stub": "0xdb8d10",
+      "consumer": "FUN_004DC690 case target 0x4dd117",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x018A",
+      "slot": 133,
+      "stub": "0xdb8d20",
+      "consumer": "FUN_004DC690 case target 0x4dd127",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x018B",
+      "slot": 134,
+      "stub": "0xdb8d30",
+      "consumer": "FUN_004DC690 case target 0x4dd157",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x018C",
+      "slot": 135,
+      "stub": "0xdb8d40",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x018D",
+      "slot": 136,
+      "stub": "0xdb8d50",
+      "consumer": "FUN_004DC690 case target 0x4dd167",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x018E",
+      "slot": 137,
+      "stub": "0xdb8d60",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x018F",
+      "slot": 138,
+      "stub": "0xdb8d70",
+      "consumer": "FUN_004DC690 case target 0x4dd33c",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0190",
+      "slot": 139,
+      "stub": "0xdb8d80",
+      "consumer": "FUN_004DC690 case target 0x4dd34d",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0191",
+      "slot": 140,
+      "stub": "0xdb8d90",
+      "consumer": "FUN_004DC690 case target 0x4dd35e",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0192",
+      "slot": 141,
+      "stub": "0xdb8da0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0193",
+      "slot": 142,
+      "stub": "0xdb8db0",
+      "consumer": "FUN_004DC690 case target 0x4dd36f",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0194",
+      "slot": 143,
+      "stub": "0xdb8dc0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0195",
+      "slot": 144,
+      "stub": "0xdb8dd0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0196",
+      "slot": 145,
+      "stub": "0xdb8de0",
+      "consumer": "FUN_004DC690 case target 0x4dd384",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0197",
+      "slot": 146,
+      "stub": "0xdb8df0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0198",
+      "slot": 147,
+      "stub": "0xdb8e00",
+      "consumer": "FUN_004DC690 case target 0x4dd39e",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0199",
+      "slot": 148,
+      "stub": "0xdb8e10",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x019A",
+      "slot": 149,
+      "stub": "0xdb8e20",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x019B",
+      "slot": 150,
+      "stub": "0xdb8e30",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x019C",
+      "slot": 151,
+      "stub": "0xdb8e40",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x019D",
+      "slot": 152,
+      "stub": "0xdb8e50",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x019E",
+      "slot": 153,
+      "stub": "0xdb8e60",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x019F",
+      "slot": 154,
+      "stub": "0xdb8e70",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A0",
+      "slot": 155,
+      "stub": "0xdb8e80",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A1",
+      "slot": 156,
+      "stub": "0xdb8e90",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A2",
+      "slot": 157,
+      "stub": "0xdb8ea0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A3",
+      "slot": 158,
+      "stub": "0xdb8eb0",
+      "consumer": "FUN_004DC690 case target 0x4dd391",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A4",
+      "slot": 159,
+      "stub": "0xdb8ec0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A5",
+      "slot": 160,
+      "stub": "0xdb8ed0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A6",
+      "slot": 161,
+      "stub": "0xdb8ee0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A7",
+      "slot": 162,
+      "stub": "0xdb8ef0",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01A8",
+      "slot": 163,
+      "stub": "0xdb8f00",
+      "consumer": "FUN_004DC690 -> 0x004DCFFF shared receiver lookup (0x004D9910, vtable +0x24)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C2",
+      "slot": 164,
+      "stub": "0xdb8f10",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C3",
+      "slot": 165,
+      "stub": "0xdb8f20",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c9b20",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C4",
+      "slot": 166,
+      "stub": "0xdb8f30",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c9b70",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C5",
+      "slot": 167,
+      "stub": "0xdb8f40",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b5ef0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C6",
+      "slot": 168,
+      "stub": "0xdb8f50",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c9d60",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C7",
+      "slot": 169,
+      "stub": "0xdb8f60",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b5f50",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C8",
+      "slot": 170,
+      "stub": "0xdb8f70",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c9bb0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01C9",
+      "slot": 171,
+      "stub": "0xdb8f80",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4cdb60",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01CA",
+      "slot": 172,
+      "stub": "0xdb8f90",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c9ff0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01CB",
+      "slot": 173,
+      "stub": "0xdb8fa0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4cdcf0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01CC",
+      "slot": 174,
+      "stub": "0xdb8fb0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4ca410",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01CD",
+      "slot": 175,
+      "stub": "0xdb8fc0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4ca600",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01CE",
+      "slot": 176,
+      "stub": "0xdb8fd0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4ca7e0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01CF",
+      "slot": 177,
+      "stub": "0xdb8fe0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c3de0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D0",
+      "slot": 178,
+      "stub": "0xdb8ff0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6030",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D1",
+      "slot": 179,
+      "stub": "0xdb9000",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4ca9d0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D2",
+      "slot": 180,
+      "stub": "0xdb9010",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b60c0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D3",
+      "slot": 181,
+      "stub": "0xdb9020",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6140",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D4",
+      "slot": 182,
+      "stub": "0xdb9030",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6160",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D5",
+      "slot": 183,
+      "stub": "0xdb9040",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4caa30",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D6",
+      "slot": 184,
+      "stub": "0xdb9050",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b61b0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D7",
+      "slot": 185,
+      "stub": "0xdb9060",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b61f0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D8",
+      "slot": 186,
+      "stub": "0xdb9070",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6210",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01D9",
+      "slot": 187,
+      "stub": "0xdb9080",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6230",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01DA",
+      "slot": 188,
+      "stub": "0xdb9090",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6250",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01DB",
+      "slot": 189,
+      "stub": "0xdb90a0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6270",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01DC",
+      "slot": 190,
+      "stub": "0xdb90b0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6290",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01DD",
+      "slot": 191,
+      "stub": "0xdb90c0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b62c0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01DE",
+      "slot": 192,
+      "stub": "0xdb90d0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4d0da0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01DF",
+      "slot": 193,
+      "stub": "0xdb90e0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c77b0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01E0",
+      "slot": 194,
+      "stub": "0xdb90f0",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4c78a0",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01E1",
+      "slot": 195,
+      "stub": "0xdb9100",
+      "consumer": "FUN_004CE190 pre-dispatch case, callee 0x4b6320",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01F4",
+      "slot": 196,
+      "stub": "0xdb9110",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01F5",
+      "slot": 197,
+      "stub": "0xdb9120",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01F6",
+      "slot": 198,
+      "stub": "0xdb9130",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM"
+     }
+    ],
+    "real_consumers": [
+     {
+      "function": "pump 0x004E20A0",
+      "opcodes": [
+       "0x0001"
+      ],
+      "kind": "STATIC-DISASM consumer (role INFERRED)"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dcc2c",
+      "opcodes": [
+       "0x0002"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc750",
+      "opcodes": [
+       "0x0003"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dcd4c",
+      "opcodes": [
+       "0x0004"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dcbf7",
+      "opcodes": [
+       "0x0005",
+       "0x000D",
+       "0x0010"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc7d6",
+      "opcodes": [
+       "0x0006"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc8dc",
+      "opcodes": [
+       "0x0007"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc7e6",
+      "opcodes": [
+       "0x0008"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc82d",
+      "opcodes": [
+       "0x0009"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc869",
+      "opcodes": [
+       "0x000A"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dc89d",
+      "opcodes": [
+       "0x000B"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dcc12",
+      "opcodes": [
+       "0x000C"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dcc65",
+      "opcodes": [
+       "0x000E"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 shared receiver 0x004DCFFF",
+      "opcodes": [
+       "0x000F",
+       "0x00CC",
+       "0x00CD",
+       "0x00CE",
+       "0x00CF",
+       "0x00D0",
+       "0x00D3",
+       "0x00D4",
+       "0x00D5",
+       "0x00D6",
+       "0x00D7",
+       "0x00D8",
+       "0x00D9",
+       "0x00DA",
+       "0x00DB",
+       "0x00DC",
+       "0x00DD",
+       "0x00DE",
+       "0x00DF",
+       "0x00E0",
+       "0x00E1",
+       "0x00E2",
+       "0x00E3",
+       "0x00E4",
+       "0x00E5",
+       "0x012E",
+       "0x012F",
+       "0x0130",
+       "0x0131",
+       "0x0132",
+       "0x0133",
+       "0x0134",
+       "0x0135",
+       "0x0136",
+       "0x0137",
+       "0x0138",
+       "0x0139",
+       "0x013A",
+       "0x013B",
+       "0x013C",
+       "0x013D",
+       "0x0144",
+       "0x0145",
+       "0x0157",
+       "0x0158",
+       "0x0159",
+       "0x015A",
+       "0x015B",
+       "0x015C",
+       "0x015D",
+       "0x015E",
+       "0x015F",
+       "0x0160",
+       "0x0161",
+       "0x0162",
+       "0x0163",
+       "0x0164",
+       "0x0165",
+       "0x0166",
+       "0x0167",
+       "0x0168",
+       "0x0169",
+       "0x016A",
+       "0x016B",
+       "0x016C",
+       "0x016F",
+       "0x0170",
+       "0x0175",
+       "0x0177",
+       "0x0179",
+       "0x017B",
+       "0x018E",
+       "0x0192",
+       "0x0194",
+       "0x0195",
+       "0x0197",
+       "0x0199",
+       "0x019A",
+       "0x019B",
+       "0x019C",
+       "0x019D",
+       "0x019E",
+       "0x019F",
+       "0x01A0",
+       "0x01A1",
+       "0x01A2",
+       "0x01A4",
+       "0x01A5",
+       "0x01A6",
+       "0x01A7",
+       "0x01A8"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dcc92",
+      "opcodes": [
+       "0x0011"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dccbf",
+      "opcodes": [
+       "0x00CA"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dccf6",
+      "opcodes": [
+       "0x00CB"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd021",
+      "opcodes": [
+       "0x0143"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd1ca",
+      "opcodes": [
+       "0x0146"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd1de",
+      "opcodes": [
+       "0x0148"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd1f2",
+      "opcodes": [
+       "0x0149"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd206",
+      "opcodes": [
+       "0x014A"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd21a",
+      "opcodes": [
+       "0x014B"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd22e",
+      "opcodes": [
+       "0x014C"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd242",
+      "opcodes": [
+       "0x014D"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd256",
+      "opcodes": [
+       "0x014E"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd26a",
+      "opcodes": [
+       "0x014F"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd27e",
+      "opcodes": [
+       "0x0150"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd292",
+      "opcodes": [
+       "0x0151"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd2a6",
+      "opcodes": [
+       "0x0152"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd2ba",
+      "opcodes": [
+       "0x0153"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd2ce",
+      "opcodes": [
+       "0x0154"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd2e2",
+      "opcodes": [
+       "0x0155"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd2f6",
+      "opcodes": [
+       "0x0156"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd30a",
+      "opcodes": [
+       "0x016D"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd31e",
+      "opcodes": [
+       "0x016E"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd32b",
+      "opcodes": [
+       "0x0176"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd147",
+      "opcodes": [
+       "0x017A"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd044",
+      "opcodes": [
+       "0x017C"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd067",
+      "opcodes": [
+       "0x017D"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd077",
+      "opcodes": [
+       "0x017E"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd087",
+      "opcodes": [
+       "0x017F"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd097",
+      "opcodes": [
+       "0x0180"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd0a7",
+      "opcodes": [
+       "0x0181"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd0b7",
+      "opcodes": [
+       "0x0182"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd0c7",
+      "opcodes": [
+       "0x0183"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd0d7",
+      "opcodes": [
+       "0x0184"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd0e7",
+      "opcodes": [
+       "0x0185"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd0f7",
+      "opcodes": [
+       "0x0186"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd137",
+      "opcodes": [
+       "0x0187"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd107",
+      "opcodes": [
+       "0x0188"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd117",
+      "opcodes": [
+       "0x0189"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd127",
+      "opcodes": [
+       "0x018A"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd157",
+      "opcodes": [
+       "0x018B"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd167",
+      "opcodes": [
+       "0x018D"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd33c",
+      "opcodes": [
+       "0x018F"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd34d",
+      "opcodes": [
+       "0x0190"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd35e",
+      "opcodes": [
+       "0x0191"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd36f",
+      "opcodes": [
+       "0x0193"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd384",
+      "opcodes": [
+       "0x0196"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd39e",
+      "opcodes": [
+       "0x0198"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004DC690 case target 0x4dd391",
+      "opcodes": [
+       "0x01A3"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c9b20",
+      "opcodes": [
+       "0x01C3"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c9b70",
+      "opcodes": [
+       "0x01C4"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b5ef0",
+      "opcodes": [
+       "0x01C5"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c9d60",
+      "opcodes": [
+       "0x01C6"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b5f50",
+      "opcodes": [
+       "0x01C7"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c9bb0",
+      "opcodes": [
+       "0x01C8"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4cdb60",
+      "opcodes": [
+       "0x01C9"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c9ff0",
+      "opcodes": [
+       "0x01CA"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4cdcf0",
+      "opcodes": [
+       "0x01CB"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4ca410",
+      "opcodes": [
+       "0x01CC"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4ca600",
+      "opcodes": [
+       "0x01CD"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4ca7e0",
+      "opcodes": [
+       "0x01CE"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c3de0",
+      "opcodes": [
+       "0x01CF"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6030",
+      "opcodes": [
+       "0x01D0"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4ca9d0",
+      "opcodes": [
+       "0x01D1"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b60c0",
+      "opcodes": [
+       "0x01D2"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6140",
+      "opcodes": [
+       "0x01D3"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6160",
+      "opcodes": [
+       "0x01D4"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4caa30",
+      "opcodes": [
+       "0x01D5"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b61b0",
+      "opcodes": [
+       "0x01D6"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b61f0",
+      "opcodes": [
+       "0x01D7"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6210",
+      "opcodes": [
+       "0x01D8"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6230",
+      "opcodes": [
+       "0x01D9"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6250",
+      "opcodes": [
+       "0x01DA"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6270",
+      "opcodes": [
+       "0x01DB"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6290",
+      "opcodes": [
+       "0x01DC"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b62c0",
+      "opcodes": [
+       "0x01DD"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4d0da0",
+      "opcodes": [
+       "0x01DE"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c77b0",
+      "opcodes": [
+       "0x01DF"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4c78a0",
+      "opcodes": [
+       "0x01E0"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "FUN_004DC690 / 0x004CE190 FUN_004CE190 pre-dispatch case, callee 0x4b6320",
+      "opcodes": [
+       "0x01E1"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     }
+    ],
+    "unknown_opcode_behavior": "silent drop at dispatcher/router exits (0x004DD3A9); handler-internal bad-payload behavior NOT examined"
+   },
+   "up": {
+    "sink": "0x00DAE010",
+    "sink_direct_call_sites": [
+     "0x4E01B2",
+     "0x4E026E",
+     "0x4E02EC",
+     "0x4E048B",
+     "0x4E230A",
+     "0x4E235E"
+    ],
+    "routes": [
+     "0x4E0240 (34 raw callers)",
+     "0x4DD660 (2 callers 0x4E24E7 0x4E3348)",
+     "0x4D6CF0 (2)",
+     "0x4D6D10 (12)",
+     "0x4D6D30 (15)",
+     "0x4C7150 (3)"
+    ],
+    "unreferenced": [
+     "0x4B6340",
+     "0x4D6D50",
+     "0x4E0190",
+     "0x75BD40",
+     "0x75BD60"
+    ],
+    "state_gate": "[mgr+0x8C]: <=0 drop; 1-2 only opcode 2 (INFERRED reading of cmp dword [esi],2); 3 all; >=4 drop",
+    "sites": [
+     {
+      "opcode": 1,
+      "size": 40,
+      "function": "0x4e20a0",
+      "call_site": "0x4e24e7",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 2,
+      "size": 40,
+      "function": "0x4e30a0",
+      "call_site": "0x4e3348",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 2,
+      "size": 40,
+      "function": "0xdae1e0",
+      "call_site": "0xdae267",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 3,
+      "size": 560,
+      "function": "0x4e0320",
+      "call_site": "0x4e048b",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 4,
+      "size": 24,
+      "function": "0x4e20a0",
+      "call_site": "0x4e235e",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 6,
+      "size": 24,
+      "function": "0x4e0290",
+      "call_site": "0x4e02ec",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 6,
+      "size": 24,
+      "function": "0x4e20a0",
+      "call_site": "0x4e230a",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 7,
+      "size": 24,
+      "function": "0x586f40",
+      "call_site": "0x586f97",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 7,
+      "size": 24,
+      "function": "0x586fb0",
+      "call_site": "0x586fff",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 202,
+      "size": 48,
+      "function": "0x4dc690",
+      "call_site": "0x4dcbed",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 202,
+      "size": 48,
+      "function": "0x589030",
+      "call_site": "0x58916f",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 202,
+      "size": 48,
+      "function": "0x58e0c0",
+      "call_site": "0x58e357",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 204,
+      "size": 24,
+      "function": "0x561bb0",
+      "call_site": "0x561c80",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 204,
+      "size": 24,
+      "function": "0x561bb0",
+      "call_site": "0x561d26",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 205,
+      "size": 24,
+      "function": "0x562c60",
+      "call_site": "0x562d0d",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 205,
+      "size": 24,
+      "function": "0x562d30",
+      "call_site": "0x562e6d",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 205,
+      "size": 24,
+      "function": "0x75eb30",
+      "call_site": "0x75eb79",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 206,
+      "size": 56,
+      "function": "0x763dc0",
+      "call_site": "0x763eb8",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 206,
+      "size": 56,
+      "function": "0x76d610",
+      "call_site": "0x76d7b9",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 207,
+      "size": 64,
+      "function": "0x75ed30",
+      "call_site": "0x75ee51",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 208,
+      "size": 272,
+      "function": "0x763dc0",
+      "call_site": "0x764085",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 301,
+      "size": 200,
+      "function": "0x76e270",
+      "call_site": "0x76e508",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 301,
+      "size": 200,
+      "function": "0x75e1c0",
+      "call_site": "0x75e20d",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 301,
+      "size": 200,
+      "function": "0x75e230",
+      "call_site": "0x75e341",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 301,
+      "size": 200,
+      "function": "0x75e3a0",
+      "call_site": "0x75e4bc",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 301,
+      "size": 200,
+      "function": "0x75e510",
+      "call_site": "0x75e617",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 302,
+      "size": 104,
+      "function": "0x75e670",
+      "call_site": "0x75e728",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 303,
+      "size": 56,
+      "function": "0x75e770",
+      "call_site": "0x75e83f",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 304,
+      "size": 32,
+      "function": "0x75e860",
+      "call_site": "0x75e8b1",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 304,
+      "size": 32,
+      "function": "0x75e8d0",
+      "call_site": "0x75e929",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 305,
+      "size": 24,
+      "function": "0x75ea50",
+      "call_site": "0x75ea99",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 306,
+      "size": 24,
+      "function": "0x75eac0",
+      "call_site": "0x75eb12",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 307,
+      "size": 56,
+      "function": "0x75e950",
+      "call_site": "0x75ea26",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 308,
+      "size": 40,
+      "function": "0x75eba0",
+      "call_site": "0x75ec90",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 309,
+      "size": 24,
+      "function": "0x75ecd0",
+      "call_site": "0x75ed0e",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 451,
+      "size": 464,
+      "function": "0x4b7a20",
+      "call_site": "0x4b7a89",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 452,
+      "size": 24,
+      "function": "0x4b7ad0",
+      "call_site": "0x4b7b25",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 453,
+      "size": 24,
+      "function": "0x4b7990",
+      "call_site": "0x4b79e5",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 454,
+      "size": 40,
+      "function": "0x4b7cc0",
+      "call_site": "0x4b7d34",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 455,
+      "size": 72,
+      "function": "0x4b7c10",
+      "call_site": "0x4b7c77",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 456,
+      "size": 24,
+      "function": "0x4b7b60",
+      "call_site": "0x4b7bc5",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 457,
+      "size": 48,
+      "function": "0x4c9da0",
+      "call_site": "0x4c9fa9",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 458,
+      "size": 48,
+      "function": "0x4b7d70",
+      "call_site": "0x4b7ded",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 459,
+      "size": 24,
+      "function": "0x4ca100",
+      "call_site": "0x4ca162",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 460,
+      "size": 48,
+      "function": "0x4ca1b0",
+      "call_site": "0x4ca3c8",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 461,
+      "size": 48,
+      "function": "0x4b7e30",
+      "call_site": "0x4b7ead",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 462,
+      "size": 24,
+      "function": "0x4ca730",
+      "call_site": "0x4ca78a",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 463,
+      "size": 24,
+      "function": "0x4b7ef0",
+      "call_site": "0x4b7f49",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 464,
+      "size": 24,
+      "function": "0x4b7f90",
+      "call_site": "0x4b7ff6",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 465,
+      "size": 24,
+      "function": "0x4b8030",
+      "call_site": "0x4b809d",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 466,
+      "size": 24,
+      "function": "0x4b80e0",
+      "call_site": "0x4b8146",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 467,
+      "size": 24,
+      "function": "0x4b8180",
+      "call_site": "0x4b81d8",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 468,
+      "size": 24,
+      "function": "0x4b8210",
+      "call_site": "0x4b8267",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 469,
+      "size": 2200,
+      "function": "0x4b82a0",
+      "call_site": "0x4b8323",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 470,
+      "size": 24,
+      "function": "0x4b8370",
+      "call_site": "0x4b83c7",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 471,
+      "size": 24,
+      "function": "0x519440",
+      "call_site": "0x519516",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 472,
+      "size": 40,
+      "function": "0x51aac0",
+      "call_site": "0x51ab51",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 473,
+      "size": 32,
+      "function": "0x4fa750",
+      "call_site": "0x4fa7d6",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 474,
+      "size": 32,
+      "function": "0x532a40",
+      "call_site": "0x532ad5",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 475,
+      "size": 24,
+      "function": "0x4c73d0",
+      "call_site": "0x4c7456",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 476,
+      "size": 568,
+      "function": "0x4c7490",
+      "call_site": "0x4c751a",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 477,
+      "size": 280,
+      "function": "0x4c7300",
+      "call_site": "0x4c7393",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 478,
+      "size": 80,
+      "function": "0x85e1b0",
+      "call_site": "0x85e24f",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 479,
+      "size": 296,
+      "function": "0x51a970",
+      "call_site": "0x51aa5d",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     }
+    ]
+   }
+  },
+  "lobby": {
+   "down": {
+    "dispatcher": "0x00DA4160 (DummyCallback only)",
+    "range": "1..0x1F5 (cmp 0x1F4 / 0x1F5 branches plus byte table 0xDA42CC)",
+    "byte_table": "0x00DA42CC",
+    "dword_table": "0x00DA42A0",
+    "slots": [
+     {
+      "opcode": "0x0001",
+      "slot": 2,
+      "stub": "0x00da2ce0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+     },
+     {
+      "opcode": "0x0002",
+      "slot": 3,
+      "stub": "0x00da2cf0",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+     },
+     {
+      "opcode": "0x000C",
+      "slot": 4,
+      "stub": "0x00da2d00",
+      "consumer": "LobbyLoginOperation::onRecv slot1 0x00DA9EC0 (cmp eax,0xC at 0x00DA9ECB, je 0x00DA9FE1)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000D",
+      "slot": 5,
+      "stub": "0x00da2d10",
+      "consumer": "ServiceLoginOperation::onRecv slot1 0x00DAA9F0 (add ecx,-0xD; byte table 0x00DAAC18 idx0 -> 0x00DAAA17)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000E",
+      "slot": 6,
+      "stub": "0x00da2d20",
+      "consumer": "CharaMakeOperation::onRecv slot1 0x00DAAC30 (sub ecx,0xE; je 0x00DAAD09; u16 subtype at payload+0xA indexes 6-entry table 0x00DAB05C)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x000F",
+      "slot": 7,
+      "stub": "0x00da2d30",
+      "consumer": "GameLoginOperation::onRecv slot1 0x00DAA950 (cmp word [eax+2],0xF at 0x00DAA954)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0010",
+      "slot": 8,
+      "stub": "0x00da2d40",
+      "consumer": "CharaMakeOperation::onRecv 0x00DAAC30 (sub ecx,0xE; sub ecx,2; je 0x00DAACD5; call [[edi+0x34]+0x48] at 0x00DAACFF with args payload+0x1D0 and payload+0x200)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0015",
+      "slot": 9,
+      "stub": "0x00da2d50",
+      "consumer": "ServiceLoginOperation 0x00DAA9F0 (table idx 8 -> 0x00DAAB0D)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0016",
+      "slot": 10,
+      "stub": "0x00da2d60",
+      "consumer": "ServiceLoginOperation 0x00DAA9F0 (idx 9)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0017",
+      "slot": 11,
+      "stub": "0x00da2d70",
+      "consumer": "ServiceLoginOperation 0x00DAA9F0 (idx 10) and CharaMakeOperation 0x00DAAC30 (sub 7 chain, je 0x00DAAC63)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x01F4",
+      "slot": 12,
+      "stub": "0x00da2d80",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+     },
+     {
+      "opcode": "0x01F5",
+      "slot": 13,
+      "stub": "0x00da2d90",
+      "consumer": "LobbyLoginOperation 0x00DA9EC0 (cmp 0x1F5 at 0x00DA9ED7) and global handler 0x004E2850 (cmp at 0x004E2BDE; copies u16 [+0x1A] to [obj+0x49C], sets [obj+0x394]=2)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     }
+    ],
+    "real_consumers": [
+     {
+      "function": "LobbyLoginOperation::onRecv slot1 0x00DA9EC0",
+      "opcodes": [
+       "0x000C"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "ServiceLoginOperation::onRecv slot1 0x00DAA9F0",
+      "opcodes": [
+       "0x000D"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "CharaMakeOperation::onRecv slot1 0x00DAAC30",
+      "opcodes": [
+       "0x000E"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "GameLoginOperation::onRecv slot1 0x00DAA950",
+      "opcodes": [
+       "0x000F"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "CharaMakeOperation::onRecv 0x00DAAC30",
+      "opcodes": [
+       "0x0010"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "ServiceLoginOperation 0x00DAA9F0",
+      "opcodes": [
+       "0x0015",
+       "0x0016",
+       "0x0017"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "LobbyLoginOperation 0x00DA9EC0",
+      "opcodes": [
+       "0x01F5"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     }
+    ],
+    "unknown_opcode_behavior": "dispatcher default silent; Reply Handler miss logs \"Get Unkown Packet\" (0x00DA6B58)"
+   },
+   "up": {
+    "sink": "ctor 0x00DA2BE0 (builder vtable 0x01127754)",
+    "sites": [
+     {
+      "opcode": 3,
+      "size": 32,
+      "function": "FUN_00DAA070",
+      "call_site": "0x00DAA0A2",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 4,
+      "size": 40,
+      "function": "FUN_00DAA740",
+      "call_site": "0x00DAA772",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 5,
+      "size": 160,
+      "function": "FUN_00DA9880",
+      "call_site": "0x00DA98FD",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 6,
+      "size": 480,
+      "function": "FUN_00DA9880",
+      "call_site": "0x00DA9A8A",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 11,
+      "size": 480,
+      "function": "FUN_00DAA190",
+      "call_site": "0x00DAA2E4",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 15,
+      "size": 160,
+      "function": "FUN_00DAA190",
+      "call_site": "0x00DAA21D",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 501,
+      "size": 56,
+      "function": "FUN_004E2850 (aux) and FUN_00DA9880",
+      "call_site": "0x004E293D",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 501,
+      "size": 56,
+      "function": "FUN_004E2850 (aux) and FUN_00DA9880",
+      "call_site": "0x00DA9C20",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 502,
+      "size": 120,
+      "function": "FUN_004E2850 (aux) and FUN_00DA9880",
+      "call_site": "0x004E29ED",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 502,
+      "size": 120,
+      "function": "FUN_004E2850 (aux) and FUN_00DA9880",
+      "call_site": "0x00DA9CE4",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     }
+    ],
+    "note": "0x1F6 is Up-only (accessor 0xDA4490 is a typed view; no Down branch); 0x1F5 Down consumers 0xDA9EC0 and 0x4E2850 (cmp 0x4E2BDE reads lobby connection queue, lobby identity INFERRED)"
+   }
+  },
+  "chat": {
+   "down": {
+    "dispatcher": "0x00E40630 (DummyCallback only) / router 0x004D8D10 / pump 0x00DB4460",
+    "range": "1..0x190",
+    "byte_table": "0x00E40734",
+    "dword_table": "0x00E40720",
+    "slots": [
+     {
+      "opcode": "0x0001",
+      "slot": 2,
+      "stub": "0x00e3fe10",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+     },
+     {
+      "opcode": "0x0002",
+      "slot": 3,
+      "stub": "0x00e3fe20",
+      "consumer": "Chat pump 0x00DB4460 (cmp word [esi+2],2 at 0x00DB44C7; mov [edi+0x8C],3 at 0x00DB44CE) - chat connection state advance, not the callback table",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0064",
+      "slot": 4,
+      "stub": "0x00e3fe30",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+     },
+     {
+      "opcode": "0x00C8",
+      "slot": 5,
+      "stub": "0x00e3fe40",
+      "consumer": "Chat router 0x004D8D10 (movzx eax,[esi+2]; add eax,-0xC8; cmp 3; jmp [eax*4+0x4D8F58]; idx0 -> 0x004D8D6C), called from chat loop 0x004E2670 at 0x004E26F4",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00C9",
+      "slot": 6,
+      "stub": "0x00e3fe50",
+      "consumer": "0x004D8D10 jump idx1 -> 0x004D8E7B",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CA",
+      "slot": 7,
+      "stub": "0x00e3fe60",
+      "consumer": "0x004D8D10 jump idx2 -> 0x004D8EE9",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x00CB",
+      "slot": 8,
+      "stub": "0x00e3fe70",
+      "consumer": "0x004D8D10 jump idx3 -> 0x004D8DF7",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM"
+     },
+     {
+      "opcode": "0x0190",
+      "slot": 9,
+      "stub": "0x00e3fe80",
+      "consumer": null,
+      "consumer_kind": "slot_noop",
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+     }
+    ],
+    "real_consumers": [
+     {
+      "function": "Chat pump 0x00DB4460",
+      "opcodes": [
+       "0x0002"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "Chat router 0x004D8D10",
+      "opcodes": [
+       "0x00C8"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "0x004D8D10 jump idx1 -> 0x004D8E7B",
+      "opcodes": [
+       "0x00C9"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "0x004D8D10 jump idx2 -> 0x004D8EE9",
+      "opcodes": [
+       "0x00CA"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
+     {
+      "function": "0x004D8D10 jump idx3 -> 0x004D8DF7",
+      "opcodes": [
+       "0x00CB"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     }
+    ],
+    "unknown_opcode_behavior": "silent"
+   },
+   "up": {
+    "sink": "ctor 0x00E40A60 / sender 0x00DB3E30",
+    "sites": [
+     {
+      "opcode": 2,
+      "size": 56,
+      "function": "FUN_00DB4020 / FUN_004DF9A0",
+      "call_site": "0x00DB40A7",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 2,
+      "size": 56,
+      "function": "FUN_00DB4020 / FUN_004DF9A0",
+      "call_site": "0x004DFA41",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 300,
+      "size": 24,
+      "function": "FUN_004DF9A0",
+      "call_site": "0x004DF9DD",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 200,
+      "size": 560,
+      "function": "FUN_004DF810",
+      "call_site": "0x004E3756",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     },
+     {
+      "opcode": 201,
+      "size": 536,
+      "function": "FUN_004DF6D0",
+      "call_site": "0x004DF77D",
+      "evidence": "STATIC-DISASM; lower bound from static references"
+     }
+    ],
+    "typed_accessors": "12 entries 0xE40800..0xE40960 stride 0x20: ops 1,2,0x64,0x65,0x66,0x67,0x68,0xC8,0xC9,0x12C,0x12D,0x190; only op 2 has a static caller"
+   }
+  }
+ },
+ "catchall_ranges": {
+  "zone_down": [
+   "0x0012..0x00C9",
+   "0x00D1",
+   "0x00E6..0x012B",
+   "0x012D",
+   "0x013E..0x0142",
+   "0x0178",
+   "0x01A9..0x01C1",
+   "0x01E2..0x01F3"
+  ],
+  "count": 305,
+  "note": "no live consumer found; lower bound from static references"
+ },
+ "unverified": [
+  "Absence claims are static only; indirect/vtable/computed callers not excluded",
+  "zword index leaves 7992065 executable bytes in 16020 ranges unreached",
+  "Zone Up gate state 1-2 opcode==2 is INFERRED from cmp dword [esi],2",
+  "Handler-internal bad-payload behavior not examined (silent-drop verified at dispatcher/router exits only)",
+  "0xDAD2B0 role as receive-queue pop inferred from instruction shape; callees 0xDB48C0 and 0x4E7750 not read",
+  "Lobby identity of connection [esi+0x390] in 0x4E2850 inferred from co-located lobby-ctor builders",
+  "Slot 9 handler 0x58CCA0 and downstream queue chain for 0xE0 taken from tracked doc, not re-verified",
+  "zword search_constants for 0x1F6 returned partial; independent byte scan covers cmp forms only",
+  "Lua chunk length role for push 1FDh 0x763850/0x763A16 and OpenSSL table identities INFERRED",
+  "Compare-chain u16 dispatchers and non-FF24 jump forms not enumerated; raw scan misses jcc rel32 tail jumps and unaligned pointers",
+  "Opcode values at 0x4D6D10/0x4D6D30/0x4D6CF0 caller sites checked as a site set only",
+  "Zone Up site set is a LOWER BOUND from static references (50 opcodes / 64 sites)"
+ ],
+ "leads": [
+  {
+   "id": "0x01FD",
+   "claim": "no dispatcher slot, no consumer found, no opcode compare found; 12 constant hits (8 code, 4 .rdata) all triaged as non-opcode",
+   "tier": "STATIC",
+   "rows": [
+    {
+     "lead": "push-1FDh-0x46E482",
+     "label": "STATIC-DISASM",
+     "addresses": [
+      "0x46E482",
+      "0xF7971C"
+     ]
+    },
+    {
+     "lead": "push-1FDh-0x4859FC",
+     "label": "STATIC-DISASM",
+     "addresses": [
+      "0x4859FC",
+      "0x4858DC",
+      "0xF81BD4",
+      "0x45C940"
+     ]
+    },
+    {
+     "lead": "push-1FDh-0x497EAE",
+     "label": "STATIC-DISASM",
+     "addresses": [
+      "0x497EAE",
+      "0xF86D38",
+      "0x465F80"
+     ]
+    },
+    {
+     "lead": "push-1FDh-0x763850",
+     "label": "INFERRED",
+     "addresses": [
+      "0x763850",
+      "0xFDE760",
+      "0xCC97C0",
+      "0xCD7DC0"
+     ]
+    },
+    {
+     "lead": "push-1FDh-0x763A16",
+     "label": "INFERRED",
+     "addresses": [
+      "0x763A16",
+      "0xFDE960"
+     ]
+    },
+    {
+     "lead": "rdata-0xF73B68",
+     "label": "INFERRED",
+     "addresses": [
+      "0xF73B68",
+      "0xF70412"
+     ]
+    },
+    {
+     "lead": "rdata-0xF763E8",
+     "label": "INFERRED",
+     "addresses": [
+      "0xF763E8"
+     ]
+    },
+    {
+     "lead": "rdata-0xF771EC",
+     "label": "INFERRED",
+     "addresses": [
+      "0xF771EC"
+     ]
+    },
+    {
+     "lead": "rdata-0xF77C10",
+     "label": "INFERRED",
+     "addresses": [
+      "0xF77C10"
+     ]
+    },
+    {
+     "lead": "enum-stubs-0x57AF38-0x70B31B-0x70E00D",
+     "label": "STATIC-DISASM",
+     "addresses": [
+      "0x57AF38",
+      "0x70B31B",
+      "0x70E00D"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "new_dispatcher_0x0089F5B0",
+   "claim": "switch 0x89F66C jmp [edx*4+0x89FAF4] on word [esi+2], add -0x157 cmp 0x13; opcodes 0x157..0x16A (20 cases); callers 0x75A00F 0x7624AC; role and overlap with path B unresolved",
+   "tier": "STATIC-DISASM (role INFERRED)"
+  },
+  {
+   "id": "lobby_0x1F6",
+   "claim": "Up-only",
+   "tier": "STATIC-DISASM"
+  },
+  {
+   "id": "zone_0xE0",
+   "claim": "slot 40, 0x4DC690 byte table 0x4DD414[0xE0-2]=12 -> 0x4DCFFF; catalog exclusion retained",
+   "tier": "STATIC-DISASM"
+  },
+  {
+   "id": "chat_accessors_0x65_0x68_0x12D",
+   "claim": "no static callers or pointers (also none for 0x64 0x190 0xC8 0xC9 0x12C op1)",
+   "tier": "STATIC-DISASM, lower bound from static references"
+  }
+ ]
+}

@@ -194,6 +194,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
 - [Network dispatch paths](net/network-dispatch-paths.md)
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
+- [Client opcode handling bounds](net/opcode-handling-bounds.md)
+- [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
 - [Combat result element path](net/combat-result-element.md)
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)

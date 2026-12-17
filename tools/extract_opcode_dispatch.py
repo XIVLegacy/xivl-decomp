@@ -51,6 +51,12 @@ This script derives:
   vtable_slot = vtable_offset_at_case / 4
 
 
+Limits: only byte-table cases are modelled. Compare and subtract branches
+that precede the table are not walked: lobby 0x01F4 and 0x01F5 (slots 12 and
+13), chat 0x0001, 0x0002, 0x0064 and 0x00C8 (slots 2 to 5). The tracked
+per-channel counts come from direct disassembly of those branches, see
+docs/net/opcode-handling-bounds.md.
+
 Output:
   config/<binary>.opcodes.json          machine-readable
   build/wire/<binary>.opcodes.md        human-readable client report

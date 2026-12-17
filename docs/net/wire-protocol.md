@@ -142,11 +142,15 @@ registry](../../include/net/gam_registry.h),
 [`ffxivgame.rtti.json`](../../config/ffxivgame.rtti.json), and
 [`extract_gam_params.py`](../../tools/extract_gam_params.py).
 
-The three Down callback dispatchers contain 211 non-default cases: 197 of 502
-Zone opcode slots at RVA `0x009bfd10`, 10 of 23 Lobby slots at RVA
-`0x009a4160`, and 4 of 200 Chat slots at RVA `0x00a40630`. This is a bounded
-count of non-default cases in those three dispatchers, not a complete
-bidirectional opcode space. Source: observations
+The three Down callback dispatchers contain 217 non-default cases: 197 of 502
+Zone opcode slots at RVA `0x009bfd10`, 12 Lobby cases at RVA `0x009a4160`
+(23 byte-table slots plus compares for `0x01f4` and `0x01f5`), and 8 Chat
+cases at RVA `0x00a40630` (opcodes `0x0001`, `0x0002`, `0x0064`, `0x00c8`,
+`0x00c9`, `0x00ca`, `0x00cb` and `0x0190`). This is a bounded count of
+non-default cases in those three dispatchers, not a complete bidirectional
+opcode space. The dispatchers drive no-op stubs. Where each opcode is handled
+is in [Client opcode handling bounds](opcode-handling-bounds.md). Source:
+observations
 `ZoneProtoDown_opcode_dispatcher`, `LobbyProtoDown_opcode_dispatcher`, and
 `ChatProtoDown_opcode_dispatcher` in
 [`ffxivgame.symbol_evidence.json`](../../config/ffxivgame.symbol_evidence.json).
@@ -612,7 +616,9 @@ loop. No higher-level meaning is assigned to either route. Source: observations
 At `0x004e5ff0`, the u32 at input offset `0x1c` is compared with literal
 `0x1c11`. Values below it call the tree lookup-or-insert helper at `0x004e5ca0`;
 values at or above it invoke virtual slot 0 on the input object with argument
-`1`. No packet-sequence semantic is assigned to the compared field. Source:
+`1`. No packet-sequence semantic is assigned to the compared field. The body
+reads no opcode word and is not an opcode dispatcher, see
+[Packet dispatch router](packet-dispatch-router.md). Source:
 observations `ZoneClient_packetDispatch_treeOrDestroy_threshold_0x1c11` and
 `ZoneClient_treeLookupOrInsert_u32Key` in
 [`ffxivgame.symbol_evidence.json`](../../config/ffxivgame.symbol_evidence.json).

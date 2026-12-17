@@ -142,8 +142,8 @@ The table has standalone use:
 ## Cross-references
 
 - `docs/net/packet-dispatch-router.md` - outer router decomp
-  (`FUN_004e20a0` -> `FUN_004e5ff0` -> `FUN_004e5ca0`); identifies the
-  channel-tree lookup
+  (`FUN_004e20a0` calls `FUN_004dc690` and then `FUN_004e5ff0`); `FUN_004e5ff0`
+  is a size-gated packet handoff and not an opcode lookup
 - `docs/net/actorimpl-receiver-dispatch.md` - 35
   of 42 Receivers mapped to LuaActorImpl slots; this page identifies
   the missing inverse - opcode -> slot lookup - and rules out
