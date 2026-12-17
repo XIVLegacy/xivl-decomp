@@ -12,6 +12,7 @@ from urllib.parse import unquote
 
 import _schema_check
 import build_achievement_completion_ordinals as achievement_completion_builder
+import build_achievement_initializer_rule as achievement_initializer_builder
 import build_achievement_title_map as achievement_title_map_builder
 import verify_actor_instantiation as actor_instantiation_verifier
 import verify_camera_input_chain as camera_input_verifier
@@ -446,6 +447,24 @@ def main() -> int:
     errors.extend(
         f"achievement completion map: {error}"
         for error in achievement_completion_errors
+    )
+    try:
+        achievement_initializer_rule = json.loads(
+            (ROOT / "config/achievement_initializer_rule.json").read_text(
+                encoding="utf-8"
+            )
+        )
+    except (OSError, ValueError) as exc:
+        achievement_initializer_errors = [f"cannot read catalog: {exc}"]
+    else:
+        achievement_initializer_errors = (
+            achievement_initializer_builder.validate_artifact(
+                achievement_initializer_rule
+            )
+        )
+    errors.extend(
+        f"achievement initializer rule: {error}"
+        for error in achievement_initializer_errors
     )
     try:
         emote_animation_catalog = json.loads(
