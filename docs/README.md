@@ -175,6 +175,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group occupancy pair apply](net/group-occupancy-apply.md) -
   s2c `0x0187` and header writes of the group record pair, its callback gate and
   the registry the group natives walk.
+- [Group layout id apply](net/group-layout-apply.md) -
+  s2c `0x018B` route, the member entry it rewrites and the member information
+  callback.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)
