@@ -94,11 +94,50 @@ INFERRED, link 2. When the window takes the keyboard, the control the script's
 `setLogicalFocus` left on the root `LogicalFocus` becomes its keyboard-focused
 control, so `TextBox_Name` holds keyboard focus with no pointer press.
 
-UNKNOWN. Enter and the Decide route of the focused name box. Insertion,
-caret and Backspace follow the
+INFERRED, link 5. Insertion, caret and Backspace follow the
 [plain TextBox facts](log-setting-opener-press-links.md#title-field-edit-profile)
-for the same `TEB_basis_input` style (INFERRED: the name box template and
-bindings were not compared with the title box).
+for the same `TEB_basis_input` style (the name box template and bindings were
+not compared with the title box).
+
+STATIC. A Space typed into a name box inserts nothing in retail. The
+restriction above refuses it, because the `A-Z a-z` list holds no space and the
+`Alphabet` mask clears bit 2. The refused key is still a key of the focused
+text box, so it does not reach the chat entry.
+
+## Pointer press on a name box
+
+STATIC. The plain TextBox holds Focusable true and IsTabStop true from its
+Control constructor, and the generic focus-on-press arm applies to its text
+area and the field
+([Standard NamePhase field press](sqwt-pointer-route.md#standard-namephase-field-press)).
+The naming form's boxes declare `SqwtStyle` `TEB_basis_input`, `MaxLength` 15
+and no `Focusable` or `IsTabStop` value.
+
+INFERRED, link 6. An unhandled left press whose original source is the text
+area or the field of `TextBox_Name` or `TextBox_Name_2` of a shown, enabled,
+uncovered naming window gives that TextBox the keyboard focus, so the second
+box takes typed letters after a press with no Tab. Hit containment and
+clipping of the field are runtime conditions.
+
+## Enter in a name box
+
+STATIC. The `key_config` rows of Enter bind `RaptureCommands.LogControlPressKey`,
+`ApplicationCommands.Operate` and `ApplicationCommands.MoveFocus` 9 in that
+order, and the form binds no Enter of its own
+([Enter and a default button](sqwt-pointer-route.md#enter-and-a-default-button)).
+`LogControlPressKey` handles the key only for a log control that waits for a
+press, and Operate goes to the keyboard focus route.
+
+HOST RUN. The shipped script holds an `ApplicationCommands.Operate` condition on
+`TextBox_Name` and `TextBox_Name_2`, and its
+`processUICommandApplicationOperate` advances western Name to Name_2 and Name_2
+to Decide
+([contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/address-list-naming-widget-contract.md)).
+
+INFERRED, link 7. With no log control waiting for a key, Enter in the focused
+name box raises `ApplicationCommands.Operate` with that box as the event
+control, so the box does not give the key to the chat entry and the script moves
+the focus. UNKNOWN: the Decide route of Enter from the Decide button.
 
 ## Tab and Shift+Tab
 
