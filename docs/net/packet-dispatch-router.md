@@ -9,17 +9,19 @@ fanout described in `docs/net/network-dispatch-paths.md` and
 
 `FUN_004e20a0` (1442 B, RVA `0x000e20a0`) is the **outer per-packet
 loop** in the network receive pipeline. It dequeues a packet via
-`FUN_00dae520` (the dummy-callback wrapper), reads the opcode, and
-splits into 4 cases via a small jump table at VA `0x004e2644`. Most
-opcodes (3-0x10, plus everything > 0x11) forward to **`FUN_004e5ff0`**,
-which performs channel-bound dispatch into `channel->vtable[2]`.
+`FUN_00dae520` (the dummy-callback wrapper) and calls the zone consumer
+`FUN_004dc690` at `0x004e221d` for every packet, before its own control
+switch. The control switch is a small jump table at VA `0x004e2644`
+that special-cases opcodes `1`, `2`, `0xe` and `0x11`. Every packet then
+reaches **`FUN_004e5ff0`** through the default path at `0x004e237d`.
 
-The chain past `channel->vtable[2]` - the opcode -> LuaActorImpl-slot
-connection - remains unidentified. The dispatch is via a
-runtime tree lookup
-(`FUN_004e5ca0`, an RB-tree-shaped walk keyed on the packet field) into
-a per-opcode handler that's most likely a Lua-bound closure rather
-than a direct C++ vtable call.
+`FUN_004e5ff0` is not an opcode bridge. It compares the size word at
+packet offset `+0x1c` with `0x1c10` and either inserts the buffer into a
+tree keyed by that size or invokes virtual slot 0 on the packet with
+argument `1`. The role as a size-keyed buffer recycle is INFERRED from
+the instruction shape. Opcode-to-handler routing happens in
+`FUN_004dc690`, see [Receive dispatcher ranges](receive-dispatch-ranges.md)
+and [Client opcode handling bounds](opcode-handling-bounds.md).
 
 ## The dispatch table
 
@@ -55,11 +57,12 @@ So FUN_004e20a0 itself only specially handles **4 control opcodes**:
 - `0x0e` reset/disconnect
 - `0x11` reset/disconnect (duplicate? maybe per-channel variant)
 
-**All other opcodes - including every gameplay opcode (0x12+) -
-forward to `FUN_004e5ff0`** via the default case. This is the bridge
-into the per-opcode dispatch, which remains unrecovered.
+Opcodes outside those four reach the default path. The control switch
+does not route them to a handler. Per-opcode handling has already run in
+`FUN_004dc690`, called at `0x004e221d` before the control switch. Opcodes
+`2`, `0xe` and `0x11` therefore receive both treatments.
 
-## Default case - forwarding to FUN_004e5ff0
+## Default case - handoff to FUN_004e5ff0
 
 ```asm
 ;; 0x004e237d (the default case body)
@@ -75,95 +78,63 @@ the stack. The channel object is `packet[+8]` (per the
 analysis of the dummy-callback dispatcher prologue:
 `mov eax, [edx+8]; mov eax, [eax+0x24]; movzx esi, word [eax+2]`).
 
-## FUN_004e5ff0 - channel-bound dispatcher (132 B)
+## FUN_004e5ff0 - size-gated packet handoff (132 B)
 
-```c
-bool FUN_004e5ff0(Channel *channel, Packet *pkt) {   // ECX=channel, [ESP+8]=pkt
-    channel->vtable[1]();                          // setup / lock?
-    EDI = pkt;
-    EBP = pkt + 4;
-    FUN_0071d420(&channel->m_field_14, &result);   // probably a packet-header inspector
-    FUN_008a87f0(&channel->m_field_14, hdr_lo, hdr_hi, &result);  // ?
-    if (pkt[+0x1c] > 0x1c10) {
-        pkt->vtable[0](1);                         // "big packet" path
-    } else {
-        FUN_004e5ca0(&channel[+8], &result, pkt);  // NOTE opcode -> handler lookup
-    }
-    channel->vtable[2]();                          // dispatch / commit
-    return true;
-}
-```
+Observed instruction sequence, all at the pinned `ffxivgame.exe`
+(SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`):
 
-The two interesting calls:
+| VA | Observation |
+|---:|---|
+| `0x004e5ff8..0x004e5ffe` | `call` through `[[ecx]+4]`, the owner vtable entry at `+4` |
+| `0x004e600c..0x004e6012` | `owner+0x14` formed, `call 0x0071d420` with `&pkt[+4]` |
+| `0x004e6028` | `call 0x008a87f0` with the results of the previous call |
+| `0x004e602d` | `cmp dword ptr [edi+0x1c], 0x1c10` |
+| `0x004e6034` | `jbe 0x004e6042`, the small path |
+| `0x004e6036..0x004e603e` | Larger values call the first vtable entry of the packet with argument `1` |
+| `0x004e6042..` | Small path calls `0x004e5ca0` on `owner+8`, a u32-keyed lookup or insert |
+| `0x004e605f..0x004e606b` | Both paths call through `[[esi]+8]`, then return with `al` set to 1 |
 
-1. **`FUN_004e5ca0`** (185 B) - performs a tree walk on `channel[+8]`
-   keyed on `pkt[+0]` (a packet header field, likely the opcode or a
-   derived key). The shape is classic RB-tree iteration:
-   `CMP EDX, [EAX+0xc]` followed by `JZ` taking `[EAX+0]` (left) or
-   `[EAX+8]` (right) until found, then writing the found entry into
-   the output struct. This is most plausibly the **per-opcode handler
-   lookup table**.
+The same shape appears in siblings at `0x004e6080` (threshold `0x238`) and
+`0x00da2230` (threshold `0x3c0`, with `0x00927440` in place of
+`0x008a87f0`). The channel each sibling serves is INFERRED from its
+location and not traced. The tree contents and the application-level role of
+the whole sequence are INFERRED. The mechanics are in
+[Staged result ownership](staged-result-ownership.md) and
+[Network u32 tree and RTTI census](channel-dispatch-tree.md).
 
-2. **`channel->vtable[2]()`** - the channel's "commit"-style hook,
-   which is what would actually invoke the looked-up handler. The
-   handler resolves at runtime via the tree-lookup result placed in
-   the channel's state.
+What this does not show: the page earlier assumed that `FUN_004e5ca0`
+resolves a per-opcode handler. The cited instructions show a size comparison
+and a u32-keyed tree on `owner+8`. The key is the dword at `[pkt+4]`, which
+no cited instruction ties to an opcode. The opcode word at `[pkt+2]` is not
+read in this body.
 
-## Bridge to per-receiver dispatch
-
-The chain so far:
+## Where opcode dispatch happens
 
 ```
 network packet
    down
-FUN_004e20a0 (channel-control opcodes 1/2/0xe/0x11 inline, else ->)
+FUN_00dae520 (dequeue)
    down
-FUN_004e5ff0 (channel-bound - calls channel->vtable[1/2])
+FUN_004e20a0 (outer loop)
    down
-FUN_004e5ca0 (tree-walk lookup of per-opcode handler)
+FUN_004dc690 (zone consumer, called at 0x004e221d)
    down
-???
+direct switch targets, or 0x004dcfff -> actor lookup 0x004d9910
    down
-LuaActorImpl::vtable[slot] (the 35 slots mapped in actorimpl-receiver-dispatch.md)
-   down
-Receiver::Receive (Kick / RunEventFunction / EndEvent decomp)
+actor vtable slot +0x24
 ```
 
-The `???` link remains unidentified. The tree-lookup result is either:
-
-- **A Lua closure**, in which case the script-load registration code
-  is what binds opcodes to scripts, and finding that registration is
-  the way in. Channel uses the standard `Component::Lua::GameEngine`
-  closure-call infrastructure to invoke the closure, which then calls
-  `actor:methodN()` resolving to one of the 35 LuaActorImpl slots.
-
-- **A C++ function pointer** stored in the tree's leaf node, called
-  directly. The function would be a per-opcode handler that picks the
-  target actor and invokes `actor->lua_impl->vtable[slot]`.
-
-The static-analysis evidence for the Lua hypothesis: searches for
-`CALL [reg + disp32]` with disp = `slot * 4` for any of the 35 mapped
-slots return **zero hits**. This rules out
-direct C++ virtual dispatch - the call must go through some
-indirection that the static analysis isn't catching, and Lua VM
-closures are the natural fit.
-
-## Interpretation
-
-The available static evidence establishes these points:
-
-- **Confirms the dispatch is NOT a simple static C++ vtable call** -
-  Lua-VM-driven dispatch is the most likely model, so analysis should follow the
-  `Component::Lua::GameEngine` closure-call path rather than searching
-  for more vtable-disp call sites.
-- **Confirms `FUN_004e5ca0` is the per-opcode lookup helper** - the
-  tree contents and script-load registration edge are not established
-  here, so the full opcode -> handler map remains unresolved.
-
-The script-load registration that populates the tree remains unidentified.
+The shared receiver path at `0x004dcfff` calls an actor-owned virtual
+slot. That is a direct C++ virtual call and not a Lua closure call. Opcodes
+`0x0157..0x016a` also appear in a second switch at `0x0089f66c`, see
+[Client opcode handling bounds](opcode-handling-bounds.md#a-second-consumer-switch).
+The bodies behind the switch targets and the actor receivers are covered by
+[ActorImpl receiver dispatch](actorimpl-receiver-dispatch.md).
 
 ## Cross-references
 
+- [`opcode-handling-bounds.md`](opcode-handling-bounds.md) - bounds and
+  consumers for all three channels
 - `docs/net/network-dispatch-paths.md` - FUN_00dae520
   dummy-callback dispatch - the input to FUN_004e20a0)
 - `docs/net/actorimpl-receiver-dispatch.md` - the

@@ -54,5 +54,8 @@ live streams, or that they relate to `Sqex::Socket::RUDP2::RUDPImpl`.
 
 ## Cross-references
 
+- [`opcode-handling-bounds.md`](opcode-handling-bounds.md) covers the opcode
+  consumers: the zone switch at `0x004DC690`, the chat router at `0x004D8D10`
+  and the lobby Reply Handler path. The tree on this page is not one of them.
 - [`packet-dispatch-router.md`](packet-dispatch-router.md)
 - [`application-hierarchy.md`](../resource/application-hierarchy.md)

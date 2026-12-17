@@ -73,12 +73,41 @@ its slot 9. The set follows from the range tests and the table cells above.
 
 `0x0005`, `0x000D`, and `0x0010` also use slot 9, on the one object at
 dispatcher `+0x4E0` instead of a looked-up element. See
-[Layout element](seam-layout-staging.md#layout-element). Before either switch,
-the dispatcher calls `0x004CE190`, whose switch covers only `0x01C3..0x01E1`.
-Which of the element-routed opcodes a CharaElement admits while its rebuild
+[Layout element](seam-layout-staging.md#layout-element). Which of the element-routed opcodes a CharaElement admits while its rebuild
 gate is closed is owned by
 `xivl-client-structs:docs/client-architecture.md`, "The per-actor rebuild
 transaction".
+
+## Pre-switch at 0x004CE190
+
+The dispatcher begins with a gate: the byte at `[edi+0x54B]` and the result
+of the call to `0x00575740`. When either is set, only opcode `4` continues and
+every other opcode jumps to `0x004DD3A9`. After the gate and before either
+switch, the dispatcher calls `0x004CE190` at `0x004DC715`.
+
+`0x004CE190` reads the opcode word at `[eax+2]`, adds `-0x1C3`, bounds the
+result at `0x1E`, and jumps through the 31-entry dword table at `0x004CE38C`.
+Out of range values go to `0x004CE388`, which is `RET 8`. The covered range is
+`0x01C3..0x01E1`, and all 31 entries have a case body. Each of the 31
+case bodies adds `0x10` to the record pointer to form the payload address and
+calls one function:
+
+| Opcodes | Case bodies | Callees |
+|---|---|---|
+| `0x01C3`, `0x01C4`, `0x01C5` | `0x004CE1BD`, `0x004CE1CC`, `0x004CE1AE` | `0x004C9B20`, `0x004C9B70`, `0x004B5EF0` |
+| `0x01C6`, `0x01C7`, `0x01C8` | `0x004CE1F9`, `0x004CE1EA`, `0x004CE1DB` | `0x004C9D60`, `0x004B5F50`, `0x004C9BB0` |
+| `0x01C9..0x01CE` | `0x004CE208..0x004CE253`, stride `0x0F` | `0x004CDB60`, `0x004C9FF0`, `0x004CDCF0`, `0x004CA410`, `0x004CA600`, `0x004CA7E0` |
+| `0x01CF..0x01D6` | `0x004CE262..0x004CE2CB`, stride `0x0F` | `0x004C3DE0`, `0x004B6030`, `0x004CA9D0`, `0x004B60C0`, `0x004B6140`, `0x004B6160`, `0x004CAA30`, `0x004B61B0` |
+| `0x01D7..0x01DD` | `0x004CE2DA..0x004CE334`, stride `0x0F` | `0x004B61F0`, `0x004B6210`, `0x004B6230`, `0x004B6250`, `0x004B6270`, `0x004B6290`, `0x004B62C0` |
+| `0x01DE` | `0x004CE352` | `0x004D0DA0` |
+| `0x01DF` | `0x004CE361` | `0x004C77B0` |
+| `0x01E0` | `0x004CE376` | `0x004C78A0` |
+| `0x01E1` | `0x004CE343` | `0x004B6320` |
+
+Opcode `0x01C2` is below the range and has a dedicated `RET 0Ch` stub in the
+Down callback dispatcher but no consumer found in either switch. See
+[Client opcode handling bounds](opcode-handling-bounds.md) for the full bounds
+across channels. The payload and role of each callee are not covered here.
 
 ## Target dwords
 
