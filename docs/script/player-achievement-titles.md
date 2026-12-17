@@ -389,6 +389,67 @@ established. The five artifact records retain null ordinals. Placeholder intent
 and historical awardability do not justify assigning them bit 0 or another
 guessed ordinal.
 
+### Popup admission, defer branch and latest vector
+
+STATIC: `0x0057CE20` subtracts 0x65 from its argument and, for a result of
+at most 0x7BD, jumps through the 1982-entry table at `0x0057CE3C`. Entry
+target `0x0057CE35` returns AL 1 and `0x0057CE38` (and every argument outside
+the table) returns AL 0. The table holds 591 entries that target
+`0x0057CE35` and 1391 that target `0x0057CE38`. The accepted ids are
+101-118, 201-295, 401-412, 501-511, 601-648, 701-811, 901-914,
+1001-1106, 1201-1220, 1222-1226, 1301-1310, 1401-1406, 1501-1565, 2001,
+2006, 2011 and 2016-2082. None of the twelve master ids that `0x0057CD30`
+accepts (100, 200, 400, 500, 600, 700, 900, 1000, 1200, 1300, 1400, 1500)
+is in the table. Rows 1107, 1108, 1109, 1110 and 1221 are not accepted
+either (1221 is the one gap inside 1201-1226). The table
+was read from the PE of the pinned `ffxivgame.exe` with Python and
+cross-checked against the decompilation of `0x0057CE20`.
+
+STATIC: `0x00704430` (the `AchievementIdReceiver` handler) runs these steps
+in order for the dword it receives:
+
+1. `0x006EDEE0` (the earn writer) on the state at `+0x114`.
+2. Return unless `0x0057CE20` or `0x0057CD30` accepts the id.
+3. Load the dword at self `+0xF8` and call `0x00892FE0`, which returns
+   whether the dword at that object `+8` is nonzero. When it is nonzero, the
+   id is appended to the vector at self `+0x118` through `0x00723C60` and the
+   handler returns, with no Lua call.
+4. Otherwise return when `0x0057CD30` accepts the id.
+5. Otherwise call Lua `_onReceiveAchievementId` on the receiver with two
+   arguments: the id through `0x00585020` and one cell built at
+   `0x00704512` from the byte 0 that `0x00704509` stores at stack `+0x17`
+   through `0x00748BF0`, which stores tag 2 (Boolean, see
+   `xivl-client-structs:docs/door-initialization-native-contract.md`,
+   tag 2 reads) through `0x00583E30`. The second argument is therefore
+   `false`.
+
+The popup call therefore happens exactly for the ids `0x0057CE20` accepts,
+with `unlockFlag == false`, when step 3 does not defer. Which ids are
+deferred, and the code that drains the vector at self `+0x118`, are not
+traced. `0x00892FE0` is called with the dword at self `+0xF8`, the first
+dword of a 16 byte member initialized at `0x006F36A9` beside members at
+`+0xE8`, `+0x108` and `+0x118`. That this dword's `+8` word reads nonzero
+only while an iterator over that member is live is INFERRED from the shape
+of the member and is not established.
+
+STATIC: the actor dispatch for `0x019B` selects byte-map entry 13 at
+`0x0058D994+(0x019B-0x0135)` and jump-table cell `0x0058D964` (table base
+`0x0058D930`), target `0x0058D5B1`. That arm forwards the application data
+after the incoming `+0x10` header through `0x005751B0`, which selects
+implementation vtable `+0x124`, slot 73. `LuaActorImpl` slot 73 is
+`0x0075A4A0`, a bare `ret 4`. `NullActorImpl` slot 73 is `0x0076CFF0`, which
+obtains the pending initializer object through `0x0076A3F0` and assigns the
+range `[payload, payload+0x20)` to the vector at object `+0x34` through
+`0x00784760`. The vector therefore holds 32 application bytes, eight
+dwords. `0x0075D3B0` passes it to `0x006EEA70` at `0x0075D3E8` when its
+element count is nonzero (after the `0x006EDB70` call for the `+0x24`
+vector), and `0x006EEA70` adds 0x80 to the achievement state and jumps to the
+vector assignment `0x00722C70`. The dword vector at state `+0x84` through
+`+0x88` that the `0x006EDEE0` shift writes (the eight entry recent list, shifted by
+`0x006EDEE0` when `0x0057CE20` accepts the id, see
+`xivl-client-structs:docs/player-misc-native-contract.md`, "Achievement state and title") is therefore replaced by the eight
+dwords of the latest `0x019B` payload during initialization.
+
 ### `_hasAchievementTitle` argument boundary
 
 STATIC: `0x00705BD0` first maps its numeric input through `0x0070F910`.
