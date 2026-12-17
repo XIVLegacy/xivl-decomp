@@ -343,6 +343,39 @@ The clamp bounds 1.5 and 10.0 are the setter constants documented on the
 [indexed float page](indexed-float-clamp.md). They are the radius limits of
 slots 0 and 1. Slots 2 and 3 are not written by the traced handlers.
 
+## Held zoom keys
+
+STATIC. The `ZoomCamera` row of `key_config` has binding type 2, the axis type
+of [held keys](camera-held-keys-and-lock-aim.md#held-key-pair), so its
+keyboard slots take the entries of that page in the same order. Front is the
+first slot (O, with NumPad9 as the second key) and takes the entry of Up. Back
+is the second slot (P, with NumPad3) and takes the entry of Down. The pair
+that reaches the command is therefore (0, -100) while Front is held, (0, 100)
+while Back is held and (0, 0) while neither or both are, with the slot names of the `MoveCameraFront1$` family in
+`xivl-client-data:docs/movement-binding-rows.md`, "Camera movement rows". The `ZoomCamera` arm sends the second value times
+0.015625 as event `0x17` (`0x00566E96..0x00566EEE`), so a held Front sends -1.5625
+and a held Back 1.5625. Command 23 stores it at `+0x424`.
+
+STATIC. The key 0 update `0x007F3BA0` reads `+0x424` at `0x007F4061` and
+compares it with the float zero at `0x01086650`. A nonzero value computes
+`+0x424 * dt / 10.0` (the double 10.0 at `0x00F67848`), adds it to the level
+radius at ctx `+0x84` (`0x007F40A1..0x007F40AD`), reads slot 0 through
+`0x0060E970`, adds the same step and stores it through the clamp setter
+`0x00611350` (`0x007F40B5..0x007F40CE`). The direction-dot arm at
+`0x007F41B9..0x007F426B` then clamps the level radius between the greater of
+`R - 1` and 1.5 and the slot 0 value `R` read after that store, see the
+[endpoint queries](camera-transform-inputs.md#key-0-endpoint-queries-and-smoothing).
+The command requests no context key, so a held zoom key keeps key 0 or key 2.
+The key 2 tick `0x007F5450` applies the float to slot 0 with divisor 10.0 and
+the key 3 tick `0x007F4E90` applies it to the first person zoom with divisor 50.0.
+
+Client consequence. A held Front shrinks the third person radius at
+`1.5625 / 10.0` per update unit through the 1.5 to 10.0 clamp, a held Back
+grows it, and neither raises the first person toggle that the wheel raises.
+The key 0 update carries the step into its level radius as well. First person
+moves the 0 to 1 zoom at `1.5625 / 50.0` per update unit. The update unit rate
+is the open [update clock](#update-pipeline-and-command-receiver) question.
+
 Client consequence. The third-person wheel step is 0.4 per notch and its radius
 limits are 1.5 and 10.0. Zoom in past 1.5 toggles to first person. Wheel input in first person
 changes a 0 to 1 zoom that maps to the field of view below.
