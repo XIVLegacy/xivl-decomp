@@ -124,6 +124,22 @@ Button therefore holds Center on both axes until another write.
 How a templated Button's ContentPresenter consumes the two values, and the
 defaults of classes derived from Button, were not traced.
 
+### Alignment text with no matching word
+
+STATIC. The horizontal reader `0x00914670` compares the property text with
+`Left` (`0x0106877C`), `Center` (`0x01068784`) and `Right` (`0x0106878C`)
+through `__stricmp` at `0x009D244E` and stores 0, 1 or 2 at
+`0x00914692`, `0x009146B4` and `0x009146D6`. A text that matches none
+stores 3 at `0x009146DB`, the fallthrough with no further comparison, so
+`Stretch` and any other text, including empty text, give the same value 3.
+The vertical reader `0x00914730` compares `0x010687B4`, `Center`
+(`0x010687B8`) and `Bottom` (`0x010687C0`) and stores 0, 1 and 2 at
+`0x00914752`, `0x00914774` and `0x00914796`. Its fallthrough stores 3 at
+`0x0091479B`. The resolver `0x00916310` returns its first argument for text
+that does not start with `@`, so a literal reaches the readers unchanged
+(INFERRED from the branch at the `@` test, the same route the matching words
+take). Both readers have no failure return of their own.
+
 ## Conditional Frame publication
 
 The [ordinary control peer factory](sqwt-icon-control-textures.md#observed-ordinary-control-to-renderer)
