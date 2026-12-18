@@ -22,8 +22,9 @@ reproduced.
   derive from `Sqwt::ResourceDictionary`.
 - A binding with an XPath does not copy data. It writes a handle to the XML
   node, or one attribute string of the current row, into the target property.
-- `ItemsSource` receives the handle and builds one item for each child of the
-  node. Each item has its row as `DataContext`, and the item templates read row
+- `ItemsSource` receives the handle and reads the row scope from the resolved
+  object. For an external SML maker that scope is the selected element's
+  parent. Each item has its row as `DataContext`, and its template can read
   attributes with `XPath=@name` bindings.
 - The three forms use only two XPath shapes, a slash path on the list and an
   at-sign path on the row. The evaluator also supports bracket predicates and
@@ -63,9 +64,9 @@ The markup declares a data source inside a window resource dictionary.
 
 Of the makers, 274 carry `x:Key`, `XPath` and `Name`, 18 add `Source`, a file
 that preloads the document, and 5 carry only `x:Key` and `XPath` (MEASURED).
-The `Source` makers belong to the config key forms and the staff roll, not to
-the three forms of this page (MEASURED). Declared `XPath` values have the shape `/N` in
-271 elements and `/N/N` in 41 (MEASURED).
+The `Source` makers belong to the config key forms and the staff roll
+(MEASURED). Declared `XPath` values have the shape `/N` in 271 elements and
+`/N/N` in 41 (MEASURED).
 
 The base class arrays reached from the object locators of both classes in
 [`ffxivgame.rtti.json`](../../config/ffxivgame.rtti.json) list
@@ -95,6 +96,59 @@ not start with `/`. It cuts the first segment at the next `/`, finds the child
 of that name in the child vector at node `+0xBC` and recurses on the rest. A
 path of `/` alone returns the node. With the create flag it appends a missing
 child and continues (STATIC for the walk, create flag included).
+
+### External SML documents
+
+STATIC. The property change at `0x009835E0` uses jump-table cell
+`0x00983804` for Source (index 4), entering `0x009836A2`. It releases an
+earlier owned document at dictionary `+0xC0`. The nonempty Source arm
+with `+0x64` bit `0x20` clear passes the path to the named-file reader
+`0x009104A0` at `0x0098371D`. Given a nonempty result and successful
+allocation, the arm constructs the document at `+0xC0`, parses the returned
+span at `0x00983783 -> 0x00DC2C60`, and supplies that document to the
+Document setter at `0x00983795 -> 0x00982D40`. This is the owned-document
+route. The separate bit-set arm calls `0x00983290`.
+[Named-file reader](damage-plate-numeric-presentation.md).
+
+STATIC. Document change cell `0x009837F4` selects `0x00983629`, which
+calls virtual `+0x38` with the current Document at `0x00983654`. On
+`SqwtXmlDataMaker` vtable `0x0106C904`, cell `0x0106C93C` selects
+`0x00944AE0`. The call at `0x00944AE8` reaches `0x00982EF0` and then
+`0x00982DA0`, reselecting XPathNode in the new document. The adjacent
+XPathNode change cell `0x0106C940` selects `0x00944B00`, which copies the
+selected element's `+0x10` pointer into the maker's row root at `+0x204`
+when nonnull (`0x00944B59..0x00944B5C`).
+
+STATIC. The SML tag parser appends each element through `0x00DC34E0`,
+which writes the parent pointer at DOM_Node `+0x08` (`0x00DC34E5`).
+Its Sqwt element factory `0x009828E0` returns the DOM_Node base at complete
+XmlElement `+0x08`. The parent pointer is thus complete XmlElement
+`+0x10`. For `/root/config`, the absolute selector returns the first
+`config` element. The ItemsSource setter then reads its parent as the row
+scope, so it can enumerate the sibling `config` rows in document order.
+Likewise `/root/info[@replace=KeyOperate2]` starts with an `info` handle,
+then searches that element's parent's child vector for the first matching
+attribute under the [predicate evaluator](#evaluation).
+
+MEASURED. The standard Keyboard Settings form declares
+`configWindow_data` with `Source=common/configkeyWindow.sml` and
+`XPath=/root/config`. Its paired `keyinfo_data` declares
+`Source=common/configkeyinfo.sml` and `XPath=/root/info`. The first file
+has eight sibling config records. Its first record's `info1` and `info2`
+attribute values name separate XPath bindings to the second maker. Resolving
+the predicates `@replace=KeyOperate1` and `@replace=KeyOperate2` against
+the second file's siblings selects ordinals 191 and 192 of 206 respectively,
+counting from 1. Both omit `table`. The first Window list uses `listitem1`,
+and none of its eight records supplies a `template` attribute. The stock
+ItemTemplate applies on either selector branch.
+[Installed resource identities and label consumers](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels).
+
+Reproduce the named SML files with the cited carrier hashes and the basename
+decoder, and inspect the cited control flow with Ghidra CLI and LLVM objdump
+21.0.0 on the pinned x86 PE. This trace covers the owned-document arm,
+the selected element and its parent, and the observed sibling query. The
+alternate loader mode, other external source shapes, load failures, native
+KeyName publication and final list realization remain separate conditions.
 
 ### SqwtXmlDataMaker rows
 
@@ -195,10 +249,15 @@ The evaluator `0x009993C0` runs on every update of the binding. It first reads
 the source property into a working string `W`. The handle string is the lookup
 key of an object in a thread-local table (`0x00916860`, table at thread block
 `+0x1C` plus `0x2118`), and `0x00918FD0` casts the result to `Sqwt::Object`.
-The row and list handles are these objects. The evaluator then resets the child
-range of the node to `0` to `0xFFFF` through virtual slot 5 of
-`Sqwt::Xml::XmlElemenBase` (`0x0099AE30`), and branches on the first character
-of the `XPath`.
+The row and list handles are these objects. The evaluator loads the pointer
+at object `+0x10` at `0x009994A9`. When that pointer casts to
+`Sqwt::Xml::XmlElemenBase`, it resets its child range to `0` through `0xFFFF`
+via slot 5 (`0x009994CB..0x009994D9`, `0x0099AE30`). It then branches on
+the first character of the `XPath`.
+
+The reference model summarizes predicate results in terms of the row scope.
+For the external SML route that scope is the selected element's parent, as
+shown by the attribute-predicate trace below.
 
 | Shape | Result | Label |
 |---|---|---|
@@ -229,9 +288,15 @@ of the `XPath`.
   `0x00999A23`).
 
 The attribute predicate reads the name between `@` and `=` and the value
-between `=` and `]`. It asks the child list for the first child with that
-attribute pair and writes the handle of the child (INFERRED, the list lookup at
-`0x00DC2F00` is not decoded). The position predicate splits the text after `[`
+between `=` and `]` (`0x0099963E..0x0099968F`). It uses the pointer read at
+`0x009994A9` and calls its virtual `+0x20` for the child list, then calls
+`0x00DC2F00` at `0x009996C9`. That helper walks the vector in order
+(`0x00DC2F06..0x00DC2F62`), calls each element's attribute getter at virtual
+`+0x1C`, skips the missing-value sentinel and uses `0x00445D20` for exact
+string equality. It returns the first matching element, or zero for a miss.
+A matching element that passes the cast supplies the new handle
+(`0x009996CE..0x009996EF`). A miss leaves the original handle in `W`.
+The position predicate splits the text after `[`
 on `[`, `]` and space. It starts with the zero-based bounds `0` and
 `count - 1`. After `position() ge N` or `N le position()` it sets both bounds
 to the larger of themselves and `N`, and after `position() le N` or
@@ -313,8 +378,10 @@ changes.
 
 The string setter `0x00965220` handles `ItemsSource` as index 6 (jump table
 `0x009654A0`). It resolves the handle string to an object, stores it at control
-`+0x354`, copies the object payload pointer to `+0x46C` and queues a refresh
-(STATIC, `0x0096536D`). A handle that resolves to nothing clears the items
+`+0x354`, copies the object's `+0x10` pointer to `+0x46C` at
+`0x0096539D..0x009653A0`, and requests a refresh. For a selected
+external SML element, this is its parent DOM node.
+A handle that resolves to nothing clears the items
 (`0x00961100`). The `ItemTemplate` string is at `+0x344` and the
 `ItemTemplateSelector` string at `+0x34C`.
 
@@ -917,7 +984,10 @@ the three forms. No form uses a `position()` predicate, `text()`,
 - Feed the MainMenuWidget and AchievementPopupWidget lists from the script list natives by Name. Their bindings use only the slash and at-sign shapes, so the bracket predicates and text() need no support for these forms.
 - Build the Type, SsdMarker and MapMarker lists of MiniMapWidget from their sheets by XmlFormat and Row, feed the GlMarker list from whatever feeds GLMakerData (UNKNOWN, see Open, so the binding layer's choice is CALIBRATION), and pass the four Source properties of the map control as list handles.
 
-The client facts behind the rule, restated as contract lines:
+The client facts behind the reference model follow. Its `node` in the
+ItemsSource rule already denotes the row scope. The external SML path
+first resolves the handle to a selected element, then uses its parent
+as that scope.
 
 - A data source is a ResourceDictionary entry declared by a SqwtXmlDataMaker or RaptureSsdDataReader element and keyed by its x:Key.
 - A binding with an XPath reads the XPathNode property of its source when the XPath starts with a slash and the DataContext property of its source otherwise.
