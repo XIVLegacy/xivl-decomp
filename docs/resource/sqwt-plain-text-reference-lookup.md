@@ -1575,3 +1575,84 @@ replay the cited column-12 rows in group 0. Check the enabled rows,
 cumulative offsets, XOR string frames and glyph records with the
 [English backing recipe](#uistr-01-selected-english-backing-strings) and
 the bitmap's [16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
+
+### Selected English Fixed Keys tab captions
+
+MEASURED. The standard `widget/ConfigKeyboardWidget.form` is 12617 bytes,
+SHA-256 `bd003d64d8c135063bfc19e01986f8bdb82328bf8590ff46c1c15eda1fb660b5`.
+Its matching `widget/ConfigKeyboardWidget.tpl` is 8557 bytes, SHA-256
+`5d5fcca1c4df415c4efbfbe25d84548d055384d267c5827179a40980ce123bc9`.
+The basename decodes retain 12609 and 8549 bytes, respectively. The form
+declares `TabItem_Fixation` at zero-based index 7, header `@1401` and
+`TBI_basis` (decoded line 110). Its `ListBox_Fixation` at line 112 uses
+`LIB_basis`, height 260, `FontSize=@3610`, horizontal scroll visibility
+Disabled and local `IsHitTestVisible=False`. The ListBox omits `ItemsSource`
+and `ItemTemplate`.
+
+MEASURED. Form lines 113-117 supply five authored `ListBoxItem` children.
+Each declares `ContentTemplate` for the static resource `listitem2` and
+two local string references. The selected template occupies lines 63-114.
+Three `TBL_null` TextBlocks bind OneWay from their `TemplatedParent` to
+`StringData.Value0`, `StringData.Value1` and `StringData.Value2` at lines
+94, 101 and 109. The second and third leaves declare `Focusable=False`.
+The authored items leave `Value2` and `Value3` unset. This template uses
+neither a `KeyConfigControl` nor a profile-specific key alias.
+
+MEASURED. The following order comes from the authored children. Each
+reference is enabled in [English block 0](#uistr-01-selected-english-backing-strings).
+Each data span in `0x0B4502B5` contains one complete obfuscated string
+frame. Lengths count decoded text bytes and exclude the terminating NUL.
+
+| Fixed Keys index | `StringData.Value0` row | Title span | Title bytes | `StringData.Value1` row | Value span | Value bytes |
+| ---: | ---: | --- | ---: | ---: | --- | ---: |
+| 0 | 1408 | `[6622,6642)` | 16 | 1411 | `[6685,6692)` | 3 |
+| 1 | 1409 | `[6642,6664)` | 18 | 1412 | `[6692,6706)` | 10 |
+| 2 | 1410 | `[6664,6685)` | 17 | 1413 | `[6706,6719)` | 9 |
+| 3 | 1553 | `[9354,9373)` | 15 | 1554 | `[9373,9399)` | 22 |
+| 4 | 1555 | `[9399,9426)` | 23 | 1556 | `[9426,9436)` | 6 |
+
+Header row 1401 spans `[6523,6537)` and gives ten text bytes with SHA-256
+`422489eadf742624c4f22114b73fabf16cb3315d65af82559b4b5051e73e05ff`.
+Prefix each title and value body with its little-endian 16-bit byte
+length, exclude the terminator and concatenate title then value for each
+item in authored order. The 159 framed bytes have SHA-256
+`93a446b3bef7b565106f02bd013c40d219a71dc983befbebdc097f8a2a4804eb`.
+The [authenticated type-0 bitmap `0x000C0002`](bitmap-font-container.md#retail-resources)
+has positive-width, positive-height records for all 27 distinct non-space
+title and header scalars and all 19 non-space value scalars.
+
+STATIC. The [qualified StringData registrations](sqwt-qualified-property-lookup.md#finite-context-constructor-registrations)
+identify the four property descriptors independently of the markup. The
+[TemplatedParent parser arm](sqwt-binding-source-arms.md#pre-parser-arms)
+calls the receiver's virtual `+0x24` slot at `0x00911C19..0x00911C28`.
+The [named DataTemplate application](sqwt-qualified-property-lookup.md#actionmenu-macro-contenttemplate-literals)
+supplies the current owner to resource lookup at `0x0099AFDE..0x0099B04A`.
+The [ListBoxItem ContentControl chain](sqwt-listbox-constructed-parts.md#emote-list-row-press-and-the-next-vertical-key)
+uses constructor call `0x0099E16A` and hook `0x0107B0C0 -> 0x00934A50`.
+A changed, admitted ContentTemplate with a nonnull root can request
+that root as Content at `0x009359E4..0x009359FF`, followed by the ordinary
+presenter callback at `0x00935AEF -> 0x009349B0`. These are generic joins.
+The selected `listitem2` resource, its attachment on the five authored
+items and successful effective caption reads remain conditions.
+
+INFERRED. With those current rows retained, the declared 20-high backgrounds
+give a 100-unit row extent at that height against the local height of 260.
+That simple extent fits before any scroll. The
+[constructed viewer](sqwt-listbox-constructed-parts.md#constructed-item-viewport)
+applies the actual clip separately. The arranged extent, effective viewport
+and live drawing remain unobserved.
+
+MEASURED. `listitem2` declares its help separately at template lines 65-82.
+`MouseEnter` and `GotAnchor` request `KeyConfig.Message2`. Its setter reads
+`StringData.Value3` on the templated owner and targets `TextBlock_HelpText`.
+`MouseLeave` and `LostAnchor` request `KeyConfig.MessageClear`, whose setter
+supplies no `Text` value. The template's direct `Focusable=False` setter is
+at line 84. This source establishes the declared help and focus operands.
+Native event delivery, actual focus, later `Value3` writes and the effective
+help text remain unobserved.
+
+Reproduce by authenticating and basename-decoding the two carriers, checking
+the five local reference pairs against the selected template, and verifying
+the enabled rows, cumulative offsets, XOR frames and bitmap records with the
+[English backing recipe](#uistr-01-selected-english-backing-strings) and
+the bitmap's [16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
