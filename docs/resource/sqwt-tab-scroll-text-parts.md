@@ -60,9 +60,9 @@ layout and unresolved style-part behavior remain UNKNOWN.
   branches, INFERRED for the meaning of the action byte.
 - When SelectedIndex is not -1 at an add, the handler appends the content
   element of the last TabItem to the SelectedContentPanel children unless that
-  element's parent already is the panel, and sets it Hidden, so every tab
-  content is a child of the panel from add time. STATIC for the calls, INFERRED
-  for the content element and for the parent field at +0x240.
+  element's parent already is the panel, and sets the appended element Hidden.
+  STATIC for the calls, INFERRED for the content element and parent field at
+  +0x240.
 - The content element of a selected TabItem is appended to the
   SelectedContentPanel children and set Visible, and the content of a deselected
   TabItem is set Hidden. STATIC for the calls, INFERRED for the content element.
@@ -531,10 +531,8 @@ the handler. STATIC for the branches.
   field at `+0x240` is the parent. With no items the cast gives no item and the
   handler ends.
 
-Every tab content is therefore a child of the `SelectedContentPanel` from the
-moment its item is added, Hidden unless it is the selection. The selection
-changed handler at `0x009BBB00` sets `IsSelected` false on removed items and true
-on added items. For each added item it appends the item's content element to the
+The selection changed handler at `0x009BBB00` sets `IsSelected` false on removed
+items and true on added items. For each added item it appends its content to the
 `SelectedContentPanel` children unless the field at `+0x240` already holds the
 panel, sets the content Visible, and for removed items it sets the content
 Hidden. STATIC for the calls, INFERRED for the content element.
@@ -558,6 +556,26 @@ The `LogWidget` template addresses the panel by the path
 `TabControl_Log:TabItem_1` and `TabControl_Log:TabItem_2`, so those names are
 part of the contract. The panel path animates `VisualOpacity` in storyboards.
 INFERRED.
+
+### Layout of hidden tab content
+
+STATIC. `SelectedContentPanel` runs child measure at `0x0092A2A2 -> 0x0093CD90`
+and child arrange at `0x0092A384 -> 0x0093A870` for each child returned by
+its enumerator. The child wrappers compare the local Visibility byte at
+`+0x158` with zero. In measure, `0x0093CE91` and `0x0093CFA7` choose a zero
+size for `Collapsed` and call the child's measure override for nonzero
+values. Arrange at `0x0093A8C1` selects a zero rectangle for `Collapsed` or
+the caller's rectangle otherwise. On the arrange dispatch path, `0x0093A9AF` skips
+the rectangle cache write for zero, and the override call at `0x0093A9E4`
+uses the selected rectangle. Thus `Hidden` (1) can take the same local
+measure and arrange paths as `Visible` (2).
+
+Reproduce the calls and branches with LLVM objdump 21.0.0 i386 disassembly
+of the [pinned executable](#identity-and-method). The separate
+[ListBox generation pass](sqwt-listbox-constructed-parts.md#finite-visible-range-predicate-and-search-qualification)
+still requires a nonzero viewport height, a generator and any applicable
+virtualization predicates. The actual viewport and attached KeyConfigControl
+set for any hidden Keyboard tab during the Type A refresh remain UNKNOWN.
 
 ## ScrollViewer and ScrollContentPresenter
 
@@ -610,9 +628,9 @@ The computed visibility uses the Visibility values below (0 Collapsed, 1 Hidden,
 
 STATIC. The `LogWidget` chat menu `ScrollViewer` sets `Auto`, so its bar shows
 only while its content exceeds the viewport, and each `LogControl` sets
-`AutoHidden`, so its bar stays Hidden until the log exceeds the viewport. How
-Hidden and Collapsed differ in layout follows the Visibility rules of the layout
-core, which this page does not trace. INFERRED.
+`AutoHidden`, so its bar stays Hidden until the log exceeds the viewport.
+See [the local layout branches](#layout-of-hidden-tab-content) for how measure
+and arrange use the element's Visibility. INFERRED.
 
 The scrollbar visibility text is parsed by `0x00914460` and written by
 `0x00914500`. The compare is the C-locale ASCII case-folding compare at
