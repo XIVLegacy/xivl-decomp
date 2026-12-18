@@ -445,6 +445,61 @@ UNKNOWN. Original-client input and focus settlement, Save and close
 delivery, persistence, and reopening or dispatch with the edited map
 remain unobserved.
 
+### First Movement forward edit save text
+
+MEASURED. The [first Movement row](../resource/sqwt-plain-text-reference-lookup.md#selected-english-movement-tab-captions)
+selects `MoveCharaForward1` through `info1` at zero-based
+`configkeyinfo.sml` ordinal 20. Its remark is empty. With the retained
+constructor table, the primary uses group 0. In the authenticated
+English Layout0 [forward binding](#english-profile-0-forward-slot),
+`key_config` row 4, column 12, supplies it at zero-based comma slot 2
+as `UpKey1` for `RaptureCommands.MoveCharacter`. The same row supplies
+`MoveCharaForward2` as `UpKey2` with NumPad8.
+
+MEASURED. The pinned PE name table has no entry for code `0x5A`.
+No group 0 keyboard slot in the selected column supplies that code,
+including literal keys and modified alias defaults. Neither the
+[fresh group](#fresh-map-replay) nor the
+[group with the Window secondary Y edit](#first-window-secondary-edit-save-text)
+holds Z. In the selected column, code `0x57` occurs only at
+`MoveCharaForward1`. Code `0x5A` is the inclusive upper endpoint of
+the `0x41..0x5A` interval of the [Camera-supplied default range](#shared-key-readiness-and-one-window-example)
+and is outside the shared `configkey` range.
+
+INFERRED. With the ranges populated and retained, the current first
+Movement primary TextBlock holding focus, and an admitted unmodified Z
+KeyDown, the [capture writer](#admission-conflict-and-write) can replace
+W with Z at `MoveCharaForward1`. The reverse name lookup at
+`0x00682E7D -> 0x00946EA0` takes the character fallback. The Movement
+info record supplies no local key or character range.
+
+The independent replay modeled the [ordered Save writer](#what-the-save-path-writes)
+and applied the native saved replacement rules over fresh maps in both
+cases. Each complete output retained 194 group 0 aliases and 12 group 1
+aliases, with zero duplicate clears on replay.
+
+| Starting map | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Fresh English profile 0 | 5128 | `2cfe10c664c58148f71b61836f768055dc683f159220d5886824b1bc9b9efbe9` |
+| English profile 0 with Window `KeyOperate2=Y` | 5129 | `5c4da003b21e3b74e20beff3badc7dee78c46a1345f788c6a869d5e3f6fbcbcc` |
+
+In each case only `MoveCharaForward1` changes from its starting map.
+NumPad8 stays in `MoveCharaForward2`, the second run retains Y in
+`KeyOperate2`, and group 0 has no W holder after the edit. The implied
+row 4 substitution makes Z the primary forward key and keeps NumPad8
+as secondary.
+
+To reproduce, verify both starting maps and scan group 0's selected
+keyboard slots using the [forward binding recipe](#english-profile-0-forward-slot).
+Check the endpoint and PE name table, apply just the primary edit to
+each starting map, and emit both ordered groups. Replay each complete
+output against a fresh copy and compare every alias, the duplicate
+clear count and both output hashes.
+
+UNKNOWN. Original-client pointer focus, shared-range readiness at input
+time, Save delivery, persistence and live movement after substitution
+remain unobserved.
+
 ## Capture into the current alias map
 
 MEASURED. The [standard Keyboard form and template](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
