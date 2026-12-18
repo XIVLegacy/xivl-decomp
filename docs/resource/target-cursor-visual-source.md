@@ -107,9 +107,14 @@ active. The [mask publication and handler](../actor/window-actor-anchor-producer
 can send operation `0x1B` to the selected WindowActor. For the ordinary
 cursor the show path requests `0x202` and the refusal path requests `2`.
 If delivered to that owner, both select the depth-linear scale family.
-The show value also selects the second retention stage. Delivery and
-actual viewport placement remain conditional. The show comparison and
-the image value are separate inputs. STATIC.
+The floating nameplate's base mask is 8 (`0x00564CAF`). The shared OR at
+`0x00562F23` requests `0x208` when that child takes the show arm.
+Its bit `0x08` selects the `1.5 * P(d, 0.0075)` family and the same
+camera tail as the centered child. The piecewise `P` and both scale
+families are defined in [Context parent scale](../actor/window-actor-anchor-producer.md#context-parent-scale).
+Both show masks select the [second retention stage](../actor/window-actor-anchor-producer.md#retention-filters-and-publication).
+Delivery and actual viewport placement remain conditional. The show
+comparison and the image value are separate inputs. STATIC.
 
 ## Active stance control
 
