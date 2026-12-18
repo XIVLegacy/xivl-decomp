@@ -67,9 +67,9 @@ STATIC. For group `j`, `0x00682A20` finds the start of the text, runs the scan
   `std::map` per group (`0x01340FC8 + 12 * j`).
 - Default pass. `0x00682930` clears the map for a profile other than 1 (profile 1
   fills only an empty map) and runs the scan over the generated text with the
-  insert flag. A name the map holds is replaced and a new name is inserted
-  (`0x00682703..0x006827CE`), so the last token of a name in the generated text
-  sets its default.
+  insert flag. A name the map holds is replaced in token order, and a new
+  name is inserted (`0x00682703..0x006827CE`). A later token can also clear
+  an earlier entry through the [duplicate rule](#duplicate-keys).
   When `0x00682A20` receives param_4 0 and param_5 1 it first makes an extra
   `0x00682930` call with insert flag 1 and replace flag 0, before the call
   described here.
@@ -85,18 +85,30 @@ STATIC. For group `j`, `0x00682A20` finds the start of the text, runs the scan
 
 ## Duplicate keys
 
-STATIC. For a found name with a nonempty value, `0x006825E6` calls
-`0x00681AD0` before the entry is replaced. The call sits in the found-name
-branch and no test of the insert flag precedes it, so the default pass reaches it
-too for a name the generated text repeats, and the saved pass reaches it for
-every token whose name the map holds. It walks the group map and parses
-each other entry's value with `0x00946CD0` into a key code and three modifier
-flags. For the first entry whose code equals the new value's, and either the
-modifier flags match or one of the two names has no `$` (the set at
-`0x01340FE0` holds the names without `$`, filled by `0x00686210` in the default
-pass), it assigns an empty string to that entry's value (`0x00681C11`).
-A token read from a text therefore steals a key from the first other holder in
-name order, so the final map can differ from the plain token values.
+STATIC. In the found-name branch, `0x006825B0` calls `0x00685BB0` to erase
+the existing map node. The following length check at
+`0x006825B5..0x006825BC` skips duplicate handling for an empty incoming
+value. Otherwise `0x006825E6` parses the incoming value and `0x00682612`
+calls `0x00681AD0` before inserting the replacement. The default and saved
+passes take the same found-name path. An absent name takes the separate
+insert-flag check at `0x00682703..0x0068270B` and does not search for a
+duplicate.
+
+The duplicate helper walks the remaining entries of the current group in
+name order and parses each value with `0x00946CD0`. It tests key-code equality
+at `0x00681B7D..0x00681B81`. Matching codes qualify when the three modifier
+flags match or either name occurs in the set at `0x01340FE0`
+(`0x00681B83..0x00681BDD`). The default pass adds names without a `$` to
+that set at `0x00682811..0x00682823`. The helper clears the first qualifying
+entry's value at `0x00681C0A..0x00681C14` and returns without scanning the
+rest of the map.
+
+The key parser checks the first space-delimited word against the 90
+pointer-and-code pairs at `0x012E2D68` in file order
+(`0x00946D43..0x00946D92`). The ordinary compare folds ASCII case
+(`0x009D244E -> 0x009D2346`). `Return` and `Enter` both supply code 13.
+The unmatched branch can read a hex code or the first UTF-8 code point.
+The modifier checks at `0x00946E1C..0x00946E66` read the incoming key text.
 
 ## What the save path writes
 
@@ -229,29 +241,74 @@ fresh tab control when the constructor value survives to the items
 callback. Focus and later visibility or selection writes remain separate.
 [First visible tab](../resource/sqwt-tab-scroll-text-parts.md#tabcontrol).
 
-MEASURED. Under the English profile 0 source conditions above, read column 12
-of the same authenticated triple. Walk both enable pairs and decode each row
-in the definition's column order. Scan the selected cells for the aliases
-named by the Window maker. The first two primary defaults are `Enter` and
-`Escape` in group 0, at rows 10-14 and 20-21 respectively. The following
-table records the group 1 source rows for both aliases of each remaining
-Window row. The name columns omit the substitution marker where present.
+### Generated token order
 
-| Window row | Primary alias | Secondary alias | Source rows | Primary default |
-| ---: | --- | --- | --- | --- |
-| 3 | `KeyLeftFocus1` | `KeyLeftFocus2` | 1001-1006 | `Left` |
-| 4 | `KeyUpFocus1` | `KeyUpFocus2` | 1007-1018 | `UP` |
-| 5 | `KeyRightFocus1` | `KeyRightFocus2` | 1019-1024 | `Right` |
-| 6 | `KeyDownFocus1` | `KeyDownFocus2` | 1025-1036 | `Down` |
-| 7 | `KeyNextTab1` | `KeyNextTab2` | 1039-1040 | `Tab` |
-| 8 | `KeyPrevTab1` | `KeyPrevTab2` | 1037-1038 | `Tab Shift` |
+STATIC. Ghidra CLI and LLVM objdump 21.0.0 of the pinned executable show
+`0x00553340` walking each enabled range in ascending row order
+(`0x00553442..0x00553455`, `0x00553A71..0x00553A82`). A column-0 value
+other than `**` appends a list node at `0x005534C7..0x005534DF`.
+A selected binding cell other than `**` appends an entry to the current
+node at `0x00553621..0x0055363D`. Generator `0x0054F340` starts at the
+heads of those lists for group j (`0x0054F38D..0x0054F3F2`) and follows
+their forward links at `0x00551E82` and `0x00551E98`.
 
-All eight secondary defaults are empty values inside existing alias tokens.
-The direction rows' independent modifier field can be `**`, `Control`
-or `Alt`. The previous-tab default carries its Shift in the alias value.
-These source defaults and ordinals are inputs to the native substitution
-map and localized KeyName formatter. Repeated defaults, overrides and
-current property admission still determine the effective caption.
+Type 0 enters `0x0054F4BA`. The no-hyphen single-key branch emits the
+selected cell as a verbatim quoted `Key` value at `0x0054F7E4`.
+A cell holding `[@Name=]` is nonempty and emits a token with an empty
+default. Type 2 enters `0x0054FC07` and emits nonempty comma slots in order
+as separate quoted attributes. The row modifier field has its own
+`Modifiers` attribute and stays outside the token value.
+[Axis attribute order](player-movement-command-origin.md#configuration-text-and-substitutions).
+
+MEASURED. In the authenticated standard `key_config`, all 310 enabled
+rows have a nonempty column 12. No column-0 or selected binding cell is
+`**`, so every row creates its own entry. Group 0 has 180 type-0 cells
+consisting of one alias token and four type-2 cells with alias slots.
+Rows 1, 2, 4 and 5 contribute 4, 8, 8 and 4 tokens respectively. Each
+has eleven comma slots. Group 1 has 40 type-0 alias cells followed by
+eight literal pad cells. No other selected cells or nonbinding fields
+contain an alias token. Literal keys therefore contribute no map entry.
+
+### Fresh map replay
+
+INFERRED. A completed standard GameMaster source with English column 12,
+profile 0 and an empty saved `keyconfig` string yields the values below
+when the client gathers both default maps. The replay uses 204 tokens
+and produces 194 names in group 0. The only repeated names there are
+`KeyOperate1` and `KeyOperate2` (five tokens each) and `KeyCancel1` and
+`KeyCancel2` (two each). Across all group 0 aliases, code 13 occurs only
+in `KeyOperate1` and code 27 only in `KeyCancel1`. Group 1 has 40 tokens
+and 12 names. Each repeated direction alias holds its own key code.
+`KeyNextTab1` and `KeyPrevTab1` share code 9, but each occurs once and
+takes the absent-name insertion path. The replay clears no other
+holders in either group.
+
+| Window row | Group | Primary alias | Secondary alias | Source rows | Final primary value | Key code |
+| ---: | ---: | --- | --- | --- | --- | ---: |
+| 1 | 0 | `KeyOperate1` | `KeyOperate2` | 10-19 | `Enter` | 13 |
+| 2 | 0 | `KeyCancel1` | `KeyCancel2` | 20-23 | `Escape` | 27 |
+| 3 | 1 | `KeyLeftFocus1` | `KeyLeftFocus2` | 1001-1006 | `Left` | 37 |
+| 4 | 1 | `KeyUpFocus1` | `KeyUpFocus2` | 1007-1018 | `UP` | 38 |
+| 5 | 1 | `KeyRightFocus1` | `KeyRightFocus2` | 1019-1024 | `Right` | 39 |
+| 6 | 1 | `KeyDownFocus1` | `KeyDownFocus2` | 1025-1036 | `Down` | 40 |
+| 7 | 1 | `KeyNextTab1` | `KeyNextTab2` | 1039-1040 | `Tab` | 9 |
+| 8 | 1 | `KeyPrevTab1` | `KeyPrevTab2` | 1037-1038 | `Tab Shift` | 9 |
+
+All eight secondary entries are present with an empty value and key
+code 0. Only `KeyPrevTab1` supplies a modifier flag, Shift, in its
+alias value. The other row modifier fields do not enter the map.
+
+To reproduce, check the [source definitions and hashes](https://github.com/XIVLegacy/xivl-client-data/blob/0954bdf30d5216855e5db35bd3b620934e6547dc/docs/movement-binding-rows.md#retained-source-definitions)
+for the definition `0x01030169` and its data, enable and offset files.
+Walk both enable pairs and decode each row from its cumulative offsets
+in definition order. For each group, walk the selected column in
+row order and keep only the quoted tokens emitted by the two generator
+arms above. Replay the [default and duplicate branches](#duplicate-keys)
+from an empty map, retaining empty values. Compare key codes against the
+PE name table and fallback rules, and keep the separate group maps
+through the empty saved pass. This replay establishes the map contents
+after the stated gather. The source completion order at first control
+use, later writes and label rendering remain separate.
 [Native label producer](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
 and [localized caption reader](../resource/sqwt-plain-text-reference-lookup.md#uppercase-d-prefix-and-native-key-labels).
 
@@ -259,7 +316,4 @@ and [localized caption reader](../resource/sqwt-plain-text-reference-lookup.md#u
 
 - UNKNOWN. Which control writes a changed value into the map before a save, and
   whether the stored text is ever written by another path.
-- UNKNOWN. The key name table at `0x012E2D68` (90 pairs) decides code equality
-  for the duplicate step. Names that share a code, such as `Return` and
-  `Enter`, are one key there.
 - UNKNOWN. Whether a missing character game file calls the listener.
