@@ -108,10 +108,10 @@ records, so the listed rows bind the same gesture whichever column is chosen.
 owns which of `key_config`, `key_config2` and `key_config3` the client
 selects.
 
-Reading event `+0x7C` as the row's column 10 value, so that `Enter` decides and
-`Escape` clears, is `INFERRED`. The native copy of a row parameter into the
-event was not traced. For `ChangeTargetMouseCursor` the same event slots `+0x7C`
-and `+0x80` carry the click coordinates (`STATIC` at `0x00565F4F` to
+The [MoveFocus binding path](../resource/sqwt-window-trigger-order.md#actionmenu-show-and-focus-retirement)
+copies the row's integer into event `+0x7C` at `0x0092917C..0x00929187`.
+For `ChangeTargetMouseCursor` the same event slots `+0x7C` and `+0x80`
+carry the click coordinates (`STATIC` at `0x00565F4F` to
 `0x00565F68`).
 
 ## Command objects
@@ -167,8 +167,9 @@ branches that the counter or the pick predicate blocks (`0x00566079`,
 a sent packet. The
 [keyboard routed events](../input/keyboard-movement-bindings.md#routed-key-down-and-key-up)
 page shows that event `+0x10` initially points at `+0x19`, so the gate byte is
-a handled flag (`INFERRED`). Whether rows 10 and 11 consume an `Enter` event
-before row 12 reaches this handler is `UNKNOWN`.
+a handled flag (`INFERRED`). The
+[qualified Desktop Enter route](#desktop-enter-without-a-target) gives one
+case in which rows 10 and 11 can leave the key for row 12.
 
 The `TargetElement` constructor stores 1 at `+0xA0` and `+0xA1`
 (`0x00566921`, `0x00566928`). `0x004DAF00` stores 0 at `+0xA0` at `0x004DAF71`
@@ -231,6 +232,155 @@ For `MoveFocus` value 9 (`0x0056607D` to `0x0056608A`, `STATIC`):
 a target exists. The handler has no other decide call than `0x00565F87` and
 `0x0056609B` (`STATIC`).
 
+## Desktop Enter without a target
+
+MEASURED. The installed [profile-0 defaults](../script/main-menu-command-route.md#decide-and-chat-input)
+give unmodified Enter to rows 10, 11 and 12 in that order.
+They request LogControlPressKey, Operate and MoveFocus with integer 9.
+The three ordinary rows carry neither repeat nor HandledEventsToo.
+Profile 0's explicit Chat requests are Space at row 24 and slash at
+row 26. Row 25 has an empty default. The `key_config3` default
+puts Chat on Enter at row 24 and uses NumPad0 for rows 10-12.
+The [profile selection](../input/escape-key-routing.md#sheet-selector)
+and substitutions still determine the live collection.
+
+STATIC. On the Desktop focus path, the keyboard global `0x01357020`
+holds the current Desktop interface. The
+[null-target routing](../input/escape-key-routing.md#null-target-route)
+requires a nonnull focus global and a matching pair
+(`0x0091EEBD..0x0091EEC3`, `0x0091F0A0..0x0091F0D0`).
+`TargetElement` enrolls its input interface at `0x00566A34..0x00566A37`.
+Its inactive-route bit admits it as another pair before the Desktop.
+The root PreviewKeyDown handler `0x004D8600` calls `0x009221F0`,
+then checks special key codes `0x2C` and `0x81` at `0x004D8622`
+and `0x004D864A`. Enter's code `0x0D` takes neither extra arm.
+The preview still needs to leave the key unhandled. The root
+KeyDown thunk `0x004D71B0` reaches the provider binding walk through
+`0x0091F440`.
+
+MEASURED. The installed standard Desktop form and template carry no
+local Enter binding for these commands, no consumed LogControlPressKey
+or Operate, and no command trigger for either.
+
+| Carrier | Encoded bytes and SHA-256 | Decoded bytes and SHA-256 |
+| --- | --- | --- |
+| `common/Desktop.form` | 2444, `c1c55278e57ea5cd557bc14e26fb751ab2bd1d77d637f5e250bd46529186a24e` | 2436, `77d8afa6d2f225bdf679aa1dc57e838c52a711b0a3ee319a6c9fe3a9f3ceb659` |
+| `common/Desktop.tpl` | 1125, `4fa48cf4a82e7804b34b7664aa28e8fb11884a4ae1b7be234027e95775dcc7ee` | 1117, `9c3190eecf730374c758a62a29c94367b0e58bff7dbda2ee329cc469f6796987` |
+
+The standard [LogWidget form](../resource/sqwt-tab-scroll-text-parts.md#logwidget-declared-hit-filters)
+declares IsEnableKeyWait False on its two LogControls at lines 32
+and 35. Its local Return binding is on the ChatInput TextBox
+at line 80 and applies when that editor owns the key. An active
+NpcSay wait or another shown modal remains a separate input owner.
+
+STATIC. Row 10's container fan-out
+`0x004D9EB2..0x004D9EC2 -> 0x004DA015..0x004DA0D4`
+sets handled when a registered LogControl.PressKey execution
+returns 1. The [press routine and wait state](../resource/logcontrol-key-wait.md#logcontrol-handler)
+require a cached module and a pending wait. Row 11 has native
+Operate consumers on focused controls, including Button and
+LogControl. The Desktop and TargetElement Executed bodies have
+no direct Operate case. Given current Desktop focus, no
+waiting log, no local binding or editor, and no other handler or
+subscription that claims either command, rows 10 and 11 can leave
+the key unhandled. The
+[binding walker](../resource/world-select-help-phase.md#default-enter-binding-order)
+tests that flag at `0x0092119F..0x009211AD`, marks it after
+a successful Execute at `0x0092126D`, and stops on changed collection
+serial at `0x00921259`.
+
+STATIC. For an admitted row 12 visit, `0x00565E15..0x00565E39`
+requires a clear handled byte, a current cursor and a nonzero
+TargetElement enable byte at `+0xA0`. The MoveFocus(9) match at
+`0x0056607D..0x0056608A` reads
+the target pointer at cursor `+0x0C`. If it is null, the
+RaptureUserControl counter must be zero at `0x005660C1..0x005660C5`.
+State `+0x9C` then receives kind 3 at `0x005660CE`.
+The call at `0x005660D8` requests the
+[mode-1 nearest walk](target-cycle-and-pick.md#nearest).
+Its current candidate predicate, range and facing score still
+apply. The sender call at `0x005660E7` selects the returned
+actor on the current cursor. When the walk returns no winner the
+wrapper returns the local CharaElement at `0x00565651..0x0056566E`
+without another predicate test. This arm selects a target without
+issuing Decide.
+
+### Direct Targeting predicate
+
+STATIC. The [native candidate path](target-cycle-and-pick.md#predicate-native-layer)
+passes kind 3 through `0x0055E6F0 -> 0x00562C00` and the
+LuaActorImpl bridge `0x0075D710 -> 0x008A36C0 -> 0x006FE720`.
+The ordinary `0x006FE87E..0x006FE919` arm requests
+`DesktopWidget._onCheckTargetable(number, actor, kind)` with the
+native cursor index plus one. The early cursor and control checks
+still apply. The alternate nearest-selector state at DesktopWidget
+`+0x78` uses a different callback.
+
+The installed Desktop connector carrier
+`client/script/n1635q/65rzqvun1635q_7vww57qvs.le.lpb` is 213487
+bytes, SHA-256
+`0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425`.
+Its 213474-byte Lua payload has SHA-256
+`685a0a6dda2d4ae6fe06a9c684e57efd7e819938e145cb1a4a65df56555bd621`.
+In zero-based PCs, root 112-113 installs `root/proto37` as
+`_onCheckTargetable`. Its initial mask check, nil candidate,
+current cursor, GM mode and lock-on branches precede the kind checks.
+On ordinary current cursor 1 for a nonnil actor, PCs 32-38 refuse
+exact false from `isValidTarget`. Kind 3 then calls `getConfigFlag(34)`
+at PC 50 (decoded offset 38022). The
+[config record mapping](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/config-target-widget-contract.md#desktop-work-mapping)
+gives Lua group/key 3/22 and native group/key 2/21, `direct_target`,
+default 0. Config category `root/proto484` PCs 181-185 supplies that
+pair. `root/proto488` PC 10 requests the current record and
+`root/proto491` PCs 2-7 returns true only for numeric 1.
+
+With value 0, the kind-3 branch keeps the mode check at
+`root/proto37` PCs 90-98. With value 1, it clears that requirement
+at PCs 51-54. The actor's earlier validity, native eligibility,
+range, facing and score still qualify the result. Kind 2
+(the mouse pick path) already skips this mode check without reading
+work 34 at PCs 40-44. A target already held takes the separate
+Decide branch and makes no kind-3 candidate search.
+
+The earlier `isValidTarget` (`root/proto38`) refuses a false
+`isPropertyEnabled(2)` at PCs 2-6. For a dead actor it also refuses
+when `getConfigFlag(43)` is true or `checkEnemyModeTarget` is true
+at PCs 8-22. Work 43 is `use_sub_target` at Lua group/key 3/31,
+default 1, and applies before the Direct Targeting read. Work 42
+is `hate_target_mode` at Lua group/key 3/30, default 0. Where the
+mode check still applies, mode 2 calls `checkPlayerModeTarget`
+(`root/proto42` PCs 2-10), mode 3 tests party membership
+(PCs 31-44), and mode 4 applies the enemy and invalid-enmity tests
+(PCs 13-28). The invalid-enmity helper requires exact true for
+active mode, work 42 and `checkTargetInBattle`, and hate type 1
+(`root/proto41` PCs 4-21). The other-mode arm at
+`root/proto42` PCs 49-76 uses work 42 only in active mode. That
+arm requires enemy eligibility with the flag on and rejects hate
+type 1 when the battle check is true. Direct Targeting skips the
+mode check, including these work-42 restrictions where they
+would have applied.
+
+INFERRED sufficient case. With the qualified Desktop key path,
+an empty main cursor, mode 2, and an otherwise admissible living
+enemy in the facing walk, work 34 equal to 0 lets the mode reject
+that enemy. Work 34 equal to 1 lets it compete. If that is the only
+eligible nonplayer candidate and its score is positive, the first
+case falls back to the player and the second selects the enemy.
+Actual focus assignment, other live handlers, saved substitutions,
+current actor geometry and final server delivery remain conditions.
+An active editor, other input profiles and other gestures retain
+their own admission and dispatch rules.
+
+To reproduce, decode the installed keyboard rows as linked above.
+Decode the Desktop and LogWidget resources under `client/sqwt`
+with basename-keyed `xivl-tools:tools/blowfish.py` and verify the
+hashes. Decode the connector using
+`xivl-client-scripts:tools/retail_script.py` (`decode_lpb`) and read
+through EOF with `tools/build_quest_contracts.py` (`ChunkReader`,
+`instruction`) at the config mapping revision linked above. Verify
+the focus-pair gates, binding order and command dispatch against
+the pinned PE with Ghidra 12.1.4 and LLVM objdump 21.0.0.
+
 ## Cycle `0x005639B0`
 
 The routine takes the event, a start identity and the wrap argument, and
@@ -277,9 +427,10 @@ only when record dword 0 is 2 (`0x00DAE103`), and the senders store `0xCC` or
 No body in this chain reads a global or debug variable. The only absolute data
 operand in `0x00565E10`, `0x005639B0`, `0x00562C60`, `0x00562D30`,
 `0x00561BB0`, `0x004D6D10`, `0x004E0240` and `0x00DAE010` is the stack cookie
-`0x012EA8B0` (`STATIC` for those bodies). The native routing from a key gesture
-to slot 65, and from a `UILuaCommands` gesture to `0x00896AF0`, was not traced,
-so a gate upstream of the handler is not excluded (`UNKNOWN`).
+`0x012EA8B0` (`STATIC` for those bodies). The
+[qualified Desktop Enter route](#desktop-enter-without-a-target) names the
+upstream routes for one default key. Other route conditions remain current
+inputs, including delivery of a `UILuaCommands` gesture to `0x00896AF0`.
 
 ## Active Mode key
 
