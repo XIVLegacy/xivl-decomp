@@ -170,9 +170,10 @@ Pad Decide and Cancel use `RDown` on rows 34-36 and `RRight` on rows
 MEASURED. Rows 1-4 separately bind `RaptureCommands.Chat2` to `A-Z`,
 Shift plus `A-Z`, `1-0`, and Space. All have parameter kind 1 and parameter
 text `**`, with the handled-event flag set. They occupy `[0,481)` of the
-data resource. UNKNOWN. Native `Chat2` argument publication and prefill,
-the active character's actual saved mode, and live delivery of the
-movement, Decide and Cancel events remain unobserved.
+data resource. The [bare-letter Chat2 route](../script/main-menu-command-route.md#alternate-profile-chat2-key-replay)
+supplies the virtual key to the stock editor's replay command. The
+qualified callback requests a platform key press and release. Realized
+prefill and live delivery remain unobserved.
 
 Reproduce by authenticating the five resources, decoding each enabled
 row to the end of its cumulative offset span, and comparing columns 3

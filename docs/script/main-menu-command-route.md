@@ -290,8 +290,8 @@ default slash binding, alone requests append of `/` (`main/f62` PCs 80 to 85).
 `appendStringForChatControl` `main/f7` PCs 0 to 24 rechecks widget focus
 and reads the current fixed text before concatenation at PC 9. It sends
 `ApplicationCommands.ImeOff` for the slash literal. The prefill follows
-focus admission. `RaptureCommands.Chat2` and the channel shortcuts have
-separate arms.
+focus admission. [Alternate profile Chat2](#alternate-profile-chat2-key-replay)
+and the channel shortcuts have separate arms.
 
 OBSERVED. `LogWidget.getChatInputText` `main/f33` PCs 0 to 2 tail-calls
 `getFixedText` for `TextBox_ChatInput`. In `widgetbaseclass_common`
@@ -325,6 +325,71 @@ through table cell `0x00551EE0`. It emits a `CharBinding` with `/` as the
 `Char` (`0x0054FABA..0x0054FAE6`), which takes the text event route. The
 keyboard/text branches establish conditional record processing. Physical
 record pairing and a live focus transfer remain unobserved.
+
+### Alternate profile Chat2 key replay
+
+MEASURED. The [English profile-1 selection](../input/escape-key-routing.md#english-profile-1-at-character-entry)
+uses group-0 row 1 of `key_config2` for unmodified A through Z. The row
+occupies `[0,117)` in `0x010302FE`. The binding type is 0, column 4 is
+`**`, columns 5 and 6 are zero and HandledEventsToo (column 7) is set.
+The command is `RaptureCommands.Chat2`. Parameter columns 9 and 10
+hold 1 and `**`.
+
+STATIC. The range matcher tests the bounds at
+`0x0068C61A..0x0068C63A`. It reads the key from the original event at
+`0x0068C63C`, constructs the kind-1 parameter at `0x0068C641` and
+copies it into the binding parameter at `0x0068C651..0x0068C654`.
+`0x0068C674..0x0068C67C` compares the modifier mask. For an admitted
+bare A key event this supplies virtual-key integer 65.
+
+OBSERVED. The Desktop connector registers Chat2 in `main/f0` PCs 346
+through 348. `main/f62` uses the mode and sender gates described above.
+Its Chat2 arm, PCs 88 through 109, requires static slot 2 to be shown
+and input enabled. It sends `Log.FadeIn` to slot 3 and calls
+`startChatInputForPadMode` on slot 2 with the original operand.
+`widget/logwidget` `main/f8` PCs 0 through 4 request `App.KeyDown` on
+`TextBox_ChatInput` with that operand.
+
+STATIC. The selected RaptureTextBox Executed cell `0x00FC1570`
+points to `0x0066A3C0`. It checks the handled byte at
+`0x0066A3C6..0x0066A3CE`. The `App.KeyDown` arm at
+`0x0066A3F2..0x0066A41E` reads flag `0x01356F31` through
+`0x0091B590`. With that flag clear, it requests focus through receiver
+slot `+0x38` and forwards the low parameter byte at event `+0x7C`
+through keyboard service slot `+0x18`. The arm marks the event handled.
+The selected keyboard device table `0x00FA2E64` puts `0x00547290` in
+that slot. This entry requires device `+0x268` nonzero and calls slot
+`+0x18` of the object at device `+0x264`.
+
+STATIC. The Rapture constructor retains the result of `0x00D31640` at
+interface `+0x48` (`0x004B3645..0x004B365B`). The seventh explicit
+MainModule constructor argument takes that field at
+`0x004B367A..0x004B3682`. `0x004DC4B8..0x004DC4C7` forwards it to
+the keyboard device constructor, which stores it at `+0x264` at
+`0x0054C716`. `0x00D3168F` installs the `Sqex::Input::KeyboardDevice`
+table `0x011104C0`. The `+0x18` entry `0x00D31610` requests a USER32
+`keybd_event` pair at `0x00D31623` and `0x00D3162C`. Both calls carry
+the forwarded virtual key and zero scan code and extra info. Flags 0
+and 2 request the press and release.
+
+STATIC. The device initializes `+0x268` to zero at `0x0054C71C`.
+The Rapture update copies the platform queue into interface `+0xE4`
+and passes that address to the MainModule update at
+`0x004B3D89..0x004B3DCC`. The keyboard update receives the pointer
+through `0x004D65C2..0x004D65C9` and retains it in `+0x268` at
+`0x00552E97`. The queue address is distinct from the platform object.
+[MainModule update](../input/sqwt-rapture-mouse-device.md).
+[Keyboard input record consumer](../resource/logcontrol-key-wait.md).
+
+INFERRED. With the current platform and queue retained and the command
+received by the eligible editor, the selected bare A path requests a
+pair for virtual key `0x41`. OS acceptance, focus at replay, IME and the
+resulting editor text remain unknown.
+
+Reproduce with the authenticated sheet and Lua chunks listed above.
+Compare the row span and flags, inspect the named zero-based Lua
+instruction ranges and match the native instructions on the pinned
+1.23b PE with Ghidra disassembly and LLVM objdump.
 
 ## Desktop branch
 
