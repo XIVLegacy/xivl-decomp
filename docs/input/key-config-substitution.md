@@ -545,6 +545,7 @@ margin. The form and its two template imports declare no
 at line 87 declares Height 260, `LIB_basis`, the Camera maker's
 `/root/config` binding, `ItemTemplate=listitem1` and
 `SqwtDefaultTemplateSelector`.
+[Selected Camera captions and info rows](../resource/sqwt-plain-text-reference-lookup.md#selected-english-camera-tab-captions).
 
 INFERRED. An unhandled left release routed from the arranged Camera or
 Window header can select its index through the [ordinary tab route](sqwt-tab-header-selection.md#release-to-selectedindex).
