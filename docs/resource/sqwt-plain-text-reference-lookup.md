@@ -1136,3 +1136,147 @@ Movement maker, info ordinals and text rows listed here. The surviving
 conditions are current tab and row realization, effective caption
 writes, clipping and rendering. Original-client drawing, focus and
 edits remain unobserved.
+
+### Selected English Targeting tab captions
+
+MEASURED. The [authenticated standard Keyboard form](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+declares `TabItem_Target` at zero-based index 3, header `@1481` and
+`TBI_basis` (decoded line 90). Line 11 declares `configTarget_data` from
+`common/configkeyTarget.sml`. `ListBox_Character` at line 92 binds the
+maker's `/root/config` result and uses `listitem1` with
+`SqwtDefaultTemplateSelector`. It declares `LIB_basis`, height 260,
+`FontSize=@3610`, horizontal scrolling Disabled and local
+`IsHitTestVisible=False`. It omits a local vertical visibility override.
+
+`common/configkeyTarget.sml` has 7559 bytes, SHA-256
+`80db79856592254b066d84ebb85743021696c0a6be24c8a88b3ebd51bc3003d2`.
+The basename decode retains 7551 bytes, SHA-256
+`a7e803141d6dfc9d4e6ce1f99611e0e4d79823c5cdbb4db0f0db88f37a38ca6c`.
+Its 24 rows supply only `text`, `remark`, `info1` and `info2`, and
+every remark is empty. The 48 predicates resolve to zero-based ordinals
+36-83 of the shared authenticated `common/configkeyinfo.sml`. Each record
+contains only `replace`, so the retained constructor table selects
+group 0. These records supply neither shared range attribute.
+
+INFERRED. The completed [fresh English profile 0 map](../input/key-config-substitution.md#fresh-map-replay)
+with an empty saved string supplies the operands below. Sheet rows use
+Layout0, column 12. All 48 slots exist. The four literal captions include
+one with a prefix, and the 20 reference captions include one with a prefix.
+The other 24 slots are empty. The
+[formatter](#uppercase-d-prefix-and-native-key-labels) puts the Shift
+label from row 1498 before both the localized Tab reference and the
+literal T, with its installed trailing plus sign. No selected value uses
+Control or Alt. See also [target shortcut bindings](../input/target-shortcut-routing.md#default-keys).
+
+| Targeting index | Title row | Info ordinals | Primary alias | Secondary alias | Primary operand | Secondary operand | Sheet rows |
+| ---: | ---: | --- | --- | --- | --- | --- | --- |
+| 0 | 1434 | 36, 37 | `KeyNextTarget1` | `KeyNextTarget2` | 90009 | 90096 | 67, 68 |
+| 1 | 1543 | 38, 39 | `KeyPrevTarget1` | `KeyPrevTarget2` | 1498 then 90009 | Empty | 69, 70 |
+| 2 | 1528 | 40, 41 | `KeyRightTarget1` | `KeyRightTarget2` | 90039 | Empty | 71, 72 |
+| 3 | 1527 | 42, 43 | `KeyLeftTarget1` | `KeyLeftTarget2` | 90037 | Empty | 73, 74 |
+| 4 | 1497 | 44, 45 | `KeyNextEnemyTarget1` | `KeyNextEnemyTarget2` | `T` | Empty | 75, 76 |
+| 5 | 1544 | 46, 47 | `KeyPrevEnemyTarget1` | `KeyPrevEnemyTarget2` | 1498 then `T` | Empty | 77, 78 |
+| 6 | 1540 | 48, 49 | `KeyNextBattleTarget1` | `KeyNextBattleTarget2` | Empty | Empty | 79, 80 |
+| 7 | 1545 | 50, 51 | `KeyPrevBattleTarget1` | `KeyPrevBattleTarget2` | Empty | Empty | 81, 82 |
+| 8 | 1529 | 54, 55 | `KeyChangeNextTargetCircle1` | `KeyChangeNextTargetCircle2` | 90040 | Empty | 85, 86 |
+| 9 | 1533 | 56, 57 | `KeyChangePrevTargetCircle1` | `KeyChangePrevTargetCircle2` | 90038 | Empty | 87, 88 |
+| 10 | 1438 | 52, 53 | `KeyTargetLockOn1` | `KeyTargetLockOn2` | `C` | 90106 | 83, 84 |
+| 11 | 1489 | 58, 59 | `KeyFaceTowardTarget1` | `KeyFaceTowardTarget2` | `H` | Empty | 89, 90 |
+| 12 | 1435 | 60, 61 | `KeyMyselfLockOn1` | `KeyMyselfLockOn2` | 90112 | Empty | 91, 92 |
+| 13 | 1467 | 62, 63 | `KeyPartyMemberLockOn1` | `KeyPartyMemberLockOn1_2` | 90113 | Empty | 93, 94 |
+| 14 | 1468 | 64, 65 | `KeyPartyMemberLockOn2` | `KeyPartyMemberLockOn2_2` | 90114 | Empty | 95, 96 |
+| 15 | 1469 | 66, 67 | `KeyPartyMemberLockOn3` | `KeyPartyMemberLockOn3_2` | 90115 | Empty | 97, 98 |
+| 16 | 1470 | 68, 69 | `KeyPartyMemberLockOn4` | `KeyPartyMemberLockOn4_2` | 90116 | Empty | 99, 100 |
+| 17 | 1471 | 70, 71 | `KeyPartyMemberLockOn5` | `KeyPartyMemberLockOn5_2` | 90117 | Empty | 101, 102 |
+| 18 | 1472 | 72, 73 | `KeyPartyMemberLockOn6` | `KeyPartyMemberLockOn6_2` | 90118 | Empty | 103, 104 |
+| 19 | 1473 | 74, 75 | `KeyPartyMemberLockOn7` | `KeyPartyMemberLockOn7_2` | 90119 | Empty | 105, 106 |
+| 20 | 1490 | 76, 77 | `KeyLastAttackerLockOn1` | `KeyLastAttackerLockOn2` | 90120 | Empty | 107, 108 |
+| 21 | 1501 | 78, 79 | `KeyNearestEnemyLockOn1` | `KeyNearestEnemyLockOn2` | 90121 | Empty | 109, 110 |
+| 22 | 1466 | 80, 81 | `KeyNearestPCLockOn1` | `KeyNearestPCLockOn2` | 90122 | Empty | 111, 112 |
+| 23 | 1465 | 82, 83 | `KeyNearestNPCLockOn1` | `KeyNearestNPCLockOn2` | 90123 | Empty | 113, 114 |
+
+MEASURED. The 14 references below join the five Tab and arrow references
+already described for the Window tab. Their rows are enabled in
+[authenticated English block 2](#uistr-01-selected-english-backing-strings).
+Each span contains one complete obfuscated frame. Each decoded body
+contains printable ASCII without a slash.
+
+| Key code | Row | Data span | Text bytes excluding NUL | SHA-256 of text bytes |
+| ---: | ---: | --- | ---: | --- |
+| 96 | 90096 | `[123,131)` | 4 | `8f3f80c3653b548a1196233796a0eedb85100941c381739b7ecb5e87eb944267` |
+| 106 | 90106 | `[203,211)` | 4 | `c28ecbfc0665d4c42390c2d2cbb082905c465a6afaef1a5a3f2d32a49f99fb33` |
+| 112 | 90112 | `[243,249)` | 2 | `deae2d4d75857c1081f113bcfc950dca567dd5a2e14e6ac8fb8e5785ff4dd5ec` |
+| 113 | 90113 | `[249,255)` | 2 | `8e2de3335023201ffa4d803767bdf12790c58f4f241554c544bde8bf7b8455a4` |
+| 114 | 90114 | `[255,261)` | 2 | `7c96eb02cc9750d69a916f29575b273c86ce9518d958d287c9731997c4a6aaea` |
+| 115 | 90115 | `[261,267)` | 2 | `015b7913470194d2a46ead719afc7768a3c4e8af770766cfe7898d7d834c0362` |
+| 116 | 90116 | `[267,273)` | 2 | `6cd28ed32abf73d0d64218a8ce983fd5e460ac662b660a556b8939d9d6ae37a3` |
+| 117 | 90117 | `[273,279)` | 2 | `1c003eb26aa006fbb940e7ce2b87dd72b24af2ed825b8859cc35f6807c06cc46` |
+| 118 | 90118 | `[279,285)` | 2 | `d96b6ec75f4e3593b03024bae3146186e9a2fe18c5447874c39d533b2ebcd744` |
+| 119 | 90119 | `[285,291)` | 2 | `a39b6e5111fac52a197813638d2dc58070694e6d83a624e2915c3e2589acab8e` |
+| 120 | 90120 | `[291,297)` | 2 | `6d39eec870a24effe4bccfca294fe13412450f8dc626c7f079ce0e7fdf9751f3` |
+| 121 | 90121 | `[297,304)` | 3 | `fd6991f3e34a6f39c0b50675c4d02483d55dbfb3d2152e1e654f3c458f0644dd` |
+| 122 | 90122 | `[304,311)` | 3 | `e26fb6fa7b9fa285b15bfd3a2272d0c5c56b33bb5ae91b23cb412014ec697fa7` |
+| 123 | 90123 | `[311,318)` | 3 | `e3df0d3c1eac97d9103bd7ca27c1d02df29d3687a4850044ff975bc2424fbf50` |
+
+English block 0 supplies the 24 title rows and header as nonempty
+printable ASCII. In authored row order, prefix each decoded title body
+with its little-endian 16-bit byte length and exclude the string
+terminator. The resulting 480 framed bytes have SHA-256
+`c181279124d2f408ed1f3e58eaee3aacce5a600603b9ceec471875b0bd5499c9`.
+The separate header row 1481 spans `[7888,7901)` and gives
+9 text bytes with SHA-256
+`dfa4ae555e8f2e612d0d9be6cfe2f8b2b17be0fd10699f83ee5b9ac57cc34af5`.
+The authenticated bitmap `0x000C0002` has positive-width, positive-height
+glyphs for all 41 distinct non-space title and header scalars and all
+30 key-caption scalars, under the same conditional type-0 source.
+
+INFERRED. The declared 20-high backgrounds in `listitem1` would occupy
+480 units for the full list at that row height, against the local height
+of 260. The embedded ListBox viewer's vertical
+[Auto mode and bar factory](sqwt-listbox-constructed-parts.md#offset-application-and-scrollbar-geometry)
+qualify scrolling when the arranged extent exceeds its viewport.
+
+MEASURED. The list's local `IsHitTestVisible=False` coexists with local
+`IsHitTestVisible=True` on the two key caption leaves selected through
+`configtemplate1` (template lines 10-11, 46 and 56).
+
+INFERRED. The
+[child-first query](sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
+tests a descendant before its ancestor's self hit. With the measured
+values retained and ordinary selection, an admitted in-clip key
+TextBlock can be the original source.
+
+STATIC. In the pinned PE, LLVM objdump 21.0.0 identifies the TextBlock
+input table `0x0106E71C` from constructor store `0x00955857`. Reading
+the table and the retained KeyConfigControl input table puts the two
+MouseWheel cells `0x0106E790` and `0x00FC3D18` at the generic dispatcher
+`0x0091F270`. Their preview cells `0x0106E78C` and `0x00FC3D14` both
+select `0x0091C660`. The logical attachment call at `0x00931405`
+can reach `0x0091E180`, which writes the input parent at
+`0x0091E1B2`. The [route walker](../input/sqwt-pointer-route.md#dispatch-tables)
+collects those `+0x60` parents at `0x0091E2A6`. The authenticated
+Keyboard form and template, `common/WINBasis.tpl` and
+`common/default.style` supply no named wheel or VerticalOffset declarations.
+
+STATIC. The fresh bound-row arm at `0x00964DC2..0x00964DD8` calls
+ListBox generator cell `0x01071E20 -> 0x0096D0A0`. The new
+ListBoxItem reaches `0x009C3FE0` at `0x0096D126`. With the
+[retained panel host](../input/sqwt-creation-pointer-joins.md#resource-scope-at-the-row-write),
+that helper adds the row at `0x009C4028`. The panel callback attaches it
+logically at `0x009955EC -> 0x009313C0`.
+
+INFERRED. With an admitted key caption hit and its fresh row retained
+through the [constructed presenter and panel](sqwt-listbox-constructed-parts.md#constructed-item-viewport),
+the bubble collects the embedded viewer. The
+[ordinary wheel binding](sqwt-listbox-constructed-parts.md#ordinary-wheel-admission-and-step)
+requires an unhandled event, a visible target, a nonzero unmodified
+wheel gesture and admitted LineUpCommand execution. With panel
+`+0x32C` mask `0x04` clear, the signed step is 24 layout units.
+The realized hit, retained ancestry at the input tick, native viewport
+and draw remain unobserved.
+
+Reproduce by basename-decoding the named maker and shared info source.
+Resolve each pair in authored row order and replay the pinned sheet
+tokens. Check the enabled text spans, XOR string framing and hashes
+using the [backing recipe](#uistr-01-selected-english-backing-strings).
+Walk the authenticated bitmap's 16-bit lookup for the decoded scalars.
