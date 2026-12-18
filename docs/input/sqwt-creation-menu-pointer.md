@@ -494,6 +494,101 @@ on the identified executable at `0x00867040..0x00867178`,
 `0x00865340..0x0086549F`, and `0x006AFA24..0x006AFADC`.
 Resolve the phase and manager cells through the file-backed PE sections.
 
+### Large-row forward close
+
+STATIC. The [standard TemplatePhase carrier](sqwt-creation-pointer-joins.md#standard-templatephase-carrier-and-captions)
+binds four large rows in `system/bootup/BootupMenu.form`. An admitted
+large Button Click at `0x008D5D90` stores its tag `N-1` at phase
+`+0x2D8` and calls `0x00867040`. After the selected template record
+writes and the command `0x28` enqueue, `0x00867260` calls `0x008D62B0`.
+The helper passes the two retained counts, the selected large tag and
+small index -1 to `0x008D5E70` at `0x008D62C5`. The close guard at
+phase `+0x218` is tested at `0x008D5E88` and set at `0x008D5EA0`,
+before any close request. The Click and preview hooks read the same
+guard at `0x008D5D90` and `0x008D5DC0`.
+
+The helper sends `MenuClose_Title` to `Label_MenuTitle` at `0x008D5EC9`.
+Its large-row loop prefers the bound Button at `+0x260` and falls back
+to the corresponding Label (`0x008D5F1C..0x008D5F4D`). The selected
+tag matches the loop index at `0x008D5F4F` and sends `MenuClose_Slow`
+from literal `0x01062988` at `0x008D5F54..0x008D5F61`. The other
+large rows receive `MenuClose_Fast` from literal `0x01062998`.
+Small index -1 leaves every bound small row on the fast branch
+(`0x008D5F90`, `0x008D5FFF..0x008D601C`).
+
+MEASURED. In the authenticated [standard carrier pair](sqwt-creation-pointer-joins.md#standard-tribephase-carrier),
+`Label_MenuBig_1` through `Label_MenuBig_4` select
+`ControlTemplate_Label_Anime` in `BootupMenu.tpl` at lines 98, 107,
+116 and 125. The `MenuClose_Slow` trigger at lines 52-68 belongs to
+that Label template. Its Storyboard declares `BootupMenu.Finished`
+at line 54 and omits a CompletedCommandTarget and parameter. The
+`Canvas.Left` animation samples its current From value, moves to 500,
+and uses SpeedUp and SlowDown with strength 0.5. It has a 0.2-second
+BeginTime and 1.4-second Duration. `VisualOpacity` moves from 1 to 0
+with a 0.4-second BeginTime and 1.4-second Duration. The trigger also
+requests local IsHitTestVisible and IsEnabled false at zero key time,
+plays sound 21, sets `Grid_base.IsEnabled` false and stops `LostAnim`.
+The title and fast row Storyboards declare no completion command
+(lines 69-81, 193-199 and 264-275). The footer slow command at line
+250 belongs to a separate path.
+
+INFERRED for the retained Button-to-Label route and ordinary clocks.
+The [template attachment](../resource/sqwt-keyframe-target-binding.md#bootupmenu-pointer-and-anchor-trigger-delivery)
+joins the selected Button to its row Label. The trigger can receive the
+named command through that ancestry when routing admits it. The
+[group span and timer](#previous-and-exit-close) take the longest
+prepared child span, nominally 1.8 seconds here. The interval is from
+the admitted clock epoch. It does not establish an observed wall time
+or a particular presented terminal frame.
+
+STATIC. The [completion loader](../resource/sqwt-keyframe-target-binding.md#observed-page-storyboard-completion-target)
+seeds the target from the terminal markup owner at
+`0x00949D5C..0x00949D87`. For this selected template the owner is the
+row Label. `0x009AD450` disables the timer and clears the active byte
+at `0x009AD471` before the virtual hook call at `0x009AD478`.
+`0x009A6490` reads the command, target and parameter holders at
+`+0x158`, `+0x160` and `+0x168`, and invokes the command at `0x009A64C9`.
+On the admitted explicit-target route, Executed rises from the Label
+to the same retained Window. The [Window subscription](#previous-and-exit-close)
+calls `0x006A4D30`, which extracts the command name and invokes
+TemplatePhase cell `0x0104C35C -> 0x00865340` at `0x006A4D4A`.
+
+The first comparison at `0x0086534B..0x00865359` matches
+`BootupMenu.Finished` from `0x0104AFEC`. The match requests Hide
+at `0x00865361` and queues `0x1E` at `0x0086538C`. Its payload holds
+the forward selector from phase `+0x374` and the value returned by
+virtual `+0x44`. TemplatePhase's base constructor stores selector
+`0x0F` at `0x0085F676`. Cell `0x0104C380 -> 0x00862E70` reads
+phase `+0x394`, initialized to zero at `0x00862D94`. For the fresh
+phase with that value retained, the payload is `(0x0F, 0)`.
+`0x006A9350(0x0F)` returns 5 through `0x006A938A`, so the extra
+`0x22` branch is skipped at `0x008653A3..0x008653A6`.
+The command dispatcher `0x006B2660 -> 0x006B145A` calls `0x006AF200`
+at `0x006B1469`. Phase cell `0x006B00D0 -> 0x006AFB73` reuses
+AppearancePhase at manager `+0x1C68` or constructs it through
+`0x006AFBFA -> 0x00869260`. The constructor requests
+`system/bootup/charactercreation/AppearancePhase.form` from literal
+`0x0104A2A0` at `0x008692F7`. At `0x006AFC32` the factory queues Show
+`0x18` with the phase, the second dword and both flag bytes zero.
+
+STATIC limits. The input guard stops a second pick or preview during
+close. The normal clock clears its running state at completion. The
+phase matching arm receives the command name and has no tag, source,
+active-close or generation comparison. It calls the Hide helper and
+enqueues the next phase without testing a Hide result. The enqueue
+helper appends at `0x006AE596..0x006AE5BE` without searching for a
+matching earlier entry. A second admitted handler call would queue
+the transition again (INFERRED). Delivery of an old or repeated
+command, cancellation, another dispatch visit during reentry, and the
+first painted Appearance frame remain UNKNOWN.
+
+To reproduce, decode `BootupMenu.form` and `BootupMenu.tpl` by
+basename and verify the carrier hashes linked above. Check the
+template names, trigger and action properties against the cited
+lines. Read PE strings and table cells from the file-backed sections,
+and disassemble the close, completion and manager ranges with LLVM
+objdump 21.0.0 on the executable in [Input and method](#input-and-method).
+
 ### Selected actor on Previous
 
 STATIC. Let B be the BootupManager. The standard Tribe forward
