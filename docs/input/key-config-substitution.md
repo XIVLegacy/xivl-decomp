@@ -115,15 +115,80 @@ STATIC. `KeyConfig.Save` reaches `0x006819C0`
 ([command contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/keyconfig-save-command-contract.md)).
 For `j = 0` and `1` it calls `0x006817F0`, which walks every entry of the map
 in name order and appends the token opening, the entry's name (the key, with
-its `$` already removed), `=`, the entry's value and the closing, then appends
-a group marker (`0x00681878..0x00681910`). A nonempty result goes to the
-string setter `0x00443E00` with `[2,8]`, and the two documents are generated,
+its `$` already removed), `=`, the entry's value and the closing
+(`0x00681878..0x00681910`). The caller appends a group marker after each
+group at `0x00681A15..0x00681A1E`. A nonempty result goes to the string
+setter `0x00443E00` with `[2,8]`, and the two documents are generated,
 replaced from the map and parsed again (`0x006819C0`, loop over `0x0054F340`,
 `0x006814B0` and `0x0054CAF0`). The text a retail save writes therefore holds
-every name of both groups, including entries cleared by a steal. Whether a read
-of that text ends with the map it was written from is not established, because
-a token's value can equal the value of an entry that a later token has yet to
-replace and the step clears at that moment.
+every name of both groups, including entries cleared by a steal. A token's
+value can equal the value of an entry that a later token has yet to replace,
+and the step clears at that moment. The fresh English profile-0 case has a
+separate [write and replay check](#fresh-save-text).
+
+### Stock Keyboard footer Save and Close
+
+MEASURED. The [standard Keyboard form](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+names its root `Window_ConfigKeyboardWidget` and selects
+`ControlTemplate_Window_WINBasis` at decoded lines 18-20. Its unnamed
+footer Button at line 128 sets `Command=UILuaCommands.Cancel`,
+`Content=@1318` and `SqwtStyle=BTN_basis`. It supplies no local
+`CommandTarget`, `CommandParameter` or `ClickMode`. The sibling at line
+127 is the collapsed `KeyConfig_Saver` of type `KeyConfigControl`.
+
+STATIC. The [ordinary Button Click](../resource/sqwt-command-parameter-consumer.md#button-mouse-source)
+uses the declared command. The [root subscription](../resource/sqwt-command-parameter-consumer.md#subscription-gate)
+can dispatch it after the native route reaches the owning widget. The
+Keyboard LPB's `init` calls inherited `setCancelCondition()` with no
+control name. Common `main/f58` subscribes `_widget` to
+`UILuaCommands.Cancel` with argument 5. The Keyboard LPB's admitted
+`processUICommandCancel` calls `sendControlCommand("KeyConfig_Saver",
+"KeyConfig.Save")` before `closeWidgetDirect(self)`. The [LPB identities and
+requests](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/config-keyboard-widget-contract.md#cancel-and-toggle)
+and [common wrapper](../resource/sqwt-command-parameter-consumer.md#desktop-reissue-and-actionmenu-subscriber)
+pin the two explicit nil parameters and the leading nil context in
+`widgetbaseclass_common` `main/f53` PCs 0-6.
+
+STATIC. The nil-parameter path of the [WithNone pickup](../actor/auto-run-latch.md#typed-auto-run-ingress)
+joins the leading-nil arm at `0x006EBEB4` and reaches `0x005355C0`
+through `0x0075BAD0 -> 0x00535670`. The empty context uses the
+receiver's current load index
+at `[owner+0x98]` (`0x005355FA`). `0x00717650` calls processor slot `+4`,
+cell `0x00FA0BF0 -> 0x00543700`, which builds the kind-0 record and
+calls `0x00538AF0` at `0x0054374D`. The supplied name is nonempty.
+The [name lookup](../resource/sqwt-name-lookup-cache.md#lookup-0x00537950)
+at `0x00538B04` can take the current load's form name map
+(`0x0053E480`) without a visibility test. `0x00538B16` casts the result
+to `FrameworkElement`, and `0x00538B25` looks up the registered
+command. On a successful cast and command lookup, `0x00538B4A`
+invokes the command on `element+0xB4`. The alternate null target at
+`0x00538B60` does not give that named receiver.
+
+STATIC. [Explicit routed execution](../resource/sqwt-command-parameter-consumer.md#target-and-route)
+checks the target's owner and gives the preview route first refusal.
+It passes `(1,1,1)` to `0x0091E1C0` and applies no visibility filter
+to the named target. The unhandled `Executed` event can reach
+`0x00683E80` on the Saver. If that handler still sees the unhandled
+event and exact command object `0x01340A98`, `0x00683ED4` sets handled
+and `0x00683EDF` calls `0x006819C0` with the control's stored owner.
+
+INFERRED. An admitted footer Click on the current Keyboard form can
+reach Cancel and synchronously run the Saver before Lua requests the
+owner close. It requires the current root subscription, the current
+form name-map entry and the corresponding live control with its
+stored owner. The common [close request and owner checks](../script/main-menu-command-route.md#community-menu-close)
+still apply. The [authenticated `common/WINBasis.tpl`](../resource/sqwt-window-trigger-order.md#mainmenu-commonask-modal-show)
+declares a Closing storyboard with `ApplicationCommands.DestroyWindow`
+as its completion command at decoded lines 23-35 and a separate Cancel
+sound at lines 69-71.
+UNKNOWN. Actual native delivery, disk persistence, delivery of a
+Closing event and finalizer timing remain open.
+
+To reproduce, decode the two SQEX carriers with their basenames,
+compare the decoded nodes and attributes, and replay the pinned
+LPB calls. Use Ghidra CLI and LLVM objdump 21.0.0 on the pinned PE
+to verify the pickup, processor and name-map gates above. Read the
+dispatch table cells through the PE section table.
 
 ## Group index
 
@@ -311,6 +376,25 @@ use, later writes and label rendering remain separate.
 [Native label producer](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
 and [localized caption reader](../resource/sqwt-plain-text-reference-lookup.md#uppercase-d-prefix-and-native-key-labels).
 
+### Fresh save text
+
+INFERRED. Serializing the two [fresh maps](#fresh-map-replay) emits 194
+tokens in group 0 and 12 in group 1, including 125 and 6 empty values
+respectively. Both groups use exact ascending name order and each ends
+with the six-byte group marker. The complete string is 5128 bytes,
+SHA-256 `92ca738bdcf69bc0df56c0a2f05bc1e44cdf8b3763e7f917884cb032d192c075`.
+All selected names and values are ASCII.
+
+A file-backed replay decoded the authenticated data, enable and offset
+resources and the PE's 90 name/code pairs. It checked complete type-0
+alias cells and individual type-2 comma slots, then reapplied the
+[default and duplicate rules](#duplicate-keys). A second pass read the
+serialized bytes from their two group scopes and replayed the saved
+replacement branch over the fresh maps with the same no-modifier name
+set. It cleared no other holder and reproduced every fresh map value.
+This result covers the stated completed source and the exact fresh
+payload. Changed aliases, file writes and live parser timing remain open.
+
 ## Capture into the current alias map
 
 MEASURED. The [standard Keyboard form and template](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
@@ -410,6 +494,23 @@ at `0x00964986`. The first eligible row's measurement path
 template at `0x0096222A/0x00962233`. UNKNOWN. Whether that Camera sample
 materializes the control, resolves its KeyInfoSource and calls
 `0x00683F70` before the first Window-tab key press remains open.
+
+STATIC. KeyConfigControl construction reaches DependencyObject
+`0x00912DB0` through `0x009405EB`, requesting an [activation vector](../resource/sqwt-window-trigger-order.md#registration-and-queued-activation)
+append at TLS context `+0x20D8` (`0x00912E95..0x00912E9F`). Primary
+slot `+0x28` (`0x00FC3DF4 -> 0x00684400`) calls `0x00683F70` at
+`0x006844B4`. The KeyInfoSource setter can also call it at `0x00684371`
+when the control's activation bit (`+0x20` mask 1) is already set.
+In the [regular update](../resource/sqwt-double-animation-clock.md#timer-dispatch-order-and-lifetime),
+`0x004B3DCC` enters keyboard dispatch before `0x004B3DD4` enters
+the SQWT update. Within `0x0093D6C0`,
+`0x0093D730` drains activation through `0x00910CD0` before
+`0x0093D853` drains list work through `0x009654D0`. The late exit
+at `0x0093D9D1..0x0093D9D8` can return without rechecking the
+activation vector after list work. Thus a list sample built in that
+pass may enqueue its controls after the activation pass. Neither
+initial load nor the first Window paint establishes that the Camera
+row's effective KeyInfoSource has populated both shared ranges.
 
 INFERRED. Given the [fresh English profile 0 map](#fresh-map-replay),
 the shared key range already populated, and the first Window row's
