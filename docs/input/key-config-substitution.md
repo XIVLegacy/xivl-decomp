@@ -478,6 +478,74 @@ requests Save on the collapsed `KeyConfig_Saver` (standard form line
 127) and then requests closure. Escape is a permitted default-key
 operand for a focused capture.
 
+### First Window secondary leaf and capture feedback
+
+MEASURED. The standard `listitem1` template puts its secondary
+`KeyConfigControl` in the third row column, whose width is `0.25*`.
+That column's Grid uses an Auto column for a separator and a star
+column for the Border containing the control (template lines 49-57).
+The control declares `VerticalAlignment=Center` and `Focusable=False`.
+Its `configtemplate1` TextBlock declares `Padding=4,2,4,2`, hit
+visibility and focusability, with no explicit Width, Height or alignment
+(lines 10-11). `TBL_keyConfigControl` has a `NULL` normal Frame in the
+selected `common/default.style` at decoded line 3188. In the fresh map,
+the secondary alias `KeyOperate2` has an empty `KeyName`.
+
+STATIC. The [TextBlock measure override](../resource/sqwt-textblock-padding.md#textblock-measure-and-draw)
+adds the Control insets after measuring the text. For the leaf hit,
+primary cell `0x0106E87C` selects `0x0092B640`. It tests the actual size
+at `+0x1B4/+0x1AC` and the applicable Visual clip from `+0x68`
+(`0x0092B70A..0x0092B79A`). Its finite [point predicate](../resource/sqwt-number-input-button-frames.md#painted-dimensions-and-point-containment)
+includes the left and top edges and excludes the right and bottom.
+The full cell and the arranged leaf rectangle are separate. The
+left press requires the admitted leaf as original source before
+requesting focus. Its actual arrangement, hit and committed focus
+remain conditions on the first key.
+
+STATIC. `0x00F12629..0x00F12649` registers `KeyConfig.Message` from
+literal `0x00FC39A0` on object `0x01340D18`. The accepted KeyDown uses
+the map writer and caption formatter above, then the changed-key arm
+can store the key code at C `+0x370` (`0x006835C7`). It clears earlier
+modifier states as needed before the kind-0 `KeyConfig.Message` call
+at `0x006836E5`, which uses the control's input interface C `+0xB4` as
+the explicit target. The final modifier-property updates follow at
+`0x00683700..0x006837FB`. The outer handler marks the press handled at
+`0x00683A8F`. An admitted ordinary KeyUp formats the caption from the
+retained fields at `0x00683892` or emits the zero-key caption at
+`0x006838AE`. Its branches mark handled and issue no help command.
+
+MEASURED. The selected `configtemplate1` command triggers issue Setter
+requests on the Window's `TextBlock_HelpText`, declared at form line 123.
+Duplicate supplies `@1532` and InvalidKey supplies `@1531` (template
+lines 13-17). `KeyConfig.Message` binds `Text` to the parent control's
+`KeyRemarks` (lines 19-21). The first Window data row's `remark` is
+empty. `KeyConfig.ClearMess` omits the Text value (lines 22-24).
+
+STATIC. The [named Setter search](../resource/sqwt-is-enabled-literal-setter.md#agreement-setter-target-lookup)
+can reach the current help control through its parent fallback. Hover
+and anchor routes can issue Message or ClearMess separately from
+KeyDown (`0x00680DB9`, `0x00680E6E`, `0x00680F22`, `0x00680FDE`).
+
+MEASURED. The [authenticated English text block 0](../resource/sqwt-plain-text-reference-lookup.md#uistr-01-selected-english-backing-strings)
+holds both error rows as complete obfuscated frames with nonempty
+printable ASCII output.
+
+| Row | Data span | Text bytes excluding NUL | SHA-256 of text bytes |
+| ---: | --- | ---: | --- |
+| 1531 | `[8854,8882)` | 24 | `82b1d356540bc500313c9b74f08451c74a2f0fde1080bb8aba54ece3ab3dd0fe` |
+| 1532 | `[8882,8932)` | 46 | `66ee5b5b3e5438a79d13d8df80e23c087c240b29c89cf4229fc8b89325fba993` |
+
+INFERRED. With the fresh English map, current ranges and focused
+secondary leaf, `W` is a duplicate of `MoveCharaForward1`. It consumes
+the press, preserves both values and requests row 1532. `Y` has no
+other holder in group 0, so it replaces `KeyOperate2`, writes the
+literal caption and requests the empty remark. Unmodified top-row `1`
+misses the default range and hits `configkey`. It requests row 1531
+without setting the handled byte in this branch. Actual presentation
+requires the current help target and an effective Text write.
+Propagation beyond this control remains unknown. The accepted alias
+and caption writes precede the separate Save and binding reparse.
+
 ### Shared key readiness and one Window example
 
 MEASURED. In authenticated `common/configkeyinfo.sml`, only info ordinal
@@ -495,7 +563,20 @@ Standard form line 87 binds its maker to `ListBox_Camera`.
 STATIC. After resolution of that KeyInfoSource, `0x00683F70` reads the
 two nonempty attributes and calls the key-range parser `0x0097FE70`
 at `0x0068416D/0x006841BC` to populate the shared vectors.
-The [hidden-tab ItemsSource queue](../resource/sqwt-listbox-constructed-parts.md#emote-list-initial-focus)
+The parser clears the prior vector at `0x0097FEDE`. It splits on spaces
+and hyphens from `0x010762D8/0x010762DC`, reads key names through
+`0x00946CD0` at `0x00980010/0x0098005B`, and encodes finite range
+endpoints with a `-1` separator at `0x009800B3..0x009800CF`.
+The matcher admits both endpoints at `0x0097FE2D..0x0097FE3B`.
+
+MEASURED. Replaying the installed tokens with the PE name table gives
+67 distinct default codes from 17 tokens. They are `0x08`, `0x09`,
+`0x0D`, `0x1B`, `0x2D` and the inclusive intervals `0x20..0x28`,
+`0x41..0x5A`, `0x60..0x6E` and `0x70..0x7B`. The three `configkey`
+tokens cover 23 distinct codes, `0x30..0x39`, `0x6F` and `0x7C..0x87`.
+Code `0x59` (`Y`) belongs to the default vector only.
+
+STATIC. The [hidden-tab ItemsSource queue](../resource/sqwt-listbox-constructed-parts.md#emote-list-initial-focus)
 can run refresh `0x00964580` even before the usual nonzero viewport check
 at `0x00964986`. The first eligible row's measurement path
 `0x00964796 -> 0x009620C0` sets a sample container's DataContext and
