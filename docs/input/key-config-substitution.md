@@ -304,10 +304,9 @@ writer directly to that pre-refresh map produces the exact
 including its retained modifier order. This replay clears both maps and
 clears the shared no-modifier set as part of the group 0 refill before
 consuming English profile 0 with flag 1. It
-checks all aliases and compares the complete serialized output. Actual
-footer Save after the descendant refresh can see rewritten values.
-The realized control set, post-refresh bytes, disk persistence, and
-input after close or reopen remain unobserved.
+checks all aliases and compares the complete serialized output. The
+[descendant refresh replay](#type-a-refresh-and-save-replay) covers later
+rewrites for specified attached control sets.
 
 Reproduce the form and text observations by decoding the named carriers
 and exact enabled spans. Read the selected LPBs with the script decoder
@@ -315,6 +314,93 @@ and verify the typed event, action iterator, and reset and refresh
 branches with LLVM objdump on the pinned PE. For the isolated refill
 replay, use the English source and [ordered writer](#what-the-save-path-writes)
 without taking the descendant refresh call.
+
+### Type A refresh and Save replay
+
+STATIC. The cursor at `0x00683DDD -> 0x00686800 -> 0x009952F0` takes
+the owner's FrameworkElement child vector at `+0x260`
+(`0x009952F8 -> 0x009298F0`) and copies it through
+`0x009953A0 -> 0x00995320`. The embedded cursor table at `0x00FC3C58`
+selects `0x00685150` and `0x00685180` for the read and advance slots.
+Advance checks each snapshot entry against the current owner vector at
+`0x006851CD..0x00685238`. It skips snapshot pointers absent from that
+vector without checking visibility. `0x00683E0F..0x00683E34` refreshes
+cast hits and walks the descendants of other children.
+
+MEASURED. Decode the standard Keyboard form and its seven list makers
+under `client/sqwt/common` with basename-keyed Blowfish. Form lines
+77, 82, 87, 92, 97, 102 and 107 select these lists in declared tab order.
+Each uses `listitem1` and resolves two `info1` and `info2` predicates per
+row into the [authenticated `configkeyinfo.sml`](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels).
+None of the rows overrides `template` or `visibility`.
+
+| Maker file | Carrier bytes | Carrier SHA-256 | Row count |
+| --- | ---: | --- | ---: |
+| `configkeyWindow.sml` | 2261 | `e904f3a14b12b70f3ca9bf70b328fa5fb19a0071bc680b6d548e7c8c39edc070` | 8 |
+| `configkeyChara.sml` | 2316 | `c59747900a8b4fc2d84409564e18ba99ccb6f0d51c2a3a03f7bc8ff1cf380e50` | 8 |
+| `configkeyCamera.sml` | 2989 | `319f16347ac7db9c4b7742a3c7175e3bd4a5adb7e1dbe31822213a7c0c7de10c` | 10 |
+| `configkeyTarget.sml` | 7559 | `80db79856592254b066d84ebb85743021696c0a6be24c8a88b3ebd51bc3003d2` | 24 |
+| `configkeyMainmenu.sml` | 5764 | `75b2bf4063d90db93d914779e72602512a8e6c272b9bdc422ada798c58b0dbbb` | 20 |
+| `configkeyChat.sml` | 2176 | `76e17af5df2cccf2705646c98d0bd6a1fe018d4dc88b7543d2a9218a68c31820` | 7 |
+| `configkeyOther.sml` | 8103 | `265fee9d06ed39aed22534f97a01b40b24a803732aecd2e3209d7ec104ae9b92` | 26 |
+
+All 206 resolved predicates name distinct records and aliases. The final
+six Window rows declare `table=1` in both info records. The remaining
+records omit `table` and use constructor group 0 in the replay. The
+resulting 194 group 0 and 12 group 1 names equal the sets in the fresh
+English profile 0 maps. All the applicable info records omit `key` and `char`.
+The first Camera primary supplies the two distinct shared ranges.
+
+STATIC. `0x00683BDE` parses the currently found alias value before the
+refresh invokes `0x00682C40`. The `char` attribute reads at
+`0x006841CB..0x0068420D` require a nonempty attribute to populate the
+local vector at control `+0x3A4`. The writer tests that vector at
+`0x00682D10 -> 0x0097FD60`. An empty local vector sends the rewrite
+through `0x00682E74 -> 0x00946EA0` and the `0x00682FBE` insertion,
+independent of the shared Camera ranges. The reverse lookup picks the
+first table spelling, or formats the key as a character if the table has
+no match. For a nonzero key the writer appends active `Alt`, `Control`
+and `Shift` suffixes in that order (`0x00682EA8..0x00682EFE`). The
+zero-key branch at `0x00682EA4..0x00682EA6` leaves the value empty.
+
+INFERRED. Replay the [forced Type A refill](#stock-keyboard-preset-confirmation-and-reset)
+over the paired Window Y and Movement Z map, then visit only the named
+controls in each case below. Each visited control must be attached, hold
+its current stock group and resolved alias, and use an empty local
+`char` range. Each matching row is rewritten once using the key parser
+and name table above. The collapsed `KeyConfig_Default` and
+`KeyConfig_Saver` have no alias to rewrite when their retained alias
+length is zero (`0x00683B46..0x00683B4D`).
+
+| Refreshed aliases | Text changes relative to the refilled map | Bytes | Ordered Save SHA-256 |
+| --- | --- | ---: | --- |
+| First Window row's two aliases | `KeyOperate1` uses `Return` | 5129 | `310196a221bc236d75ba02c94881e00ae103fbde3668edcc2b581e4fafb3d37a` |
+| All sixteen Window aliases | Also `KeyUpFocus1` uses `Up` | 5129 | `c5a7770e45b9bebdaccb3c3d23e7313cb273232a971478ff1ee4b8fb0bccd0e0` |
+| All 206 aliases | Also `ChangeCameraPositionReset1` uses `End Control Shift` | 5129 | `7ad43658be88fb04a88e8ee0d27f50e970c7f15b481d9dbb151dab8bf66bee80` |
+
+The `Return` and `Up` substitutions preserve codes 13 and 38, and the
+Camera substitution preserves code 35 with the same Control and Shift
+flags. The refill has already restored W and the empty `KeyOperate2`.
+Each complete two-group Save string preserves the 194/12 alias counts
+and the 125/6 empty counts. A second replay against a fresh map checks
+the saved replacement rules, clears zero duplicates, recovers every
+serialized value and preserves all fresh gestures.
+
+To reproduce, authenticate the maker carriers, resolve the 206 predicates
+in row and slot order, and compare their group and alias identity with
+the completed English column-12 maps. Use LLVM objdump 21.0.0 and the
+PE section table to check the walker, writer and name table. Model each
+named subset of attached controls over the refilled maps, emit the two
+[ordered groups](#what-the-save-path-writes), and compare the complete
+hashes and reparse results.
+
+UNKNOWN. The actual attached set and effective info owners at native
+Yes dispatch remain unobserved. Tab selection alone does not establish
+that set. The [hidden-tab sample and queued activation](#shared-key-readiness-and-one-window-example)
+can occur separately from visible realization. These outputs require
+the named refreshed sets to remain the only sources of changes until
+Save. Original-client caption delivery, file persistence and reopened
+input behavior remain unobserved.
 
 ## Group index
 
