@@ -194,6 +194,128 @@ LPB calls. Use Ghidra CLI and LLVM objdump 21.0.0 on the pinned PE
 to verify the pickup, processor and name-map gates above. Read the
 dispatch table cells through the PE section table.
 
+### Stock Keyboard preset confirmation and reset
+
+MEASURED. These are the standard SQEX carriers under `client/sqwt`.
+Decode each with its basename and compare the resulting markup. The parent
+form's decoded identity is in the [selected Keyboard form contract](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels).
+
+| Relative path | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `widget/ConfigKeyboardWidget.form` | 12617 | `bd003d64d8c135063bfc19e01986f8bdb82328bf8590ff46c1c15eda1fb660b5` |
+| `widget/ConfigKeyboardAskWidget.form` | 2355 | `071b4a7312a8fbdef4693232ae8a1175be4cb2beaa6c70764f597ad124740b87` |
+| `widget/ConfigKeyboardWidget.tpl` | 8557 | `5d5fcca1c4df415c4efbfbe25d84548d055384d267c5827179a40980ce123bc9` |
+
+The Ask form decodes to 2347 bytes, SHA-256
+`b5aecd362cb23aa3a98bcd301a93077d1881697445c95b17d57f3a05e5de9a7b`.
+The shared template decodes to 8549 bytes, SHA-256
+`6a10fb14936d5f8e3624bd3c79c2de6f05e6a20fc87522be12ba78122e9c8aaa`.
+In the parent, `Button_TypeA` and `Button_TypeB` at lines 70-71 use
+`BTN_basis`, `UILuaCommands.Operate`, and labels `@1495` and `@1496`.
+Neither declares a local command target or parameter. The Ask form is a
+separate `WIN_basis` modal in group 1, with `ControlTemplate_Window_WINBasis`
+and the shared Keyboard template (lines 1, 5-6 and 11). Its `TextBlock_Text`
+has placeholder `@1451` at line 20. At lines 28-30, the left Yes button
+`Button_1` uses `@1007` and sends `Default` explicitly to the collapsed
+`KeyConfig_Default`. The right No button `Button_2` uses `@1008` and sends
+`UILuaCommands.Cancel` without an explicit target. Both use `BTN_basis`.
+The collapsed control selects
+`configtemplate_ask`.
+
+STATIC. Decode the two LPBs from the [pinned script identities](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/config-keyboard-widget-contract.md#resource-identities)
+and read their 0-based `main/fN` PCs. Parent `main/f0` PCs 9-14 request
+confirm conditions for the two names. `main/f1` PCs 1-8 select integer 0
+for A and 1 for B. PCs 14-20 request
+`openChildWidget("ConfigKeyboardAskWidget", self, true, choice)` on the
+Desktop. Desktop connector `main/f536` PCs 0-9 gets this Keyboard's widget
+index and forwards `openWidget(index, alias, nil, parent, true, choice)`.
+The request requires the [current Desktop owner and load admission](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/content-director-ui-contracts.md#openwidgetlocal-creation-request).
+The connector is `client/script/n1635q/65rzqvun1635q_7vww57qvs.le.lpb`,
+213487 bytes, SHA-256
+`0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425`.
+
+STATIC. Ask `main/f0` PCs 0-8 register root Cancel, request logical focus
+on `Button_2`, and set `Button_1`'s command parameter to `choice`.
+PCs 9-16 request `@1494` for numeric 1 and `@1493` otherwise.
+The [Window logical-focus callback](../resource/sqwt-window-trigger-order.md#itemselectwidget-modal-show-and-cancel)
+at `0x00922B04 -> 0x0091DDC0` can retain the named input route before
+Show. `0x0091E574..0x0091E5F9` can consult that route on a later root
+focus request. Actual `Button_2` focus requires a current route and the
+recipient's visibility and eligibility. The inherited Cancel path
+(`widgetbaseclass_common` `main/f13` PCs 21-28, `main/f16` PCs 0-5,
+`main/f17` PCs 0-3) requests `closeWidgetDirect(self)` on this child.
+This LPB supplies no override of that path. The parent's footer has its
+own [Cancel-to-Save path](#stock-keyboard-footer-save-and-close).
+
+MEASURED. In [authenticated English block 0](../resource/sqwt-plain-text-reference-lookup.md#uistr-01-selected-english-backing-strings),
+the resolved parent, question, and response references below are enabled.
+Use cumulative row offsets in `0x0B4502B7` to extract one complete
+obfuscated `str` frame per row from `0x0B4502B5`. Hash the decoded printable
+ASCII body excluding its terminator.
+
+| Row | Frame span | Body bytes | Body SHA-256 |
+| --- | --- | ---: | --- |
+| 1007 | `[1146,1153)` | 3 | `85a39ab345d672ff8ca9b9c6876f3adcacf45ee7c1e2dbd2408fd338bd55e07e` |
+| 1008 | `[1153,1159)` | 2 | `1ea442a134b2a184bd5d40104401f2a37fbc09ccf3f4bc9da161c6099be3691d` |
+| 1493 | `[8100,8136)` | 32 | `166d2a91d0b86d570dc8b60835ecd70bcb33ab15f44e55d6ab5e7e4c9e38ff1c` |
+| 1494 | `[8136,8172)` | 32 | `28d7a22d5aaa9e64f83169477d9a086ad260e33e2474d738beae3a9f3600aba9` |
+| 1495 | `[8172,8182)` | 6 | `4ab02626c2c724b96d3cc9029add8de15d835941075ebdc8652779824c9f81d7` |
+| 1496 | `[8182,8192)` | 6 | `2c8e5c83aa8005df8e9ef4d34a25ea6cab72db8c88ad815312377eaad500664e` |
+
+STATIC. Template lines 4-6 declare `TriggerDefault` for `Default`, then
+`KeyConfig.Default` targeting the same `KeyConfig_Default` with parameter
+bound OneWay to `TriggerDefault.RoutedCommandParameter`, then
+`UILuaCommands.Cancel` with implicit target. In the pinned PE, the
+matching command trigger at `0x009B11F0..0x009B1260` passes the incoming
+record at event `+0x24` to property `0x01361AF4` (`RoutedCommandParameter`)
+before calling the action pass. `0x009B1914..0x009B19B8` iterates the
+eligible actions in storage order without testing the previous action's
+success. `0x009B2B40..0x009B2B7E` uses an explicit action target when
+present, else the original event source cast to `FrameworkElement`.
+With the current name-bound target and a successful parameter write,
+an admitted `Button_1` route can therefore reset and then issue Cancel
+from the Ask. `Button_2` issues Cancel directly. The exact live event
+source, binding settlement, first focus and physical key reach remain
+conditional.
+
+STATIC. The [reset receiver and profile selection](escape-key-routing.md#type-a-and-type-b)
+require the unhandled `KeyConfig.Default` event and a nonnull Desktop
+at `0x00683EFB`. `0x00683F0A` reads the first integer at event `+0x7C`.
+`0x00683F14..0x00683F32` calls `0x00682930` with forced refill for groups
+0 and 1: Type A supplies profile 0 (`key_config`), Type B profile 2
+(`key_config3`). The receiver leaves the active sheet selector and
+`input_mode` as they were. `0x00683F35 -> 0x00683DB0` walks the current
+Desktop descendants. A matching `KeyConfigControl` cast at `0x00683E2C`
+takes the refresh at `0x00683B40` and ends the walk down that branch.
+A control with a retained alias and a matching map
+entry calls `0x00682C40` at `0x00683BFA` before formatting KeyName.
+That writer erases the old entry at `0x00682CFC` and can serialize and
+reinsert it at `0x00682E37` or `0x00682FBE`. The Default receiver itself
+does not run the Save writer.
+
+INFERRED. Replaying only the Type A refill for the selected English
+column over the [paired Window Y and Movement Z payload](#first-movement-forward-edit-save-text)
+restores every alias and the shared no-modifier set at `0x01340FE0` to the
+[fresh map](#fresh-map-replay). The two changed values are `KeyOperate2`
+back to empty and `MoveCharaForward1` back to W. Applying the ordered
+writer directly to that pre-refresh map produces the exact
+[5128-byte fresh output](#fresh-save-text), SHA-256
+`92ca738bdcf69bc0df56c0a2f05bc1e44cdf8b3763e7f917884cb032d192c075`,
+including its retained modifier order. This replay clears both maps and
+clears the shared no-modifier set as part of the group 0 refill before
+consuming English profile 0 with flag 1. It
+checks all aliases and compares the complete serialized output. Actual
+footer Save after the descendant refresh can see rewritten values.
+The realized control set, post-refresh bytes, disk persistence, and
+input after close or reopen remain unobserved.
+
+Reproduce the form and text observations by decoding the named carriers
+and exact enabled spans. Read the selected LPBs with the script decoder
+and verify the typed event, action iterator, and reset and refresh
+branches with LLVM objdump on the pinned PE. For the isolated refill
+replay, use the English source and [ordered writer](#what-the-save-path-writes)
+without taking the descendant refresh call.
+
 ## Group index
 
 STATIC. `0x00553340` stores a group list at `P + 0x5C + 12 * P[0x78]` and
