@@ -485,6 +485,92 @@ header chain keeps the
   the viewer content placement were not traced. Not every caller of visual
   attach `0x00940B30` was checked.
 
+## Target Settings radio focus and Decide
+
+MARKUP. The stock `widget/ConfigTargetWidget.form` is 14755 bytes with SHA-256
+`b56f2697212db54cba061983466d0b9c25bc8ff28ab0c32ba4352a8cc709b340`.
+Its decoded 14747 bytes have SHA-256
+`51045d8734b3968cbfa7b478f7a80ee8e74d1f017e342da99f141211d5600467`.
+Lines 42 to 44 and 63 to 65 declare two sets of three 16 by 16 radios in
+`Group_OperationType` and `Group_CursorType`. Each radio names
+`RAB_basis` and `UILuaCommands.Operate` and supplies no template, focus
+attribute, command target or input binding. The Window declares
+`KeyboardNavigation.DirectionalNavigation` as `Cycle` (line 1).
+The installed `common/default.style` (353783 bytes, SHA-256
+`632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`)
+maps the radio's checked and unchecked bullet frames through
+`RAB_basis_checked` and `RAB_basis_unChecked` (lines 2622 to 2624).
+Both frame styles declare `SkinFocused` as `NULL` (lines 1877 to 1901).
+
+STATIC. Constructor `0x009746F0` creates a BulletDecorator at RadioButton
++`0x3C0` (`0x0097475E..0x0097476B`) and supplies it as the embedded template
+root at `0x00974782`. The constructed focus candidate is its BulletControl
+at BulletDecorator +`0x2B0`, or RadioButton +`0x670`. The RadioButton
+requests Focusable true on the BulletControl at `0x0097482A` and IsTabStop
+false on itself at `0x00974837`. The BulletControl input Focusable cell
+`0x01083E70 -> 0x0091C3D0` reads the Focusable bit, while primary
+`0x01084078 -> 0x00929F00` returns true for IsTabStop. RadioButton's primary
+IsTabStop cell `0x01074200 -> 0x00936F50` reads its stored flag.
+
+STATIC. The constructed nodes take these attachment routes when the
+corresponding property and template operations are admitted.
+
+| Link | Locator |
+| --- | --- |
+| BulletControl to Grid | BulletDecorator constructor forms BulletControl at `0x009C9C92` and Grid at +`0x558` at `0x009C9CDB..0x009C9CE6`. It inserts BulletControl into the Grid's panel collection through `0x009C9D85..0x009C9DA1` and the collection's add callback at `0x009C9DBA`. |
+| Grid to BulletDecorator | The constructor sets Child to Grid at `0x009C9E8C..0x009C9ED1`. Child callback `0x009C97A0` calls the visual and logical attachment helpers `0x00940B30` and `0x009313C0` at `0x009C97E9..0x009C97F8` or `0x009C9802..0x009C980A`. |
+| BulletDecorator to RadioButton | The RadioButton requests its embedded template at `0x0097487E -> 0x00938170`. The current-template arm `0x00936EB9..0x00936ED7` attaches its root. |
+| Logical parents to the routed input chain | `0x009313C0` calls parent input slot +`0x50` at `0x00931405`. RadioButton cell `0x01074044` selects `0x0091E180`, which writes the child interface's parent at +`0x60`, the chain read by `0x0091E1C0`. |
+
+STATIC. BulletControl preview press cell `0x01083F18` selects
+`0x0092EB90`. When the BulletControl is the original source of an
+unhandled preview left press, the [press arm](sqwt-pointer-route.md#focus-on-press)
+can request focus on it through `0x0092EACD` and input cell
+`0x01083EA4 -> 0x0091E3E0`. When the enabled and Focusable radio
+itself is the original source, the non-tab-stop branch calls the
+descendant search with mode 9 at `0x0092EACF..0x0092EAD7` and requests
+focus on the returned candidate. Both branches still require the
+[focus request gates](sqwt-button-focus-recipient.md#focus-request-conditions).
+
+STATIC. The [Layout0 bindings](../script/main-menu-command-route.md#key-bindings)
+name `ApplicationCommands.Operate` for the default Enter at row 11. The
+`key_config` pad row 229 names the same command, with `RRight` in column 3 and
+`RDown` in columns 12 to 15. For the ordinary untargeted command, the
+[focus scope route](sqwt-button-focus-recipient.md#selection-rule) at
+`0x0091F590 -> 0x0091EE90` takes the admitted pair's recipient and can
+bubble from BulletControl through the retained parent links. BulletControl
+and BulletDecorator Executed cells (`0x01083F70` and `0x01084400`) use
+`0x0092D1F0`. RadioButton Executed cell `0x010740F8 -> 0x0095D530` calls
+`0x0097EDB0`. Its unhandled Operate arm compares descriptor `0x01357C88`
+at `0x0097EDE3..0x0097EDF7`, marks the command handled and raises Click
+from the RadioButton at `0x0097EE41..0x0097EE90`.
+
+The RadioButton Click cell `0x01074028 -> 0x0097ECE0` calls primary
+slot 71 at `0x0097ED20` before dispatching the retained command. Cell
+`0x01074238 -> 0x0095D2B0` calls primary slot 75 at `0x0095D2BB`, which is
+`0x01074248 -> 0x00974640`. This arm goes to the checked setter only if
+unchecked. Its changed callback unchecks peers in the group through
+`0x00974AE0 -> 0x00974A00`. The retained `UILuaCommands.Operate` can then
+reach the [named Lua work setter](https://github.com/XIVLegacy/xivl-client-scripts/blob/5597e3ace51e17e7d81c20741a594e45187012e4/docs/config-target-widget-contract.md#radio-group-work-slots).
+
+INFERRED. The stock BulletControl qualifies as the focus recipient under its
+retained graph and flags. If press focus commits, its scope pair survives,
+and the unhandled Decide reaches the RadioButton ancestor, the checked
+transition and command delivery take the same Click route as a pointer
+activation. The physical hit leaf, initial focus on Show, settled focus
+art, current controller profile and button mapping remain open. The default
+directional command can first reveal the anchor without moving focus.
+Subsequent candidates depend on the current geometry and ancestor search
+in the [directional route](sqwt-pointer-route.md#directional-movement-and-anchor-visibility).
+The Cycle declaration alone supplies no next-radio rule.
+
+Extract the named files with `xivl extract-resource --as sqwt` and verify
+the result with `xivl verify-extraction --source`. Check the cited lines
+against those decoded resources. Use Ghidra and LLVM objdump 21.0.0 on the
+pinned executable above to trace the constructor calls and dispatched
+handlers. Read the cited table cells from PE file-backed sections and
+check the targets against the class table catalog. This is a static trace.
+
 ## Strict link count
 
 For a header press, from the press to the script seeing `ItemListWidget` hold
