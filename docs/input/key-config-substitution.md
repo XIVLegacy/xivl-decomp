@@ -2,9 +2,8 @@
 
 The retail client keeps the player's key changes in one game store string and
 resolves it against the `[@name=default]` slots of the `key_config` sheet while
-it builds the binding document. This page records the text format, how a group
-reads its tokens, how a value replaces a default, what the save path writes and
-what stays open. No client ran and nothing here is a live observation.
+it builds the binding document. This page records the text format, group
+substitution, the focused control's capture write and the later save.
 
 ## Input and method
 
@@ -312,8 +311,121 @@ use, later writes and label rendering remain separate.
 [Native label producer](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
 and [localized caption reader](../resource/sqwt-plain-text-reference-lookup.md#uppercase-d-prefix-and-native-key-labels).
 
+## Capture into the current alias map
+
+MEASURED. The [standard Keyboard form and template](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+give `ListBox_Window` a local `IsHitTestVisible=False`. The two
+`KeyConfigControl` instances in each `listitem1` row declare
+`Focusable=False`. Each selects `configtemplate1`, whose TextBlock at
+template line 11 declares `Focusable=True` and `IsHitTestVisible=True`.
+In the [child-first point query](../resource/sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query),
+the list's local hit flag applies to its own candidate after its children.
+
+STATIC. The TextBlock input cell `0x0106E7C8` selects `0x0092EB90`,
+the [press focus arm](sqwt-pointer-route.md#focus-on-press). Its primary
+cell `0x0106E928` selects the IsTabStop getter `0x00936F50`. The TextBlock
+constructor calls Control at `0x0095582B`, retaining that base's true
+IsTabStop value. Its two local defaults at `0x00955964/0x00955971` set hit
+visibility and focusability false before the markup writes. Template root
+attachment `0x00936DF0 -> 0x009313C0` supplies the owning control as the
+logical parent. INFERRED. A press hitting this TextBlock can focus that
+leaf and put its KeyConfigControl on the ordinary [focused route](sqwt-button-local-focus-flags.md#null-route-and-the-stores-it-visits).
+Current hit, geometry, enabled state, attachment and focus commit are required.
+
+STATIC. The ordinary [KeyDown dispatch](keyboard-movement-bindings.md#routed-key-down-and-key-up)
+at `0x0091D400` takes slot 38, cell `0x00FC3D3C -> 0x006838C0` on
+the KeyConfigControl input interface at C `+0xB4`. After base handler
+`0x0091F440`, `0x0068390A..0x0068391A` require clear handled and repeat
+bytes through event `+0x10` and at event `+0x29`. The handler takes the
+key from event `+0x2C` and Alt, Control and Shift from bits 0, 1 and 2 of
+`[event+0x34]+8`. A hit in the name set at `0x01340FE0` clears all three
+flags (`0x0068395E..0x00683986`). Keys `0x12/0x11/0x10` can preview a
+modifier prefix with key zero at `0x00683A8A`. Ordinary KeyUp on cell
+`0x00FC3D34 -> 0x00683840` restores the caption from retained key and
+modifier fields. Neither modifier preview nor that restore writes the map.
+
+### Admission, conflict and write
+
+STATIC. The non-modifier arm calls `0x006834B0` at `0x006839BE`.
+Normalizer `0x00680CF0` tests the local `key` vector at C `+0x394` when
+nonempty, otherwise the shared `default_key` vector at `0x01340A74`.
+On a miss it tests the local `char` vector at C `+0x3A4`. The range
+matcher `0x0097FD60` returns the supplied code on a hit, or zero on a
+miss. The capture arm admits a zero result only for raw Delete or
+Backspace (`0x006834F4..0x00683508`). These keys reach the empty-value
+write when their normalized code is zero.
+
+STATIC. `0x00683410` calls the [duplicate matcher](#duplicate-keys) for a
+nonzero code, with the control's `KeyTable`, current `replace` name and
+three effective flags. Its final flag is 0 at `0x0068342E`. A matched
+different name returns false at `0x00683475`. The caller issues
+`KeyConfig.Duplicate` (object `0x01340B38`) at `0x00683573`. Cleanup
+returns success to the event handler at `0x00683814`, so
+`0x006839C5 -> 0x00683A8F` consumes the press by setting the byte at
+event `+0x19`. The duplicate arm leaves the map, retained key and caption
+unchanged. A rejected normalization issues `KeyConfig.InvalidKey`
+(`0x01340BD8`) at `0x00683A11/0x00683A59`. A raw key in the shared
+`configkey` vector at `0x01340A84` takes the branch that leaves the
+event's handled byte as it was. A miss writes handled at `0x00683A16`.
+The triggers at template lines 13-17 write help rows 1532 and 1531 on
+the respective commands.
+
+STATIC. The accepted branch calls writer `0x00682C40` at `0x00683489`
+and formatter `0x00683110` at `0x00683498`. The writer requires a
+nonempty retained `replace` name at C `+0x3B4` and a corresponding
+entry in `0x01340FC8 + 12 * KeyTable`. It erases that entry at
+`0x00682CFC` and inserts its replacement at `0x00682E37/0x00682FBE`.
+Code zero writes an empty value. A code in the local `char` vector
+uses `0x%02x` spelling. Other codes use the first reverse name-table match
+or a character fallback through `0x00946EA0`. A nonzero value appends
+the selected ` Alt`, ` Control` and ` Shift` suffixes in that order.
+The map write is synchronous before the separate [save](#what-the-save-path-writes).
+The [Type A and Type B Ask](escape-key-routing.md#type-a-and-type-b) refills
+defaults. The [parent Cancel script](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/config-keyboard-widget-contract.md#cancel-and-toggle)
+requests Save on the collapsed `KeyConfig_Saver` (standard form line
+127) and then requests closure. Escape is a permitted default-key
+operand for a focused capture.
+
+### Shared key readiness and one Window example
+
+MEASURED. In authenticated `common/configkeyinfo.sml`, only info ordinal
+0, `MoveCameraUp1`, supplies `default_key` and `configkey`. The former
+includes the inclusive range A through Z and Escape. The Window tab's
+info pairs omit the local `key` and `char` attributes. The first Camera
+row's `info1` resolves to that header, with neither a row visibility
+override nor a template override. Its carrier `common/configkeyCamera.sml`
+is 2989 bytes, SHA-256
+`319f16347ac7db9c4b7742a3c7175e3bd4a5adb7e1dbe31822213a7c0c7de10c`.
+The basename decode yields 2981 bytes, SHA-256
+`c3ecc2e44626f34b0b0c847a73a95a8ba279fa4b37f2f5e24edc5b265ac1e79d`.
+Standard form line 87 binds its maker to `ListBox_Camera`.
+
+STATIC. After resolution of that KeyInfoSource, `0x00683F70` reads the
+two nonempty attributes and calls the key-range parser `0x0097FE70`
+at `0x0068416D/0x006841BC` to populate the shared vectors.
+The [hidden-tab ItemsSource queue](../resource/sqwt-listbox-constructed-parts.md#emote-list-initial-focus)
+can run refresh `0x00964580` even before the usual nonzero viewport check
+at `0x00964986`. The first eligible row's measurement path
+`0x00964796 -> 0x009620C0` sets a sample container's DataContext and
+template at `0x0096222A/0x00962233`. UNKNOWN. Whether that Camera sample
+materializes the control, resolves its KeyInfoSource and calls
+`0x00683F70` before the first Window-tab key press remains open.
+
+INFERRED. Given the [fresh English profile 0 map](#fresh-map-replay),
+the shared key range already populated, and the first Window row's
+secondary TextBlock owning focus, an admitted unmodified `Y` KeyDown
+replaces the existing empty `KeyOperate2` value with `Y`. Rows 15-19
+omit the name's `$` marker, so the default scan adds the alias to the
+no-modifier set. Code `0x59` is in the allowed range and has no holder
+in that [selected group](#english-profile-0-forward-slot). The unmodified
+primary `KeyOperate1` entry is preserved. No current focus, key press,
+effective caption draw, file save or live binding substitution was observed.
+
+Reproduce the native intervals with Ghidra CLI and LLVM objdump 21.0.0 on
+the pinned PE. Decode the named SQWT carriers with their basenames and
+replay the selected token framing using the source definition above.
+
 ## Open
 
-- UNKNOWN. Which control writes a changed value into the map before a save, and
-  whether the stored text is ever written by another path.
+- UNKNOWN. Whether another path writes the persisted text.
 - UNKNOWN. Whether a missing character game file calls the listener.
