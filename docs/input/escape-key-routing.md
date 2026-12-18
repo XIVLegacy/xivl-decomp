@@ -213,6 +213,47 @@ groups from the enabled ranges and cumulative row offsets. Compare the
 literal gestures, command and flags on rows 44 and 45, and scan the
 selected cells for individual instances of each gesture.
 
+### Chat-specific Keyboard switch
+
+MEASURED. The [standard Keyboard form and template](../resource/sqwt-plain-text-reference-lookup.md#selected-english-fixed-keys-tab-captions)
+put their only ToggleButton, `ToggleButton_Controler`, at form line 56
+outside `Grid_SettingGruop_1`. The adjacent English caption is text
+row 1345. Rows 1302 and 1303 label the two states. The control declares
+`IsChecked=False`, command `UILuaCommands.ToggleButton` and
+`Style_ToggleButton_Controler`. The local style at template lines
+143 through 152 requests `Grid_SettingGruop_1.IsEnabled=False` for
+checked and `True` for unchecked. The mapping tabs are inside that grid.
+
+OBSERVED. The authenticated [Keyboard script](https://github.com/XIVLegacy/xivl-client-scripts/blob/e118e4e99dc6d0a2a7aab1e009ae998ca4ceb9b4/docs/config-keyboard-widget-contract.md#parent-resource)
+registers the command and sets control user-work slot 1 to 10
+(`main/f0` PCs 0 through 8). `main/f4` reads that work and forwards
+`getConfigFlag` to `setChecked`. For the ToggleButton callback,
+`main/f3` PCs 0 through 5 request `KeyConfig.Save` on
+`KeyConfig_Saver` only when the last argument is Boolean true.
+PCs 6 through 14 then read control work and request
+`Desktop.setConfigFlag(work, value)`.
+
+OBSERVED. In the [Desktop connector](../script/main-menu-command-route.md#input-and-method),
+`main/f490` PCs 0 through 7 translate exact Boolean true to integer 1
+and other values to 0 before `setConfigWork`. `main/f491` reads a flag
+as true only for integer 1. `main/f484` PCs 55 through 58 map work 10
+to Lua `(1,10)`. `main/f485` PCs 7 through 22 request
+`_setUserConfig(1,10,value)` on a changed value, then request the work
+update. Its helper is the distinct current-value writer.
+
+STATIC. The setter `0x0075C980` calls `0x00443DD0` and notifies
+via `0x004B6780`. The native coordinate is GameConfig `(0,9)`, the
+`input_mode` integer. `0x00443DEF` writes record `+0x60` and
+`0x00443DF2` marks store `+0x0C` dirty. The [reselect](#reselect)
+listener rereads the value at `0x004DBA56..0x004DBA7C` and
+reparses, selecting `key_config` for 0 or `key_config2` for 1.
+
+The callback and the store establish the in-session request. Actual
+input delivery, the effective style result and immediate disk persistence
+remain open. The binding-map Save request precedes the change only on
+the true arm. Reproduce from the linked carrier identities, zero-based
+Lua instruction ranges and LLVM objdump on the pinned 1.23b PE.
+
 ### Type A and Type B
 
 STATIC. `ConfigKeyboardAskWidget.form`
