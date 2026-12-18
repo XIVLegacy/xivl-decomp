@@ -687,6 +687,7 @@ indices are zero based.
 | `7vw413n1635q.le.lpb`, ConfigWidget | 2719, `390ff909c274696fb28d623b59a50659a1e18886922c33775267e55cdd3eb392` | 2706, `2665f1e053d3c3dd3dc3c6d23d92386430d2571f615b3c4cd4c2eb4515eef77e` |
 | `7vw413q9s35qn1635q.le.lpb`, ConfigTargetWidget | 3696, `83af3c1cdb51e5643b1f46ca2c332ab4a8048ace53e0a0df4a8410e48464a954` | 3683, `5793aacf72d088d83913583a52f265401bdb2a2aae7532fdecadbdc2910743f7` |
 | `65rzqvun1635q_7vww57qvs.le.lpb`, Desktop connector | 213487, `0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425` | 213474, `685a0a6dda2d4ae6fe06a9c684e57efd7e819938e145cb1a4a65df56555bd621` |
+| `n1635q89r57y9rr.le.lpb`, WidgetBase | 4080, `aad807a42296e93301582defc8f15e4003b8093af672794282cd54950cc556ad` | 4067, `11e5bab509c4dbbd7e2767d35cdf132a59b5c510c32c2e215f83cac713115140` |
 | `n1635q89r57y9rr_7vxxvw.le.lpb`, WidgetBase common | 32996, `c549f746370366f9827570ee22201516e07a05d91829ca643a2e2ec0c73bcf3c` | 32983, `7c45426b1a9f168557d84e420c5767c6fdea4abf90b976b276546af4e6a5de5f` |
 
 ConfigWidget `root/proto2` PC 61 compares the sender to `Button_LockOn`.
@@ -710,15 +711,30 @@ The selected WINBasis template starts its OpeningAnimation on Shown.
 The later `UILuaCommands.Shown` completion (template lines 9 to 21) has a
 separate clock and delivery gate.
 
-STATIC. The Window constructor supplies modal group 0 and order 0 at
-`0x00924A75..0x00924A8C` and `0x0092499F..0x009249BB`. The form and selected
-template omit both overrides. With activation admitted and focus outside,
-the Show step refreshes the child modal record at `0x009237E6..0x0092380D`
-through `0x009231F0` with byte 1. An equal-order insertion goes after the
-other equals. The [reverse modal scan](sqwt-pointer-route.md#modal-registration-and-order)
-can then select the child ahead of those equals, provided no earlier
-eligible blocker takes precedence. The selected Focusable Window can
-issue the focus request at `0x00923889`.
+STATIC. ConfigWidget and ConfigTargetWidget `root` PCs 3 to 6 declare
+`WidgetBaseClass` as the base. The inherited `_onInit` at WidgetBase
+`root/proto0` PCs 83 to 86 calls `initCommon` before subclass init at PCs
+90 to 95. The common `getWindowName` at `root/proto4` PCs 3 to 24 splits
+the retained two-part `Window_` names and returns the second part. Both
+stock roots take the non-Desktop arm of `initCommon` at `root/proto0`
+PCs 71 to 77, requesting `setModalGroup(1)`. `root/proto75` PCs 0 to 3
+forward that value to `setProperty("SqwtModalGroup", value)`. The separate
+draw priority request at PCs 78 to 80 writes `SqwtDrawOrder` through
+`root/proto147` PCs 0 to 3. See the [same inherited group writer on Main
+Menu](sqwt-pointer-route.md#stock-main-menu-and-actionmenu-group).
+
+STATIC for the native registration and scan. The Window constructor
+supplies modal group 0 and order 0 at `0x00924A75..0x00924A8C` and
+`0x0092499F..0x009249BB`. The Target Settings form and template omit both
+overrides. After the inherited write succeeds, the current group of the
+child is 1 and its modal order stays 0. With activation admitted and
+focus outside, Show registers under that current group at
+`0x009237E6..0x0092380D` through `0x009231F0` with byte 1. An equal-order
+insertion goes after the other equals. The [reverse modal
+scan](sqwt-pointer-route.md#consulted-modals) tries group 0 before the
+child's registered group 1. If group 0 has no eligible blocker, the child
+can precede an already registered equal-order parent in group 1. The
+selected Focusable Window can issue the focus request at `0x00923889`.
 
 STATIC for the constructor and traversal rules. Window clears IsTabStop
 at `0x00924B5A..0x00924B60`, so its mode-0x0F helper descends at
