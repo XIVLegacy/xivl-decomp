@@ -1377,3 +1377,104 @@ string frame to exhaustion. Apply the literal-character and reference
 arms observed with LLVM objdump 21.0.0 on the pinned PE. Hash the framed
 outputs and resolve their non-space scalars through the bitmap's
 [16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
+
+### Selected English Main Menu tab captions
+
+MEASURED. The [authenticated standard Keyboard form](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+declares `TabItem_Mainmenu` at zero-based index 4, header `@1537` and
+`TBI_basis` (decoded line 95). Line 12 declares `configMainmenu_data`,
+maker `configkeyMainmenu`, from `common/configkeyMainmenu.sml`. Its 5764-byte
+carrier has SHA-256 `75b2bf4063d90db93d914779e72602512a8e6c272b9bdc422ada798c58b0dbbb`.
+The basename decode retains 5756 bytes with SHA-256
+`74e11b443e80cadab35b9a85c47a0d8c0d3f8c6a19904df4e6491ec5ef932b16`.
+`ListBox_Others_2` at line 97 binds the maker's `/root/config` result.
+It uses `listitem1`, `SqwtDefaultTemplateSelector`, `LIB_basis`, height 260,
+`FontSize=@3610`, horizontal scroll visibility Disabled and local
+`IsHitTestVisible=False`. It omits a local vertical visibility override.
+
+MEASURED. The 20 maker rows have `text`, `remark`, `info1` and `info2`,
+with an empty remark and no visibility or template override. Each row's
+predicates select the two aliases formed by appending `1` and `2` to the
+listed stem. The 40 selected records of the shared authenticated
+`common/configkeyinfo.sml` each contain only `replace`. The selected records
+omit both shared-range attributes. The two stock slots use group 0 when
+`KeyTable` retains its constructor value and the predicates resolve.
+
+| Main Menu index | Title row | Info ordinals | Alias stem | English profile-0 sheet rows |
+| ---: | ---: | --- | --- | --- |
+| 0 | 1444 | 84, 85 | `KeyMainMenu` | 115, 116 |
+| 1 | 1456 | 86, 87 | `KeyStatusMenu` | 117, 118 |
+| 2 | 1457 | 88, 89 | `KeyEquipMenu` | 119, 120 |
+| 3 | 1442 | 92, 93 | `KeyActionMenu` | 121, 122 |
+| 4 | 1458 | 90, 91 | `KeyBonusMenu` | 123, 124 |
+| 5 | 1459 | 94, 95 | `KeyItemMenu` | 125, 126 |
+| 6 | 1461 | 96, 97 | `KeyJournalMenu` | 127, 128 |
+| 7 | 1550 | 98, 99 | `KeyAchievementMenu` | 129, 130 |
+| 8 | 1549 | 100, 101 | `KeySearchMenu` | 131, 132 |
+| 9 | 1512 | 102, 103 | `KeyPartyMenu` | 133, 134 |
+| 10 | 1513 | 104, 105 | `KeyCommunicationMenu` | 135, 136 |
+| 11 | 1514 | 106, 107 | `KeyLinkshellMenu` | 137, 138 |
+| 12 | 1515 | 108, 109 | `KeyRetainerMenu` | 139, 140 |
+| 13 | 1441 | 110, 111 | `Key2DMap` | 141, 142 |
+| 14 | 1538 | 112, 113 | `KeyQuestLSMenu` | 143, 144 |
+| 15 | 1516 | 114, 115 | `KeyTeleportMenu` | 145, 146 |
+| 16 | 1517 | 116, 117 | `KeyReturnMenu` | 147, 148 |
+| 17 | 1518 | 118, 119 | `KeySupportMenu` | 149, 150 |
+| 18 | 1519 | 120, 121 | `KeyConfigMenu` | 151, 152 |
+| 19 | 1520 | 122, 123 | `KeyLogoutMenu` | 153, 154 |
+
+The 40 indicated sheet rows have type 0, separate modifier cell `**`,
+and parameter flag 0.
+
+INFERRED. The [fresh English profile 0 replay](../input/key-config-substitution.md#fresh-map-replay)
+with an empty saved string resolves all 40 slots from column 12. The two
+keys of row 0 are Home, code 36, and NumPad Subtract, code 109. The primary
+of row 13 is `M`, code 77. These three bindings have no modifier. The other
+37 aliases are present-empty. The [formatter](#uppercase-d-prefix-and-native-key-labels)
+selects `@90036/D` and `@90109/D` with empty prefixes, the literal `M`,
+and the empty body for each key-zero slot.
+
+MEASURED. Both key references are enabled in
+[English block 2](#uistr-01-selected-english-backing-strings). Their spans
+each contain one complete obfuscated string frame and give four printable
+ASCII bytes without an interior NUL or slash.
+
+| Row | Data span | SHA-256 of text bytes excluding NUL |
+| ---: | --- | --- |
+| 90036 | `[77,85)` | `3a78695388b38b5cceefaf6796b0137877514593543b91af2752d5a17e3d736c` |
+| 90109 | `[219,227)` | `f508f3432b57ac30f4ad6d7bb5445c8ff99b4c694c1aa09dbbebcbf4f27ade83` |
+
+English block 0 supplies the titles and header as nonempty printable ASCII.
+Header row 1537 spans `[9023,9036)` and gives nine text bytes, SHA-256
+`35f9896e9461c34ecced23977e78fc90b58447df64c5d30eeb4dadfd4bf44805`.
+Prefix each title body with its little-endian 16-bit byte length, exclude
+the terminator and concatenate in authored row order. The 233 framed bytes
+have SHA-256 `be554ea3ff9ae77c9d076bf6a391363ad197e5a52b7f2b6dd815a0d54f877dd9`.
+With the same framing for the 40 effective caption bodies, primary then
+secondary for each row and zero length for empty bodies, the 89 bytes
+have SHA-256 `8af8c8eed2dcc4d110e9bd7ade005dc12df30ac7107fc607c076b0072498b29b`.
+The [authenticated type-0 bitmap `0x000C0002`](bitmap-font-container.md#retail-resources)
+has positive-width, positive-height records for all 36 distinct non-space
+title and header scalars and all eight non-space key-caption scalars.
+
+INFERRED. The shared template declares 20-high row backgrounds, or 400
+layout units for the full list at that height against the local height of
+260. The [constructed viewport and wheel route](#selected-english-targeting-tab-captions)
+apply conditionally to the same ordinary holder template and its input parent
+chain. Both `configtemplate1` key `TextBlock` leaves set `Focusable=True`,
+`IsHitTestVisible=True` and padding `4,2,4,2`. The
+[native TextBlock measure](sqwt-textblock-padding.md#textblock-measure-and-draw)
+adds these insets after measurement. An empty caption still supplies local
+padding. A wheel step requires a visible, enabled and actually arranged
+key leaf hit within the active clip, retained route ancestry, a nonzero
+unmodified wheel event, admitted LineUpCommand and a clear panel step flag.
+The empty rows establish neither a hit on the whole column nor coverage of
+any particular pointer position. Native realization, wheel delivery, bar
+clicks and drags, focused editing and actual drawing remain unobserved.
+
+Reproduce by authenticating the form, template, maker and shared info
+source. Basename-decode the SQWT carriers, resolve both predicates for each
+maker row and replay the listed column-12 rows in group 0. Check the
+English enable, offset and XOR frame receipts with the
+[backing recipe](#uistr-01-selected-english-backing-strings), then walk
+the bitmap's [16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
