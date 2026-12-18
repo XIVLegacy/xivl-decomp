@@ -1280,3 +1280,100 @@ Resolve each pair in authored row order and replay the pinned sheet
 tokens. Check the enabled text spans, XOR string framing and hashes
 using the [backing recipe](#uistr-01-selected-english-backing-strings).
 Walk the authenticated bitmap's 16-bit lookup for the decoded scalars.
+
+### Selected English Chat tab captions
+
+MEASURED. Standard `ConfigKeyboardWidget.form` line 100 declares
+`TabItem_Chat`, index 5 of eight tabs in zero-based order. The header is
+`@1534` and uses `TBI_basis`, `MinWidth=64` and `Focusable=False`.
+Line 102 binds `ListBox_Chat` to `configChat_data` at `/root/config`.
+The list uses `listitem1`, `SqwtDefaultTemplateSelector`, `LIB_basis`,
+`Height=260`, `FontSize=@3610` and `IsHitTestVisible=False`.
+Line 13 declares the maker `configkeyChat`, source
+`client/sqwt/common/configkeyChat.sml`. Its carrier is 2176 bytes,
+SHA-256 `76e17af5df2cccf2705646c98d0bd6a1fe018d4dc88b7543d2a9218a68c31820`.
+The basename decode yields 2168 bytes, SHA-256
+`eb90cb904f600d7a972deb9efa9068906216f75cae5bb1dd7b0a3ca99dba1c71`.
+The [standard form and info source identities](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+and [shared template identity](../input/key-config-substitution.md#stock-keyboard-preset-confirmation-and-reset)
+also apply to this list.
+
+MEASURED. The maker supplies seven sibling rows in authored order.
+Each has `text`, an empty `remark`, `info1` and `info2`, with no
+`template` or `visibility` override. Each info pair selects consecutive
+`configkeyinfo.sml` records at zero-based ordinals 124 through 137.
+Every selected record has only `replace`. The two stock slots thus use
+group 0 when KeyTable retains its constructor value and the effective
+KeyInfoSource resolves. The selected records supply no local key or
+character range and no shared range update.
+
+MEASURED. The authenticated English profile-0 column 12 of `key_config`
+supplies the selected aliases through the source rows below. Their
+separate modifier cells are `**`. Control for the six letter primaries
+comes from the alias value.
+
+INFERRED. The [fresh two-group replay](../input/key-config-substitution.md#fresh-map-replay)
+resolves the listed caption operands with the completed English profile
+and the two default maps.
+
+| Chat index | Title row | Primary alias | Secondary alias | Sheet rows | Primary operand |
+| ---: | ---: | --- | --- | --- | --- |
+| 0 | 1433 | `KeyStartChat1` | `KeyStartChat2` | 24, 25 | Space, code 32 |
+| 1 | 1524 | `KeyChatModeSay1` | `KeyChatModeSay2` | 27, 28 | Control+S |
+| 2 | 1525 | `KeyChatModeShout1` | `KeyChatModeShout2` | 29, 30 | Control+H |
+| 3 | 1523 | `KeyChatModePartySay1` | `KeyChatModePartySay2` | 31, 32 | Control+P |
+| 4 | 1522 | `KeyChatModeLinkShell1` | `KeyChatModeLinkShell2` | 33, 34 | Control+L |
+| 5 | 1539 | `KeyChatModeTell1` | `KeyChatModeTell2` | 35, 36 | Control+T |
+| 6 | 1526 | `KeyResponseTell1` | `KeyResponseTell2` | 37, 38 | Control+R |
+
+INFERRED. The [native KeyName formatter](#uppercase-d-prefix-and-native-key-labels)
+passes code 32 through its nonzero reference arm (`0x00683369`) and
+requests `@90032/D` with an empty prefix. The six letters take the
+literal-character arm at `0x00683308..0x0068330E`, with the cached
+Control prefix from UI row 1499 (`0x00683221..0x0068322B`). The Control
+flag selects that cache at `0x0068326D..0x00683281`. The installed prefix
+supplies its own trailing plus sign. Each secondary alias is
+present-empty, with key and all three modifier flags zero, so the
+zero-key arm at `0x006832A5..0x006832AE` produces an empty body.
+
+MEASURED. In [authenticated English block 2](#uistr-01-selected-english-backing-strings),
+absolute row 90032 belongs to enabled range `[90032,90041)`.
+Use block-relative offset index 32 to take span `[37,46)` from
+`0x0B45095A`. One complete obfuscated `str` frame gives a five-byte
+printable ASCII body, excluding its terminator, with SHA-256
+`20eac5aae274985fd88629d19eddccbbec21dacd82a8c7a7dd99661f2135be02`.
+[English block 0](#uistr-01-selected-english-backing-strings) supplies
+the [Control prefix 1499](#selected-english-key-label-row), the seven
+titles, and the header. The header spans `[8958,8966)` and decodes to
+four printable ASCII bytes with SHA-256
+`460b3a7da007b7af9d35bca54181dc91382263b2bf133ca214871ca1fed1fc1c`.
+Each title is one enabled, nonempty printable ASCII body. Six include a
+literal slash in the resolved text. The seven titles in authored row
+order, each prefixed with its little-endian 16-bit body length and
+excluding its terminator, yield 151 bytes with SHA-256
+`25cd22a2e4304f1ff2a945babc4635a2cf4316b8d0a5ee6a22073b3dd594d8ed`.
+Apply the same framing to the fourteen effective caption bodies in
+row order, primary then secondary, including a zero length for every
+empty secondary. The result is 69 bytes with SHA-256
+`29deac9e0d408c11bd5327e42c47f04749a8c0e132cbb9f06fafe9c3a9234a2c`.
+
+MEASURED. Under the [conditional type-0 font source](bitmap-font-source-request.md#table-entries-and-paths),
+the [authenticated bitmap `0x000C0002`](bitmap-font-container.md#retail-resources)
+contains positive-width, positive-height records for all 22 distinct
+non-space title and header scalars and all 15 non-space caption scalars.
+The shared numeric text row 3610 supplies font size 11 as in the
+[Movement list](#selected-english-movement-tab-captions).
+The 20-unit background in `listitem1` is declared once and gives 140
+units over seven instances against the local list height of 260. The
+[list realization gates](sqwt-listbox-constructed-parts.md#finite-visible-range-predicate-and-search-qualification),
+effective viewport, and actual native drawing remain separate conditions.
+The evidence covers the stock read-only caption path. Focused input,
+caption editing and alternate profiles remain unobserved.
+
+Reproduce by basename-decoding the named SQWT carriers, resolving each
+row's two predicates, and replaying the cited sheet rows in group 0.
+Check English enable ranges and cumulative offsets before decoding each
+string frame to exhaustion. Apply the literal-character and reference
+arms observed with LLVM objdump 21.0.0 on the pinned PE. Hash the framed
+outputs and resolve their non-space scalars through the bitmap's
+[16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
