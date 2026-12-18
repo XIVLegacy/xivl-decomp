@@ -571,6 +571,110 @@ pinned executable above to trace the constructor calls and dispatched
 handlers. Read the cited table cells from PE file-backed sections and
 check the targets against the class table catalog. This is a static trace.
 
+### Target Settings anchor and vertical focus
+
+MARKUP. The stock Target Settings form declares no LogicalFocus or Anchor
+on the Window or six radios. The selected `common/WINBasis.tpl` is 6278 bytes
+with SHA-256
+`27d03aca012d1554a3cf8ecd1b5e8da22cc7c815c6f92a1d6d0557dad3bcc5aa`.
+Its decoded 6270 bytes have SHA-256
+`d3227d9200d301ba715250e393d8e09c0ca2d39080754e1ed517692fa7d50700`.
+Its Window template has no named focus assignment. GotKeyboardFocus at
+lines 60 to 62 requests a sound. The Target Settings LPB's initializer and
+update in the [script contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/5597e3ace51e17e7d81c20741a594e45187012e4/docs/config-target-widget-contract.md#child-shape)
+request modal and checked state. It inherits the common BeforeShow and
+AfterShow methods, which each return true without a focus request
+(`widgetbaseclass_common` decoded lines 955 to 970, Lua payload SHA-256
+`7c45426b1a9f168557d84e420c5767c6fdea4abf90b976b546af4e6a5de5f`).
+The generic [Show focus step](#window-show-focus-step) can still redirect
+to a remembered or eligible element. The first realized recipient is open.
+
+STATIC. The [ordinary mouse hide](../resource/sqwt-combobox-dropdown.md#pointer-open-anchor-reveal-and-the-next-vertical-request)
+requests Visibility 0 on Desktop +`0x458` at `0x0091A9F7`. Focus commit
+updates the keyboard and anchor recipients without revealing that object.
+Layout0 rows 1013 and 1031 request MoveFocus 2 (Up) and 4 (Down). For a
+focused BulletControl, cells `0x01083ED0` and `0x01083ED4` select
+`0x0091CD60` and `0x0092E650`. This route checks the current AnchorElement
+Visibility at `0x0092E672`. When hidden, it requests 2 at `0x0092E684`
+and returns no focus candidate at `0x0092E68C`. INFERRED for a retained
+radio press focus, admitted hide and no intervening reveal. The first
+admitted vertical request can reveal the anchor while keeping the same
+recipient. A subsequent request can search only if the reveal committed
+and the gate remains open. Layout0 Enter row 11 also supplies SqwtShowAnchor.
+An admitted Operate that returns 1 can request the reveal after execution
+at `0x0092121F..0x00921246`. If that reveal already committed, the first
+following vertical request can search.
+
+STATIC. BulletControl's GotAnchor cell `0x01083F48 -> 0x0092C010` refreshes
+IsAnchorWithin through `0x0093D510` and calls its primary
+`0x01084034 -> 0x00930C20` with argument 6. The [skin status rule](sqwt-pointer-route.md#sqwtskinstatus)
+selects 6 on IsAnchorWithin under the earlier priority gates. The exact
+RAB Frame rows for SkinAnchored are `RAB_basis_checked_H` and
+`RAB_basis_unChecked_H` in the same style carrier (lines 1884 and 1896).
+The installed `common/default.skin` is 141967 bytes with SHA-256
+`6788f2986d9cc8aeab83fcdbcf7a9115d3576ecfabf40529cc861f41f0df5640`.
+At lines 1594 to 1602 the checked and unchecked H cells take rectangles
+`842,777,20,20` and `652,770,20,20` in `common/default.dds` with
+HitMargin 2. Condition 6 and the checked image part select these frames
+when their style resolves and the status request commits.
+
+STATIC. The same GotAnchor handler also selects a separate Anchor child.
+Only the original event source supplies its own +`0x1F4` field at
+`0x0092C037..0x0092C049`. FrameworkElement initializes that holder to
+null at `0x0092F80F..0x0092F82B`. The Window constructor separately
+requests the shared ArrowLeftSide object at `0x00924B4A..0x00924B55`.
+The Anchor descriptor `0x0135897C` is in the FrameworkElement property
+list at `0x012E0BA8` and has inheritance flags `0x30` at `0x00F21FC9`.
+On the [attachment pull](../resource/sqwt-font-property-inheritance.md#inheritance-gates),
+its getter reads +`0x1F4` at `0x0092BDDB -> 0x00931E40` and serializes
+a nonnull object as pointer text. The setter at `0x0093075B -> 0x009320B0`
+passes that text through `0x00916BF0`. The pointer arm `0x009190F0` requires
+the current object lookup and Anchor RTTI cast. The admitted inherited
+write at `0x009C3820` can preserve the parent's choice on BulletControl.
+The GotAnchor selection therefore reads the effective BulletControl
+holder, which can carry the inherited arrow. A null effective holder
+leaves the visual child empty without closing the visibility gate.
+
+MARKUP. ArrowLeftSide uses `CursorPoint=40,22` in default.style lines 3477
+to 3482. Its default.skin sequence at lines 2321 to 2330 loops five 44 by
+44 cells, each for 100 ms (atlas rectangles at lines 6 to 20). When the
+retained inherited pointer resolves and selection succeeds, the separately
+retained arrow can use this stock art. Input slot `0x01083ECC -> 0x0092B070`
+can supply BulletControl's clipped left-midpoint plus visual offsets to
+the position update at `0x0091B709..0x0091B72A`. The full cursor adjustment,
+current pointer map, final animation phase and pixels remain open.
+
+STATIC. With the anchor gate open, `0x0092C920` searches ancestor child
+vectors using the original source's geometry. The BulletControl, Grid,
+BulletDecorator and RadioButton primary +`0xB4` cells select constant-false
+`0x0092A0F0`, so those slots alone do not stop the search. An ineligible
+non-tab-stop RadioButton can supply an eligible BulletControl descendant
+through `0x0092C837..0x0092C869`. The
+[directional scorer](../resource/sqwt-combobox-dropdown.md#one-qualified-vertical-font-button-step)
+requires current eligibility and positive candidate geometry after clipping
+on its ordinary rectangle branch. Cycle is tested only after a search miss
+at the current level.
+
+INFERRED sufficient witness. The authored radios share a column, written
+16 by 16 dimensions and the same margin, in successive Auto rows. This
+does not establish their arranged rectangles. For a group with the stock
+attachments, require the ordinary rectangle path, an arranged height of
+16 for each peer and its template search path, a common converted left X,
+and unclipped tops Y, Y+22 and Y+44. Require no earlier eligible candidate,
+no eligible descendants beyond the three peer BulletControls, and open
+focus request gates.
+For Down from A, the source sample is Y+12 and the forward candidates are
+Y+26 and Y+48, giving scores 784 and 5184. B is the strict winner. For
+Up from B on the same geometry, A is on the accepted side and C is not.
+These example coordinates bound two adjacent movements. No actual retail
+row pitch, endpoint wrap, cross-group movement or initial recipient was
+measured. The move changes focus. Decide separately submits the selection.
+
+Reproduce the Window template and default skin reads with the SQWT
+extraction and replay above. Decode the ConfigTarget and shared widget
+LPBs using the script contract's decoder. Compare the cited focus, anchor
+and geometry instructions and table cells against the pinned PE.
+
 ## Strict link count
 
 For a header press, from the press to the script seeing `ItemListWidget` hold
