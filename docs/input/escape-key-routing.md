@@ -87,6 +87,99 @@ The desktop connector maps id 10 to Lua (group 1, key 10), native (0, 9)
 `@77414` in the form markup, a gamepad oriented keyboard layout whose mappings
 are locked while it is on.
 
+### English profile 1 at character entry
+
+STATIC. A completed `game` file load invokes the GameConfig listener with
+group -1. The integer `input_mode` at native `(0,9)`, Lua `(1,10)`,
+selects `key_config2` when it reads 1. The selector becomes effective
+after the listener writes `0x01336BC4` and runs the two-group reparse.
+The initial profile loader checks all three completion bytes before its
+own first parse. `_saveUserConfig` reaches the GameConfig writer
+`0x004C72F0`. The per-character write and a later load can carry the
+integer through the `game` file independently of the `keyconfig`
+string at native `(2,8)`, Lua `(3,9)`.
+[GameConfig file contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/user-config-store-contract.md#per-character-files).
+[Profile loading and active collections](player-movement-command-origin.md#provider-and-configuration-boundary).
+
+MEASURED. The GameMaster selects this named definition and three backing
+resources. All five identities match the retained source table.
+[Source definitions and resource paths](https://github.com/XIVLegacy/xivl-client-data/blob/0954bdf30d5216855e5db35bd3b620934e6547dc/docs/movement-binding-rows.md#retained-source-definitions).
+
+| Resource | Role | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `0x01030000` | Master | 7044 | `860023878f9ad1e98fd1baa3e3380f971f86bf1f7747043cf0c3c7459cee2eb4` |
+| `0x010301D4` | `key_config2` definition | 1057 | `7b8ab88f66003123891c9f4d5186083045a55e9a961a0d0b9e0cab01a461bdef` |
+| `0x010302FE` | Data | 22584 | `09ddaf554d1c37eb7103fd01d92c9ab4c260bafdbc695ace78272bd366bd2cd5` |
+| `0x010302FF` | Enable | 16 | `d7df27cf464e684cf2ccfc2b87feedd5f4063bdd23293aa20a5bf221d7bcb235` |
+| `0x01030300` | Row offsets | 4200 | `606e92d3eabb23c157b658d2e5a1fd5c59c0f42d88075bd04589f79e44ba299f` |
+
+STATIC. When the Excel language read at `0x00553B77` returns 1, table
+`0x00FA19F4` selects physical column 12. The definition has 16 identity
+columns, so this selection passes the column bound. Column 12 is named
+`Layout0` in the input census for each source sheet. Profile index 1
+identifies the active sheet independently of the language column.
+
+MEASURED. The enable pairs `(1,142)` and `(1001,28)` match every
+nonzero span in the row offsets. They supply group 0 rows 1-142 and
+group 1 rows 1001-1028. Every selected column-12 cell is nonempty and
+none contains an alias expression. Seven cells differ from the base
+column 3, at rows 3, 34-36, 42-43 and 118. The
+[profile-1 map branch](key-config-substitution.md#reading-a-group)
+can retain map entries from earlier parsing. The selected literals
+require no alias substitution.
+
+The separate [installed input census](https://github.com/BahamutXIV/bahamut-client/blob/f65e9d235a83bc8640328b5b35ac6429aa78fbf7/xtask/tests/input_census_cli.rs#L274-L295)
+reports 170 `Layout0` rows, 220 parsed slots, 174 bound slots, 43 unbound
+slots, 36 duplicate gestures and zero diagnostics. These counts describe
+the Rust reader and compiler. A populated cell can contain several
+comma slots, including empty slots and a separate axis-shift operand.
+
+MEASURED. The following group-0 rows use the selected English cells.
+Column 5 is 0, the repeat and handled-event flags in columns 6 and 7
+are clear, and column 11 `SqwtShowAnchor` is set for every listed row.
+The separate modifier cell is `**` for the listed unmodified gestures.
+
+| Rows | Span in `0x010302FE` | Binding | Commands in row order |
+| --- | --- | --- | --- |
+| 13 | `[1990,2323)` | Type 2, `AxisL` and NumPad8/2/4/6 | `RaptureCommands.MoveCharacter` |
+| 17 | `[2777,2955)` | Type 2, `AxisR` | `RaptureCommands.MoveCamera` |
+| 29-31 | `[4429,4776)` | Type 0, Enter | `RaptureCommands.LogControlPressKey`, `ApplicationCommands.Operate`, `ApplicationCommands.MoveFocus` int 9 |
+| 40-41 | `[5783,6033)` | Type 0, Escape | `UILuaCommands.Cancel`, `ApplicationCommands.MoveFocus` int 10 |
+| 62 | `[8613,8722)` | Type 1, `/` character | `RaptureCommands.Chat` int 191 |
+
+STATIC. Row 13's zero-based comma slots 6 through 9 become `UpKey2`,
+`DownKey2`, `LeftKey2` and `RightKey2`. The primary direction slots
+2 through 5 are empty. Row 17 supplies only the pad axis. The keyboard
+poll enters the helper when the binding is registered, its profile byte
+`B+0xE8` matches `0x01336BC4`, and the capture guard `0x00680CE0` returns
+clear. The helper reads the eight key latches before its internal gate.
+A clear gate admits key queries and pair construction from the secondary
+slots.
+[Axis slot names](player-movement-command-origin.md#configuration-text-and-substitutions).
+[Axis polling gates](player-movement-command-origin.md#axis-binding-input-arguments).
+
+INFERRED. With profile 1 published and its group-0 collection installed,
+the literal keypad keys can supply ordinary movement and Enter/Escape
+dispatch the stated command sequences. Invocation still depends on the
+route's focus, handled-event and target checks. The matching order alone
+does not establish any field-target continuation. Row 62 can take the
+existing [slash input arm](../script/main-menu-command-route.md#chat-activation).
+Pad Decide and Cancel use `RDown` on rows 34-36 and `RRight` on rows
+42-43 in column 12, with the same command sequences as the keyboard.
+
+MEASURED. Rows 1-4 separately bind `RaptureCommands.Chat2` to `A-Z`,
+Shift plus `A-Z`, `1-0`, and Space. All have parameter kind 1 and parameter
+text `**`, with the handled-event flag set. They occupy `[0,481)` of the
+data resource. UNKNOWN. Native `Chat2` argument publication and prefill,
+the active character's actual saved mode, and live delivery of the
+movement, Decide and Cancel events remain unobserved.
+
+Reproduce by authenticating the five resources, decoding each enabled
+row to the end of its cumulative offset span, and comparing columns 3
+and 12. Confirm the selector, origin and axis helper against the pinned
+PE. Read the rows in their native group order and verify separate flags
+and parameters before applying the focus and command routes.
+
 ### Type A and Type B
 
 STATIC. `ConfigKeyboardAskWidget.form`
