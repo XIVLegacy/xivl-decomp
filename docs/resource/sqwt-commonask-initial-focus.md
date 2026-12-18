@@ -325,16 +325,6 @@ without restoring settings when these requests complete. The focus
 scope, other current command handlers and callback scheduling remain
 conditions of the composition.
 
-Up uses [Layout0 MoveFocus 2](sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus).
-The standard direct answer list declares no ItemsSource and adds both
-rows explicitly, so a retained null ItemsSource excludes the indexed
-ListBox preview scan at `0x00964241..0x00964249`. An admitted generic
-Up with a hidden anchor reveals it and returns no new candidate at
-`0x0092E672..0x0092E68C`. The next Up with the anchor visible can use
-the geometric candidate path at `0x0092E808..0x0092E824`. The current
-row rectangles, clip and effective focus gates still qualify that
-search. The named default and Decide do not require this movement.
-
 To reproduce, verify the existing CommonAsk, base-template and Lua
 identities above and the two Configuration carriers in the linked call
 contract. Decode the forms by basename and check exact XML selection
@@ -342,3 +332,158 @@ and order. Decode the connector and script LPBs through EOF. Check the
 named method binding, call PCs, explicit nil, row count, numeric result
 and callback receiver. Verify the addresses and named dispatch cells
 with Ghidra 12.1.4 and file-backed LLVM objdump 21.0.0 on the pinned PE.
+
+### Vertical focus and anchored art
+
+STATIC. [Layout0 Up](sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus)
+row 1013 requests MoveFocus 2 and carries SqwtShowAnchor. The standard
+direct answer list declares no ItemsSource, so a retained null value
+excludes the indexed ListBox preview scan at `0x00964241..0x00964249`.
+The Button cells `0x01073BE8` and `0x01073BEC` select `0x0091CD60`
+and `0x0092E650`. With the Desktop anchor hidden, this path requests
+ordinary cursor hide at `0x0092E67D` and anchor Visibility 2 at
+`0x0092E684`. It reaches the null candidate at `0x0092E68C` without a
+keyboard recipient transfer. The enclosing FrameworkElement can emit
+NotMovedFocus at `0x0092D35C`. The selected form, template and CommonAsk
+LPB carry no NotMovedFocus handler. Earlier bindings and current routed
+handlers still qualify delivery.
+
+STATIC. The changed visibility callback can send GotAnchor to the
+retained Button at `0x0091BACB..0x0091BBB3`. Button GotAnchor cell
+`0x01073C60 -> 0x0092C010` refreshes IsAnchorWithin through
+`0x0093D510` and dispatches the status request to primary cell
+`0x01073D4C -> 0x00930C20`. The [skin priority table](../input/sqwt-pointer-route.md#sqwtskinstatus)
+selects status 6 with the anchor bit set if no earlier priority wins
+and the automatic update is admitted. Old-recipient LostAnchor cell
+`0x01073C64 -> 0x0092C070` separately refreshes through `0x0093D5A0`
+and recomputes the status at `0x0092C092`. The old Button can still draw
+the same H frame through its hover condition.
+
+MEASURED. Answer Button line 4 of the standard template selects
+`BTN_basis_listboxSelect`. The Frame in `common/default.style` lines
+1277-1285 maps SkinNormal and SkinFocused to `NULL`, and SkinHover and
+SkinAnchored to `BTN_basis_listboxSelect_H`. The named H resource in
+`common/default.skin` lines 136-145 has nine Stretch cells. The source
+coordinates across columns are 48, 70 and 72 with widths 22, 2 and 22.
+The coordinates across rows are 716, 730 and 732 with heights 14, 2 and 14.
+It declares HitMargin 5 and SkinBorderThickness `5,0,5,0`. The
+[Windows atlas carrier](sqwt-skin-texture-filename.md) is
+`common/default.win32.gtex`, 4194336 bytes, SHA-256
+`c7f11f369e21b19b79fbe174bb10f78f7312b366383db9774e873238b2d5d88f`.
+
+STATIC and INFERRED. The selected skin dictionary contains no named
+`NULL` resource. The style Property parser reads the Skin key
+`0x0107B268` at `0x0099EAF5` and stores a zero skin pointer on a
+dictionary miss at `0x0099EBE6..0x0099EBE8`. The resolved SkinFocused
+record therefore does not set focus-priority bit 3 at
+`0x0092A67C..0x0092A69D` under the selected dictionary.
+The admitted automatic condition writes `SqwtSkinStatus` at
+`0x00930D0C` and invokes the shared `0x0092DAB0` callback through
+`0x00930D0E`. Its `0x12` arm at `0x0092DC9E..0x0092DCC7`
+passes that value to the DrawingToolContext's condition slot. With an
+[admitted ordinary Button peer](sqwt-number-input-button-frames.md#conditional-frame-publication),
+the renderer condition path selects slot 6, the H frame. The
+[rectangle preparation](sqwt-number-input-button-frames.md#painted-dimensions-and-point-containment)
+applies the H skin's HitMargin to the frame's current rectangle.
+The scalar parser at `0x009A7D0F..0x009A7D2A` supplies five for
+each side, expanding the local box before drawing the named cells.
+This endpoint is separate from the Desktop arrow and SelectedIndex.
+
+STATIC and MEASURED. The same GotAnchor handler separately checks the
+original source and reads the current Button's Anchor pointer at
+`0x0092C037..0x0092C049`. In the
+[inherited anchor path](../input/sqwt-press-focus-script-query.md#target-settings-anchor-and-vertical-focus),
+the Window's constructor supplies ArrowLeftSide. The checked form, selected
+Window template and answer template have no local Anchor override.
+If the inherited pointer survives, `0x0091C230 -> 0x0091BFD0` selects it
+in Desktop AnchorElement `+0x2A8`. The Button position cell
+`0x01073BE4 -> 0x0092B070` supplies the clipped left midpoint plus
+visual offsets to `0x0091B6B0`. The nonzero-point arm writes the
+AnchorElement coordinates at `0x0091B70F` and `0x0091B719`.
+ArrowLeftSide declares CursorPoint `40,22` at style lines 3477-3482.
+The skin at lines 2321-2330 loops five 100 ms frames. Their 44 by 44
+source cells at lines 6-20 start at `134,260`, `820,731`, `190,748`,
+`958,749` and `866,753`. This is the separate Desktop visual.
+The inherited pointer can be null, and current attachment, placement,
+animation and drawn pixels remain conditions.
+The selected declarations provide no GotAnchor, LostAnchor,
+AnchorVisibleChanged, AnchoredItem or SelectionChanged action in the
+CommonAsk form or template. WINBasis template lines 60-62 contain a
+GotKeyboardFocus sound action. Initial evaluation, bubble admission and
+any additional inherited or registered actions remain current-route
+conditions.
+
+STATIC. Both ListBox notifications can resolve directly added children.
+`0x00960FC7..0x00960FE1` takes generator `+0x10` when ItemsSource is
+null. The ListBox generator table cell `0x01071E14 -> 0x009C3A30`
+checks its current panel and searches its ordered child vector. The
+recursive `0x00929800` matches the Button below its ListBoxItem.
+With the direct attachments above, Yes and No map to zero-based
+indices 0 and 1. ListBox GotAnchor cell `0x010721C8 -> 0x0096FAA0`
+uses that index if the event is unhandled. With value change and storage
+mask 3 nonzero, it writes AnchoredIndex at `0x0096FB04..0x0096FB16`.
+Descriptor `0x0135B620` supplies flags `0x80` at `0x00F24789`,
+which the property initializer `0x009BD240` maps to storage mask 2.
+An admitted reveal on No can therefore update AnchoredIndex to 1
+without changing the focused item, SelectedIndex or the Lua result.
+
+STATIC. GotKeyboardFocus cell `0x010721D4 -> 0x009640B0` separately
+resolves the source at `0x009640D6..0x009640EA`. A valid changed index
+and clear storage mask 2 permit writing SqwtFocusedIndex at
+`0x00964121..0x00964149`. The focus transfer publishes the anchor
+recipient before the keyboard notification pass
+(`0x0091E75C..0x0091E762`, `0x0091E834` onward).
+The index callback at `0x00963309..0x00963316` skips its helper when
+that new anchor's direct row matches the written index. Thus a transferred
+Yes can update both list indices to 0. Neither notification calls the
+[`SelectedIndex` and Selection path](../input/sqwt-pointer-route.md#selection-on-release).
+
+STATIC. With anchor Visibility 2, `0x0092E815` calls `0x0092C920`.
+Primary Button and ListBoxItem cells `0x01073D60` and `0x0107B068`
+select constant-false `0x0092A0F0`. With the graph retained, the search
+can ascend from the answer Button through its presenter and row to the
+ItemsPanel. It uses the same original Button through each parent search
+at `0x0092C99E` and recursive ascent at `0x0092CAED`. The
+[panel arrange path](sqwt-listbox-constructed-parts.md#panel-axis-and-local-stacking-requests)
+has a vertical cursor that advances by child desired height with no
+fixed gap on its ordinary arm. Template line 4 supplies MinHeight 20,
+which is a layout input. The active page grid remains collapsed.
+
+INFERRED sufficient step. Require the current two-row graph with no
+earlier eligible candidate, admitted and enabled answer Buttons, and
+positive rectangles through the current viewport clips. On the ordinary
+rectangle arm, the [vertical scorer](sqwt-combobox-dropdown.md#one-qualified-vertical-font-button-step)
+uses a converted left X and vertical reference R after the stored visual
+offset sums. The nonnegative q is the converted clipped height shifted
+right by 2. Keep coordinates finite and arithmetic in range. Require the
+reference pairs to differ and the Yes row and its Button to be on the
+accepted side, with `R(No) - q(No) > R(Yes) + q(Yes)` for each.
+For example, same-left fully visible row and Button rectangles with
+height 20 and tops Y and Y+20 sample No at Y+25 and Yes at Y+15,
+giving score 400. Those values form a sufficient fixture. Actual runtime
+geometry remains unmeasured. The row is unfocusable, so the scan descends
+to Yes at `0x0092C837..0x0092C869`. The No subtree supplies no distinct
+recipient. The first admissible candidate at this panel precedes the
+Window's Cycle fallback. The returned input receives a focus request
+at `0x0091CD7F`, with preview and scope gates still required.
+
+INFERRED. With that focus commit and the answer-list Style retained,
+the [preferred Enter route](#decide-from-the-published-second-answer)
+uses the current original source, now the Yes Button. The same
+CommonAsk callback parses `Item_Answers1` into numeric 1 at
+`root/proto1` PCs 11-15. The parent callback then takes its reset arm
+at ConfigTarget `root/proto6` PCs 0-3. The post-delivery result,
+endpoint wrapping, a competing handler, and actual key timing and
+geometry remain outside this witness.
+
+Reproduce the art with the authenticated form and template above.
+Decode `common/default.style` (353783 bytes, SHA-256
+`632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`)
+and `common/default.skin` (141967 bytes, SHA-256
+`6788f2986d9cc8aeab83fcdbcf7a9115d3576ecfabf40529cc861f41f0df5640`)
+with their own basenames and confirm byte-exact round trips. Match the
+listed roles, conditions and cell rectangles. Check the direct generator,
+anchor and focus dispatch cells from section-mapped PE reads, then
+verify the bounded calls and branches with Ghidra 12.1.4 and
+LLVM objdump 21.0.0. Verify the geometric witness against current
+rectangles and clips before using it as a live recipient claim.
