@@ -400,8 +400,50 @@ alias cells and individual type-2 comma slots, then reapplied the
 serialized bytes from their two group scopes and replayed the saved
 replacement branch over the fresh maps with the same no-modifier name
 set. It cleared no other holder and reproduced every fresh map value.
-This result covers the stated completed source and the exact fresh
-payload. Changed aliases, file writes and live parser timing remain open.
+This result covers the stated completed source and the exact fresh payload.
+
+### First Window secondary edit save text
+
+MEASURED. In the authenticated English Layout0 column 12, rows 15-19
+carry the empty unmarked alias `KeyOperate2`. Row 15 binds
+`RaptureCommands.LogControlPressKey`, row 16 binds
+`ApplicationCommands.Operate`, and row 17 binds
+`ApplicationCommands.MoveFocus` with integer argument 9. Rows 15-17
+use `**` in modifier column 4. Rows 18 and 19 also bind
+`ApplicationCommands.Operate`, with Control and Alt in those cells
+respectively. [Main Menu key bindings](../script/main-menu-command-route.md#key-bindings).
+
+INFERRED. With the [fresh English profile 0 map](#fresh-map-replay), the
+shared ranges populated and the first Window row's secondary TextBlock
+holding focus, model an admitted unmodified Y KeyDown through the
+[capture writer](#admission-conflict-and-write) at `0x00682C40`.
+Group 0 has no other holder of code `0x59`. LLVM objdump 21.0.0 shows
+the writer calling reverse lookup `0x00946EA0` at `0x00682E7D`. Its
+90-entry scan reads codes from `0x012E2D6C` with stride 8, and has no
+match for `0x59`. The lookup takes the character fallback. Only
+`KeyOperate2` changes, from empty to Y.
+
+The independent file-backed replay modeled the
+[Save writer](#what-the-save-path-writes) at `0x006819C0` and
+`0x006817F0`. The ordered two-group output is 5129 bytes, SHA-256
+`3c950ffb5299fd71d282ad1b1732de643e0357973d691556f32f24180205acdb`.
+Group 0 contains 194 aliases, including 124 empty values. Group 1
+contains 12 aliases, including 6 empty values. Replaying the complete
+output over the fresh maps using the native saved replacement rules
+clears zero duplicate holders in either group and reproduces the
+edited maps. The primary `KeyOperate1` value stays Enter.
+
+To reproduce, decode the pinned data, enable and offset files through
+the [fresh map recipe](#fresh-map-replay). Check code `0x59` against the
+PE name table and all group 0 values before applying the single change.
+Emit both groups in ascending name order, retaining empty values and
+each group marker. Read the full output back in group order over a
+fresh copy, using the same no-modifier name set and checking each
+duplicate branch and final alias value.
+
+UNKNOWN. Original-client input and focus settlement, Save and close
+delivery, persistence, and reopening or dispatch with the edited map
+remain unobserved.
 
 ## Capture into the current alias map
 
