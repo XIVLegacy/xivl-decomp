@@ -125,6 +125,23 @@ pair of that vector. The
 and the [main menu route](../script/main-menu-command-route.md#decide-and-chat-input)
 place the first pair, rows 1 to 262, in group 0.
 
+STATIC. The [ExcelSubSheet request](player-movement-command-origin.md#named-source-result-and-row-blocks)
+joins the block's enable key to parser `0x00CC3590`. LLVM objdump 21.0.0 of
+the pinned PE shows the parser reading the response size in dwords at
+`0x00CC35A8..0x00CC35B6`. It appends one dword to the sheet's `+0x44`
+vector (`0x00CC35D0..0x00CC362A`) and advances the input offset by four
+(`0x00CC368F..0x00CC36A4`). It also appends that dword to the subsheet
+vector. The [Excel enable parser](https://github.com/XIVLegacy/xivl-client-structs/blob/d56c320b7eafb6347cc24070d747122260def59a/docs/achievement-sheet-loader.md#installed-definition-and-rows)
+records the same ordered append on a different sheet.
+
+MEASURED. The authenticated GameMaster `key_config` has one block whose
+enable key is `0x0103016B`. Its sixteen bytes decode to ordered
+little-endian dword pairs `(1, 262)` and `(1001, 48)`. Thus for this
+completed source the vector assigns rows 1 through 262 to group 0 and
+1001 through 1048 to group 1. This joins the order for that single block.
+The [retained source definitions](https://github.com/XIVLegacy/xivl-client-data/blob/0954bdf30d5216855e5db35bd3b620934e6547dc/docs/movement-binding-rows.md#retained-source-definitions)
+give the resource identity.
+
 ## When it runs
 
 STATIC. A character game file load calls the store listener with group -1 and
@@ -191,13 +208,55 @@ reconstruction covers the selected source, one slot and one replacement.
 Physical input, other saved entries, later groups and other profiles
 remain outside the observation.
 
+## English profile 0 Window tab defaults
+
+MEASURED. With the standard Keyboard Settings resources, the Window tab is
+the first declared tab (form line 75), without local Visibility or
+SelectedIndex overrides. Its selected ListBox supplies eight ordered rows.
+The first two rows' info objects omit `table` and retain constructor table
+0 in the absence of a later table write. The last six info pairs declare
+`table=1`. Reproduce by walking `common/configkeyWindow.sml` in source
+order and resolving each `info1` and `info2` predicate against
+`common/configkeyinfo.sml`.
+[Authenticated SML carriers](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels).
+
+STATIC. The TabItem constructor at `0x009BB0F0` reaches the UIElement
+constructor through `0x0096CA50 -> 0x00936190 -> 0x00938C80 -> 0x0092F640`.
+The UIElement constructor supplies byte 2 at `0x0093C8AA` for Visibility
+at `+0x158`. Helper `0x00973EF0` copies the byte at `0x00973F11`.
+Thus this Window item takes the generic first-added Visible branch on a
+fresh tab control when the constructor value survives to the items
+callback. Focus and later visibility or selection writes remain separate.
+[First visible tab](../resource/sqwt-tab-scroll-text-parts.md#tabcontrol).
+
+MEASURED. Under the English profile 0 source conditions above, read column 12
+of the same authenticated triple. Walk both enable pairs and decode each row
+in the definition's column order. Scan the selected cells for the aliases
+named by the Window maker. The first two primary defaults are `Enter` and
+`Escape` in group 0, at rows 10-14 and 20-21 respectively. The following
+table records the group 1 source rows for both aliases of each remaining
+Window row. The name columns omit the substitution marker where present.
+
+| Window row | Primary alias | Secondary alias | Source rows | Primary default |
+| ---: | --- | --- | --- | --- |
+| 3 | `KeyLeftFocus1` | `KeyLeftFocus2` | 1001-1006 | `Left` |
+| 4 | `KeyUpFocus1` | `KeyUpFocus2` | 1007-1018 | `UP` |
+| 5 | `KeyRightFocus1` | `KeyRightFocus2` | 1019-1024 | `Right` |
+| 6 | `KeyDownFocus1` | `KeyDownFocus2` | 1025-1036 | `Down` |
+| 7 | `KeyNextTab1` | `KeyNextTab2` | 1039-1040 | `Tab` |
+| 8 | `KeyPrevTab1` | `KeyPrevTab2` | 1037-1038 | `Tab Shift` |
+
+All eight secondary defaults are empty values inside existing alias tokens.
+The direction rows' independent modifier field can be `**`, `Control`
+or `Alt`. The previous-tab default carries its Shift in the alias value.
+These source defaults and ordinals are inputs to the native substitution
+map and localized KeyName formatter. Repeated defaults, overrides and
+current property admission still determine the effective caption.
+[Native label producer](player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+and [localized caption reader](../resource/sqwt-plain-text-reference-lookup.md#uppercase-d-prefix-and-native-key-labels).
+
 ## Open
 
-- UNKNOWN. How the vector at `ExcelSheet + 0x44` is filled. The pairs of the
-  enable resources of `key_config` are `(1, 262)` and `(1001, 48)`
-  ([movement binding rows](https://github.com/XIVLegacy/xivl-client-data/blob/main/docs/movement-binding-rows.md)),
-  and the group assignment of the second pair rests on the vector holding them
-  in file order.
 - UNKNOWN. Which control writes a changed value into the map before a save, and
   whether the stored text is ever written by another path.
 - UNKNOWN. The key name table at `0x012E2D68` (90 pairs) decides code equality
