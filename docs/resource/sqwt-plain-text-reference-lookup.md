@@ -992,3 +992,78 @@ using the `xivl-tools:docs/formats/ssd-sheet.md` string framing and XOR
 transform. For the font check, walk the `HTBL`, `LTBL` and `GLYP` chunks
 of the authenticated bitmap resource, using the [16-bit glyph lookup](bitmap-font-glyph-consumers.md)
 and the decoded string scalars as keys. No retail process was executed.
+
+### Selected English Camera tab captions
+
+MEASURED. The [standard Camera tab](../input/key-config-substitution.md#camera-activation-and-return-to-window)
+uses ten rows from authenticated `common/configkeyCamera.sml`. Each
+supplies `text`, `remark`, `info1` and `info2`, with no row template or
+visibility override. Each pair selects consecutive `info` children of
+the same authenticated `common/configkeyinfo.sml`, ordinals 0 through
+19 in row order, counting from zero. All twenty info records omit
+`table`. The first pair selects `MoveCameraUp1` and `MoveCameraUp2`.
+Only the primary's exact info object supplies the shared ranges.
+The [KeyConfigControl declarations and setter](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+qualify the resulting group 0 lookup when KeyTable retains its constructor
+default and the effective binding resolves.
+
+INFERRED. Replay the completed [fresh English profile 0 map](../input/key-config-substitution.md#fresh-map-replay)
+with an empty saved string and use the names from those twenty records.
+All twenty aliases exist. The table gives the formatter operands after
+that replay. A literal column entry gives the direct ASCII key character.
+A decimal reference gives the `@N/Dp` branch with the indicated modifier
+prefix. An empty alias has key zero and no modifiers.
+
+| Camera index | Title row | Primary alias | Secondary alias | Primary operand | Secondary operand | Source sheet rows |
+| ---: | ---: | --- | --- | --- | --- | --- |
+| 0 | 1415 | `MoveCameraUp1` | `MoveCameraUp2` | `I` | Empty | 2 |
+| 1 | 1416 | `MoveCameraDown1` | `MoveCameraDown2` | `K` | Empty | 2 |
+| 2 | 1417 | `MoveCameraLeft1` | `MoveCameraLeft2` | `J` | Empty | 2 |
+| 3 | 1418 | `MoveCameraRight1` | `MoveCameraRight2` | `L` | Empty | 2 |
+| 4 | 1422 | `ChangeCameraView1` | `ChangeCameraView2` | `V` | 90101 | 59, 60 |
+| 5 | 1419 | `MoveCameraFront1` | `MoveCameraFront2` | `O` | 90105 | 1 |
+| 6 | 1420 | `MoveCameraBack1` | `MoveCameraBack2` | `P` | 90099 | 1 |
+| 7 | 1421 | `ChangeCameraReset1` | `ChangeCameraReset2` | 90035 | Empty | 61, 62 |
+| 8 | 1541 | `ChangeCameraPositionSet1` | `ChangeCameraPositionSet2` | 1499 then 90035 | Empty | 63, 64 |
+| 9 | 1542 | `ChangeCameraPositionReset1` | `ChangeCameraPositionReset2` | 1499, 1498, then 90035 | Empty | 65, 66 |
+
+There are seven literal characters, six reference outputs and seven
+empty outputs. Only the last two primary slots have modifier prefixes.
+The [formatter](#uppercase-d-prefix-and-native-key-labels) takes Control
+then Shift from block 0 rows 1499 and 1498 and inserts no extra separator.
+Successful lookup retains each prefix's installed trailing plus sign.
+
+MEASURED. The four distinct reference keys use the same authenticated
+English block 2 data, enable and offset resources `0x0B45095A`,
+`0x0B45095B` and `0x0B45095C` as the Window keys above. Every listed row
+is enabled and contains one complete obfuscated string frame. Each
+decoded text body is nonempty printable ASCII with no interior NUL,
+slash or rich-string control byte.
+
+| Key code | Row | Data span | Text bytes excluding NUL | SHA-256 of text bytes |
+| ---: | ---: | --- | ---: | --- |
+| 35 | 90035 | `[70,77)` | 3 | `f4db1e48476f60753980b10d66219042b3a3d9c65c9cc77a53d81b88fd869c64` |
+| 99 | 90099 | `[147,155)` | 4 | `3c8251a9e6666f6f6d9b195f8c68eb60d2da16100fba14c4b784f5acc82ff8a7` |
+| 101 | 90101 | `[163,171)` | 4 | `717cef38ce2f7375218c09b0999348fdd64baad4a95a1151cdc1c1215f8f2a4d` |
+| 105 | 90105 | `[195,203)` | 4 | `c7ce89e2769b4cdb4764bbb9aa4b1b2194e977198c38483ee272e3fe6b18f545` |
+
+MEASURED. Block 0 supplies ten nonempty plain ASCII title strings and
+the two modifier strings. Block 0 row 3610, used by `ListBox_Camera`
+as `FontSize=@3610`, decodes to numeric text 11. Its complete frame
+spans `[32211,32217)`. The `listitem1` template declares a 20-high
+background and selection label at lines 30-31. The `configtemplate1`
+key TextBlock declares top and bottom padding 2 at line 11. In bitmap
+resource `0x000C0002` all 25 distinct non-space scalars used by the key
+operands and all 28 used by the titles have positive-width,
+positive-height glyph records. This establishes available glyphs
+under the same conditional type-0 source choice. Actual row extents,
+clipping and native draw remain unknown.
+
+To reproduce, basename-decode the named Camera and info SML carriers and
+resolve the two `@replace` predicates per row. Replay the authenticated
+sheet row tokens with the cited profile, read normalized key codes through
+the pinned PE key-name table, then apply the literal or reference rule.
+Check the selected English block spans, frame lengths and body hashes
+as above. Exclude spaces from the positive-bound assertion and walk the
+authenticated bitmap's 16-bit lookup for each remaining scalar. This
+does not establish selection, a live key-map write or retained range state.
