@@ -161,6 +161,39 @@ over the common row. An auxiliary actor or a later-collected provider
 can supply an earlier match. Actual retained roots and the live winner
 remain unresolved.
 
+### Installed player rigs and m502
+
+MEASURED. A bounded Python read of the installed skeleton carriers under
+`client/chara/` applies the same PWIB and ElementId checks as the c001
+example. The physical path selects `F00\elementId` by the `0x00656C62` type
+word. The offsets in the table are absolute in the carrier. Local Y is
+recorded as the exact binary32 word.
+
+| Carrier | Bytes | Carrier SHA-256 | ELB path | Payload range | Type cell | Records | Exact row | Local Y bits | Rotation offset |
+| --- | ---: | --- | --- | --- | --- | ---: | --- | --- | --- |
+| `pc/c002/skl/0001` | 51280 | `527f5a0ef7453e1248ca2fd523fd5f6a1473ba23a3cf75800a073418fcfce599` | `[3,1,0]` | `[0x5b10,0x6cd0)` | `0xc580` | 71 | 42 at `0x6090` | `0x3ffae148` | `0x6628` |
+| `pc/c003/skl/0001` | 51824 | `c24dd9910fb054095e26e980732b601ad54d3a01cabb964ef349950e990e8ef2` | `[3,1,0]` | `[0x5c80,0x6e40)` | `0xc7a0` | 71 | 42 at `0x6200` | `0x401851ec` | `0x6798` |
+| `pc/c004/skl/0001` | 51392 | `d297880a92ac6d137be12baa1eeb3ceb94060b105731f4376731799a8f4ab5e3` | `[3,1,0]` | `[0x5c80,0x6e40)` | `0xc5f0` | 71 | 42 at `0x6200` | `0x40100000` | `0x6798` |
+| `pc/c005/skl/0001` | 51424 | `04416e95fdec41ccb76ddf31f7b0dc598f44f53b9ccf0011033f669f73ef8793` | `[3,1,0]` | `[0x5c80,0x6e40)` | `0xc610` | 71 | 42 at `0x6200` | `0x3fa00000` | `0x6798` |
+| `pc/c006/skl/0001` | 51424 | `3cd2cc48950a021f2a76543b687c70d26570b5f4f79142af411e54a08b0c354e` | `[3,1,0]` | `[0x5c80,0x6e40)` | `0xc610` | 71 | 42 at `0x6200` | `0x3fa00000` | `0x6798` |
+| `pc/c007/skl/0001` | 51456 | `8558b8e65e778c6239146d78071fc847c0434b2f60ad8d88308bfbd87fccbf92` | `[3,1,0]` | `[0x5b10,0x6cd0)` | `0xc630` | 71 | 42 at `0x6090` | `0x402b851f` | `0x6628` |
+| `pc/c008/skl/0001` | 53328 | `46d7a983e8be4215d2ea6d33cf7fa99d73ad61beda75df7c08a5c794d9826c06` | `[3,1,0]` | `[0x6310,0x74d0)` | `0xcd80` | 71 | 42 at `0x6890` | `0x3ff1eb85` | `0x6e28` |
+| `pc/c009/skl/0001` | 50432 | `5a33c61b6acf8bb1ae54f2a5be2ff673e8f6c39965ce048fc86e6dcc6fb64e6f` | `[3,1,0]` | `[0x5b10,0x6cd0)` | `0xc230` | 71 | 42 at `0x6090` | `0x4007ae14` | `0x6628` |
+| `pc/c010/skl/0001` | 50064 | `633736c748e1c53ececef77f93306ec7ea7d93d1b9034de40f02b26022bab70c` | `[0,1,0]` | `[0x4900,0x59c4)` | `0xb180` | 67 | 42 at `0x4e80` | `0x40100000` | `0x5398` |
+| `mon/m502/skl/0001` | 15648 | `05e6f780e241329cdab0c17026f6dfc19e76e94679a63c0eb9880a8828e77c3e` | `[3,1,0]` | `[0x1b60,0x28ae)` | `0x2bd0` | 53 | 9 at `0x1cc0` | `0x3f266666` | `0x22ac` |
+
+Each named member contains one exact `EID_NAME`. All ten player rows use
+ordinal 42. The m502 row uses ordinal 9. Every measured row names `n_root`,
+with zero local X and Z and zero rotation. The paired `SEDBSKL ` member
+has `n_root` as joint 0 with parent -1. The SKL path is `[3,0]` for c002
+through c009 and m502, and `[0,0]` for c010. The m502 SKL occupies
+`[0x01c0,0x1acc)`. Its containing RES has no RESOURCE_TYPE member, and
+its `SEDBSKL ` signature and joint table identify it directly.
+
+These records establish the model-space input for the measured carriers.
+Provider precedence, animated point placement, mounted states and the
+first displayed position still depend on the active actor and context.
+
 ### From joint space to the nameplate input
 
 STATIC. CharacterSkeletonNode construction retains the compositor
@@ -295,7 +328,7 @@ page. Whether the vertex shader scales the rectangle with depth is UNKNOWN.
 
 - The form attribute values are declared metadata of the extraction record and
   are not re-derived here.
-- The selected local coordinates fix two installed model records. Live height,
+- The selected local coordinates fix records in the measured carriers. Live height,
   the effective unit of `name_plate_offset` in screen space, retail visible
   range, a count cap and an overlap rule remain unresolved.
 - A server cannot supply any of these values. They are client constants and
