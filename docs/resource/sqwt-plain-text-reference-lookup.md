@@ -1478,3 +1478,100 @@ maker row and replay the listed column-12 rows in group 0. Check the
 English enable, offset and XOR frame receipts with the
 [backing recipe](#uistr-01-selected-english-backing-strings), then walk
 the bitmap's [16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
+
+### Selected English Other tab captions
+
+MEASURED. The [authenticated standard Keyboard form](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+declares `TabItem_Others` at zero-based index 6, header `@1432` and
+`TBI_basis` (decoded line 105). Line 14 declares `configOther_data`,
+maker `configkeyOther`, from `common/configkeyOther.sml`. Its 8103-byte
+carrier has SHA-256 `265fee9d06ed39aed22534f97a01b40b24a803732aecd2e3209d7ec104ae9b92`.
+The basename decode retains 8095 bytes with SHA-256
+`a77b447162ac9175cec2c9600e23485835fcab3b5079eb60fa7c382d226cad1a`.
+`ListBox_Others` at line 107 binds the maker's `/root/config` result.
+It uses `listitem1`, `SqwtDefaultTemplateSelector`, `LIB_basis`, height 260,
+`FontSize=@3610`, horizontal scroll visibility Disabled and local
+`IsHitTestVisible=False`. It omits a local vertical visibility override.
+
+MEASURED. Each of the 26 maker rows has `text`, an empty `remark`, `info1`
+and `info2`. The predicates select the aliases formed by appending `1`
+and `2` to each listed stem. The 52 selected records of the shared
+authenticated `common/configkeyinfo.sml` contain only `replace`. The two
+slots therefore use group 0 when `KeyTable` retains its constructor value
+and the predicates resolve. The selected records omit both shared-range
+attributes. The indicated column-12 sheet rows have type 0 and separate
+modifier cell `**`.
+
+| Other index | Title row | Info ordinals | Alias stem | English profile-0 sheet rows |
+| ---: | ---: | --- | --- | --- |
+| 0 | 1453 | 158, 159 | `KeyActionBarSlotNext` | 171, 172 |
+| 1 | 1452 | 160, 161 | `KeyActionBarSlotPrev` | 173, 174 |
+| 2 | 1551 | 162, 163 | `KeyConsoleTray` | 185, 186 |
+| 3 | 1464 | 138, 139 | `KeyCraftMenu` | 155, 156 |
+| 4 | 1463 | 140, 141 | `KeyBazaarMenu` | 157, 158 |
+| 5 | 1462 | 142, 143 | `KeyCheckMenu` | 159, 160 |
+| 6 | 1460 | 144, 145 | `KeyLootMenu` | 161, 162 |
+| 7 | 1439 | 146, 147 | `ChangeActionMode` | 163, 164 |
+| 8 | 1443 | 148, 149 | `KeyEmoteList` | 165, 166 |
+| 9 | 1491 | 150, 151 | `KeyUseItem` | 167, 168 |
+| 10 | 1445 | 152, 153 | `KeyStatusEffect` | 169, 170 |
+| 11 | 1546 | 154, 155 | `KeyCallChocobo` | 175, 176 |
+| 12 | 1552 | 156, 157 | `KeyCallGoobbue` | 177, 178 |
+| 13 | 1547 | 164, 165 | `KeyWidgetLock` | 179, 180 |
+| 14 | 1548 | 166, 167 | `KeyPopupHelp` | 181, 182 |
+| 15 | 1711 | 168, 169 | `KeyPopupActionHelp` | 183, 184 |
+| 16 | 1701 | 170, 171 | `KeyChangeCurrentLinkshell` | 39, 40 |
+| 17 | 1702 | 172, 173 | `KeySetCurrentLinkshell1_` | 41, 42 |
+| 18 | 1703 | 174, 175 | `KeySetCurrentLinkshell2_` | 43, 44 |
+| 19 | 1704 | 176, 177 | `KeySetCurrentLinkshell3_` | 45, 46 |
+| 20 | 1705 | 178, 179 | `KeySetCurrentLinkshell4_` | 47, 48 |
+| 21 | 1706 | 180, 181 | `KeySetCurrentLinkshell5_` | 49, 50 |
+| 22 | 1707 | 182, 183 | `KeySetCurrentLinkshell6_` | 51, 52 |
+| 23 | 1708 | 184, 185 | `KeySetCurrentLinkshell7_` | 53, 54 |
+| 24 | 1709 | 186, 187 | `KeySetCurrentLinkshell8_` | 55, 56 |
+| 25 | 1710 | 188, 189 | `KeyRemoveCurrentLinkshell` | 57, 58 |
+
+INFERRED. The [fresh English profile 0 replay](../input/key-config-substitution.md#fresh-map-replay)
+with an empty saved string resolves all 52 slots. The primary aliases of
+rows 0 and 1 hold Shift+Down and Shift+Up, with Shift in the alias values.
+The primaries of rows 7-10 hold `F`, `N`, `U` and `B` in that order.
+The remaining 46 aliases are present-empty. The
+[formatter](#uppercase-d-prefix-and-native-key-labels) prefixes reference
+rows 90040 and 90038 with the resolved Shift string at row 1498, uses the
+literal-character arm for the four unmodified letter keys, and gives the
+empty body for each key-zero slot. The
+[enabled reference spans](#selected-english-key-label-row) also supply
+these two arrow captions and the Shift prefix for the Window tab.
+
+MEASURED. [English block 0](#uistr-01-selected-english-backing-strings)
+supplies the header and all 26 titles. Header row 1432 spans `[6973,6982)`
+and gives five text bytes excluding NUL, SHA-256
+`f97e9da0e3b879f0a9df979ae260a5f7e1371edb127c1862d4f861981166cdc1`.
+Prefix each title body with its little-endian 16-bit byte length, exclude
+the terminator and concatenate in authored order. The 517 framed bytes
+have SHA-256 `0eb23fbfcf64a11074850fb7a341295da84c6e0ad35da955dd3e07ec7847e88d`.
+Apply the same framing to the 52 effective captions, primary then secondary
+for each row and zero length for empty bodies. The 126 bytes have SHA-256
+`48c1511d33d0c20b174aa7d8cb9173485a234d69c5612e60ba77a837cc0b2182`.
+The [authenticated type-0 bitmap `0x000C0002`](bitmap-font-container.md#retail-resources)
+has positive-width, positive-height records for all 53 distinct non-space
+title and header scalars and all 12 non-space key-caption scalars.
+
+INFERRED. The shared template declares 20-high backgrounds, or 520 layout
+units for all 26 rows at that height against the local height of 260.
+The [clipped wheel route](#selected-english-targeting-tab-captions) applies
+if the selected page retains the constructed viewer and the hit reaches an
+arranged, visible and enabled `configtemplate1` key leaf inside its clip.
+The same padded key leaf can qualify with an empty caption under the
+[Main Menu conditions](#selected-english-main-menu-tab-captions). A nonzero
+unmodified wheel event still needs an unhandled route, admitted
+`LineUpCommand` and clear panel step flag for the 24-unit step. Native row
+realization, actual clipping, wheel delivery, bar input and key edits remain
+unobserved.
+
+Reproduce by authenticating and basename-decoding the form, template and
+two SML carriers. Resolve each pair of predicates in authored order and
+replay the cited column-12 rows in group 0. Check the enabled rows,
+cumulative offsets, XOR string frames and glyph records with the
+[English backing recipe](#uistr-01-selected-english-backing-strings) and
+the bitmap's [16-bit lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output).
