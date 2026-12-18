@@ -534,6 +534,58 @@ Reproduce the native intervals with Ghidra CLI and LLVM objdump 21.0.0 on
 the pinned PE. Decode the named SQWT carriers with their basenames and
 replay the selected token framing using the source definition above.
 
+### Camera activation and return to Window
+
+MEASURED. The same standard form's `TabControl_ItemList` (decoded line 74)
+has eight direct XML tabs. `TabItem_Window` is index 0 (line 75) and
+`TabItem_Camera` is index 2 (line 85). Both use `TBI_basis`, declare
+`Focusable=False` and `MinWidth=64`, and omit a local template or hit
+margin. The form and its two template imports declare no
+`UILuaCommands.TabChanged` or `SelectionChanged` trigger. `ListBox_Camera`
+at line 87 declares Height 260, `LIB_basis`, the Camera maker's
+`/root/config` binding, `ItemTemplate=listitem1` and
+`SqwtDefaultTemplateSelector`.
+
+INFERRED. An unhandled left release routed from the arranged Camera or
+Window header can select its index through the [ordinary tab route](sqwt-tab-header-selection.md#release-to-selectedindex).
+Effective enable, current attachment, modality and the hit still qualify
+that route. The [content swap](sqwt-tab-header-selection.md#write-order-and-content-swap)
+calls the visibility setter at `0x009BBC89` with Visible for the added
+tab content and at `0x009BBCF9` with Hidden for the removed content.
+No matching press, focus or Lua selection callback is needed for this
+selection write. The visibility change alone does not realize a row.
+
+STATIC. With nonzero viewport height and a generator, the [realized list
+pass](../resource/sqwt-listbox-constructed-parts.md#finite-visible-range-predicate-and-search-qualification)
+admits a nonnull first row when the pass visits index zero, even with
+the range filter enabled (`0x00964C9C..0x00964C9E`). The new container gets the row DataContext
+through `0x00964E91/0x00964E9D` and the template through
+`0x00964EAA -> 0x00960570`. The latter takes the [row selector's default
+template branch](../resource/sqwt-xpath-data-sources.md#items-controls)
+when there is no row override. INFERRED. On the populated Camera list,
+`listitem1` can then bind the primary control's effective KeyInfoSource
+to the exact `MoveCameraUp1` record through `info1`. The source and
+template lookup must succeed on the realized container.
+
+STATIC. `0x00683F70` requires a nonnull holder at control `+0x380`
+(`0x00683F99..0x00683FA1`). With that exact info record, the shared
+range calls above follow the caption request at `0x006840BA`. The
+current info record and callback completion qualify range readiness.
+A selected header or a caption alone does not establish that completion.
+The return selection hides the Camera content through `0x009BBCF9`.
+The KeyConfigControl destructor decrements a positive count at
+`0x013406F8`, and a resulting zero clears the shared default range
+(`0x006820B1..0x0068210F`). Continued membership of `Y` in that range
+after return is a premise for the Window capture above. No ordinary UI
+readiness query was identified. A scan of file-backed `.text` for the
+two range-vector addresses and their begin and end fields found direct
+references in the range parser callers, key admission, invalid-key
+handling and teardown. Indirect references were not excluded.
+
+UNKNOWN. The first settled viewport, effective binding and callback
+delivery for an actual Camera click, and which controls survive the
+return to Window before its focused key input.
+
 ## Open
 
 - UNKNOWN. Whether another path writes the persisted text.
