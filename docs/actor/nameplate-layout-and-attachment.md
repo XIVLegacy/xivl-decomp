@@ -348,8 +348,9 @@ about its center. Leaving the hovered actor or disabling the setting
 requests identity scale. The separately decoded `NamePlateWidget.sd.form`
 has neither the dictionary merge nor a Window transform or either
 trigger. The result here concerns the standard form. The exact
-first and last sampled visual frames and the input states feeding the
-final hover gate remain UNKNOWN here.
+first and last sampled visual frames remain UNKNOWN. The [cursor request
+and result](../net/target-cycle-and-pick.md#cursor-request-and-result)
+records the input producers and their remaining runtime conditions.
 
 ## What the NamePlate class does not test
 

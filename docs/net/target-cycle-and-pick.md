@@ -771,22 +771,104 @@ and resulting coordinates remain live inputs.
 
 ### Hover
 
-`TargetElement` slot 6 stores kind 2 and runs the same pick at the floats at
-state `+0xD4` and `+0xD8` (`0x0056435B` to `0x00564385`). `0x0055E6C0`, which
-the constructor passes to `0x005699A0` at `0x00566A57`, writes them from the
-event point (`STATIC`). The pick's identity, `0xC0000000` for null, is
-forced to `0xC0000000` when `0x0091A1B0` returns null or an object whose byte
-`+0x48D` is nonzero (`0x0056439E` to `0x005643B0`). When the stored `+0xCC`
-then differs from that value and the pick is not null, the identity is rebuilt
-from the pick through `0x004D6750` (`0x005643B5` to `0x005643CC`), which undoes
-the force. So the `0x0091A1B0` force holds only while `+0xCC` is already
-`0xC0000000` or the pick is null. With a null pick and a differing `+0xCC`,
-`0x004D9970` is called on state `+0x7C` with the old `+0xCC`, and its result
-leaves the identity at `0xC0000000` either way (`0x005643CE` to `0x005643DB`).
-The identity is then forced to `0xC0000000` whenever `0x0090ED70` returns
-false (`0x005643E0` to `0x005643E9`). A change is stored at `+0xCC` and at
-`0x012BD77C` and posts event 5 (`0x005643EE` to `0x00564410`) (`STATIC`). These
-hover gates are not on the click path.
+STATIC. `TargetElement` constructor registers its delegate for
+`PreviewMouseMove`, descriptor `0x013595FC`, on the Desktop input
+interface at `0x00566A71..0x00566A8A`. The delegate's callback `0x0055E6C0`
+samples the event device at `+0x2C` through `0x00919B90` and writes the
+two floats at `TargetElement+0xD4` and `+0xD8`. The regular slot 6 update
+stores kind 2 and calls the same pick routine as click with those retained
+coordinates (`0x0056435B..0x00564385`). It then applies these hover gates.
+
+#### Window hit at first acquisition
+
+STATIC. `0x0091A1B0` returns the Desktop from `0x01356E10`.
+Its constructor initializes `Desktop+0x48D` to zero at `0x0091B16B`.
+On the admitted pointer move in `0x0091A6B0`, the call at `0x0091A8F1`
+passes the sampled point to `0x0091A5C0` and stores AL in that byte at
+`0x0091A8F8`, before routing `PreviewMouseMove` at `0x0091A952`.
+This producer runs on the [delivered pointer path](../input/sqwt-rapture-mouse-device.md#selected-update-sampling-and-event-order).
+
+The helper walks the Desktop hit registrations at `+0x490` in reverse
+key order through `0x004E4020`. It calls each registered input interface's
+hit slot `+0x58` at `0x0091A64D`, with the point, an out byte, two zero
+arguments and the caller's hit result holder. It returns one at `0x0091A669`
+for the first nonnull hit and zero at `0x0091A675` on exhaustion. The
+helper does not inspect the out byte. Unlike the [event target query](../input/sqwt-pointer-route.md#modal-block),
+this walk continues after a null with the blocked out byte set. An ordinary
+Window's `0x00923090` query can produce that pair at `0x009230C4..0x009230D4`.
+Its admitted branch calls the [child-first point query](../resource/sqwt-command-parameter-consumer.md#local-hit-flags-and-child-first-query)
+at `0x009230F2 -> 0x00939B10`.
+The helper runs before the routed event chooses a capture or preferred
+recipient. A drawn Window or modal can therefore cover a pixel without
+setting this hit byte. The window's admitted hit geometry matters.
+
+At `0x0056439E..0x005643B0` a missing Desktop or a set hit byte replaces
+the working identity with `0xC0000000`. The next comparison checks the
+working identity against the old `TargetElement+0xCC`. When they differ
+and the raw pick is nonnull, `0x005643C5` rebuilds its raw identity,
+undoing the replacement. With a null raw pick and a differing identity,
+`0x004D9970` tests the old identity at `0x005643D2`. Either result leaves
+the working identity at `0xC0000000`.
+
+#### Cursor request and result
+
+STATIC. `0x0090ED70`, called at `0x005643E0`, reads byte `0x013569C8`.
+A zero return forces the result to `0xC0000000` at `0x005643E9`.
+`0x0090EBC0` records its latest input byte there at `0x0090EBFC`,
+`0x0090EC2D` or `0x0090EC39` after the applicable cursor operations.
+This byte can be set even when the cursor is hidden. The independent
+retained request `0x012DFA64` enters the software cursor's show test at
+`0x0090EBDC` and the hardware callback's test at `0x004016D7..0x0040171D`.
+
+- A normal pointer move calls `0x00919DC0` at `0x0091A906`, requesting
+  Visibility 2 on the Desktop cursor at `+0x454` (`0x00919DF1..0x00919DFA`).
+  The Desktop receives that pointer at `0x00919F61..0x00919F6D` from the
+  same `0x0090F270` that publishes it at `0x013569C4`. A null or Desktop
+  result from the preview route refreshes the default cursor at
+  `0x0091A977..0x0091A98B`. `0x0090F560` then requests whether the cursor
+  Visibility byte at `+0x158` equals 2 (`0x0090F57D..0x0090F58B`). UI
+  MouseEnter and MouseLeave handlers can also refresh the cursor through
+  that helper (`0x0092A7C8`, `0x0092A7F6`, `0x0092A857`).
+- The [camera drag](../actor/camera-input-chain.md#cursor-visibility-during-camera-drag)
+  and [screenshot mode](../input/screenshot-capture-route.md) use `0x0090ED80`,
+  which writes the retained byte and calls `0x0090EBC0`. Their admitted
+  starts request zero and their admitted release or exit requests one.
+  A subsequent ordinary move can still submit one through the default
+  cursor refresh if the Visibility store and refresh are admitted. The
+  retained zero can still hide the cursor after the refresh. INFERRED for
+  this sequence. A UI drag's preferred recipient is a separate state.
+- Directional focus's first anchor reveal at `0x0092E67D` and accepted
+  anchor-enabled bindings at `0x0092046F`, `0x00920D1F`, `0x0092123F` and
+  `0x009213CF` request zero directly from `0x0090EBC0`. A fresh pointer
+  sample from the selected device requires the game HWND to equal
+  GetActiveWindow (`0x00D31DEF..0x00D31DFB`). Losing OS activation skips
+  that coordinate write. The reviewed paths do not equate it with an
+  immediate hover clear.
+
+INFERRED equivalent for resolved identities and normal calls. A nonzero
+cursor request admits the raw pick when the Desktop exists and its last
+hit byte is zero, or when the previous hover already names an actor.
+Otherwise the result is empty. A null pick always yields an empty result.
+A previously empty hover therefore cannot acquire through an admitted Window hit.
+A nonempty hover can keep or replace the actor behind that same hit.
+The stored coordinates and hit byte can persist between move deliveries.
+
+STATIC. A changed result writes `0x012BD77C` at `0x00564401`, sends
+record 5 with the four-byte identity at `0x0056440B -> 0x004D7980`, then
+writes `TargetElement+0xCC` at `0x00564410`. The [scene queue](../actor/chara-look-at-consumers.md#record-path)
+encodes the record as command `0x1A`. For the keyed TargetActor, input
+table cell `0x00FB8640` selects `0x006131B0`. Entry 5 of its table
+at `0x0061329C` reaches `0x00613285 -> 0x0065DFB0` and copies the dword
+to scene global `0x012D0E3C`. The [nameplate size](../actor/nameplate-layout-and-attachment.md#pointer-hover-size)
+reads the earlier `0x012BD77C` write directly. Click uses its own select
+and decide path.
+
+Reproduce these joins with Ghidra 12.1.4 disassembly and cross-references
+on the identified executable. LLVM objdump 21.0.0 x86-32 decoding confirms
+the displacement references for `+0x48D`, direct cursor request callers
+including `0x0092E67D`, and the force and recovery branches. Deferred input
+delivery, intervening visibility writes, exact UI hit geometry, and which
+software or hardware cursor writes are admitted remain live conditions.
 
 ## Rule for a client runtime
 
