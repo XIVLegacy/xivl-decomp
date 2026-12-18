@@ -21,6 +21,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Emote and server animation IDs](actor/emote-animation-ids.md)
 - [Actor architecture](actor/architecture.md)
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
+- [Self record control A on the recomp build](actor/recomp-self-control-a.md)
 - [Character movement displacement branch](actor/character-movement-displacement.md)
 - [CharaActor ground placement acceptance](actor/ground-placement-acceptance.md)
 - [Chara look-at records and their consumers](actor/chara-look-at-consumers.md)
@@ -170,6 +171,12 @@ Each finding records its evidence and the limits of what it establishes.
   Item use 0x012D, craft quest reply 0x012E, local levequest pick, sub-target
   medicines, Lua native grand company rank and the local levequest confirm
   dialog slots, runtime-confirmed on the recomp build.
+- [Typed countdown request and text on the recomp build](net/recomp-countdown-text.md) -
+  `/countdown` request and `0x00E5` text shown, runtime-confirmed on the
+  recomp build.
+- [Ferry kick crash on the recomp build](net/recomp-ferry-kick-crash.md) -
+  `0x012F` kick of `ferryTravel` crash with four bind variants, runtime-confirmed
+  on the recomp build.
 - [Player trade item publication](net/player-trade-item-publication.md)
 - [Confirmation work publication boundary](net/confirm-work-publication.md)
 - [Raise and warp offer timeout evidence](net/confirm-offer-timeout-evidence.md)
