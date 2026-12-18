@@ -16,6 +16,17 @@ The installed `system/ingame/TargetCursor.form` has SHA-256
 The decoded markup has SHA-256
 `d6483d86ced5748b394bf0f88fe3e3c21de05e8964edfa0ce3dc253b4e94dc39`.
 Its root `Window_TargetCursor` supplies `EID_BODY_DYN` in StringData.Value0.
+The installed `system/ingame/TargetCursorNameplate.form` is 1198 bytes,
+SHA-256 `a902b51a9fd8ddb3ea172d6f15a52a69652b9d302f8838da1f5016c2d82e4904`.
+The `xivl-tools` SQWT extractor yields 1190 bytes of markup, SHA-256
+`a49c97694964704a5bc1e62c4d3df4f6218de28fa27e47dbe7f31f3f0587c6f5`.
+Its root `Window_TargetCursorNamePlate` supplies `EID_NAME` in
+StringData.Value0 and specifies a centered horizontal and bottom vertical
+startup alignment for its 80 by 90 extent.
+Its merged `system/ingame/TargetCursorNamePlate.tpl` decodes to 29720 bytes,
+SHA-256 `7178fd90c2ad78eea63c2671ab00f687f263cf0aa1d193be8d9868939c64719d`.
+It uses the `BOD_namePlate_target*` style family for its main, enemy,
+party, sub and decided art.
 
 ## Forms and owner fields
 
@@ -308,10 +319,18 @@ called slot 7 on at least one non-null cursor (flag set at `0x005641A8`, tested
 at `0x005641B2`) it then stores the mode at `+0x98` of the two shared children
 `0x0133728C` and `0x01337290`, each only when non-null, refreshes them with
 `0x00562E90` and stores the mode at `+0xBC` (`0x005641B9..0x005641E5`). The constructor stores `0xFFFFFFFF` at `+0xBC` (`0x00566975`), so the first
-frame applies the mode. Which values the installed setting can hold, what writes
-group 2 key `0x11`, and the identity of that setting are untraced. A mode of 0
-or 2 passes the gate of a cursor child (`+0x94` 0), and a mode of 1 passes only
-that of a nameplate child (`+0x94` 1). The caller of slot 4 `0x00563BB0`, which
+frame applies the mode. Mode 0 passes the centered cursor child (`+0x94` 0),
+mode 1 passes the floating nameplate child (`+0x94` 1), and mode 2 passes
+both mode checks.
+
+The [GameConfig registration](https://github.com/XIVLegacy/xivl-client-structs/blob/ca9e160327fda9f69b2da317650a683c166aadc3/docs/user-config-store-contract.md#group-2-lua-group-3)
+identifies group 2/key `0x11` as the `target_cursor_type` record, with
+registered default 0 and range 0 to 2. The getter's 2 is its fallback when
+the record is unavailable. The shipped [Target Settings work mapping](https://github.com/XIVLegacy/xivl-client-scripts/blob/5597e3ace51e17e7d81c20741a594e45187012e4/docs/config-target-widget-contract.md#desktop-work-mapping)
+writes the same record as Lua group 3/key 18 from work 32. A, B and C
+request mode 0, 1 and 2 respectively.
+
+The caller of slot 4 `0x00563BB0`, which
 sets the child actor at `+0x0C` through `0x00563AB0`, is not in this routine
 and is untraced.
 
