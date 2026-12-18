@@ -388,3 +388,51 @@ AnimationSkin of four 44 by 20 CellSkins over the Sequence
 | `Target_sub` | `454,734` | `866,731` | `0,738` | `260,736` |
 | `Target_enemy` | `46,748` | `92,748` | `768,747` | `144,744` |
 | `Target_party` | `912,749` | `306,746` | `362,733` | `546,741` |
+
+### Floating display storyboards
+
+MEASURED. The decoded `TargetCursorNamePlate.tpl` identified above defines
+the following groups under the `RaptureCommands.Display<Kind>Target` and
+`RaptureCommands.Display<Kind>TargetDecided` command triggers. Each repeating
+group contains two forward tracks. Its first track lasts 300 ms with To
+SlowDown 0.8. Its second begins at 300 ms and lasts 300 ms with To SlowDown
+0.3. The group has `RepeatBehavior=Forever`. The children have no repeat or
+AutoReverse attribute. The [group clock](target-bar-enmity.md#conditional-loopanime-group-clock)
+describes the matching sequential repeat shape.
+
+| Group | Kinds | Property | Values at 0, 300, and 600 ms |
+| --- | --- | --- | --- |
+| `<Kind>MoveAnime_Start` | Main, Enemy, Party, Sub | `Label_<Kind>Target.Canvas.Top` | 0, 10, 0 |
+| `<Kind>BlinkAnime_Start` | Main, Enemy, Party, Sub | `Border_<Kind>TargetStatus_2.VisualOpacity` | 0, 1, 0 |
+| `<Kind>DecidedBlinkAnime_Start` | Main, Enemy, Party | `Border_DecidedTargetFlame_Glare_2.VisualOpacity` | 0, 0.6, 0 for Main, 0, 0.5, 0 for Enemy and Party |
+
+The finite `<Kind>TargetAnime_Start` group first supplies a 0 to 1
+`VisualOpacity` track on `Label_<Kind>TargetScale` with zero BeginTime and
+omitted Duration. The `Border_<Kind>TargetFlame_Glare.VisualOpacity` then
+runs 0 to 1 over 100 ms with no easing attributes, followed by 1 to 0
+over 200 ms from 100 ms with To SpeedUp 0.8.
+
+The finite `<Kind>TargetDecidedAnime_Start` group selects the matching
+`BOD_namePlate_target<Kind>_3` style on `Border_DecidedTargetStatus_3` and
+sets `Label_MainTargetDecided.VisualOpacity` from 0 to 1 with omitted
+Duration. In markup order, `<Kind>DecidedGlareAnime_Start` declares these
+tracks. The timed tracks have To SlowDown 0.8 and no BeginTime attribute.
+
+| Target | Property | From and To | Duration |
+| --- | --- | --- | --- |
+| `Label_DecidedTarget` | `RenderTransform.ScaleX` and `ScaleY` | 1 to 1 | omitted |
+| `Border_DecidedTargetFlame_Glare` | `RenderTransform.ScaleX` and `ScaleY` | 0.85 to 0.85 | omitted |
+| `Border_DecidedTargetFlame_Glare` | `VisualOpacity` | 0 to 1 | omitted |
+| `Border_DecidedTargetFlame_Glare` | `VisualOpacity` | 1 to 0 | 300 ms |
+| `Border_DecidedTargetFlame_Glare` | `RenderTransform.ScaleX` and `ScaleY` | 0.85 to 1.25 | 300 ms |
+| `Label_DecidedTarget` | `RenderTransform.ScaleX` and `ScaleY` | 1 to 0.85 | omitted |
+
+Main, Enemy and Party each have a Hide trigger with an omitted-duration
+opacity track on the ordinary scale label. Its completion sends
+`SQWTDesignCommands.StopLoop<Kind>Target`, whose trigger stops that kind's
+reveal, motion and pulse groups. Close for those three kinds and Sub sets the opacity of
+the corresponding scale label to zero with omitted Duration and completes with
+`ApplicationCommands.Close`. Each Hide Decided trigger sets
+`Label_MainTargetDecided.VisualOpacity` to zero with omitted Duration and has stop actions
+for all three corresponding decided groups. These observations describe
+the decoded trigger markup.
