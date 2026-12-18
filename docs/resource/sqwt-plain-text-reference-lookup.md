@@ -1067,3 +1067,72 @@ Check the selected English block spans, frame lengths and body hashes
 as above. Exclude spaces from the positive-bound assertion and walk the
 authenticated bitmap's 16-bit lookup for each remaining scalar. This
 does not establish selection, a live key-map write or retained range state.
+
+### Selected English Movement tab captions
+
+MEASURED. The [authenticated standard Keyboard form](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+declares `TabItem_Character` at zero-based index 1 (decoded line 80),
+with header `@1423`. Line 9 declares `configChara_data` from
+`common/configkeyChara.sml`. `ListBox_Character_2` at line 82 binds
+that maker's `/root/config` result and selects `listitem1` through the
+same default template selector as the Camera list. It declares
+`LIB_basis`, height 260, `FontSize=@3610` and local
+`IsHitTestVisible=False`.
+
+`common/configkeyChara.sml` has 2316 bytes, SHA-256
+`c59747900a8b4fc2d84409564e18ba99ccb6f0d51c2a3a03f7bc8ff1cf380e50`.
+The basename decode retains 2308 bytes, SHA-256
+`3b5bc5bddaf89fb0fc68d7320b0f9083a6f756b026fd838dccd3a43a5bcf0c72`.
+The eight ordered rows supply only `text`, `remark`, `info1` and
+`info2`. Every remark is empty. The sixteen predicates resolve to
+consecutive zero-based ordinals 20-35 of the shared authenticated
+`common/configkeyinfo.sml`. Every selected info record has only its
+`replace` attribute, so it supplies neither shared range attribute.
+With the [retained KeyTable constructor value](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
+these controls use group 0.
+
+INFERRED. Replaying the completed [fresh English profile 0 map](../input/key-config-substitution.md#fresh-map-replay)
+with an empty saved string yields these formatter operands. Sheet rows
+refer to Layout0, column 12. All sixteen slots are present. The eight
+primaries use the literal branch, six secondaries use the `@N/D`
+reference branch with an empty prefix, and two secondaries use the empty
+key branch. No selected value supplies a modifier.
+
+| Movement index | Title row | Primary alias | Secondary alias | Primary operand | Secondary operand | Source sheet rows |
+| ---: | ---: | --- | --- | --- | --- | --- |
+| 0 | 1424 | `MoveCharaForward1` | `MoveCharaForward2` | `W` | 90104 | 4 |
+| 1 | 1425 | `MoveCharaBack1` | `MoveCharaBack2` | `S` | 90098 | 4 |
+| 2 | 1426 | `MoveCharaLeft1` | `MoveCharaLeft2` | `A` | 90100 | 4 |
+| 3 | 1427 | `MoveCharaRight1` | `MoveCharaRight2` | `D` | 90102 | 4 |
+| 4 | 1430 | `MoveCharaHorizonL1` | `MoveCharaHorizonL2` | `Q` | Empty | 5 |
+| 5 | 1431 | `MoveCharaHorizonR1` | `MoveCharaHorizonR2` | `E` | Empty | 5 |
+| 6 | 1428 | `ChangeCharaSpeed1` | `ChangeCharaSpeed2` | `X` | 90097 | 6, 7 |
+| 7 | 1429 | `ChangeCharaAutoMove1` | `ChangeCharaAutoMove2` | `R` | 90103 | 8, 9 |
+
+MEASURED. The six secondary reference rows are enabled in the same
+[authenticated English block 2](#uistr-01-selected-english-backing-strings)
+as the Camera key labels. Each span holds one complete obfuscated
+string frame whose decoded body is four printable ASCII bytes.
+
+| Key code | Row | Data span | SHA-256 of text bytes |
+| ---: | ---: | --- | --- |
+| 97 | 90097 | `[131,139)` | `2fd1cfec5cd44a76bac607c7bb136115384b869377ec76386ec00fdce54b495b` |
+| 98 | 90098 | `[139,147)` | `d04ca8c5a57b85d41ea8adbcca94aa3900cd5f462f38a6257bb99a4a55b4ee6e` |
+| 100 | 90100 | `[155,163)` | `a2acd38558bd97a5ef2dfac60e1a9f24647869362ef762c9a1838a2b6566f831` |
+| 102 | 90102 | `[171,179)` | `024080dea38fde8db9f14ac7a6926dec5c00a0960049d8f3082d48c719c2ee46` |
+| 103 | 90103 | `[179,187)` | `0919d91e976db329d6dae005138df98f90ce1b13b3db2b58eddb8e2920270d54` |
+| 104 | 90104 | `[187,195)` | `3f5e41d71cc64724ea56cf4601834bbfec438fc8fb90a86e2d5f3737785b851c` |
+
+MEASURED. English block 0 rows 1423-1431 supply the header and eight
+titles as nonempty printable ASCII frames. The list's row 3610 uses the
+same font size as the Camera list. The authenticated bitmap resource
+`0x000C0002` has positive-width, positive-height glyphs for all 17
+distinct non-space scalars from the key captions and all 26 from the
+titles and header together, under the same conditional type-0 source.
+
+Reproduce with the basename decode, profile replay, frame checks and
+16-bit bitmap lookup used for the Camera tab above, substituting the
+Movement maker, info ordinals and text rows listed here. The surviving
+conditions are current tab and row realization, effective caption
+writes, clipping and rendering. Original-client drawing, focus and
+edits remain unobserved.
