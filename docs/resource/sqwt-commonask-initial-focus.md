@@ -199,3 +199,146 @@ two equal-key insertions. A Focusable and tab-stop row 1 wins before its
 Button, and an empty row collection yields no descendant at that location.
 These checks validate the conditional interpretation without supplying
 a live tree or focus event.
+
+## Target Settings Restore Defaults
+
+### Nested widget ownership and default answer
+
+STATIC. `ConfigWidget` opens as category 3 through the connector
+`openMainMenuRootWidget`, `root/proto538` PCs 9-15. The same connector's
+`openChildWidget`, `root/proto536` PCs 0-9, reads the immediate parent's
+widget index and carries its parent and explicit initializer operands to
+`openWidget`. The two nested calls are:
+
+| Receiver | Original call | Child request |
+| --- | --- | --- |
+| `ConfigWidget` | `root/proto2` PC 68, from `Button_LockOn` | `ConfigTargetWidget` with this parent and shown flag true |
+| `ConfigTargetWidget` | `root/proto3` PC 67, from `Button_Reset` | `CommonAskWidget` with this parent, shown flag true and initializer tail `nil, 1347, 2, 1348, 1349` |
+
+The pinned [Configuration call frames](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/config-target-widget-contract.md)
+identify both calls. The [creation callback](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/desktop-widget-root-slots.md#creation-callback)
+preserves the existing `DesktopWidget.work.rootWidget[3]` at connector
+`root/proto532` PCs 20-27 and requests child `show()` at PCs 59-60 if
+creation and visibility gates admit it. This leaves `ConfigWidget` in
+the Desktop slot when both children are admitted. The
+[native widget parent](https://github.com/XIVLegacy/xivl-client-structs/blob/d56c320b7eafb6347cc24070d747122260def59a/docs/talk-native-contract.md#parent-and-child-widgets)
+uses `0x00707420 -> 0x0075BA50 -> 0x00533ED0`, reading the immediate
+parent at widget `+0xD8`. `_getChildWidget` and `_countChildWidgets`
+enumerate the parent's retained child vector, `+0xE0..+0xE4`.
+The two joins are `CommonAskWidget -> ConfigTargetWidget -> ConfigWidget`.
+These are widget ownership links. The SQWT input ancestry separately
+joins the answer Button, ListBox and the CommonAsk Window.
+
+The CommonAsk `root/proto0` initializer registers
+`ControlTemplate_ListBoxItem`, `TemplateButton_Answer`,
+`UILuaCommands.Operate`, condition 5 at PC 18. With the transmitted
+two-entry tail, the same [row construction](#explicit-answer-construction-before-the-show-request)
+requests `Item_Answers1` and `Item_Answers2` in that order at PC 28
+and stores the supplied nonnil default 2 at PC 32. The [shared show](https://github.com/XIVLegacy/xivl-client-scripts/blob/6647c2dcc07655ae3aeb0e7064c6105e19757e7d/docs/item-list-open-focus.md#shared-show)
+(`root/proto40`) requests `Anime=Show` at PCs 34-37 before calling
+`processAfterShow` at PCs 38-40. The [ordinary modal show](sqwt-window-trigger-order.md#mainmenu-commonask-modal-show)
+can select a descendant before native Shown. A later, independent
+CommonAsk `root/proto2` PC 9 requests
+`_setKeyboardFocusedControl("Item_Answers2", "TemplateButton_Answer")`.
+
+For that nonempty context the focus native resolves the named item id
+from the form engine's `+0xEC` map through `0x005353E0`, then resolves
+the named part through `0x00537950`. With the instantiated second-row
+Button admitted, `0x0053872A` calls input slot `+0x38`, table cell
+`0x01073BBC -> 0x0091E3E0`. Actual publication is the focus pointer
+store to `0x01357020` at `0x0091E75C` and the anchor recipient store
+to `0x01356FCC` at `0x0091B949`. Focus preview, enabled and visible
+ancestry, and the current modal winner still qualify those stores.
+A style state or a requested default value does not establish either
+store. Policy for a later reentrant focus change remains outside this
+selected path.
+
+MEASURED. The installed English default-provider block of `xtx/_text_ui`
+holds 1347 as `Restore default settings?`, 1348 as `Yes.`, and 1349 as
+`No.`. Follow the pinned [English block and frame recipe](https://github.com/XIVLegacy/xivl-client-data/blob/0954bdf30d5216855e5db35bd3b620934e6547dc/docs/parley-cancel-text-labels.md#original-and-canonical-english-sources).
+The three enabled row spans in data `0x0B4502B5` are `[5725,5754)`,
+`[5754,5762)` and `[5762,5769)`. Each is one scrambled string frame.
+The observed cells identify the English labels when that provider is
+selected. Runtime lookup, property application and pixels remain separate.
+
+### Decide from the published second answer
+
+MEASURED. Standard `CommonAskWidget.form` at line 22 applies
+`Style_ListBox` to `ListBox_Answers`. The same pinned
+`CommonAskWidget.tpl` at lines 6-12 contains a CommandTrigger for
+`RaptureCommands.LogControlPressKey`. Its only action is
+`ExecuteCommandAction` for `UILuaCommands.Operate`. The trigger omits
+a parameter filter. Its action omits a target and argument. This style
+and the answer Button's `UILuaCommands.Operate` declaration at template
+line 4 use distinct source-specific routes.
+
+STATIC. Profile 0's default [unmodified Enter](../script/main-menu-command-route.md#decide-and-chat-input)
+has row 10 `RaptureCommands.LogControlPressKey` (`0x0133A4D8`) before
+row 11 `ApplicationCommands.Operate` (`0x01357C88`). If the null-target
+command route `0x0091F590 -> 0x0091EE90` selects the CommonAsk focus
+pair, the second answer provides event source at `0x0091F0F0..0x0091F115`.
+The route at `0x0091F199` can reach its ListBox ancestor. ListBox
+dispatch `0x0096EA60 -> 0x00938BA0 -> 0x0092D060` reaches the retained
+style collection at `0x0092D0BE..0x0092D142`. The CommandTrigger tests
+Executed id `0x2A`, command identity and any retained parameter filter at
+`0x009B11F0..0x009B1226`. The selected action call at `0x009B2B7E`
+uses the source Button's input interface from `0x009B2B47..0x009B2B68`
+and sends the parameterless `UILuaCommands.Operate` (`0x0133B798`).
+
+On ordinary return the action sets event `+0x16` at `0x009B2B80`.
+The trigger walker records it at `0x009B1998..0x009B19A7` and sets the
+outer command handled at `0x009B19D2`. The action marks completion
+without reading its nested command's result. Thus the outer command
+can be handled without a Lua answer. RoutedCommand returns the outer
+handled byte at `0x00928173..0x0092818C`. The ordinary key binding
+walker propagates a successful result through matcher slot 9 at
+`0x0092126D -> 0x005584F0` with unchanged collection serial. A later
+ordinary binding without HandledEventsToo then skips at
+`0x0092119F..0x009211AD`. Under those conditions row 10 supplies the
+answer's command before row 11. If the first binding leaves the key
+unhandled and row 11 is admitted, Button Executed tests the latter at
+`0x0097EDE3..0x0097EDF7`, raises Click at `0x0097EE90` and the default
+Click handler sends the Button's retained command at `0x0097ED73`.
+
+The [form subscription](sqwt-command-parameter-consumer.md#subscription-gate)
+is installed for the materialized part through `0x0053AB0B -> 0x0053A970`.
+This call resolves the new item name's numeric index and its part,
+registers the form handler at `0x0053A9D3` and inserts the instance
+condition at `0x0053A9E6`. At delivery the handler derives the sender's
+item context from its `+0x298` container at `0x00535790..0x0053579D`
+and recovers that item's name through the reverse index lookup
+`0x00535450`. The two names for this qualified sender are
+`Item_Answers2` and `TemplateButton_Answer`. The matched condition
+delivers an unparameterized event through `0x005366A0` subject to the
+form and [shared command debounce](sqwt-command-parameter-consumer.md#generic-command-debounce)
+gates, including the same-stamp refusal of a second Operate.
+
+STATIC. CommonAsk `root/proto1` compares the command and the Button name
+at PCs 1 and 3. It takes the first callback argument at PC 8, splits
+`Item_Answers2` at `Answers` through `parseWidgetString(..., 2, "Answers")`
+at PC 11, applies `tonumber` at PC 12 and calls `setAskResult(2)`
+at PC 15. `root/proto3` reads the immediate parent and requests its
+`processAskResult(2)` at PCs 1 and 4, then asks the Desktop to close
+the CommonAsk at PC 8. `ConfigTargetWidget` `root/proto6` only calls
+`reset()` for numeric 1 at PCs 0-3. The default No closes this chooser
+without restoring settings when these requests complete. The focus
+scope, other current command handlers and callback scheduling remain
+conditions of the composition.
+
+Up uses [Layout0 MoveFocus 2](sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus).
+The standard direct answer list declares no ItemsSource and adds both
+rows explicitly, so a retained null ItemsSource excludes the indexed
+ListBox preview scan at `0x00964241..0x00964249`. An admitted generic
+Up with a hidden anchor reveals it and returns no new candidate at
+`0x0092E672..0x0092E68C`. The next Up with the anchor visible can use
+the geometric candidate path at `0x0092E808..0x0092E824`. The current
+row rectangles, clip and effective focus gates still qualify that
+search. The named default and Decide do not require this movement.
+
+To reproduce, verify the existing CommonAsk, base-template and Lua
+identities above and the two Configuration carriers in the linked call
+contract. Decode the forms by basename and check exact XML selection
+and order. Decode the connector and script LPBs through EOF. Check the
+named method binding, call PCs, explicit nil, row count, numeric result
+and callback receiver. Verify the addresses and named dispatch cells
+with Ghidra 12.1.4 and file-backed LLVM objdump 21.0.0 on the pinned PE.
