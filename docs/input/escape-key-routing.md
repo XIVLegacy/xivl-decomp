@@ -180,6 +180,38 @@ and 12. Confirm the selector, origin and axis helper against the pinned
 PE. Read the rows in their native group order and verify separate flags
 and parameters before applying the focus and command routes.
 
+### English profile 1 Main Menu keys
+
+MEASURED. Two group-0 rows in the authenticated `key_config2` source
+issue the Main Menu command.
+
+| Row | Span in `0x010302FE` | Column 12 gesture | Command | Parameter |
+| ---: | --- | --- | --- | --- |
+| 44 | `[6260,6388)` | `Home` | `UILuaCommands.MainMenu` | None |
+| 45 | `[6388,6511)` | `Subtract` | `UILuaCommands.MainMenu` | None |
+
+Both are literal type-0 rows with 128 in column 1. Column 4 holds
+`**` and column 5 is zero. KeyRepeat (column 6) and HandledEventsToo
+(column 7) are clear. Parameter columns 9 and 10 hold 0 and `**`.
+SqwtShowAnchor (column 11) is set. Column 3 and columns 12 through 15
+agree for both rows.
+
+The 170-row column-12 scan covers group 0 rows 1 through 142 and group 1
+rows 1001 through 1028. Home and Subtract occur only on the rows above,
+including checks of comma slots and hexadecimal key spellings. These
+are the only rows naming `UILuaCommands.MainMenu` in the scan.
+
+INFERRED. With profile 1 selected, an unhandled Home or keypad Subtract
+can reach the [Desktop Main Menu arm](../script/main-menu-command-route.md#desktop-branch)
+and take its Show or Hide route. Keyboard ownership, earlier consumption
+and the Desktop script's gates still apply. Delivery under a focused
+editor or modal remains unknown.
+
+To reproduce, authenticate the five resources above and decode both
+groups from the enabled ranges and cumulative row offsets. Compare the
+literal gestures, command and flags on rows 44 and 45, and scan the
+selected cells for individual instances of each gesture.
+
 ### Type A and Type B
 
 STATIC. `ConfigKeyboardAskWidget.form`
