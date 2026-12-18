@@ -587,7 +587,8 @@ AfterShow methods, which each return true without a focus request
 (`widgetbaseclass_common` decoded lines 955 to 970, Lua payload SHA-256
 `7c45426b1a9f168557d84e420c5767c6fdea4abf90b976b546af4e6a5de5f`).
 The generic [Show focus step](#window-show-focus-step) can still redirect
-to a remembered or eligible element. The first realized recipient is open.
+to a remembered or eligible element. The [fresh Show](#target-settings-focus-on-fresh-show)
+trace identifies a conditional first candidate.
 
 STATIC. The [ordinary mouse hide](../resource/sqwt-combobox-dropdown.md#pointer-open-anchor-reveal-and-the-next-vertical-request)
 requests Visibility 0 on Desktop +`0x458` at `0x0091A9F7`. Focus commit
@@ -674,6 +675,99 @@ Reproduce the Window template and default skin reads with the SQWT
 extraction and replay above. Decode the ConfigTarget and shared widget
 LPBs using the script contract's decoder. Compare the cited focus, anchor
 and geometry instructions and table cells against the pinned PE.
+
+### Target Settings focus on fresh Show
+
+STATIC for the script requests. Decode these carriers from
+`client/script/n1635q` with the script contract's decoder. PCs and prototype
+indices are zero based.
+
+| LPB | Raw bytes and SHA-256 | Decoded bytes and SHA-256 |
+| --- | --- | --- |
+| `7vw413n1635q.le.lpb`, ConfigWidget | 2719, `390ff909c274696fb28d623b59a50659a1e18886922c33775267e55cdd3eb392` | 2706, `2665f1e053d3c3dd3dc3c6d23d92386430d2571f615b3c4cd4c2eb4515eef77e` |
+| `7vw413q9s35qn1635q.le.lpb`, ConfigTargetWidget | 3696, `83af3c1cdb51e5643b1f46ca2c332ab4a8048ace53e0a0df4a8410e48464a954` | 3683, `5793aacf72d088d83913583a52f265401bdb2a2aae7532fdecadbdc2910743f7` |
+| `65rzqvun1635q_7vww57qvs.le.lpb`, Desktop connector | 213487, `0f8ca1585bb97c40d36cbf120dd3f6fa6351927c4530e3fad76a71582af95425` | 213474, `685a0a6dda2d4ae6fe06a9c684e57efd7e819938e145cb1a4a65df56555bd621` |
+| `n1635q89r57y9rr_7vxxvw.le.lpb`, WidgetBase common | 32996, `c549f746370366f9827570ee22201516e07a05d91829ca643a2e2ec0c73bcf3c` | 32983, `7c45426b1a9f168557d84e420c5767c6fdea4abf90b976b276546af4e6a5de5f` |
+
+ConfigWidget `root/proto2` PC 61 compares the sender to `Button_LockOn`.
+PC 68 (decoded byte 1673, CALL A=6 B=5 C=1) requests
+`openChildWidget("ConfigTargetWidget",self,true)` with no extra focus
+operand. Connector `root/proto536` PCs 0 to 9 copy the parent's widget
+index and forward the arguments to `openWidget`. The
+[common creation gates](https://github.com/XIVLegacy/xivl-client-scripts/blob/0b934d86878c20ca8dcf8539d90bb54f2046999c/docs/content-director-ui-contracts.md#openwidgetlocal-creation-request)
+still apply. ConfigTargetWidget `root/proto0` PCs 49 to 51 request
+`setModal(true)` during init. For the admitted new child, connector
+`processWidgetCreated` at `root/proto532` PCs 59 to 60 calls its `show()`.
+WidgetBase common `root/proto40` PCs 34 to 37 request `Anime=Show` after
+enabling input and before the inherited AfterShow method. The installed
+form and inherited hooks supply no named first recipient.
+
+STATIC. An admitted Anime request takes the ordinary
+[ShowInactive branch](../resource/sqwt-anime-property.md#show-and-hide-routines).
+It requests Visibility at `0x00925B17`, calls Window selection and focus
+at `0x00925B23`, then can raise the native Shown event at `0x00925B85`.
+The selected WINBasis template starts its OpeningAnimation on Shown.
+The later `UILuaCommands.Shown` completion (template lines 9 to 21) has a
+separate clock and delivery gate.
+
+STATIC. The Window constructor supplies modal group 0 and order 0 at
+`0x00924A75..0x00924A8C` and `0x0092499F..0x009249BB`. The form and selected
+template omit both overrides. With activation admitted and focus outside,
+the Show step refreshes the child modal record at `0x009237E6..0x0092380D`
+through `0x009231F0` with byte 1. An equal-order insertion goes after the
+other equals. The [reverse modal scan](sqwt-pointer-route.md#modal-registration-and-order)
+can then select the child ahead of those equals, provided no earlier
+eligible blocker takes precedence. The selected Focusable Window can
+issue the focus request at `0x00923889`.
+
+STATIC for the constructor and traversal rules. Window clears IsTabStop
+at `0x00924B5A..0x00924B60`, so its mode-0x0F helper descends at
+`0x0092E635` with the constructed value retained. The outer focus request
+checks for a remembered recipient at `0x0091E50C..0x0091E5F9`. With no
+usable recipient, `0x0092E020` scans the current logical children. Its sort reads
+the primary +`0xE8` key through `0x0092D8A5..0x0092D8AB`. Grid, StackPanel,
+ContentPresenter, Border, BulletDecorator and BulletControl use
+`0x00929EB0`, which returns 1. RadioButton and TextBlock read their Control
+holder through `0x00936F60`, with the default 1 supplied at
+`0x00938DD1..0x00938DE8`. The installed declarations retain those defaults.
+These sibling sets are within the 2-to-32-item `0x00932640` sort arm, which
+preserves equal-key insertion order. Mode 0x0F keeps that order while the
+focus-within rotation condition at `0x0092E0B1` is clear.
+
+INFERRED for the retained stock tree. WINBasis lines 2 to 5 put the form
+Content under the template's sole Grid_Content and ContentPresenter.
+The [logical attachment rules](#attach-rules-by-child-kind) join that
+presenter to the form Grid at line 12. The header Grid at lines 19 to 27
+has only two Borders and a TextBlock, each with Focusable false. Next the
+StackPanel at line 28 supplies the first group Grid at line 29. Its
+leading Border and TextBlock (lines 40 to 41) have no eligible descendant
+and fail their own focus gates. The
+[constructed exclusions](../resource/sqwt-commonask-initial-focus.md#current-traversal-order-and-predicates)
+also apply to the intervening panels and presenters. At line 42 the first
+RadioButton, `RadioButton_OperationType_A`, fails IsTabStop, so the search
+descends through its BulletDecorator and Grid to its Focusable, tab-stop
+BulletControl. With the graph and visibility and enable gates retained,
+that leaf precedes the other radios, toggles and footer. The search does
+not consult its checked value.
+
+STATIC. The Show requester is the Window. A different candidate returned
+in `0x0091E60B..0x0091E62F` receives its own focus request. When the
+Window's retained logical parent is the registered Desktop,
+`0x0091C370` derives the Window input as the scope key. A successful leaf
+request gives the scope pair the BulletControl
+recipient and publishes its input interface at `0x0091E75C`. The
+[focus scope route](sqwt-button-focus-recipient.md#selection-rule) then
+uses the retained pair for a later untargeted key command. A remembered
+recipient on reopen, a failed preview gate or a later focus transfer can
+produce a different result. The commit establishes the anchor recipient
+but does not set AnchorElement Visibility. The opener's input binding
+or another prior visibility request can affect the first direction key.
+Live focus, anchor visibility and later key admission remain unobserved.
+
+Reproduce the LPB instructions with the decoded carriers and the stock
+graph with the form and template extraction above. Compare the candidate
+dispatch, order and focus publication in the pinned PE before applying the
+fresh-scope premises.
 
 ## Strict link count
 
