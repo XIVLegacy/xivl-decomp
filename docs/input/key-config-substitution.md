@@ -134,6 +134,63 @@ listener with its own group, and the listener acts only for group -1 or 0, so a
 write to `keyconfig` alone does not parse again. `KeyConfig.Save` parses again
 as described above.
 
+## English profile 0 forward slot
+
+STATIC. The character game file reselect applies here after the game master
+has supplied the completed, admitted `key_config` result and the
+`input_mode=0` selector has taken effect. Excel language 1 selects column
+12 at `0x00553B79..0x00553B85`. The loader can fall back to column 3 for
+an empty selected cell. The alternate master has a separate selector and
+a different definition.
+[Sheet selector](escape-key-routing.md#sheet-selector) and
+[source readiness](player-movement-command-origin.md#first-window-alias-defaults-and-readiness).
+
+MEASURED. Read the authenticated `key_config` definition `0x01030169` and
+data, enable and offset resources `0x0103016A/0x0103016B/0x0103016C`. The
+[retained source definitions](https://github.com/XIVLegacy/xivl-client-data/blob/0954bdf30d5216855e5db35bd3b620934e6547dc/docs/movement-binding-rows.md#retained-source-definitions)
+give the paths, sizes, hashes and column framing. Read every row in group 0
+(`[1,263)`) using the first enable pair and the consecutive cumulative ends
+in the offset file. Decode all 16 fields in definition order using
+little-endian signed dwords, one-byte Booleans and the length-framed
+strings. Select field 12, using field 3 when field 12 is empty. Row 4
+(data span `[1908,3061)`) has binding type 2, modifier field `**` and command
+`RaptureCommands.MoveCharacter`. Both fields 3 and 12 put
+`[@MoveCharaForward1$=W]` at comma position 2, counting from zero. This is
+the only occurrence of that alias in the selected group. Type 2 emits
+that position as `UpKey1` in the [axis binding](player-movement-command-origin.md#configuration-text-and-substitutions).
+
+STATIC. LLVM objdump 21.0.0 of the pinned PE shows key parser
+`0x00946CD0` looking up the text before the first space at
+`0x00946D70..0x00946D92`. Read all 90 eight-byte pointer/code pairs from
+`0x012E2D68` through the PE section table. No named entry returns code
+`0x59` or `0x57`. If no name matches, the parser checks the `0x` string at
+`0x0106D028` for a hex code, then reads the first UTF-8 code point at
+`0x00946DE3..0x00946E0A` through `0x004461D0` and `0x00445850`.
+This gives uppercase `Y` code `0x59` and uppercase `W` code `0x57`. The
+three modifier outputs start clear and are set by matches for ` Alt`,
+` Control` and ` Shift` at `0x00946E1C..0x00946E66`. Both letters alone
+leave them clear. The case matters because lowercase `y` takes the same
+fallback to code `0x79`, which is the table code for `F10`.
+
+MEASURED. Split the selected binding cells into slots. Examine literal
+slots and defaults from the right-hand side of `[@name=default]`,
+including the key preceding any modifier text, the separate row modifier
+field and hex key literals. No candidate in the enabled group supplies
+code `0x59`, including modified key candidates. The sole type-1 text
+binding is row 26's slash (`/`).
+[Character binding route](../script/main-menu-command-route.md#decide-and-chat-input).
+
+INFERRED. With the selected group available and no other saved override in
+that group, a `keyconfig` string containing the single token
+`"[@MoveCharaForward1=Y]"` replaces the row 4 default in `UpKey1`. The
+group-0 scan admits the existing name after removing the definition's
+`$`, and duplicate handling has no default `Y` holder to clear. The token
+illustrates the reader input. The writer emits both groups as described
+under [What the save path writes](#what-the-save-path-writes). This
+reconstruction covers the selected source, one slot and one replacement.
+Physical input, other saved entries, later groups and other profiles
+remain outside the observation.
+
 ## Open
 
 - UNKNOWN. How the vector at `ExcelSheet + 0x44` is filled. The pairs of the
