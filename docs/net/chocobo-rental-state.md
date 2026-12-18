@@ -81,6 +81,34 @@ after dismount. This script behavior agrees with the native expiry and callback
 gates; widget configuration alone cannot compensate for rental data that never
 reaches the callback.
 
+## Completion code source and callback names
+
+`0x00703f60` has one direct caller, the post-warp gate `0x008A44D0` (call at
+`0x008A4592`), which passes its second argument through as the completion code
+(`0x008A4592`). The Lua actor implementation reaches the gate from slot 42
+`0x00759C20`, and the state word that slot receives comes from the post-warp
+release `0x00589030`, which passes the sign-extended arrival state word kept
+at element `+0xE4`
+([warp end release](s2c-0193-native-state.md), "Warp end release"). The
+setter stores the arrival type at `+0xE4`
+([animation bank routing](../actor/animation-bank-routing.md), "Arrival type
+and revival motions"). The completion code is therefore the type of the local
+arrival that ends. Code `0x16` returns at the top of `0x00703f60` before any
+state read.
+
+With current main state 15 the routine names two script callbacks on the local
+player:
+
+| Code | Callback | Arguments after the receiver |
+| --- | --- | --- |
+| 1 or 20, with `+0x158` positive | `_onChocoboRentalRide` | the expiry word, a boolean true for code 20, the minutes byte at `+0x15c` |
+| 19 | `_onChocoboWarpRide` | the grade byte at `+0x15d` |
+
+Both paths store zero at `+0x158`. The callback name `_onGetGoobbue` is built by
+the Goobbue flag writer `0x006F8350` and not by this routine
+([player world natives](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/player-world-native-contract.md),
+"Chocobo grade and Goobbue flag").
+
 ## Evidence boundary
 
 The executable and recovered Lua prove packet ownership, field storage,
