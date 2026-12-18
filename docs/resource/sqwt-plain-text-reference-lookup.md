@@ -887,31 +887,50 @@ the fetched row. Lookup failure retains the existing retry behavior.
 The pending owner, saved named property and subsequent property-state gates
 remain as described above.
 
-STATIC. Key-label formatter `0x00683110` supplies key 13 as row 90013 in
-the form `@90013/Dp` through `0x00683366..0x006833C6`, where p is its
-assembled modifier prefix. With no modifiers, p is empty. The formatter
-supplies the result to the `KeyName` descriptor `0x01340F08` through the
-holder at complete KeyConfigControl `C+0x378`. The ordinary initial holder
-flags `0x60` admit preprocessing only under the existing state and interface
-conditions. This is a conditional input to the reader, not proof that a
-particular first-row binding currently selects key 13.
+STATIC. LLVM objdump 21.0.0 of the pinned i386 `ffxivgame.exe` shows that
+formatter `0x00683110` checks key zero at `0x006832A5..0x006832AE` and
+formats only the three modifier strings on that arm. The unsigned range
+check at `0x00683308..0x0068330E` selects a literal character for
+keys `0x30..0x5A`. The remaining nonzero keys add 90000 at
+`0x00683369` and use the format at VA `0x00FC3B08` with an output count of
+128 bytes at `0x00683379`. The file-backed format is `@%d/D%s%s%s`.
+The string arguments take Alt, Control and Shift in order at
+`0x00683250..0x006832A5`. Unset flags select empty strings from
+`0x00FC3803`, `0x00FC381A` and `0x00FC381B`. The formatter adds no
+separator between those strings. The zero-key and literal-character
+formats at `0x00FC3AF4` and `0x00FC3AFC` use the same order.
+
+Each arm supplies its result to the `KeyName` descriptor `0x01340F08`
+through the holder at complete KeyConfigControl `C+0x378` at
+`0x006833C0..0x006833C6`. The ordinary initial holder flags `0x60`
+admit preprocessing under the existing state and interface conditions.
+The named current control and successful effective property write remain
+conditions.
 
 ### Selected English key-label row
 
 MEASURED. The [static English definition](#static-english-definition)
 and [backing identities](#uistr-01-selected-english-backing-strings) above
-select logical field 1 as physical `str` column 0. Row 90013 is enabled in
-block 2, begin 90000, whose data/enable/offset resources are
-`0x0B45095A`, `0x0B45095B` and `0x0B45095C`. Its data span is
-`[21,30)`. The complete nine-byte frame contains one obfuscated string,
-which decodes to five printable ASCII bytes and NUL, with no rich-string
-control byte. The five text bytes, excluding NUL, have SHA-256
-`dc8659db6d416dc32fcad510cc921af3c7eaf1176ddedfbe050ecf708fbac087`.
-The caption can therefore be read from this selected installed row rather
-than replaced with an authored English key name. With empty p, the admitted
-plain-copy lookup and uppercase-D assembly preserve those five bytes.
+select logical field 1 as physical `str` column 0. The selected first
+Window tab's seven distinct nonzero key codes address enabled rows in
+block 2, begin 90000, with data, enable and offset resources `0x0B45095A`,
+`0x0B45095B` and `0x0B45095C`. Each span holds one complete obfuscated
+string frame. All seven decoded bodies are nonempty, valid UTF-8, and free of
+an interior NUL or rich-string control byte. Rows 90037 through 90040 each
+hold one Unicode arrow, encoded in three bytes. The plain-copy path preserves
+those UTF-8 bytes.
 
-The modifier formatter requests rows 1498, 1499 and 1500 for Shift,
+| Key code | Row | Data span | Text bytes excluding NUL | SHA-256 of text bytes |
+| ---: | ---: | --- | ---: | --- |
+| 9 | 90009 | `[14,21)` | 3 | `90ddf1963abb36c9921ce7f1ac9cbd94c9176d13e57c418d3d3c20ce44291c1c` |
+| 13 | 90013 | `[21,30)` | 5 | `dc8659db6d416dc32fcad510cc921af3c7eaf1176ddedfbe050ecf708fbac087` |
+| 27 | 90027 | `[30,37)` | 3 | `52f878edb34fa14fa5597bf7dc55b084cd69c03df673f913988a79b1600148d3` |
+| 37 | 90037 | `[85,92)` | 3 | `774f1d6b2910de200115afec1bd87fe1ea6b0bc2142ac729e121e10a45df4b5d` |
+| 38 | 90038 | `[92,99)` | 3 | `d2e966bf8db856200749fe11997efcfd1ba3117f6a18cbd7d98846ee9939beda` |
+| 39 | 90039 | `[99,106)` | 3 | `161660030aa6c9e32470cc1c023dab32dc748d80b0e61882b368cb775d12638e` |
+| 40 | 90040 | `[106,113)` | 3 | `07a2abcd3189716d1244a78a540ed819ae1f8704fabfcb8b0aacef2f9a115070` |
+
+STATIC. The modifier formatter requests rows 1498, 1499 and 1500 for Shift,
 Control and Alt respectively. Helper `0x00683040` caches the interface
 returned by `0x00974220` and its `+0x3C` text object at
 `0x0068307A..0x006830B0`. At `0x006830E7` it calls `0x004B58B0`,
@@ -919,28 +938,57 @@ which supplies that text object's default table and selected field to its
 provider virtual `+0x0C` (`0x004B58BD..0x004B58D8`). This is the same
 constructor profile described by [Default table and named language fields](#default-table-and-named-language-fields),
 conditional on the cached interface retaining that profile and lifetime.
-The English rows are enabled in block 0 (`0x0B4502B5/6/7`) and have the
-following bounded decoded properties. No caption bodies are published.
+MEASURED. The English modifier rows are enabled in block 0, with data,
+enable and offset resources `0x0B4502B5`, `0x0B4502B6` and `0x0B4502B7`.
 
-| Row | Meaning in the formatter | Data span | Decoded text bytes excluding NUL |
-| --- | --- | --- | ---: |
-| 1498 | Shift | `[8215,8225)` | 6 |
-| 1499 | Control | `[8225,8234)` | 5 |
-| 1500 | Alt | `[8234,8242)` | 4 |
+| Row | Meaning in the formatter | Data span | Text bytes excluding NUL | SHA-256 of text bytes |
+| --- | --- | --- | ---: | --- |
+| 1498 | Shift | `[8215,8225)` | 6 | `d2823951be23c2338233706ecbec8baf7bba3a4d9254cafdfafcdf07da39b299` |
+| 1499 | Control | `[8225,8234)` | 5 | `b075c3a04ee0daeef942f221c50517870d331f143e2419e4aa88acc05e05f6a2` |
+| 1500 | Alt | `[8234,8242)` | 4 | `841e9e5a55d88f245027779a2bcfc7a75771a36510b05c9d7b696922e67d9b05` |
 
 Each is a complete obfuscated string frame with printable ASCII output,
-no interior NUL, `/` or rich-string control byte. The formatter assembles
-Alt, Control, Shift order before the key label. No modifier lookup success,
-current cached locale or interface lifetime is inferred from the stored rows.
+no interior NUL, `/` or rich-string control byte, and a trailing ASCII
+plus sign. The stored sign supplies the separator. Current cached locale,
+interface lifetime and successful lookup remain conditions.
 
-The selected key-13 reader is conditional on the formatter input, admitted
-preprocessing and current owner, successful selected English row lookup,
-loaded type-10 schema, allocation, callbacks and effective KeyName write.
-The installed row and `/D` reader do not establish current substitution-map
-contents, focus, key capture, rebinding, save, full form admission or pixels.
-Reproduce the cited native intervals with Ghidra CLI and independent LLVM
-i386 disassembly of the pinned PE. Reproduce the named row spans with only
-the authenticated master, definition and two backing triples above, checking
-enable membership, cumulative row offsets, complete string framing and the
-`xivl-tools:docs/formats/ssd-sheet.md` XOR transform. No retail process was
-executed for these observations.
+INFERRED. Under the [fresh English profile 0 default map replay](https://github.com/XIVLegacy/xivl-decomp/blob/4324271ff1c94119ea1ffc2bca06be48f478ed39/docs/input/key-config-substitution.md#fresh-map-replay)
+and the [selected KeyInfoSource and KeyName call chain](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels),
+next and previous tab both use row 90009. Previous tab alone supplies the
+resolved 1498 text as the uppercase-D prefix. Each secondary alias has an
+empty value with key zero and clear modifier flags, so its formatter output
+is empty. Row 90000 is sparse in the installed block and outside that
+formatter arm.
+
+MEASURED. The selected `configtemplate1` TextBlock has no local FontType.
+The standard form's root declares FontSize 13, FontStyle Normal, FontEdge
+True and `SqwtStyleFile="common/default.style"`, with no FontType.
+The TextBlock's named style `TBL_keyConfigControl` at decoded line 3186 of
+`common/default.style` gives frame conditions, skin and font colors, with
+no FontType. The style carrier is 353783 bytes, SHA-256
+`632b314cb2257fcbee42d4b002989a58dfeb42e64af864c1f5356336dc233dc0`.
+After the same basename decode as the form, it is 353775 bytes, SHA-256
+`33bb178c3b172c62eeb65e8bcaf94f701a0ec3921564e27a619516900896d9f6`.
+
+MEASURED. If the selected font is type 0 under the
+[constructor-zero numeric source table](bitmap-font-source-request.md#table-entries-and-paths),
+the [identified bitmap resource](bitmap-font-container.md#retail-resources)
+`0x000C0002` has a non-missing, positive-width, positive-height glyph
+record for each scalar of the seven key rows and three modifier rows.
+For rows 90037 through 90040 in order, `HTBL` and `LTBL` select `GLYP`
+records 255 through 258. This check does not select a runtime FontType
+or establish an actual draw.
+
+The selected output depends on the completed profile and map, admitted
+preprocessing and current owner, loaded type-10 schema, successful lookups,
+callbacks and effective KeyName write. Current label drawing, native focus,
+capture, rebinding and save remain unobserved.
+
+Reproduce the native intervals with LLVM i386 disassembly and the format
+strings with the section table of the pinned PE. Authenticate the master,
+definition and two named backing triples above. Check each enable pair
+against cumulative offsets and decode each selected span to exhaustion
+using the `xivl-tools:docs/formats/ssd-sheet.md` string framing and XOR
+transform. For the font check, walk the `HTBL`, `LTBL` and `GLYP` chunks
+of the authenticated bitmap resource, using the [16-bit glyph lookup](bitmap-font-glyph-consumers.md)
+and the decoded string scalars as keys. No retail process was executed.
