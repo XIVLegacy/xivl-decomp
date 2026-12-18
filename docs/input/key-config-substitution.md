@@ -106,7 +106,11 @@ The key parser checks the first space-delimited word against the 90
 pointer-and-code pairs at `0x012E2D68` in file order
 (`0x00946D43..0x00946D92`). The ordinary compare folds ASCII case
 (`0x009D244E -> 0x009D2346`). `Return` and `Enter` both supply code 13.
-The unmatched branch can read a hex code or the first UTF-8 code point.
+The reverse lookup starts at ordinal 0 and stops on the first code match
+(`0x00946F03..0x00946F14`). Code 13 first occurs at ordinal 4
+(`Return`) and then at ordinal 5 (`Enter`). A capture of code 13
+using that branch writes `Return`. The unmatched forward branch can
+read a hex code or the first UTF-8 code point.
 The modifier checks at `0x00946E1C..0x00946E66` read the incoming key text.
 
 ## What the save path writes
@@ -383,7 +387,11 @@ tokens in group 0 and 12 in group 1, including 125 and 6 empty values
 respectively. Both groups use exact ascending name order and each ends
 with the six-byte group marker. The complete string is 5128 bytes,
 SHA-256 `92ca738bdcf69bc0df56c0a2f05bc1e44cdf8b3763e7f917884cb032d192c075`.
-All selected names and values are ASCII.
+All selected names and values are ASCII. The writer carries existing
+values verbatim. In the selected column, row 65 supplies
+`ChangeCameraPositionReset1$` with `End Shift Control`. Its saved text
+retains that suffix order. The capture writer separately writes
+`Alt`, `Control` and `Shift` in that order when each flag is set.
 
 A file-backed replay decoded the authenticated data, enable and offset
 resources and the PE's 90 name/code pairs. It checked complete type-0
