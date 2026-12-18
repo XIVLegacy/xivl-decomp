@@ -30,7 +30,7 @@ dword before it, at `0x00FCF988`, points to the complete object locator
 
 | Question | Result | Tier |
 |---|---|---|
-| Text size | The form declares FontSize 24 on the plate label `TextBlock_PrimaryLabel`, in the [form attribute record](https://github.com/XIVLegacy/xivl-client-data/blob/758cf9ebf4edf6bbbf622cfe799b51c7eb99eabd/docs/sqwt-nameplate-primary-label.md). That page bounds its values as declared metadata with no runtime meaning, and the same element carries a `SqwtStyle` of `TBL_namePlate` that was not resolved and could override the size. No `NamePlate` method scales the label | Declared metadata (size), STATIC (no method scales it) |
+| Text size | The form declares FontSize 24 on `TextBlock_PrimaryLabel`, in the [form attribute record](https://github.com/XIVLegacy/xivl-client-data/blob/758cf9ebf4edf6bbbf622cfe799b51c7eb99eabd/docs/sqwt-nameplate-primary-label.md). The [pointer hover setting](#pointer-hover-size) drives a transform on the whole standard form | Declared metadata (font size), STATIC and MEASURED (transform path) |
 | Vertical anchor | The anchor is the model attachment point `EID_NAME`, or one of five state variants, selected by the state value | STATIC |
 | User offset entry | The value `name_plate_offset / 100.0` enters the `+0x158` lane of a record that the producer combines with camera-derived vectors. Its units, direction and sign are not established, and it is not shown to be a plain addition to the attachment height | STATIC (value and entry), INFERRED (lane role), UNKNOWN (units, direction, sign) |
 | Default offset | `name_plate_offset` defaults to 0 (`xivl-client-structs:docs/user-config-store-contract.md`, group 6 key 3) | STATIC |
@@ -271,6 +271,86 @@ the directions. The setting spans -0.30 to +0.30 in that lane's units, and the
 anchor producer page's capture saw `+0x164` equal to zero, which matches the
 default 0.
 
+## Pointer hover size
+
+STATIC. In the [hover pick](../net/target-cycle-and-pick.md#hover),
+`TargetElement` slot 6 stores predicate kind 2 at `0x0056435E` and
+calls `0x004DA510` at `0x00564385` with the latest pointer coordinates.
+This is the same actor pick used for a click. It tests the model rectangle
+then the optional nameplate rectangle. A hit on either uses the model
+rectangle's depth to rank the actor. The hover path applies its own gates after
+the pick, including the final Boolean from `0x0090ED70` at `0x005643E0`.
+When the gated identity changes, it stores it at `0x012BD77C`
+(`0x00564401`) and `TargetElement+0xCC` (`0x00564410`). The cleared
+identity is `0xC0000000`. A click or an existing selected target is not
+required for this write.
+
+NamePlate slot 13 `0x006A3560` calls `0x004B5380` at `0x006A35BD`.
+The getter calls `0x00443E40` at `0x004B5386` with native group 6,
+key 13 and fallback 0. It returns whether the value is nonzero.
+This is `name_plate_target_mouse_over`, Lua group 7 key 14, default 0.
+See the [user config store](https://github.com/XIVLegacy/xivl-client-structs/blob/d56c320b7eafb6347cc24070d747122260def59a/docs/user-config-store-contract.md#group-6-lua-group-7).
+At `0x006A35CA..0x006A35E0` the update checks that the getter is
+true and the identity returned by `0x004D6750` for the actor equals
+`0x012BD77C`. It compares this Boolean with bit 1 of `NamePlate+0xC0`
+at `0x006A35E2..0x006A35EF`. A change to true selects UTF-16 literal
+`RaptureCommands.SizeUp` at `0x00FCF71C`. A change to false selects
+`RaptureCommands.SizeNormal` at `0x00FCF6E4`. The call at `0x006A3628`
+enters `0x006A2D50`, which requires a form in `NamePlate+0x194` and a
+successful command lookup at `0x006A2D8C -> 0x00928280`. It then calls
+the command virtual at `+0x08` on the form's `+0xB4` interface
+(`0x006A2DC2..0x006A2DCD`). The update stores the new bit at
+`0x006A364C` after the helper returns, regardless of its result.
+
+The first shared form load in constructor `0x006A3C00` passes UTF-16
+path `\system\ingame\NamePlateWidget.form` (`0x00FCF518`) through
+`0x006A3D7B..0x006A3D9A`. The shared reader feeds `0x0096B3C0` at
+`0x006A3E09`. The constructor then copies the instantiated form from
+`NamePlate+0x120` to `+0x194` at `0x006A3E1A..0x006A3E29`.
+
+### Standard form triggers
+
+MEASURED. Preserve the exact basename and use the [SQEX form recipe](https://github.com/XIVLegacy/xivl-client-data/blob/758cf9ebf4edf6bbbf622cfe799b51c7eb99eabd/docs/sqwt-nameplate-primary-label.md#reproduction-recipe).
+For each file verify the eight-byte SQEX signature, decrypt the body
+with `xivl-tools:tools/blowfish.py`, require byte-exact re-encryption,
+decode strict UTF-8 and parse the namespace-qualified XML. Paths below
+are relative to `client/sqwt`.
+
+| Path | Carrier bytes and SHA-256 | Decoded bytes and SHA-256 |
+| --- | --- | --- |
+| `system/ingame/NamePlateWidget.form` | 4048, `9ac30efaee82d7045a5dfda9f0044d6090cb16b092415ff88ce3b1dee64d5c81` | 4040, `de6ca8942674c3d8a8e66e442b4237b2d317dcff47cbe57caedf690505c2649f` |
+| `system/ingame/NamePlateWidget.tpl` | 7416, `c125a4bef26fb1d4db5cd61ce5c4044f05529345fd2a0ea3a50057b7ebefddd0` | 7408, `7491577ba473171ccc99e235a8c86fb981693ce5187b6d0df49faa81617c9afa` |
+
+The form's `Window_NamePlateWidget` declares `RenderTransformOrigin`
+`0.5,0.5` on decoded line 1. The root merges the named template dictionary
+at line 5, selects `ControlTemplate_Window` at line 10 and declares its
+own empty `ScaleTransform` at lines 12-14. The [transform default and origin
+rules](../resource/sqwt-render-transform.md#default-transform-of-an-element) supply
+identity scale and a center at half of the rendered width and height.
+
+Both commands occur in `ControlTemplate_Window`'s trigger collection
+at decoded `.tpl` lines 84-105. Both storyboards address
+`RenderTransform.ScaleX` and `RenderTransform.ScaleY`, with no
+`Storyboard.TargetName` or `From` on any of the tracks.
+
+| Command | Decoded lines | Tracks and actions in order |
+| --- | --- | --- |
+| `RaptureCommands.SizeUp` | 87-95 | Begin `SizeUp`, with both axes `To=1.6`, `Duration=0:0:0.2`, `FromAccelType=SpeedUp`, `ToAccelType=SlowDown`, and both strengths `0.8`. Stop `SizeNormal` |
+| `RaptureCommands.SizeNormal` | 96-104 | Begin `SizeNormal`, with both axes `To=1` and omitted `Duration`. Stop `SizeUp` |
+
+The [zero-span animation path](../resource/sqwt-keyframe-target-binding.md#storyboard-child-order-and-zero-span-writes)
+supplies zero Duration when omitted. With successful setup and a resolved
+target, its first admitted sample requests the endpoint on each axis.
+
+INFERRED. When this template supplies the Window recipient and the
+command and animation are admitted, hover scales the complete plate
+about its center. Leaving the hovered actor or disabling the setting
+requests identity scale. The separately decoded `NamePlateWidget.sd.form`
+has neither the dictionary merge nor a Window transform or either
+trigger. The result here concerns the standard form. The exact
+first and last sampled visual frames and the input states feeding the
+final hover gate remain UNKNOWN here.
+
 ## What the NamePlate class does not test
 
 The decoded range `[0x006A28F0, 0x006A43F4)` holds the 24 methods of the
@@ -302,9 +382,8 @@ around them, among them `0x006A2D50`,
   the player, party, other, npc and enemy name and HP settings of the
   [user config store](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/user-config-store-contract.md).
 - Slot 13 compares the owner `CharaElement` pointer with a lookup at
-  `0x006A3823..0x006A3830` and compares the global at `0x012BD77C` with a
-  value of the owner at `0x006A35CF..0x006A35E0`. These are identity tests of
-  one actor. No method walks a list of plates or actors.
+  `0x006A3823..0x006A3830`. The [hover comparison](#pointer-hover-size)
+  tests one actor's identity. No method walks a list of plates or actors.
 - Each plate is inline in its own `CharaElement` at `+0xBA0`, so the class has
   no pooled plate array that could carry a count cap.
 
