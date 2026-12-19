@@ -993,6 +993,41 @@ transform. For the font check, walk the `HTBL`, `LTBL` and `GLYP` chunks
 of the authenticated bitmap resource, using the [16-bit glyph lookup](bitmap-font-glyph-consumers.md)
 and the decoded string scalars as keys. No retail process was executed.
 
+### Selected English Type B Cancel captions
+
+STATIC. In the [native key parser](../input/key-config-substitution.md#duplicate-keys),
+the first pointer-and-code pair in `ffxivgame.exe` at VA `0x012E2D68`
+gives `Back` code 8. Pair 54 at VA `0x012E2F18` gives `Decimal` code 110. The
+[KeyName formatter](#uppercase-d-prefix-and-native-key-labels) adds 90000
+for both codes. The [Type B map replay](../input/key-config-substitution.md#type-b-refill-refresh-and-save-replay)
+sets the Window Cancel aliases `KeyCancel1` and `KeyCancel2` to those keys
+with empty modifier prefixes, yielding `@90008/D` and `@90110/D` when
+their attached controls refresh.
+
+MEASURED. Both rows are enabled in the authenticated
+[English block 2](#uistr-01-selected-english-backing-strings) and each
+span contains one complete string frame. Both bodies contain printable
+ASCII with no slash, interior NUL or rich-string control byte. Hash the
+decoded body without its terminator.
+
+| Key | Row | Data span | Text bytes | SHA-256 |
+| --- | ---: | --- | ---: | --- |
+| Back | 90008 | `[0,14)` | 10 | `107f3a706f79c1b06933da59f0429aa46c58f55f2c069c1382e1aea66a7eaee4` |
+| Decimal | 90110 | `[227,235)` | 4 | `8c6484e26f2e7ae5b67bf5880ea9c5d957f9473c18c4145d0fd5a8bd16a7d8ce` |
+
+The [type-0 font resource](bitmap-font-container.md#retail-resources)
+`0x000C0002` has positive-width and positive-height glyph records for all
+11 distinct non-space scalars across the two captions.
+
+To reproduce, map the two pairs through the section table of the pinned
+PE. Use the English master and definition with the block 2 enable and
+cumulative offset files to select each row span. Read each span with the
+existing sheet string reader. Walk the
+[16-bit glyph lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output)
+on the decoded scalars and the pinned font. This establishes the
+selected input rows and font coverage. Native Yes dispatch, attachment,
+focus, and actual presentation remain unobserved.
+
 ### Selected English Camera tab captions
 
 MEASURED. The [standard Camera tab](../input/key-config-substitution.md#camera-activation-and-return-to-window)
