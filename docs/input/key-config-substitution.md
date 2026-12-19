@@ -402,6 +402,87 @@ the named refreshed sets to remain the only sources of changes until
 Save. Original-client caption delivery, file persistence and reopened
 input behavior remain unobserved.
 
+### Type B refill, refresh and Save replay
+
+STATIC. The [same Default receiver](#stock-keyboard-preset-confirmation-and-reset)
+uses profile 2 for the stock Type B question's parameter `1`. It calls
+`0x00682930` for group 0 and then group 1 with force-refill set before
+`0x00683F35` walks the current Desktop descendants. The refill uses
+`key_config3`, and the walk uses the [same refresh writer](#type-a-refresh-and-save-replay).
+The receiver leaves the selected sheet and `input_mode` unchanged. The
+Ask action requests Cancel after Default. The separate stock Keyboard
+footer requests [Save](#what-the-save-path-writes) and Close. For a
+session already in mode 0, its Save substitutes the current alias values
+into the selected profile-0 documents. It keeps profile-0 literal cells,
+including rows 187 and 188, even when Type B supplies the aliases.
+
+MEASURED. Authenticate `key_config3` from the installed retail resources
+listed under [Retained source definitions](https://github.com/XIVLegacy/xivl-client-data/blob/0afc501eb939bdcd3a1ed2fa78ffb53ea492bb2e/docs/movement-binding-rows.md#retained-source-definitions).
+Read English column 12 for each of the two enabled ranges, `(1, 262)`
+and `(1001, 48)`. The selected cells yield 204 and 40 alias tokens in
+generator order. The check uses these four resource pins.
+
+| Resource | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `0x01030559` | 1057 | `33a24238b929ae5f8ef8361e13c8a42775b3baff91ef95ac383b4506ef7a1f66` |
+| `0x0103055A` | 67536 | `8f94c591f27de6e4fb4d420809d2c345e64b2af776ec9327e1047aaf0257fd5a` |
+| `0x0103055B` | 16 | `c37ffebbfa8953dace4b22f6718212f2bca5b627b9f9fea32c130f45ee21733b` |
+| `0x0103055C` | 4200 | `b24dca19775be26346abf1489cf991bb4e457065e092f8f8fc118b19244b1368` |
+
+INFERRED. The forced Type B refill with an empty shared no-modifier set
+produces 194 and 12 aliases, with 127 and 6 empty values. It clears zero
+duplicate holders and leaves ten shared no-modifier names, equal to the
+Type A set. The name inventories equal Type A's in each group. Before
+descendant refresh, 45 group-0 and four group-1 alias values differ from
+the Type A refill. Both resets restore `MoveCharaForward1` to W and empty
+`KeyOperate2` from the paired edit case. Type B fills `KeyOperate1` with
+`NumPad0`, `KeyCancel1` with `Back`, and `KeyCancel2` with `Decimal`.
+The group-1 Left, Up, Right and Down focus primaries use `NumPad4`,
+`NumPad8`, `NumPad6` and `NumPad2`, respectively.
+
+INFERRED. Of the 206 stock alias controls, only two can change the
+Type B refill's spelling when an attached control refreshes through
+the observed empty local `char` range: Camera's
+`ChangeCameraPositionReset1` writes `End Control Shift` in place of
+`End Shift Control`, and Chat's `KeyStartChat1` writes `Return` in
+place of `Enter`. Those replacements preserve code and modifiers.
+Refreshing the sixteen Window aliases leaves the Type B Save bytes
+identical to the refill.
+
+| Spelling-changing stock aliases refreshed | Bytes | Ordered two-group Save SHA-256 |
+| --- | ---: | --- |
+| Neither | 5128 | `7ebd564db6e9e3882d3a1f662b3e641b83610bb4a72bb667800e94ac25141498` |
+| Camera reset only | 5128 | `af96785da1b2b69351709be214bf2a2d9ee78d06418d4427078a188fc6bf56d3` |
+| Start Chat only | 5129 | `b8a985b402e0be5d633182013e343cfe820da713fc89d7f938a4d41e4448a596` |
+| Both | 5129 | `a4236ab7e9d2afae1803d4511623922b79e370ba1ede4c6a6fd47523cd926d76` |
+
+INFERRED. Every row of this table replays against the fresh English
+profile-0 maps with eleven transient first-duplicate clears in group 0
+and zero in group 1. For example, inserting `ChangeCameraView1=Home`
+first empties `KeyMainMenu1`. Its own later token restores it as
+`Escape`. The replay reaches the exact saved value for every alias in
+both groups. The duplicate checks run during ordered replacement even
+though the final reconstructed maps contain the complete saved values.
+
+To reproduce, use LLVM objdump 21.0.0 and the PE section table for the
+reset and name table. Decode the pinned four `key_config3` resources and the
+profile-0 resources in the [same definition census](https://github.com/XIVLegacy/xivl-client-data/blob/0afc501eb939bdcd3a1ed2fa78ffb53ea492bb2e/docs/movement-binding-rows.md#retained-source-definitions).
+Replay source alias tokens in enabled row and slot order. Compare
+inventory, empty count and the shared no-modifier set, then run the
+first-name reverse lookup at `0x012E2D68` for each tested refresh scope.
+The [stock maker join](#type-a-refresh-and-save-replay) places the two
+spelling-changing controls in Camera and Chat. Serialize every alias in
+name order with a marker after each group. Replay that text from the
+profile-0 maps, count transient clears, and verify every final value.
+
+UNKNOWN. The actual aliases attached at original-client Yes dispatch,
+including hidden descendants, remain unobserved. The table conditions
+apply to the retained alias controls and their local range state at
+dispatch. A selected tab, tab visit, or visible caption cannot alone
+establish those conditions. Physical Yes input, original on-screen
+caption refresh, character file persistence and live routed input were
+not observed by this replay.
+
 ## Group index
 
 STATIC. `0x00553340` stores a group list at `P + 0x5C + 12 * P[0x78]` and
