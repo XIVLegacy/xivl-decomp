@@ -1103,6 +1103,48 @@ as above. Exclude spaces from the positive-bound assertion and walk the
 authenticated bitmap's 16-bit lookup for each remaining scalar. This
 does not establish selection, a live key-map write or retained range state.
 
+### Selected English Type B Camera captions
+
+INFERRED. The [Type B refill](../input/key-config-substitution.md#type-b-refill-refresh-and-save-replay)
+takes English column 12 of `key_config3`. Row 1 supplies PageUp to
+`MoveCameraFront1` and PageDown to `MoveCameraBack1`. Row 59 supplies Home
+to `ChangeCameraView1`. The installed [Camera KeyInfoSource](#selected-english-camera-tab-captions)
+uses these aliases on its primary controls.
+
+STATIC. In the pinned 1.23b `ffxivgame.exe`
+[key table](../input/key-config-substitution.md#duplicate-keys), pair 21
+at VA `0x012E2E10` holds the name at VA `0x0106CF48` and code 33 for
+PageUp. Pair 22 at VA `0x012E2E18` holds the name at VA `0x0106CF3C` and
+code 34 for PageDown. Both aliases have empty modifier prefixes. The
+[KeyName formatter](#uppercase-d-prefix-and-native-key-labels) adds 90000
+and supplies the references `@90033/D` and `@90034/D` when those controls
+refresh.
+
+MEASURED. Both rows are enabled in the authenticated
+[English block 2](#uistr-01-selected-english-backing-strings).
+Each span contains one complete string frame. Each body is printable
+ASCII with no slash, interior NUL or rich-string control byte.
+
+| Alias key | Row | Data span | Text bytes | SHA-256 |
+| --- | ---: | --- | ---: | --- |
+| PageUp | 90033 | `[46,57)` | 7 | `6412aa4504ecb1579d91da329b573bf376c9a0028ac779e2a146d837d289f55f` |
+| PageDown | 90034 | `[57,70)` | 9 | `a80390cb496911cb9df102333c266d436eafda4e88bd4c98daed335a28a3901e` |
+
+The pinned [type-0 font resource](bitmap-font-container.md#retail-resources)
+`0x000C0002` has positive-width and positive-height glyph records for all
+ten distinct non-space scalars across the two bodies. This uses the
+[16-bit glyph lookup](bitmap-font-glyph-consumers.md#lookup-and-normalized-output)
+on the decoded body. Raster ink and presentation remain unobserved.
+
+Home uses the [Main Menu caption row](#selected-english-main-menu-tab-captions)
+90036. The four Type B Camera direction aliases use already pinned
+[arrow rows](#selected-english-key-label-row) 90037 through 90040. The
+Type B Targeting NumPad1, NumPad4, NumPad6 and NumPad7 captions reuse the
+[Movement rows](#selected-english-movement-tab-captions) 90097, 90100,
+90102 and 90103. The Type B Main Menu Escape and Control+Escape use the
+[Escape and Control rows](#selected-english-key-label-row) 90027 and 1499.
+The Type B Chat Enter caption uses [row 90013](#selected-english-key-label-row).
+
 ### Selected English Movement tab captions
 
 MEASURED. The [authenticated standard Keyboard form](../input/player-movement-command-origin.md#selected-configkeyboardwidget-key-labels)
