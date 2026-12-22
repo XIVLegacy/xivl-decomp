@@ -212,6 +212,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Kick receiver offset map](net/kick-receiver-offset-map.md)
 - [Ferry scene notice constructors](net/ferry-scene-notice-producer.md)
 - [SetEventStatus and event condition status](net/set-event-status.md)
+- [Item search request and reply layouts](net/item-search-exchange.md)
+- [Recruitment requests and replies](net/recruitment-request-reply-contract.md)
+- [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -
+  group, item package, item work and group work request fields, their senders
+  and what the client waits for.
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
