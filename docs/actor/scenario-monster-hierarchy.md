@@ -120,7 +120,7 @@ distinguish main-scenario quests from job/class/guildleve/etc.
 | Method | Purpose |
 |---|---|
 | `_onJobQuestCompleteFirst(self)` | Engine internal; calls `onJobQuestCompleteFirst` |
-| `onJobQuestCompleteFirst(self)` | Subclass override (first job quest done) |
+| `onJobQuestCompleteFirst(self)` | Subclass override for the [first presentation step](../event/job-quest-triple-receiver.md) |
 | `_onJobQuestCompleteSecond(self)` | ... |
 | `onJobQuestCompleteSecond(self)` | ... |
 | `_onJobQuestCompleteThird(self)` | ... |

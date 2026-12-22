@@ -64,16 +64,19 @@ For each iterated row:
 | +0x18 | +0x14 | copy dword |
 | +0x1c | +0x18 | copy dword |
 
-Before projection, `0x00575550` obtains the pointer stored at
-`RaptureElementContainer+0x18` and `0x006c1570` builds a 0x18-byte value
-context. The original application +0x00/+0x04 pair selects the source record:
-a nonzero pair is looked up in the source owner's +0x14 map, while the zero
-pair takes a default path that tests a nested +0x04 value against `0x2711`.
-A pointer to original application +0x08 is forwarded into the builder but is
-not consumed there. `0x00573970` stores the source owner at context +0x00 and
-copies the 0x10-byte selector state to context +0x08. No RTTI class is proven
-for the context or the container +0x18 pointee. `0x00573f70` destroys the
-context immediately after apply.
+Before projection, the dispatcher passes `H`, its own object plus 0x510, to
+`0x00575550` (`0x004dd18d`). That method reads the pointer at `H+0x18`, which
+is the group container `C` of the [shared work
+page](../event/group-shared-work-system.md#complete-object-identity), and
+`0x006c1570` builds a 0x18-byte value context. The original application
++0x00/+0x04 pair selects the source record: a nonzero pair is looked up in the
+source owner's +0x14 map, while the zero pair takes a default path that tests
+a nested +0x04 value against `0x2711`. The source owner's +0x14 map is the
+group map, so application +0x00 is a group id. A pointer to original
+application +0x08 is forwarded into the builder but is not consumed there.
+`0x00573970` stores the source owner at context +0x00 and copies the 0x10-byte
+selector state to context +0x08. No RTTI class is proven for the context or
+for `C`. `0x00573f70` destroys the context immediately after apply.
 
 `0x00573fc0` resets the in-place `Sqex::Misc::Utf8String` at record +0x20 to
 empty, clears record +0x74 to zero, validates the context, looks up record
@@ -93,9 +96,35 @@ from the referent +0x04. After a match, `0x006c09e0` supplies the string and
 resolver copies referent +0x00 to record +0x74. The semantic field names and
 remaining tagged-owner types are not proven.
 
+## Member lookup behind Text and Layout
+
+The record lookup is a group member lookup. STATIC, from `0x006c1570`,
+`0x006c0e90`, `0x00573fc0`, `0x006c3320`, `0x006c0d80` and `0x006c08a0`.
+
+| Input | Behavior |
+| --- | --- |
+| Application +0x00 is a nonzero u64 | The group with that id |
+| Application +0x00 is zero | The first group in map order whose kind is `0x2711`. This path does not test membership |
+| No such group, or the group is not [ready](content-group-member-rows.md#when-the-group-becomes-usable) | `Text` empty and `Layout` 0 |
+| The identity at `C+0x20` is the null actor id `0xE0000000` held at `0x0130C778` | No group is selected |
+| `H` fails either test at `0x0057557E` and `0x00575583` | The context is built with no group record, so `Text` stays empty and `Layout` 0 |
+
+Within the group, record +0x00 is compared with member actor ids. Record +0x08
+is a second actor id tried when the first matches no member. The match gives
+the member's name string, copied only when descriptor byte `+0x59` is set, and
+the member's layout id. So `Text` is the member's name and `Layout` is the
+same per-member value that `0x0183` rows carry and
+[`0x018B`](group-layout-apply.md) replaces. So record +0x00 is a member actor
+id and record +0x08 is a fallback member actor id. No evidence names record
++0x0c.
+
+A server that wants named group markers must therefore publish the group and
+its members before `0x018D`, and key the records by member actor id.
+
 ## Key domains and selected object
 
-The three wire dwords remain neutral selectors, with different native uses:
+Record +0x00 and +0x08 are member actor ids, matched as above. Record +0x0c is
+a neutral selector. Their native uses differ:
 
 | Storage record | Native rule | Stability boundary |
 |---:|---|---|
@@ -122,8 +151,8 @@ casts the selected `RaptureElement` to
 does not require that derived cast; it reads the base +0x88 field through
 `0x004d6750`. Base-constructor callers span multiple RaptureElement families,
 so the concrete subtype is runtime-selected. This proves a RaptureElement
-registry identity domain and that the selection may admit CharaElement, not
-that record +0x00 is an actor ID or that every selected object is CharaElement.
+registry identity domain and that the selection may admit CharaElement. It does
+not show that every selected object is CharaElement.
 
 ## Complete direct reader census
 
@@ -164,7 +193,7 @@ The consumer accepts a source row only when all three conditions hold:
 3. Record +0x00 differs from the stable `RaptureElement+0x88` registry key of
    the object selected through Main +0x17838 with +0x17834 as a null fallback.
 
-These facts do not name any of the three dwords. Accepted rows are compacted
+These conditions do not by themselves name the three dwords. Accepted rows are compacted
 into dense zero-based UI indexes; the source key is not the presentation
 index. There is no separate create branch: the same seven `SetAttr` groups
 target each accepted dense index whether that index is new or already present.
@@ -238,28 +267,27 @@ pointer to application +0x08 is forwarded but unused. The +0x798 state remains
 confined to the separate deferred `PcSearchWidgetOperator` gate described
 above.
 
-No evidence names record +0x00 as an actor ID or +0x08/+0x0c as a marker type
-or map ID. The unused middle float is not proven to be Y. No radius, rotation,
-icon, label, or color field is proven, and the constant visibility, sequence,
-and template values must not be reassigned to wire fields.
+Record +0x00 and +0x08 are matched as member actor ids, as above. No evidence
+names +0x08/+0x0c as a marker type or map ID. The unused middle float is not
+proven to be Y. No radius, rotation, icon, label, or color field is proven,
+and the constant visibility, sequence, and template values must not be
+reassigned to wire fields.
 
 `group_marker_data` and `MapMarkerParty` are direct resource and template
-literals at the UI boundary. They do not prove a relationship between the
-wire keys and group-marker data, party state, actor state, or map state.
-Likewise, `Text` and `Layout` are presentation property names, not native
-semantic names for record +0x20 or +0x74.
+literals at the UI boundary. They do not by themselves prove any key domain.
+The group member domain comes from the lookup above. Likewise, `Text` and
+`Layout` are presentation property names, not native semantic names for record
++0x20 or +0x74.
 
 The only direct chara-domain edge is the tag-0 string resolver's conditional
 `LuaControl` to `CharaBase` cast and +0x60 `Utf8String` copy. That is a helper
-text source; it does not establish an `Application::Scene::Actor` state edge
-or make either lookup selector an actor identity.
+text source; it does not establish an `Application::Scene::Actor` state edge.
 
-The negative census covers Ghidra-recorded direct and data references, resolved
-field and affine aliases, vtable entries, and the generated direct-call corpus
-for the traced objects and methods. Unresolved computed or dynamic indirect
-readers, runtime-only consumers, the semantic names and cross-update stability
-of the three wire key dwords, the unused middle float, RTTI for the
-`RaptureElementContainer+0x18` pointee, tagged owners outside the proven
+The negative census covers Ghidra-recorded direct and data references,
+resolved field and affine aliases, vtable entries, and the generated
+direct-call corpus for the traced objects and methods. Unresolved computed or
+dynamic indirect readers, runtime-only consumers, the semantic name of record
++0x0c, the unused middle float, RTTI for `C`, tagged owners outside the proven
 `CharaBase` and tag-3 string paths, the source package for
 `group_marker_data`, and server policy remain outside the result.
 
