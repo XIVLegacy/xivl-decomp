@@ -30,6 +30,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Face word lane accessors](actor/face-word-lane-accessors.md)
 - [Face expression stack, blink hold and lip object](actor/expression-stack-and-lip-object.md)
 - [Chara turn, visibility, floating offset and marker consumers](actor/chara-turn-and-field-consumers.md)
+- [Server heading records 0x00D4 and 0x00D5](actor/heading-records-d4-d5.md)
 - [Chara turn chase, delta unit and heading apply](actor/chara-turn-chase.md) -
   The linear angle chase after a turn start, the frame order of slot 142, the
   frame delta divisor and the routine that turns the model.
