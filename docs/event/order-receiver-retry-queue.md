@@ -103,7 +103,9 @@ value `0xE0000000`.
 | Both equal `N`, receiver byte `+0x80` zero | Never. The success marker stands | `0x0089E4EF..0x0089E4FA` |
 
 STATIC. `0x006E11D0` returns byte `+0x1E` of the object at `[ECX+0xF8]`. Its
-receiver at `0x0089E497` is the hub `+0xC` object.
+receiver at `0x0089E497` is the hub `+0xC` object. The
+[warp gate](event-cancel-routes.md#warp-gate-at-g0x1e) sets and clears that
+byte.
 
 A staging kick therefore refuses once, stages its owner, and waits in the
 queue. Each later attempt takes the first row and admits it when the owner
