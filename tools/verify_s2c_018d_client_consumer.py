@@ -130,7 +130,8 @@ def verify(document: dict | None = None) -> list[str]:
         or context.get("copyVa") != "0x00573970"
         or context.get("destructorVa") != "0x00573f70"
         or context.get("size") != "0x18"
-        or context.get("sourceOwner") != "RaptureElementContainer +0x18 pointee"
+        or context.get("sourceOwner")
+        != "group container at dispatcher object +0x510 +0x18"
         or "application +0x00/+0x04" not in context.get("selector", "")
         or "0x2711" not in context.get("selector", "")
         or "application +0x08" not in context.get("forwardedUnused", "")
@@ -359,13 +360,13 @@ def verify(document: dict | None = None) -> list[str]:
     expected_rejections = [
         "a semantic party-marker packet type is not an evidence-backed packet name",
         "the physical capacity of sixteen records is not a safe runtime count",
-        "record +0x00 is not named actor ID and record +0x08 or +0x0c is not named marker type or map ID",
+        "record +0x08 or +0x0c is not named marker type or map ID",
         "the unused middle float is not proven to be Y, and no radius, rotation, icon, label, or color field is proven",
         "X and Z are UI property identities after truncation, not proof of a world-coordinate wire contract",
         "the stored header copies and +0x798 gate do not influence this presentation effect; the original application +0x00/+0x04 pair separately selects the helper context",
-        "group_marker_data and MapMarkerParty are UI resource and template literals, not proof of group, party, actor, marker, or map key domains",
+        "group_marker_data and MapMarkerParty are UI resource and template literals and do not themselves prove any key domain",
         "Layout and Text are presentation property names, not native names for record +0x74 or +0x20",
-        "the conditional CharaBase string source does not prove an Application::Scene::Actor state edge or actor identity for a wire selector",
+        "the conditional CharaBase string source does not prove an Application::Scene::Actor state edge",
     ]
     if (
         verdict.get("uiConsumers") != ["MapScreenControl::0x00671400"]

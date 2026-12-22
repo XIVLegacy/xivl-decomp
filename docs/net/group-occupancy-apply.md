@@ -48,6 +48,25 @@ slot `+0x30` of the `EntryLinkShellBuilder` vtable `0x00FD447C`. When
 `+0x08` and `+0x68` of the record the builder holds at `+0x38` and calls
 `0x006C0080` without the kind byte test above.
 
+## Application fields and the name
+
+STATIC, from `0x006C6B20`, `0x006C5460`, `0x006D6E20` and `0x006C0080`.
+
+| Offset | Width | Use |
+| --- | --- | --- |
+| `0x00` | u64 | Group to change |
+| `0x08` | 8 | Not read by this route |
+| `0x10` | u64 | Occupying group id |
+| `0x18` | u32 | Name id. Zero is stored as `-1` |
+| `0x1C` | text | Name string |
+
+The packet also renames the group at `0x00`. `0x006C0080` compares only the
+name string with the record's (`0x00445DB0`). When the strings differ it copies
+the name id, the string and the two descriptor bytes. A packet that differs
+only in name id changes nothing about the name. A packet with an empty string
+replaces a nonempty stored string. This happens behind the same kind record
+test as the pair write.
+
 ## Notification and sync state
 
 STATIC. `0x006C0080` also stores the record name. When the pair or the name
@@ -100,7 +119,8 @@ The member entries of a content group, whose rows arrive in `0x0183` to
 `0x006C1C00` pass the row to the `EntryBuilder` (vtable `0x00FD442C`), whose
 `0x006CD680` and `0x006CC760` make an actor entry for a bound actor and a
 pending entry otherwise. The readiness test `0x006CB5F0` resolves pending
-entries.
+entries. The [member rows page](content-group-member-rows.md) gives the exact
+conditions.
 
 ## Open
 
