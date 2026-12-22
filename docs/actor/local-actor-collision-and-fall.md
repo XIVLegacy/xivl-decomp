@@ -1,0 +1,285 @@
+# Local actor wall collision and falling
+
+The movement step only proposes a position. Zone geometry is applied later by
+the actor's `RaptureCharacterProxy`, which moves a capsule toward that position
+in short segments, removes the part of each segment that points into a contact,
+and then sweeps the capsule downward. Descent comes from the ground query and
+that downward sweep. No path that turns a falling velocity into displacement
+was found for this proxy.
+
+## Verdict
+
+| Claim | Tier | Section |
+|---|---|---|
+| A queued absolute position is swept against geometry only when proxy flag `0x100` is set, which the client keeps for the selected actor with collision mode on | STATIC | [Route](#route) |
+| The body is a capsule of radius 0.5 and total height 2.0 with its base at the actor position | STATIC (constants and construction) | [Capsule](#capsule) |
+| Each displacement is cut into segments of at most 0.1, with up to 5 re-queries per segment | STATIC | [Segments](#segments-and-refusal) |
+| Running out of re-queries restores the position held before the whole move | STATIC | [Segments](#segments-and-refusal) |
+| The query admits body groups 1, 2, 5 and 16, rejects shape flag `0x01`, and ignores triangles whose surface word has bit `0x02` | STATIC (group row from the linked page) | [Admission](#admission) |
+| A contact normal counts as ground at `normal.y >= cos(70 degrees)` | STATIC | [Resolver](#contact-resolver) |
+| Into-contact motion is removed along the contact normal, or along up for ground and low contacts | STATIC | [Resolver](#contact-resolver) |
+| The ground placement can set a target height up to 5 below the actor in one update | INFERRED (query length from the linked page) | [Falling](#falling) |
+| With collision mode on, each settle call sweeps the capsule 1.5 downward when its ray hits anything | STATIC | [Settle](#ground-settle) |
+| The proxy integrates a gravity velocity but its gravity step writes no position | STATIC | [Falling](#falling) |
+| A fall acceleration, speed limit or falling motion state for the local actor | NOT FOUND | [Falling](#falling) |
+
+Binary: retail 1.23b `ffxivgame.exe`, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
+`0x00400000`. Addresses are VAs. Tools: ghidra CLI 0.2.2 (decompiler, xrefs),
+with Capstone 5.0.7 over the PE file bytes for the instruction and constant
+checks.
+
+`C` is the CharaActor, `T = u32(C+0x118)`, `P` the proxy and `B` its rigid
+body at `P+0x2C`. The selected actor is `u32(T+0xD0) == C`.
+
+## Route
+
+STATIC. The movement update `0x007B4D10` adds the
+[displacement](character-movement-displacement.md) to the helper position. The
+[ground placement](ground-placement-acceptance.md) then chooses the height and
+hands the position to the controller:
+
+| Placement call | Controller entry | Effect |
+|---|---|---|
+| Modes 1 and 2, `0x007CE290` to `0x00A5F7C0` | Slot 7 `0x00A67F80`, queued state 1 | Slot 10 `0x00A68000` calls controller slot 32 `0x00A68060`, which jumps to proxy slot 1 `0x007D8080` |
+| Mode 0, `0x007CE080` to `0x00A5F760` | Slot 9 `0x00A67FD0`, state 3, applied at once through slot 10 | Slot 34 `0x00A680D0` jumps to proxy slot 2 `0x007D8E90`, which writes the position. No query |
+
+`0x007D8080` takes the displacement as target minus the current `B` position,
+in all three axes. When `u32(P+0x40)` bit `0x100` is clear it writes the target
+to `B` with no query (`0x007D8E90` behaviour). The routine around
+`0x00A60195` calls controller slot 10 (`0x00A601A3`) and then publishes the
+position read back from `B` through `0x00A61130` (`0x00A601C1`).
+
+`0x00856EC0`, the collision flag evaluation
+([Character group index](../resource/attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix)),
+drives the proxy flags from `F = u8(C+0x2AF0)`:
+
+| Proxy flag | Setter | Value |
+|---|---|---|
+| `0x01` | Controller slot 18 `0x00A685C0` | `F` bit 2, on change |
+| `0x02` (gravity) | Controller slot 16 `0x00A68590` | `F` bit 2, on change |
+| `0x04` | Controller slot 14 `0x00A68560` | `F` bit 2, on change |
+| `0x100` (sweep) | `0x007D4500` | `F` bit 1 for the selected actor, 0 for any other |
+
+The evaluation acts only when `F` bit 0 is set. When bits 1 and 2 differ it
+calls slots 16, 14 and 18 with bit 2 and then copies bit 2 into bit 1
+(`0x00856EDD..0x00856F53`), so bit 1 is the applied copy of bit 2.
+
+So other actors are written straight to their targets. The selected actor is
+swept when its collision mode is on, the same condition that gives it body
+group 6.
+
+The `RaptureCharacterProxy` constructor `0x007D4560` leaves the flags at
+`0x209` (base value `0x2E` from `0x00A69E30`, then `and 0xFFFFFED9`,
+`or 0x201`). Bit `0x200` suppresses the settle step and zeroes velocity. Both
+ground slots rewrite it through `0x007D44D0`. For slot 165 it is set only when
+the map-ready gate discards the query (`0x00660E29..0x00660EB4`). A query that
+misses while the gate is open clears it. Slot 166 instead sets it whenever it
+has no accepted hit, a miss included (`0x00661074..0x006610A3`).
+
+## Capsule
+
+STATIC. The activation routine calls controller slot 3, `0x007D5B00`, which
+calls `0x00A681C0` with radius 0.5 (`0x00F62F60`) and height 2.0
+(`0x00F62F64`). `0x00A681C0` derives a segment length of
+`height - 2 * radius = 1.0` and a local centre of `(0, 1.0, 0)`, and
+`0x00A692B0` builds the shape with an identity basis, `P+0x30 = 0.5`,
+`P+0x34 = 1.0` and shape kind `P+0x20 = 2`. No actor scale enters this path.
+
+## Segments and refusal
+
+STATIC. `0x007D8080` starts with a budget of 5. It calls the dispatcher
+`0x007D77E0` when any displacement component is nonzero.
+
+- Proxy slot 4 `0x007D8EA0` returns `0.1 * radius`. The segment limit is twice
+  that, 0.1.
+- Each segment goes to the resolver `0x007D70D0` with its own copy of the
+  budget.
+- A resolver result of true (the segment was cancelled) stops the remaining
+  segments. Segments already committed stay.
+- A segment whose budget reaches 0 sets the shared budget to 0. `0x007D8080`
+  then writes the saved starting position back to `B`, discarding every
+  segment of this move (`0x007D8127..0x007D814C`).
+- With bit `0x200` clear, the dispatcher also runs the settle step each time
+  the segment length accumulated since the last such step exceeds 0.2
+  (binary64 at `0x00FC3368`). The settle sweep started by `0x007D8080` can do
+  this too. A settle started from here does not nest again, and it receives a
+  copy of the budget, so its exhaustion restores nothing
+  (`0x007D7937..0x007D7959`).
+
+## Admission
+
+STATIC. The resolver does not cast a swept shape. `0x00B06790` adds the
+segment to the body translation and `0x00B05FC0` collects the contacts the
+capsule overlaps at that target. The mask is the collision matrix row of the
+body's own group, passed unchanged (`0x007D7157..0x007D7187`). The filter is
+the pair at `P+0x60`, set by the constructor to mask 2, expected 0, relation
+equal.
+
+A candidate shape is used when all of these hold
+(`0x00B06330..0x00B063A6`):
+
+1. It is not on the querying body.
+2. Its group bit is in the mask. For group 6 the row is `0x00010026`, groups 1,
+   2, 5 and 16.
+3. Flag byte `+0x4B` has bit `0x01` clear and bits `0x18` both set.
+4. For a non-mesh shape, shape word `+0x4E` has bit `0x02` clear.
+
+For a mesh shape (type 8) the same comparator goes to the triangle leaves
+`0x00B1F900`, `0x00B20480` and `0x00B21130`, which keep a triangle only when
+`surface & 2 == 0` (`0x00B20E44..0x00B20E8B`, `0x00B20154..0x00B20196` and
+`0x00B21898..0x00B218DA`).
+
+This differs from the
+[camera filter](camera-collision-query-filter.md), whose comparator tests bit
+`0x01` of those words, and from the slot 167 ground query, which also clears
+group 2 from its mask. Bit
+`0x01` of `+0x4B` excludes the TriggerBox group 5 shapes (that bit is INFERRED
+on the camera page). Character body groups 6, 7 and 31 are not in the row, so
+this query does not collide actors with each other.
+
+## Contact resolver
+
+STATIC, `0x007D70D0`. Each contact record holds a point at `+0x00`, a normal at
+`+0x10` and a penetration depth at `+0x20`. `v` is the working displacement,
+`m` the normalized displacement at entry, `up = (0, 1, 0)`, `h` the height of
+the contact point above the current position, and `s` the float at rigid body
+record `+0x60`. Proxy `+0x38 = c` and `+0x3C = radius * c`.
+
+`0x00856EC0` calls `0x007D4530` on every evaluation with 70 degrees (dword
+`0x46` at `0x012D150C`, only read by this routine). `0x00A68FC0` stores
+`c = cos(70 degrees)`, about 0.342. This replaces the constructor default
+0.7986 (`0x0109DB4C`). The capsule then has `radius * c` of about 0.171.
+
+`s` is 0.05 (`0x0109C418`), written when the body record is allocated at
+`0x00AFA149`. The setter `0x00AFB290` has no direct call, jump or stored
+pointer in the image.
+
+Contacts with a NaN normal x are skipped. The others are classified in order:
+
+| Contact | Direction `d` | Magnitude `k` | Ground-like |
+|---|---|---|---|
+| `n.y >= c` | `up` | `n.y * depth` | yes |
+| `n.y < c`, `n.y^2 < (1-c)^2` and `h < radius*c*(1-c)` (about 0.113) | `up` | `n.y * depth`, skipped when below 0.001 | yes |
+| Any other | `n` | `depth` | no |
+
+For each contact:
+
+1. Skip it unless `-dot(m, d) >= 1e-5`. A level or rising segment therefore
+   ignores every `up` direction contact.
+2. If `dot(d, v) < 0`, set `v = v - dot(d, v) * d`. This is the slide. For a
+   wall it uses the full three axis normal, not a flattened one.
+3. If `k >= 2s` (0.1), add `-dot(m, d) * (k - 2s) * d` to `v`. This pushes out
+   penetration beyond the margin.
+
+After the list:
+
+- When `|v|^2 <= 1e-6`, nothing is written and the result is true.
+- When a contact changed `v` and budget remains, the budget drops by 1 and the
+  resolver recurses with the new `v`. A position is written only from a level
+  that needed no change, or after a child cancelled to true.
+- When a level needed no change, `B` position plus its input displacement is
+  written.
+- What is written is always `B` position plus that level's own input
+  displacement. After a child cancels, this is the input from before this
+  level's adjustments, not `v`.
+- A level holding a contact that is not ground-like, at least `2s` deep, does
+  not write after a child returns true and returns true itself.
+- With a changed `v` and no budget left, the level writes nothing and returns
+  false.
+
+The ground flag output is set for a `n.y >= c` contact with `h < radius * c`
+on a segment that is not moving up. It is also set when `v` cancels, the flag
+is clear, and the normalized sum of the steep contact normals has `y > 0.8`
+(`0x00F9D4B4`).
+
+## Ground settle
+
+STATIC, `0x007D79C0`, capsule branch. It runs at the end of every swept move
+whose budget is not exhausted, including a zero displacement, and periodically
+as above, while bit `0x200` is clear.
+
+It casts a ray from the capsule centre plus 2.0 along the capsule axis,
+downward, length 7.0 (`0x00FC33C4`), with the same mask and `P+0x60` filter.
+With no hit, the Rapture proxy changes nothing: the no-hit branch needs flag
+`0x20`, which the constructor clears and no traced store sets.
+
+With a hit, flag `0x01` (collision mode) sends it straight to a downward sweep
+of `length + radius = 1.5` through the resolver (`0x007D7AFA`,
+`0x007D7BD2..0x007D7C0D`). It then zeroes the vertical velocity `P+0x14` and
+sets the grounded flag `0x08`.
+
+INFERRED, by resolver arithmetic: this sweep holds the actor on the surface.
+Downward segments stop at ground-like contacts. A capsule already more than
+0.1 inside a ground contact receives the upward push-out and is committed
+higher. That is how it can follow ground that the placement's rise rule
+refused.
+
+Without flag `0x01` the step sweeps only when the vertical velocity is not
+positive and the ray distance is at most `length + radius + radius * t`, with
+`t` 0.5 when grounded and 0.1 otherwise. Failing that it accepts the ground
+flag passed in by the move's sweep, or, when already grounded, probes down
+`0.5 * 0.05` and clears the grounded flag when no ground is met. This arm is not reached by a swept local actor under the flag
+table above.
+
+## Falling
+
+STATIC. Two traced routes lower a swept local actor, besides the contact
+response above:
+
+1. Ground placement slot 165 sets the target height to the query hit, with no
+   fall limit ([selected actor](ground-placement-acceptance.md#selected-actor-slot-165)).
+   INFERRED from the [query inputs](../resource/attribute-resource-and-scene-binding.md#character-query-inputs):
+   with `C+0x11E0` zero the ray starts 2 above and has length 7, so it reaches
+   5 below. The sweep then moves the capsule toward that target.
+2. The settle sweep of 1.5 described above. One move can contain several
+   settle sweeps.
+
+With no hit the placement keeps the current height and clears the accepted-hit
+bit, so the next hit applies with no rise limit. No rule that refuses a
+horizontal move for lack of ground was found in the placement or the proxy
+route.
+
+The controller callback `0x00A68500` calls proxy slot 5 with
+`dt = count / 300000` (binary64 at `0x00F67020`), unless `C` virtual `+0xC8`
+returns nonzero. The Rapture override `0x007D58C0`, when flag
+`0x02` is set, adds `dt` times the world gravity vector (world `+0x10`) to the
+velocity at `P+0x10`. While grounded with a velocity component along gravity of
+zero or more, it removes that component instead. Bit `0x200` then zeroes the
+velocity. The routine applies no speed limit and writes no
+position. The base proxy slot 5 `0x00A693F0` does move its actor by velocity
+under flag `0x04`, but the Rapture class replaces it. The settle step reads the
+sign of the vertical velocity. No routine that turns it into displacement for
+this proxy was found.
+
+The [movement update switch](character-movement-displacement.md) on `C+0x1104`
+has arms 0 to 3 and none was identified as a fall state. The grounded flag is exposed by controller slot 21
+`0x00A685F0`. No consumer that selects a falling motion was traced.
+
+## Open
+
+- UNPROVED: the gravity vector value.
+- UNPROVED: when the routine around `0x00A60195` runs relative to the placement
+  that queued the move.
+- UNPROVED: that no path writes rigid body record `+0x60` other than the
+  allocator, so `s = 0.05` at run time. This is also the `s` of the ground
+  placement rise rule.
+- UNPROVED: who reads the velocity (controller slot 11 `0x00A68100`) or the
+  grounded flag, and any fall animation chosen from them.
+- UNPROVED: the net vertical distance of one update when placement and nested
+  settle sweeps combine, for example over a drop deeper than the query.
+- UNPROVED: how retail behaves on slopes near the 70 degree limit or where the
+  rise rule refuses the placement. No client run was observed.
+- UNPROVED: the primitive contact generators `0x00B1D3A0` and `0x00B13D20`.
+  The line leaves `0x00B0C970` and `0x00B0B040` belong to the ray queries, not
+  to the overlap route above.
+- Actor to actor separation around the current target (`0x007AAB30`) is a
+  different mechanism and is not covered here.
+
+## Reproduction
+
+Read the vtables at `0x00FEE17C` (controller) and `0x00FEE210` (proxy).
+Disassemble `0x007D8080`, `0x007D77E0`, `0x007D70D0`, `0x007D79C0`,
+`0x007D58C0`, `0x007D5B00`, `0x00A681C0`, `0x00856EC0` and
+`0x00B06330..0x00B063C4`. Read the floats at `0x00F62F60`, `0x00F62F64`,
+`0x0109C418`, `0x00FC33C4` and the dword at `0x012D150C`.
