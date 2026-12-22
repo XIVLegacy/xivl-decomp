@@ -176,8 +176,10 @@ partly sent buffer continues without the gate (`0x00DB308C`). The test is made
 on the channel buffer in `0x00DB3020`, so it delays pings and pongs. The setup
 request flush in `0x00DB8430` does not call it.
 
-INFERRED. Game messages of a registered channel leave through the same buffer
-and are spaced by the same gate.
+STATIC for `0x00CA`. It enters the same buffer through this gate from a
+[send queue](../actor/position-report-cadence.md#send-queue-and-flush-gate)
+that replaces waiting reports. INFERRED for other game messages of a
+registered channel, which are spaced by the same gate.
 
 Out of range: the test is on the full u32 word against the constant, not on
 the stored value. A word below 333 leaves the stored value unchanged. A word

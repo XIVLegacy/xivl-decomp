@@ -4,7 +4,9 @@ The client builds the map serverbound position report `0x00CA` in three places.
 The periodic one starts in CharaActor slot 142 for the local player and is
 finished by the CharaElement event handler. No compare against the last
 position or heading gates it. A frame accumulator sets the pace, and a list of
-actor and element states suppresses it. The two other places send one report
+actor and element states suppresses it. A gated send queue then keeps at most
+two waiting reports, so the wire carries fewer than are built. The two other
+places send one report
 each. The count of three rests on a whole image scan for an immediate `0xCA`
 at the sender `0x004E0240` and its thunks.
 
@@ -33,7 +35,11 @@ Names used below: `C` CharaActor, `H = C+0xBF0` movement helper,
 | An active arrival (`E+0xE4` not -1) and the initial load flag `D+0x248` stop it | STATIC | [Element gates](#element-gates) |
 | A dead or dying actor sends no periodic report | STATIC | [Actor gates](#actor-gates) |
 | Map `0x0007` sends one report with level 0, and so does the end of a local arrival while element state `+0xF0` is 1 or 3 | STATIC | [Single reports](#single-reports) |
-| A retail client sends up to one report per 1/30 second | UNPROVED, captures show fewer | [Capture comparison](#capture-comparison) |
+| All three report sites queue with the replace key (`0xCA`, 0) | STATIC | [Send queue](#send-queue-and-flush-gate) |
+| While the send gate is closed, the queue keeps the first waiting report and the latest one, and drops those between | STATIC | [Send queue](#send-queue-and-flush-gate) |
+| The gate spaces flushes by at least the u16 at settings `+0x5E`, 333 ms at construction | STATIC | [Send queue](#send-queue-and-flush-gate) |
+| This limit produces the retail capture rate and its two step length groups | INFERRED | [Capture comparison](#capture-comparison) |
+| The recompiled client builds up to 30 reports per second and sends about 6 | runtime-confirmed, recomp build | [Runtime check](#runtime-check) |
 
 ## Route
 
@@ -224,6 +230,93 @@ calls for the local element. The second report is therefore not tied to one
 arrival type. States 1 and 3 are the
 [KO states](locomotion-selection.md#player-ko-movement-and-committed-callback).
 
+## Send queue and flush gate
+
+All three sites pass two dwords, `0xCA` and 0, beside the record
+(`0x0058E33A..0x0058E357`, `0x004DCBE4..0x004DCBED`,
+`0x00589131..0x0058916F`). `0x004D6D10` jumps to `0x004E0240`, which passes
+the pair by pointer to `0x00DAE010`. The pair is not in the payload. In state
+3 the forwarder builds a queue node, copies the record and calls `0x00DB06A0`,
+which copies the pair to node `+0x0C` and `+0x10` and calls `0x00DAF920`.
+
+STATIC. `0x00DAF920` appends the node to a send queue and then drains the queue
+from its head. `0x00DAF280` does the append. For a node whose `+0x0C` is not 0
+it first searches the queue for entries with the same pair:
+
+| Queued entries with the pair | Effect before the new node is appended |
+|---:|---|
+| 0 or 1 | none |
+| 2 or more | the second match from the head is removed and released (`0x00DAF2FC..0x00DAF365`) |
+
+The append is at the back. The queue therefore holds at most two records of one
+pair, the oldest waiting one and the newest one.
+
+STATIC. The drain passes the head to `0x00DB4B80`, which asks channel slot 4,
+`0x00DB73C0`, before it copies a record into the channel buffer. A refused
+record goes back to the head (`0x00DAF9AF..0x00DAF9B3`, `0x00DAF3F0`), so the
+drain stops and order is kept. The channel manager tick `0x00DAE3B0` repeats
+the drain for a queue that is not empty (`0x00DB1120`) and then runs the pump
+that flushes the buffer through `0x00DB3020` and `0x00DB7D10`.
+
+STATIC. The [gate](../net/zone-link-keepalive.md#clientbound-0x0001-pong-tail)
+opens when the u16 at settings `+0x5E` is 0, or its pass flag is set, or that
+many milliseconds have passed since the stamp of the last flush. Opening sets
+the flag, so every queued record enters the buffer in one drain. A successful
+send restamps the time and clears the flag. The value is `0x14D` at
+construction, and the clientbound `0x0001` word can replace it with a value of
+333 or more.
+
+INFERRED. Under a steady supply of reports, with the pump sending the buffer
+before the next report is built, each gate period sends two reports, the first
+one built after the previous flush and the latest one. The limit of two is on
+the waiting queue. Records that enter the channel buffer while the flag is set
+are not replaced.
+
+STATIC. Records with a zero `+0x0C` are not replaced. One queued between the two
+reports leaves between them.
+
+## Runtime check
+
+Tier: runtime-confirmed, recomp build, with recomp build commit `77f6df6` and
+the executable named in the
+[recomp-observed pilot](../net/recomp-observed-pilot.md#build-identity). The
+subject was a recompilation of this executable for macOS, run against a local
+server. It is not the retail client and not a retail session.
+
+Method: a TCP relay logged each serverbound container and its records with
+arrival times. A breakpoint hit count on the recompiled `0x004DD620` gave the
+build rate. Inputs were scripted idle, run and walk phases at a 60 fps cap and
+at a 15 fps cap. The cap is a setting of the recompiled host, whose logic loop
+runs at the frame rate on desktops by default. The server sent 333 in the clientbound `0x0001` word.
+
+| Measure | 60 fps cap | 15 fps cap |
+|---|---:|---:|
+| reports built per second, under the debugger | 29.95 | 14.95 |
+| reports on the wire per second, per phase | 5.66 to 6.00 | 5.80 to 6.00 |
+| median time between report containers, per phase | 346 to 348 ms | 337 ms |
+| report containers holding two reports, first to last input mark | 290 of 290 | 128 of 128 |
+
+- An idle actor repeats the same position and heading. In each 20 s idle phase
+  all reports but the first equal the one before.
+- While running, the median step between the two reports of one container is
+  1.500 units at 60 fps and 1.333 at 15 fps. The median step to the next
+  container is 0.167 and 0.333, one build interval at 5 units per second.
+  This matches the first and latest pair of the queue.
+- Where a container holds two reports and one serverbound `0x0001`, the usual
+  order is report, `0x0001`, report.
+- A few containers outside the scripted phases held three reports, in sessions
+  that also had a debugger attached. The send path was not traced for this
+  case.
+- Steady run speed was 4.99 to 5.02 units per second, forward and backward.
+  Walk speed was 1.99 units per second, from one walk sample at 15 fps. The
+  walk input at 60 fps did not move the actor.
+
+Limits: the arrival times are those of a relay on the same host, so speeds
+carry its jitter. Other frame rates and a gate value above 333 were not run.
+The breakpoint counts come from separate windows of about 20 to 25 s. The
+breakpoint slowed the client, and its log showed frame rates below the 60 fps
+cap while the debugger was attached.
+
 ## Capture comparison
 
 This is a comparison with tracked products of
@@ -233,15 +326,17 @@ reports in each interior second of their runs, mostly 6. Step lengths fall in
 two groups, under 0.5 and 1 to 2. Some reports repeat the previous position,
 which fits a send with no change gate.
 
-The rate is well below the static ceiling of one per 1/30 second, and the two
-step groups do not follow from one report per frame. No limiter was found in
-slot 142, the element case or the send thunks to `0x00DAE010`. The network
-queue past that point, the frame rate of the captured client and the live
-values of the gates were not traced.
+INFERRED. Two reports per gate period of 333 ms or more is at most about 6 per
+second, below the build ceiling of 30. A pair of the first and the latest
+report gives a long step inside the pair and a step of one build interval to
+the next pair, which fits the two step groups. The gate value and frame rate of
+the captured client are not known, and the container grouping of the captures
+was not compared here.
 
 ## Open
 
-- What produces the capture rate and the two step length groups.
+- The gate value the retail server sent, and whether the captured containers
+  hold the reports in pairs.
 - What sets `C+0xB7D` bit `0x02`, `H+0x1CC`, `H+0x1D4` and `H+0x34`, and
   whether events or fades use them.
 - The meaning of the code passed to `0x0079A0A0`.

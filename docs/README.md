@@ -79,7 +79,8 @@ Each finding records its evidence and the limits of what it establishes.
   draw from it, the release routes and what a full pool yields.
 - [Position report 0x00CA cadence and gates](actor/position-report-cadence.md) -
   The periodic report's frame accumulator, the actor and element states that
-  suppress it, its position and heading sources and the two single reports.
+  suppress it, its position and heading sources, the two single reports and
+  the send queue that thins them.
 - [Zone arrival types and loading screen release](actor/zone-arrival-and-loading-release.md) -
   The self 0x00CE spawn type effects, how position and heading reach the local
   actor, the paths that end or strand Now Loading and the CutScene reload.

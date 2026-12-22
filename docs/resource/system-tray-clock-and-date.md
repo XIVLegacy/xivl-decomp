@@ -155,9 +155,10 @@ text callbacks run independently of keyboard focus.
 ## Bounded consumer and remaining limits
 
 The clock input is the current unsigned whole-second NetworkModule value.
-The retained packet clock supplies that value in a consumer. Its source is
-independent of the daylight clock. Both formats use the numeric stream
-and literal separator.
+The retained packet clock supplies that value in a consumer. The daylight
+clock reads the same seconds but
+[converts them separately](eorzea-clock-source.md#which-clock-drives-what).
+Both formats use the numeric stream and literal separator.
 
 Clock and Date form one useful bounded body because Date reserves the upper
 Auto row and contributes to the calendar width. Removing or collapsing Date

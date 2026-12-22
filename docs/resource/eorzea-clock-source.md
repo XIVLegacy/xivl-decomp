@@ -2,6 +2,8 @@
 
 How the retail 1.23b client turns its server-synced timestamp into Eorzea time,
 which of two clocks the weather manager hands out, and what writes each one.
+The on-screen system tray clock does not read either of them. See
+[which clock drives what](#which-clock-drives-what).
 Binary: `ffxivgame.exe` (SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
 `0x00400000`, all locators VA), disassembled with Capstone from the file bytes.
@@ -15,6 +17,7 @@ of the clock by timelines is on the
 
 | Claim | Tier | Section |
 |---|---|---|
+| The system tray clock and date compute from whole packet seconds with integer arithmetic at exactly `144/7`, bypassing the weather manager | STATIC | [Which clock drives what](#which-clock-drives-what) |
 | Eorzea milliseconds are Unix milliseconds times the double `20.571428298950195` at `0x00FAADC0`, truncated, with no epoch, offset or later correction before world message 100 | STATIC | [Conversion](#conversion) |
 | The constant is `144/7` rounded to single precision and widened to a double | STATIC | [Conversion](#conversion) |
 | The packet-header seconds are Unix seconds | INFERRED, see the [epoch evidence](../actor/cast-timing-clock.md#castendclient-is-a-deadline) | [Conversion](#conversion) |
@@ -24,6 +27,46 @@ of the clock by timelines is on the
 | `BootupManager` selects the alternate clock and sets it to hour 10, and clears the mode on another path of the same function | STATIC | [Alternate clock](#alternate-clock) |
 | The frame step `0x007E0BC0` advances the server clock only while byte `+0x118` is set, and no producer of that byte was found | STATIC, producer NOT FOUND | [Local step](#local-step) |
 | Entering Eorzea hour 8 rolls a four-float colour-like value | STATIC, meaning UNPROVED | [Hour 8 roll](#hour-8-roll) |
+
+## Which clock drives what
+
+Both readings start from the NetworkModule seconds at `+0x30C`. They convert
+them separately.
+
+| Consumer | Input | Conversion | Tier |
+|---|---|---|---|
+| Time-of-day phase for [zone lighting](zone-lighting-source-and-time-of-day.md#time-of-day), through weather manager reader `0x007E13F0` | Seconds and milliseconds, through message 100 | [Single precision constant](#conversion). The [alternate clock](#alternate-clock) can replace it | STATIC |
+| System tray [clock](system-tray-clock-and-date.md#clock-text), callback `0x006A0910` | Whole seconds `S` only | `floor(S * 24 / 4200) % 24` and `floor(S * 1440 / 4200) % 60`, unsigned 64-bit integers | STATIC |
+| System tray [date](system-tray-clock-and-date.md#date-text), callback `0x006A0DC0` | Whole seconds `S` only | Unsigned integer arithmetic on `S` | STATIC |
+
+`24 / 4200` of an hour per real second is exactly `144/7` Eorzea seconds per
+real second. The tray clock reads no weather manager field, so the alternate
+clock and the local step do not reach it. The two readings differ by the error
+in the single precision constant. At Unix second `1797963084` with zero
+milliseconds the manager's whole Eorzea seconds are 490 behind
+`floor(S * 144 / 7)`, about 8 Eorzea minutes or 24 real seconds. That figure
+assumes the precision condition under [Conversion](#conversion).
+
+The weather ID does not come from either conversion. Its sources are on the
+[weather indicator page](system-tray-weather-indicator.md#current-map-and-weather-input).
+
+### Tray observation
+
+The label for this result is "runtime-confirmed, recomp build", with recomp
+build commit `77f6df6` and the executable named in the
+[recomp-observed pilot](../net/recomp-observed-pilot.md#build-identity). A
+local server supplied the packet headers, whose timestamps stayed within 0.01
+seconds of the host clock. Eight captures of the tray over about
+13 seconds were compared with the host Unix time taken from each capture
+file's modification time. Each clock text equalled the tray arithmetic for
+that whole second or the one before it. The date text read `10/23`, which
+matches the tray date arithmetic. The clock text was 7 or 8 displayed minutes
+ahead of the single precision conversion of the same host time, computed
+outside the client.
+
+The observation covers the tray text only. It did not read the weather manager
+clock, the lighting phase or the x87 control word, and it is not an observation
+of the retail build.
 
 ## Conversion
 
@@ -55,12 +98,17 @@ The phase rule is `0x007E13F0`, which divides whole seconds only by the dword
 The double at `0x00FAADC0` is `00 00 00 20 49 92 34 40`. It is smaller than
 `3600/175 = 144/7`. The difference grows with the epoch value. At Unix second
 `1356930012` with zero milliseconds the client's whole Eorzea seconds are 370
-behind `floor(unix * 144 / 7)`, which is about 18 real seconds. A server that schedules on
-`144/7` therefore disagrees with the client clock.
+behind `floor(unix * 144 / 7)`, which is about 18 real seconds. A server that
+schedules on `144/7` therefore matches the tray clock but not the weather
+manager clock that lighting reads.
 
-The arithmetic above assumes 53-bit or wider x87 precision. A thread left in
-single precision would round the product far more coarsely. The control word
-at this call was not established.
+The arithmetic above assumes 53-bit or wider x87 precision. Exact rational
+arithmetic with the product rounded to 53 or 64 significant bits gives the same
+whole seconds as the unrounded product at both Unix seconds quoted on this
+page. A thread left in single precision would round far more coarsely. Rounding
+the product alone would move it in steps of `2097152` Eorzea milliseconds at
+the earlier value and `4194304` at the later one. The control word at this call
+was not established.
 
 The seconds come from the packet-header anchor and the local millisecond
 advance described on the

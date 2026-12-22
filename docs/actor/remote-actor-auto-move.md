@@ -341,7 +341,10 @@ makes `H+0xF4` a distance per unit of timestep. INFERRED: one unit is one thirti
 of a second, because the local player's `0x00CA` reports average 4.92 distance
 units per second against the on-foot run entry 5.0
 (`xivl-captures:studies/c2s-00ca-position-report`). The source of the timestep
-argument (the frame clock) was not traced.
+argument (the frame clock) was not traced. A
+[runtime check](position-report-cadence.md#runtime-check) on a recompiled
+client measured 4.99 to 5.02 units per second running and 1.99 walking, the
+latter from one sample (runtime-confirmed, recomp build).
 
 ## Client implementation notes
 
