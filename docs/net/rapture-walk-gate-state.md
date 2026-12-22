@@ -60,8 +60,9 @@ finds these stores, and no store clears it after the constructor.
 INFERRED. The byte is a latch that ends the container's updates when the client
 leaves play: it is set when a bootup phase object is built, when the scene thread
 worker sees its stop flag and when the dialog returns to the title with no
-controller. The routines named by the callers `0x00875C70` and `0x006B2710` were
-not read. No indirect store is excluded. The byte `+0x3A` of the scene object is
+controller. The routine named by the caller `0x00875C70` was not read. The caller
+`0x006B2710` is the lobby
+[dialog result handler](lobby-reply-error-classification.md#dialog-result-destinations). No indirect store is excluded. The byte `+0x3A` of the scene object is
 set by `0x00A488E0`, a virtual method whose callers were not traced.
 
 ## Byte +0x54B
@@ -146,7 +147,7 @@ they close.
 ## Not established
 
 - The meaning of the opcode `0x0004` payload and the streams that send it.
-- The routines `0x00875C70` and `0x006B2710` that call the `+0x504` setter, and
+- The routine `0x00875C70` that calls the `+0x504` setter, and
   the callers of the scene stop method `0x00A488E0`.
 - Whether a script error in a retail session of this build occurs, which is the
   only way the predicate is true while the client plays.

@@ -300,6 +300,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Zone link loss error rows](net/zone-link-loss-error.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
+- [Lobby login queue](net/lobby-login-queue.md)
+- [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
 - [Signed delta helper](net/dispatch-delta-helper.md)
