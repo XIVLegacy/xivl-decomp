@@ -241,6 +241,8 @@ two later virtual targets' value domain remain unbound. For this default
 case, the earlier unbound slot-`+0x14` edge is narrowed to those receiver
 identities and virtual lookups. No success, cancel or booking-generation
 meaning is assigned to the returned dword.
+For the default controller, the two later targets and the index argument are
+on [the returned register page](../event/cutscene-prompt-and-return-register.md#the-returned-dword).
 
 ## Enclosing request completion
 
