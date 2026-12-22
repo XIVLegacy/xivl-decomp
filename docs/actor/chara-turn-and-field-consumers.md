@@ -29,7 +29,7 @@ on the [look-at page](chara-look-at-consumers.md#record-path).
 | The only calls of the event post 0x0065BEF0 are the timer expiry 0x007A4C20, the pending turn replacement 0x007B0547 and the turn back shortcut 0x007B06F6 | STATIC | [turn-completion](#turn-completion) |
 | 0x007CE7B0 queues the event with its code plus 3 in the ring at container +0x17928, 0x004DAA10 subtracts 3 and calls element slot 8, and case 0x4A of 0x0058E0C0 clears bit 1 of byte +0x26D | STATIC | [turn-completion](#turn-completion) |
 | Bit 1 of byte +0x26D is set at 0x00585EC0 and 0x00587DF2 and cleared by a pattern at 0x0058E373 only | STATIC | [turn-completion](#turn-completion) |
-| The unit of the frame delta, the origin of the low 6 bits at controller +0x258 and the angle chase that follows 0x007A4CD0 were not traced | UNPROVED | [turn-completion](#turn-completion) |
+| The unit of the frame delta and the angle chase that follows 0x007A4CD0 were not traced | UNPROVED | [turn-completion](#turn-completion) |
 | Commands 0x10 and 0x11 reach 0x007CCCC0 with 1 and 0 through the command table entries 0x007C9696 and 0x007C96B4 | STATIC | [visibility](#visibility) |
 | 0x007CCCC0 sets bit 1 of the actor byte at +0xE8 when the argument is 0 and clears it otherwise, and CharaActor slot 43 reports visible when that byte is 0 | STATIC | [visibility](#visibility) |
 | When the visibility answer changes, 0x007CCCC0 calls 0x00A5FA10, which forwards to the object at actor +0x0C, and virtual offset 0x250 of the actor, which is the empty routine 0x00712B40 for CharaActor | STATIC | [visibility](#visibility) |
@@ -239,9 +239,10 @@ degrees. The byte pattern for setting bit 1 of `+0x26D` occurs at `0x00585EC0`
 and `0x00587DF2` only, and the clearing pattern at `0x0058E373` only. The
 element constructor also resets the byte with a different instruction.
 
-The unit of the frame delta, the origin of the dword at controller `+0x258` and
-the motion that turns the actor after `0x007A4CD0` were not traced. The timer
-is a bound on the wait and not a model of the rotation.
+The dword at controller `+0x258` is filled from the
+[Cibm row](locomotion-timing-and-turn-rate.md#cibm-row). The unit of the frame
+delta and the motion that turns the actor after `0x007A4CD0` were not traced on
+this page. The timer is a bound on the wait and not a model of the rotation.
 
 ## Visibility
 
@@ -414,7 +415,7 @@ searched for.
 ## Open questions
 
 - CALIBRATION: the unit of the frame delta behind the 10.0 turn timer
-- UNPROVED: the origin of the low 6 bits of the controller dword at +0x258 and the rotation that follows 0x007A4CD0
+- UNPROVED: the rotation that follows 0x007A4CD0
 - UNPROVED: other readers of actor +0xE8 and the timing of model visibility writes against pending draws
 - UNPROVED: the icon table behind 0x00680730 and the display of marker numbers 1 to 0x40
 - NOT FOUND: a reader of the marker strings at chara +0x3E4 and +0x438
@@ -435,7 +436,7 @@ the underlying claims above:
 
 What stays blocked, and why:
 
-- The unit of the frame delta behind the turn timer and the default controller scale at +0xF8 (the dword at +0x258 comes from the [Cibm row](locomotion-timing-and-turn-rate.md#cibm-row))
+- The unit of the frame delta behind the turn timer and the default controller scale at +0xF8
 - The marker icon table behind 0x00680730 and any reader of the marker strings at chara +0x3E4 and +0x438
 - The writers of NpcBase +0x154 and the role of the ready byte at +0x5C
 - Visibility effects on separate attachments, nameplates, targeting, effects and other draw paths
