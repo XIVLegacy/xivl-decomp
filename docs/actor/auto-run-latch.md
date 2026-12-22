@@ -174,14 +174,16 @@ INFERRED from the arms and the update.
   `F`. `F` is read as the actor forward, a unit Z turned by the actor
   heading.
 
-UNKNOWN: the unit of `dt` and so the turn rate per second, the sign of the
-turn, the screen direction of the release cone, and the arms
-`0x006656F8` and `0x006658A5` of the other camera modes.
+The
+[timing page](locomotion-timing-and-turn-rate.md#auto-run-turn-and-release)
+records the turn rate and the arms `0x006656F8` and `0x006658A5` of the other
+camera modes. UNKNOWN: the screen direction of a positive rotation and of the
+release cone.
 
 ## Consumer implications
 
 - Auto-run may start only from a moving state, keep the heading it had and
   clear on a second key press or on actor command `0x22`.
 - The release thresholds 0.8, 0.7 and -0.7 and the latch order are retail
-  values. The turn rate per second and the direction of the release cone
+  values. The turn rate of a held key and the direction of the release cone
   are CALIBRATION.

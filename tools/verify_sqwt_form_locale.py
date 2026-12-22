@@ -510,7 +510,7 @@ def verify(document: dict | None = None, text: str | None = None) -> list[str]:
     ):
         errors.append("contract changed")
     questions = document.get("open", [])
-    if len(questions) != 8 or not all(
+    if len(questions) != 7 or not all(
         item.get("label") in LABELS - {"STATIC"} for item in questions
     ):
         errors.append("open questions changed")
@@ -627,7 +627,7 @@ def mutation_test() -> list[str]:
         (("census", "localizedOther", "le.spk"), 141),
         (("contract", 3), "Test P with the token of L inserted before .form."),
         (("contract", 7), "A Source reference inside a form takes the token."),
-        (("open", 7, "label"), "UNKNOWN"),
+        (("open", 6, "label"), "UNKNOWN"),
         (("source", "binarySha256"), "0" * 64),
     ]:
         changed = copy.deepcopy(document)

@@ -122,6 +122,11 @@ The state machine across `context_root[+0x128]` / `[+0x12c]`:
 | set | NO_ACTOR | Previous target stored, init pending | Branch B2: look up `[+0x128]`, gate on `+0x5c` |
 | set | set | (state shouldn't normally occur - Branch A wins) | Branch A path |
 
+`STATIC`: `0x006E11D0` returns the byte that the
+[event cancel routes](event-cancel-routes.md) page describes as set while a warp
+of the local player refuses new block events. A nonzero value writes the failure
+code.
+
 ### ASM-only reconstruction (for comparison)
 
 ```asm
@@ -173,10 +178,11 @@ The state machine across `context_root[+0x128]` / `[+0x12c]`:
                                 ; flag the spawn packet sets.
     JZ <0x0089e4a2>             ; flag clear -> write error byte, return
     MOV ECX, EDI                ; ECX = dispatcher
-    CALL 0x006e11d0             ; <unknown - candidate "can-kick" gate>
+    CALL 0x006e11d0             ; byte +0x1E of [ECX+0xF8], the warp
+                                ; admission gate
     TEST AL, AL
-    JZ <0x0089e4ab>             ; gate fail -> return without writing result
-    ; (fall through - kick succeeds)
+    JZ <0x0089e4ab>             ; gate clear -> return, default result kept
+    ; (fall through - gate set, write the failure code)
 
   <0x0089e4a2:>                 ; failure label
     MOV DL, [0x0134c560]        ; load global "kick failure result code"

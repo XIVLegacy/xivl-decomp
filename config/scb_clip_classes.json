@@ -6589,7 +6589,7 @@
     {
       "id": "automove-sink",
       "tier": "UNKNOWN",
-      "claim": "The meaning of the words at D+0x14, D+0x16, D+0x18 and D+0x1c after the handoff, the scheduler chunk behind the table of 0x00a20090 and the effect of CharaActor method 0x0065eaf0 on the actor were not traced."
+      "claim": "The meaning of the words at D+0x16, D+0x18 and D+0x1c after the handoff and the scheduler chunk behind the table of 0x00a20090 were not traced."
     },
     {
       "id": "blackfade-layout",

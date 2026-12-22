@@ -80,7 +80,9 @@ actor `+0xBF0` the frame otherwise runs, in this order:
 5. `0x007A78E0` at `0x00668048` applies the controller to the actor.
 
 `0x007B6C20` returns to its tail `0x007AAB30` at once when `0x0065DFD0` is
-nonzero (meaning untraced). Otherwise it copies the ramp value at `+0x1E4` into
+nonzero, which the
+[chase gate page](remote-actor-chase-gate.md#gate-predicates) identifies as a
+mount carrier with a rider link. Otherwise it copies the ramp value at `+0x1E4` into
 `C+0xF8` (`0x007B6D7A`), then calls the helper `0x007A7BD0`, the chase
 `0x007AAEE0` at `0x007B6E9C`, `0x007B1BB0` and, when the dword at `+0x1EC` is 0
 and the actor field `+0x1104` is not 4, the movement update `0x007B4D10`.
