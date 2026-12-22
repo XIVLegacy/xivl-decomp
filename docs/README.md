@@ -204,6 +204,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
 - [Client opcode handling bounds](net/opcode-handling-bounds.md)
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
+- [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)
