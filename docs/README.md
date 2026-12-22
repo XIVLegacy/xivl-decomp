@@ -221,6 +221,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
 - [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
+- [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
+  that drain a queued `0x0144`, their gates and action bits, the result-row part
+  reaction, and what a server sends for a part to break.
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)
 - [Map serverbound 0x0001 application producer](net/periodic-map-0001.md)
