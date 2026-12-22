@@ -312,7 +312,7 @@ at `0x004C1EEF` and writes entry state 4 at `0x004C1F36`. This arm does not
 clear or populate `Call_Maker`. Empty Call contents therefore require a fresh
 empty-maker premise, not merely an Update.
 
-Nonzero byte `A+0x14` instead clears `A+0x10` at `0x004C1CE2` and calls
+A nonzero byte `A+0x14` instead clears `A+0x10` at `0x004C1CE2` and calls
 `0x004B8210` at `0x004C1CEC`. This requests `0x01D4` with
 IPC length `0x18` and one explicit zero application dword
 (`0x004B8238..0x004B8248`). Accepted send sets `A+0x10=0x23` at

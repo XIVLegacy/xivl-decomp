@@ -7,7 +7,7 @@ decompilation produced the three-way branch interpretation used below.
 ## TL;DR for client porters
 
 The client's `KickClientOrderEventReceiver` (vtable `0xc574b0`,
-5 slots) processes the `0x0131 KickEvent` packet. Slot 2 - the
+5 slots) processes the `0x012F KickEvent` packet. Slot 2 - the
 actual receive entry, 207 bytes at RVA `0x0049e450` - does an
 **actor lookup followed by a `+0x5c` flag check** on the kick
 target. If the actor isn't in the client's actor list, OR if its

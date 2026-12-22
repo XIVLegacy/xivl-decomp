@@ -53,8 +53,8 @@ The case builds a record with opcode `6` at `+0` and size `0x18` at `+4`.
 Application dword 0 is stored as zero. Application dword 1 is the dword at
 owner `+0x230`. The record is sent through `FUN_00DAE010` when the
 connection object and its `+0x70` are set. The opcode alone selects the case.
-The inbound application is not read. The origin of owner `+0x230` was
-not traced.
+The inbound application is not read. Owner `+0x230` holds the client
+[language dword](session-control-opcodes.md#serverbound-0x0006).
 
 ## Cases 0x0E and 0x11
 
@@ -71,5 +71,5 @@ were not read.
 pump `0x00DB7E50`, which is described in
 [zone link keepalive and failure](zone-link-keepalive.md#ping-and-pong).
 Whether the opcode `4` record leaves the socket during that call, the `+0x3B0`
-teardown bodies and the source of owner `+0x230` remain unestablished.
+teardown bodies remain unestablished.
 No server policy, countdown or retail timing of the teardown follows.
