@@ -829,6 +829,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Native action equip widget: command sheet reads and list filter](script/native-action-equip-widget.md)
 - [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
 - [Achievement reward parents, category lists and step lists](script/achievement-reward-parents-and-list-steps.md)
+- [Native search for command refusal text IDs](script/refusal-text-id-native-scan.md)
 
 ## Type notes
 
