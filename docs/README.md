@@ -49,6 +49,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Key-2 camera endpoint calculation](actor/camera-endpoint-calculation.md)
 - [Camera collision query filter and shape admission](actor/camera-collision-query-filter.md)
 - [Camera input chain](actor/camera-input-chain.md)
+- [Gameplay camera follow and lock placement](actor/gameplay-camera-follow-and-lock.md) -
+  What keys 0 and 4 do while walking, the middle drag steer, the focus points,
+  the key 4 eye and focus placement and what a target lock leaves usable.
 - [Held camera keys, the key 0 update and the lock record](actor/camera-held-keys-and-lock-aim.md)
 - [CharaActor camera object inputs](actor/camera-object-inputs.md)
 - [RaptureModelObject camera input getters](actor/rapture-camera-inputs.md)
@@ -68,6 +71,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Remote actor chase gate](actor/remote-actor-chase-gate.md) -
   Which actors reach the chase step, the path mover state and other gate tests,
   turning while chasing, the stop profile and the timestep split.
+- [Client-local actor ID pools and release](actor/client-actor-pools-and-release.md) -
+  The 2048-entry pool for client-chosen scene actor IDs, the weapon actors that
+  draw from it, the release routes and what a full pool yields.
 - [Position report 0x00CA cadence and gates](actor/position-report-cadence.md) -
   The periodic report's frame accumulator, the actor and element states that
   suppress it, its position and heading sources and the two single reports.
@@ -163,6 +169,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
 - [NpcSay window chain](event/npcsay-window-chain.md)
 - [Push-event condition receivers](event/push-condition-receivers.md)
+- [Push condition containment and enter and leave edges](event/push-condition-containment.md)
 - [Trigger-box reactions and `_onReaction`](event/trigger-box-reactions.md)
 - [Quest dispatch](event/quest-dispatch.md)
 - [Seasonal event work control plane](event/seasonal-control-plane.md)
@@ -480,6 +487,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [DivideMap block activation](resource/layout-block-activation.md)
 - [Layout manager block selection](resource/layout-block-streaming.md)
 - [Layout residency modes, name pairs, radius and release](resource/layout-block-residency.md)
+- [Layout block release, manager readiness and the seam join](resource/layout-residency-and-seam-join.md)
 - [Class metadata](resource/class-metadata.md)
 - [City seasonal weather selectors](resource/city-seasonal-weather-selectors.md)
 - [Gridania and Ul'dah Halloween owners](resource/city-halloween-owner-joins.md)

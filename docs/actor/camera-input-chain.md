@@ -98,7 +98,8 @@ Command 3 (`0x006179B0`) restores the four slots to 4.5 and, for keys 1 and 5,
 `+0x428` to 0.75. The camera element sends event 3 from its default-position
 routine, see Pointer path.
 
-Client consequence. The initial chase radius is 4.5. Its look-at height is not part of this page, see Open questions.
+Client consequence. The initial chase radius is 4.5. Its look-at height comes
+from [model elements](gameplay-camera-follow-and-lock.md#look-at-vectors).
 
 ## Update pipeline and command receiver
 
@@ -134,7 +135,7 @@ are the ones traced to a store or a call.
 | 20, 23 | float to `+0x404`, `+0x424` |
 | 40 | queue A push |
 | 42 | queue B push |
-| 41 | key request, payload handled by `0x00618CB0` and not traced |
+| 41 | key request, payload handled by `0x00618CB0`, see [middle drag steering](gameplay-camera-follow-and-lock.md#middle-drag-steering) |
 | 43, 45 | `+0x448` bit `0x04`, bit `0x10` set from the payload |
 | 44 | `0x00618B40` with the payload flag |
 | 47 | optional key request, slot 0 from payload float 0 through the clamp setter, then `0x00619F80` with float 1 |
@@ -228,13 +229,15 @@ slot `+0x0C` of the object `0x004D7580` returns, stores byte `+0x16E` = 1
 and the cursor position at the words `+0x170` and `+0x172`, and calls
 `0x00D35310(1)` (`0x0055CD3F..0x0055CD9B`). It sends no command at the
 press. The right-button arm also calls `0x00D35310(1)` after it sends
-command `0x28` (`0x0055CD22`). The mouse-move consumer of `+0x16E` is not
-traced, and neither handler has an arm for two buttons held together.
+command `0x28` (`0x0055CD22`). The mouse-move handler sends command `0x29`
+for the middle drag, see
+[middle drag steering](gameplay-camera-follow-and-lock.md#middle-drag-steering). Neither
+button handler has an arm for two buttons held together.
 
 Client consequence. Wheel input should be quantized to whole notches
 before it reaches the camera model. Rotation should use the cursor change per
 move. Right drag orbits. The left button does not orbit. The middle-button drag
-(command 0x29) is not traced.
+(command `0x29`) [steers the actor](gameplay-camera-follow-and-lock.md#middle-drag-steering).
 
 ### Cursor visibility during camera drag
 
@@ -399,9 +402,9 @@ tests its context byte `+0x10` at `0x007F7E17` after the pitch update. While
 the byte is nonzero it turns the actor by `dx / 100.0 * 0.1` and does not
 change ctx `+0xC`. The yaw orbit above therefore applies only while `+0x10` is
 zero. The follow tick below writes the byte every tick, 1 at `0x007F5653` and 0
-at `0x007F565C`, so it mirrors the predicate. INFERRED. Whether the predicate
-holds during ordinary walking is unresolved, so which of the two key 2 drag
-behaviors a walking player gets is unresolved.
+at `0x007F565C`, so it mirrors the predicate. INFERRED. The
+[predicate is clear](gameplay-camera-follow-and-lock.md#follow-predicate) during an ordinary
+walk, so a walking player's key 2 drag orbits (INFERRED).
 
 The key 2 endpoint producer `0x007F56B0` builds a rotation about X from ctx
 `+0x8` with `0x0061F250` and a rotation about Y from ctx `+0xC` with
@@ -424,9 +427,9 @@ the height step and the lock record are on
 Client consequence. Right drag rates and limits can use these
 constants: pitch +-45 degrees and 0.002 radians per cursor unit in third person.
 Yaw orbit applies only while the key 2 byte `+0x10` is zero. Retail turns the
-actor instead while it is set, and which state applies during walking is
-unresolved, so a client should keep orbit as the default and label the actor
-turn path CALIBRATION.
+actor instead while it is set, under
+[auto-run or a middle drag steer](gameplay-camera-follow-and-lock.md#follow-predicate). A client
+should orbit during an ordinary walk (INFERRED).
 
 ## Key 2 entry
 
@@ -481,8 +484,9 @@ result and sets ctx `+0x10` to 1 (`0x007F5653`). When the actor pointer at
 [locomotion selection](locomotion-selection.md) page. The
 [auto-run page](auto-run-latch.md) records that the actor command `0x20`
 arm sets that bit through `0x007B04A0` and that the movement update clears
-it, so the predicate is the auto-run flag. A second setter that would hold
-it during ordinary walking was not found there and is not excluded here.
+it, so the predicate is the auto-run flag. Camera command `0x29` also sets it.
+Ordinary walking does not (INFERRED), see
+[follow predicate](gameplay-camera-follow-and-lock.md#follow-predicate).
 
 Client consequence. Only the blend form and rate are known, so this section
 adds nothing to implement beyond the drag gate above.
@@ -686,8 +690,8 @@ same unit open.
 
 Client consequence. After every key change, replace the eye and
 look-at each frame with `target + (current - target) * w` and let `w` fall
-linearly from 1 to 0 over the timer. The duration in seconds stays a
-CALIBRATION value until the elapsed unit is known.
+linearly from 1 to 0 over the timer. INFERRED. The timer lasts
+[nominally one second](gameplay-camera-follow-and-lock.md#time-unit).
 
 ## Collision and look-at
 
@@ -696,11 +700,11 @@ The key 2 endpoint producer's guarded query steps, the 0.5 threshold at
 [endpoint page](camera-endpoint-calculation.md). This page adds no collision
 constant. The query helpers call the geometry producer `0x00AF94D0`, so the pull
 distance depends on runtime geometry. The look-at is the object vector from
-`0x00664100`, built from the actor's `+0x88`, `+0x94` and `+0x9C` methods, and
-its height is not recoverable from the instructions alone.
+`0x00664100`, built from the actor's `+0x88`, `+0x94` and `+0x9C` methods.
 
-Client consequence. Keep clearance and look-at height as
-CALIBRATION values.
+Client consequence. Take the clearance from
+[collision margin](gameplay-camera-follow-and-lock.md#collision-margin) and the look-at height
+from [look-at vectors](gameplay-camera-follow-and-lock.md#look-at-vectors).
 
 ## Script natives and packets
 
@@ -725,19 +729,19 @@ unresolved, so this section gives nothing more to implement.
 The manifest lists these as `unresolved`.
 
 - The unit of the update's elapsed integer.
-- The look-at object vector and the collision margin.
-- The follow logic of keys 0 and 4 beyond the radius, rotation and height
-  reads above and on the linked pages.
-- The payload and effect of command 0x29 and the lock-key drag methods.
+- Which actor state each value behind the
+  [look-at vectors](gameplay-camera-follow-and-lock.md#look-at-vectors) names.
+- The lock-key drag methods.
 - The user-level meaning of `0x007A3A60`.
 - The camera effect of the script natives above other than the aim and cancel
   pair.
 - The argument values of `MoveCamera` for a pad axis, and the unit behind the
   key 0 rates.
-- Whether any writer other than the [auto-run](auto-run-latch.md) command
-  arm makes the predicate `0x007A4610` hold during ordinary walking.
+- Indirect writers of the
+  [follow predicate](gameplay-camera-follow-and-lock.md#follow-predicate).
 - The consumers of commands 0x2E, 0x2F and 0x30. The lens arm sends command
-  0x2E with two floats for keys 0 and 2 (`0x00619A22`).
+  0x2E with two floats for keys 0 and 2 (`0x00619A22`), the
+  [level eye distance and eye height](gameplay-camera-follow-and-lock.md#command-0x2e).
 
 ## Reproduction
 
