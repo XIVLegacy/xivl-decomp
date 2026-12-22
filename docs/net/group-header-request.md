@@ -159,14 +159,14 @@ STATIC, from `ghidra-cli` disassembly and direct cross-references.
 | --- | --- |
 | Builder `0x0075E950` | Body `[0x0075E950,0x0075EA42)`, 242 bytes, SHA-256 `3c936dfc360d1bc20d3932171c46cf0bd2a31c8487e06688eaf35ef3acf8129a`, ending `RET 8`. It zeroes a 32-byte block (`0x0075E974..0x0075E984`), copies the byte vector of its second argument into it (`0x0075E9B5`), reads the two dwords at the pointer of its first argument (`0x0075E9C6`, `0x0075E9C8`), and builds a record with type `0x133` and size `0x38` (`0x0075EA09`, `0x0075EA11`). In that record the two dwords sit `0x18` bytes after the type and the 32-byte block follows them. That they are application `+0x00` and `+0x08` is INFERRED from the size and the 40-byte captured blocks. It submits the record through `0x004D6D30` (`0x0075EA26`). No instruction in it changes the two dwords |
 | Its caller | The only direct caller is `0x006C72E0` at `0x006C74E7`, which passes its own second argument as the reference pointer (`0x006C74D6..0x006C74E2`) |
-| Callers of `0x006C72E0` | `0x006C8E1C` in `0x006C8CF0`, `0x006C81BF` in `0x006C8060`, `0x006C87C5` in `0x006C84A0` and `0x006C7A96` in `0x006C7A80` |
+| Callers of `0x006C72E0` | `0x006C8E1C` in `0x006C8CF0`, `0x006C81BF` in `0x006C8060`, `0x006C87C5` in `0x006C84A0` and `0x006C7A96` in `0x006C7A80`. Wrappers at `0x006C7550`, `0x006C7570` and `0x006C7580` also call or jump to it (`0x006C7566`, `0x006C7576`, `0x006C75A2`), and no direct call, jump or stored address that reaches them was found |
 | `0x006C8CF0` | Passes its second argument (`0x006C8DBF`) as the reference pointer at `0x006C8E1C`, with third argument `0x0134C4B0`. It makes that call only when the dword at `+0x18` of the object it stored at `+0xA0` is nonzero (`0x006C8E01..0x006C8E0A`), and sets that object's `+0x4C` to 1 before the call or to 2 when it skips (`0x006C8DF8..0x006C8E15`) |
 | `0x006CBC90` | The only direct caller of `0x006C8CF0`, at `0x006CBD6A`. It passes its own first argument as the reference pointer (`0x006CBD5C`) |
 | `0x006DB9A0` | Calls `0x006CBC90` at `0x006DB9EE` with the record's `+0x08` when `+0x10` is nonzero and `+0x2C` is zero, and at `0x006DBA2E` with `+0x0C` when `+0x14` is nonzero and `+0x30` is zero. Its only direct caller is `0x006CD8E0` at `0x006CDA49` |
 | Record | `0x006CD8E0` builds it with `0x006DA9D0` (`0x006CD9FD`), which stores its third argument at `+0x08` (`0x006DAA2F`) and its fifth at `+0x0C` (`0x006DAA23`) |
 
 So from `0x006DB9A0` to the builder each step passes on the same pointer,
-and the builder copies the eight bytes unchanged. The other three callers of
+and the builder copies the eight bytes unchanged. The other callers of
 `0x006C72E0` reach the builder too, so a request is not proved to come from
 this route alone. The work-stream route is in
 `xivl-client-structs:docs/linkshell-rank-work-contract.md`.
@@ -183,6 +183,10 @@ join above.
 - NOT TRACED. Why the client does not request some groups.
 - NOT TRACED. The server's reply to a request, and the meaning of `/_init` and
   of the reference's high byte.
+
+The [group store transaction page](group-store-transaction.md#when-0x0133-is-sent)
+traces when an applied header sends a request, which callers can send another
+and when none is sent. It does not join any captured request to a caller.
 
 ## Reproduction
 

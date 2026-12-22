@@ -162,7 +162,8 @@ that is zero or no longer resolves through `0x004E4B40` and `0x004E4BA0`
 
 STATIC. RaptureChannelManager vtable `0x01129094` slot 5 `0x00DB11A0` writes
 5 to `+0x8C` unless it holds 4, and slot 6 `0x00DB11C0` writes 4. Their
-callers were not traced.
+call sites, where found, are in
+[zone link keepalive and failure](zone-link-keepalive.md#how-the-two-rows-arise).
 
 ## Connection manager state word
 
@@ -185,13 +186,10 @@ callback `0x00DB2210` clears `[arg+0x24]+0x80` and writes 3 to
 which writes 4 there, registered with the values 5 and `0x708`
 (`0x00DB23B6..0x00DB23F4`).
 
-INFERRED. The object at `[arg+0x24]+0x48` is the connection manager whose
-dword `+0x80` the channel tick reads, the values passed with the timed
-callbacks are timeouts, and the `+0x44` callback is the close. Under that
-reading a link served by `0x00DB76F0` that times out reaches manager state
-3, ZoneClient state 4 and row 30001, and one that closes reaches manager
-state 4, ZoneClient state 5 and row 30002. The unit of `0x78` and `0x708`
-was not traced.
+STATIC. `0x00DB76F0` serves the zone link. `0x78` is a 120 s limit on a
+pending connect and `0x708` a 1800 s limit without a send or receive. Both
+are described, with the server silences that lead to each row, in
+[zone link keepalive and failure](zone-link-keepalive.md).
 
 ## Row text
 
@@ -205,10 +203,8 @@ error text".
 
 - The pump of the `MessageDialogManager` from its message list to the dialog
   type, and the dial of `0x004E1EB0`.
-- The callers of RaptureChannelManager slots 5 and 6 and of `0x004DA380`
+- A caller of RaptureChannelManager slot 6, and the calls of `0x004DA380`
   from `0x0076F1F0` and `0x0076F470`.
-- The unit of the timed callback values, and which setup serves the zone
-  link.
 
 ## Reproduction
 
