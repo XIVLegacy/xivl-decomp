@@ -14,8 +14,8 @@ A result goes to the element whose key equals the source actor ID of the
 sub-event. The element stages it at once into a ring. A per-frame drain takes
 one record per pass, copies it to a per-class bucket ring and posts it to the
 scene. The log lines, the sound filter and the damage plate run in a separate
-row pass that only element event `0x59` starts, and no publisher of that event
-was found.
+row pass that only element event `0x59` starts. An actor posts that event from
+the damage drain and from two scheduler clips.
 
 ## Verdict
 
@@ -49,8 +49,9 @@ was found.
 | The radius setter 0x00585930 stores the low dword of the toward-zero truncated float as a 64-bit integer when its mode byte is 0, and stores 50 for five element kinds when the mode byte is 1 | STATIC | [Drain](#drain) |
 | A nonzero control halfword is sent to the logger as a text ID with zero target, numeric value, effect ID and parameter, then cleared | STATIC | [Header line](#header-line) |
 | The drain calls 0x0058CA80 with the arguments 1 and 0, which stops 0x0058C220 after the header line, so no row is processed at drain time | STATIC | [Header line](#header-line) |
-| Rows are processed by element event 0x59, which finds the record by serial in its bucket ring and calls 0x0058CA80 with 0 and the record route flag, so the ordinal filter is on only for route flag 0 | STATIC | [Row trigger](#row-trigger) |
-| No code was found that publishes event 0x59, because the only command 0x44 publisher has no caller of its own | NOT FOUND | [Row trigger](#row-trigger) |
+| Rows are processed by element event 0x59, which finds the record by serial in its bucket ring and calls 0x0058CA80 with 0 and the payload flag bit, so the ordinal filter is on only when that bit is 0 | STATIC | [Row trigger](#row-trigger) |
+| 0x007CE7B0 queues the given event code plus 3 with the actor ID, and 0x004DAA10 subtracts 3 and calls slot 8 of the element with that ID, so a 0x59 posted this way is element event 0x59 | STATIC | [Row trigger](#row-trigger) |
+| The damage drain, the enter of RapturePutActionLogClip and the enter of a RaptureActionSelectClip named cft0 or cft1 reach routines that post event 0x59 through 0x007CE7B0 | STATIC | [Row trigger](#row-trigger) |
 | Event 0x59 searches only the bucket rings of classes 3 to 11 and 0x0058CA80 runs the row pass only for classes 6 to 10, so rows of every other class reach no row processing in the traced element code | STATIC | [Row trigger](#row-trigger) |
 | Element event 0x64 stages a record through the same classifier and the single-row stager with route flag 0 | STATIC | [Row trigger](#row-trigger) |
 | The routine at 0x006AACE0 builds result views with numeric value 9999 and calls the wrappers 0x0058C880 and 0x0058C930 directly | STATIC | [Row trigger](#row-trigger) |
@@ -370,21 +371,84 @@ matter here are:
 | `0x58` | `0x43` | `0x0058E463` | calls `0x0058DBE0` |
 | `0x64` | `0x4F` | `0x0058E663` | stages a record |
 
-`0x0058DE90` reads the serial, the class and the route flag from the payload and
+`0x0058DE90` reads the serial, the class and a flag bit from the payload and
 returns unless the class is 3 to 11. It searches the bucket ring of that class
 for the serial. For the first match it calls `0x0058CA80` with the arguments 0 and
-the route flag bit. That routine runs the row pass only for classes 6 to 10 and
-only when the range gate passes. For network records the route flag is 1, so every
-row runs and the ordinal filter is off. A record with route flag 0 runs one
-ordinal group per call. Rows of every other class reach no row processing in the
-traced element code. Event `0x58` releases the record from its bucket ring and,
-for classes 1 to 11, first runs the header with the arguments 1 and 0.
+the payload flag bit. That routine runs the row pass only for classes 6 to 10 and
+only when the range gate passes. With the flag 1 every row runs and the ordinal
+filter is off. With the flag 0 one ordinal group runs per event. Rows of every
+other class reach no row processing in the traced element code. Event `0x58`
+releases the record from its bucket ring and, for classes 1 to 11, first runs
+the header with the arguments 1 and 0.
 
 Event `0x64` classifies the view with the fallback 6, builds a record through the
 single-row stager with route flag 0 and pushes it onto the `+0xA80` ring. It is a
 second door into the same ring for results that do not come from a packet.
 
-The searches for a publisher of event `0x59` found none:
+### Actor event queue
+
+`0x007CE7B0` takes an actor in ECX, an event code, a payload and its size. It
+builds an envelope holding the actor ID at actor `+0xDC`, the code plus 3
+(`0x007CE80E`) and a copy of the payload, and queues it at `+0x17928` of the
+object at `+0xB0` of the actor `+0x114` object. It posts nothing when that
+object is null. `0x004DAA10` drains the queue. Envelope code 2 takes its own
+branch. For the other codes it subtracts 3 (`0x004DAA9B`), looks up the element
+by the envelope actor ID through `0x004D9910` and calls its slot 8 with that
+difference, the payload and the size. A code `0x59` given to `0x007CE7B0` therefore
+arrives as element event `0x59`. It does not go through the command mapping of
+`0x004D7980`. The one direct call of `0x004DAA10` found is at `0x004B3DD4`,
+inside `0x004B3C50`, which is slot 1 of an `Application::Rapture` table. How
+often that slot runs was not traced.
+
+### Publishers
+
+The `0x59` payload is 16 bytes: the record serial, the record class and, in bit
+0 of the byte at `+0x08`, the flag.
+
+| Poster | Reached from | Flag | Posting actor |
+| --- | --- | --- | --- |
+| `0x0065FC40` | damage drain `0x007BFBD0`, action parameter byte `+0x08` bit 0 | 1 | record source |
+| `0x0065FC40` | the same when bit 0 is clear and bit 1 is set | 0 | record source |
+| `0x0065FC40` | `0x007A1810`, called by `0x007BFBD0` at `0x007C0CA3` | 0 | record source |
+| `0x00662C30` | `RapturePutActionLogClip` enter `0x00815D40` | 0 | clip actor |
+| `0x00665AE0` through `0x006660D0` | `RaptureActionSelectClip` enter `0x00820ED0`, clip name `cft0` or `cft1` | 0 | clip actor |
+| `0x0065A9A0` | no direct call and no dword reference found | argument | ECX |
+
+The damage drain reaches the first two rows after its
+[entry gates](part-break-drain-gates.md#entry-gates) pass. When the signed byte
+at parameter `+0x0B` is positive it posts a second time with the same flag
+(`0x007C0CEA..0x007C0D3A`). The builders of
+[parameter bits 0 and 1](part-break-drain-gates.md#who-writes-the-bits) own when
+each bit is set.
+
+`0x007A1810` runs before that bit test, so it does not depend on bits 0 and 1.
+It posts once at `0x007A1CBC` when the signed byte at parameter `+0x0D` is
+positive, on the path for row effect IDs whose bits 27 to 30 are 1 or 2. Some
+cases of that path return before the post. The writers of `+0x0D` were not
+traced.
+
+Both clip enters require the clip actor to resolve, its virtual `+0x1C` to be
+true, a `CharaActor` cast to succeed and the scheduler parameter dword `+0x04`
+to be `0x00766678`. The record is at parameter `+0x68`. Each poster also
+requires the actor virtual `+0x268` to answer 0
+([what it returns](part-break-drain-gates.md#the-actor-virtual-at-0x268)).
+The resident
+[cast schedulers](../actor/cast-selector-schedulers.md#resident-cast-schedulers)
+`cast_gen_1` and `cast_jyu_1` hold a `RapturePutActionLogClip` at frame 5.
+
+The event goes to the element keyed by the posting actor. It finds the record
+only when that element's bucket ring holds the serial, so the drain must already
+have copied the record there and event `0x58` must not have released it. A
+record source differs from the element key whenever the sub-event source does.
+
+The call site scans for `0x0065FC40`, `0x00662C30`, `0x00665AE0` and
+`0x006660D0` list every caller named above. A push scan lists the calls of
+`0x007CE7B0` with a `0x59` immediate: `0x0065A9CF`, `0x0065FC6F`, `0x00662C6D`,
+`0x00665C0E` and `0x00665C6E`. A caller that passes the code in a register is
+outside that scan.
+
+The other transport posts command `0x43`, `0x44` or `0x45`, and no live
+publisher of command `0x44` was found on it:
 
 - The only calls to `0x004D7980` with an immediate push of `0x43`, `0x44` or
   `0x45` before them are at `0x00585722` and `0x00585749`.
@@ -399,8 +463,6 @@ The searches for a publisher of event `0x59` found none:
 - `0x00585749` is inside `0x00585740`, which posts command `0x45` and has one
   caller, `0x006ACA52`, inside a routine that creates an element through
   `0x004D90C0`.
-
-A caller that computes the command in a register is outside these scans.
 
 ## Row processing
 
@@ -558,12 +620,14 @@ no delay or timer constant is read between receive, drain and row processing.
    gate, and a class 6 to 10 record with a nonzero control halfword sends its
    header line.
 5. The rows, with their log lines, sound filter and plates, run when event `0x59`
-   arrives for the serial. The publisher is unknown, so the frame is unknown.
+   arrives for the serial. A damage clip or one of the two
+   [publisher clips](#publishers) posts it, and it arrives when the actor event
+   queue is next drained.
 
 ## Open questions
 
-- CALIBRATION: the frame on which row processing runs while event `0x59` has no
-  identified publisher.
+- UNPROVED: which event `0x59` post comes first for a given action and the frame
+  on which it is delivered.
 - CALIBRATION: the row cap for a wire count above the form capacity, which the
   client leaves unchecked.
 - CALIBRATION: the unit of the range radius at element `+0xAA8`.
@@ -587,12 +651,13 @@ the tier of the underlying claims above:
 - Emit one log line per row as the 14-argument tuple, in row order, after the message sound filter of the sound effect page
 - Create one plate per row whose own effect ID is nonzero, with the kind in its bits 27 to 30, anchored on the source for kinds 7 to 10 and on the row target otherwise, showing the low five decimal digits of the numeric value in a ring of five slots per element
 - Take the plate gate as four host booleans: container override pointer set, configuration option (2, 5), global pointer set and global byte clear
+- Start the row pass from event 0x59 and not from the drain, running every row when its flag bit is 1 and one ordinal group when it is 0
 - Run the row pass only for classes 6 to 10 inside the range gate, because 0x0058CA80 runs 0x0058C220 for no other class
 - Pass the range gate only when the radius, read as an unsigned 32-bit integer and converted to a float, is strictly greater than the three-component distance (the unit stays CALIBRATION)
 
 What stays blocked, and why:
 
-- The publisher of event 0x59, so the frame on which rows run is an AUTHORED choice until a publisher is found
+- The order and delivery frame of the event 0x59 posts for one action, so a server or reimplementation that needs that frame must choose it (AUTHORED)
 - worldMaster text resolution for the logged message IDs
 - Per-kind plate visuals, animation durations and the layout of DamagePlateWidget.form
 - The display meaning of the +0xE24 plate list, the +0xE4C group list and the two named widgets
