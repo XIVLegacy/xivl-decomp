@@ -205,7 +205,9 @@ toggle, the blocks of the update and the cases of the command receiver
 `0x0061A6C0`. The receiver requests a key from command 1 with a nonzero camera
 word, command 16, command 17, the save or restore command 18 (`0x00619EF0`),
 the three queue pushes of the
-[update pipeline](camera-input-chain.md#update-pipeline-and-command-receiver)
+[update pipeline](camera-input-chain.md#update-pipeline-and-command-receiver),
+command `0x29` of the
+[middle drag](gameplay-camera-follow-and-lock.md#middle-drag-steering)
 and the optional request of command 47.
 
 INFERRED. A walk has no camera key of its own. `MoveCharacter` is delivered
@@ -217,9 +219,8 @@ A fresh session has key 0, or key 4 under the predicate above. A mouse orbit
 drag or a wheel notch leaves a Wow key. A held `MoveCamera` key or pad axis
 with a nonzero pair returns it to key 0 or key 1. The senders of commands 16
 and 18 were not enumerated, and the behavior of a
-retail session was not observed. Whether the
-[follow predicate](camera-input-chain.md#follow-tick) holds during a walk stays
-UNKNOWN.
+retail session was not observed. INFERRED. The
+[follow predicate](gameplay-camera-follow-and-lock.md#follow-predicate) is false during an ordinary walk.
 
 ## Control count readers
 
@@ -248,11 +249,10 @@ glue at `0x0075B2C2`. The target element input handler reads slot `+0x18` at
 the dword `0x00017798`, the lock-on count's offset from the same receiver,
 found no match. A read through a retained interface pointer is not excluded.
 
-UNKNOWN. Whether the lock-on lock stops `MoveCamera`. The
-[command record](../net/s2c-0193-native-state.md#raptureusercontrol-groups)
-of that count lists the name, but no consumer of the record was traced. The way the
-player and camera counts stop a polled key was not traced either, so the
-missing lock-on reader does not settle it. In
+INFERRED. The lock-on counter does not stop `MoveCamera`, see
+[Lock and MoveCamera](gameplay-camera-follow-and-lock.md#lock-and-movecamera).
+The way the player and camera counts stop a polled key was not traced, so the
+missing lock-on reader is limited evidence. In
 `xivl-client-scripts:docs/uldah-normal-tutorial-flow.md`, "Entry and device
 loop", "Scenes, dialogue and camera wait" and "Original-bytecode locators and
 verification", the camera lesson can order tutorial mode, which requests the
