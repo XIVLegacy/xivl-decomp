@@ -40,8 +40,8 @@
     "copyVa": "0x00573970",
     "destructorVa": "0x00573f70",
     "size": "0x18",
-    "sourceOwner": "RaptureElementContainer +0x18 pointee",
-    "sourceOwnerBoundary": "the pointer member is owned by RaptureElementContainer, but the pointee RTTI class is not proven",
+    "sourceOwner": "group container at dispatcher object +0x510 +0x18",
+    "sourceOwnerBoundary": "0x004dd18d passes dispatcher object +0x510 and 0x00575594 loads its +0x18, the slot 0x0057a769 publishes; the pointee RTTI class is not proven",
     "selector": "the original application +0x00/+0x04 pair selects a source record; the nonzero pair is looked up in the source-owner +0x14 map and the zero pair takes a default path that tests nested +0x04 against 0x2711",
     "forwardedUnused": "a pointer to original application +0x08 is forwarded through 0x00575550 but is not consumed by 0x006c1570",
     "lifetime": "the value context is built before projection and destroyed immediately after apply"
@@ -115,17 +115,17 @@
       "unusedAsLookupKey": "+0x0c",
       "resolverBoundary": "tag 0 dynamically casts LuaControl to CharaBase and copies its +0x60 Utf8String; tag 3 follows its nested owner to an object +0x08 Utf8String; the semantic field names and remaining tagged owners are not proven"
     },
-    "helperBoundary": "the helper uses a 0x18-byte value context prepared by 0x00575550 and destroyed by 0x00573f70; no RTTI class name is proven for the context or the RaptureElementContainer +0x18 pointee"
+    "helperBoundary": "the helper uses a 0x18-byte value context prepared by 0x00575550 and destroyed by 0x00573f70; no RTTI class name is proven for the context or the group container"
   },
   "keyDomains": [
     {
       "storageRecord": "+0x00",
-      "rules": "primary tagged-entry lookup key with no wire-value miss sentinel; zero is still looked up, while nonzero is the eligibility condition; compared with the selected RaptureElement +0x88 registry key",
+      "rules": "member actor id, the primary tagged-entry lookup key with no wire-value miss sentinel; zero is still looked up, while nonzero is the eligibility condition; compared with the selected RaptureElement +0x88 registry key",
       "stability": "overwritten from every wire update; equality compatibility with a stable native registry key does not prove stable wire identity"
     },
     {
       "storageRecord": "+0x08",
-      "rules": "fallback tagged-entry lookup key only when the primary lookup returns signed -1; also participates in the +0x08 OR +0x0c eligibility test",
+      "rules": "fallback member actor id, the tagged-entry lookup key only when the primary lookup returns signed -1; also participates in the +0x08 OR +0x0c eligibility test",
       "stability": "overwritten from every wire update; zero is allowed and is not the missing sentinel"
     },
     {
@@ -240,14 +240,14 @@
     "rejectedInterpretations": [
       "a semantic party-marker packet type is not an evidence-backed packet name",
       "the physical capacity of sixteen records is not a safe runtime count",
-      "record +0x00 is not named actor ID and record +0x08 or +0x0c is not named marker type or map ID",
+      "record +0x08 or +0x0c is not named marker type or map ID",
       "the unused middle float is not proven to be Y, and no radius, rotation, icon, label, or color field is proven",
       "X and Z are UI property identities after truncation, not proof of a world-coordinate wire contract",
       "the stored header copies and +0x798 gate do not influence this presentation effect; the original application +0x00/+0x04 pair separately selects the helper context",
-      "group_marker_data and MapMarkerParty are UI resource and template literals, not proof of group, party, actor, marker, or map key domains",
+      "group_marker_data and MapMarkerParty are UI resource and template literals and do not themselves prove any key domain",
       "Layout and Text are presentation property names, not native names for record +0x74 or +0x20",
-      "the conditional CharaBase string source does not prove an Application::Scene::Actor state edge or actor identity for a wire selector"
+      "the conditional CharaBase string source does not prove an Application::Scene::Actor state edge"
     ],
-    "remainingBoundary": "the semantic names and cross-update stability of the three wire key dwords, the unused middle float, RTTI for the RaptureElementContainer +0x18 pointee, tagged-element ownership outside the proven CharaBase and tag-3 string paths, the source package for group_marker_data, computed or dynamic indirect readers, runtime-only consumers, and server policy remain unresolved"
+    "remainingBoundary": "the semantic name of record +0x0c, the unused middle float, RTTI for the group container, tagged-element ownership outside the proven CharaBase and tag-3 string paths, the source package for group_marker_data, computed or dynamic indirect readers, runtime-only consumers, and server policy remain unresolved"
   }
 }

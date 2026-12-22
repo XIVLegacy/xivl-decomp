@@ -84,6 +84,31 @@ The constructor can also send the conditional
 [`0x00D0` vector](#conditional-0x00d0-vector) after `0x00CE`. That branch
 does not add fields to the `0x00CE` body or establish event correlation.
 
+## 0x00CE record layout
+
+The local record passed to `0x004D6D10` holds code `0x00CE` at `+0x00`, size
+`0x38` at `+0x04` and the application body from `+0x18`. The body is 40 bytes.
+Both constructors have these direct callers only: `0x006FBCB2` for
+`0x00763DC0` and `0x006FB8E8` for `0x0076D610`.
+
+| Body offset | Size | Content |
+| ---: | ---: | --- |
+| `0x00` | 4 | selector from the table above |
+| `0x04` | 32 | CutScene name, zero filled, at most 31 bytes copied (`0x009D4600`) |
+| `0x24` | 4 | not written by either constructor |
+
+The copy length is the smaller of the string length and `0x1F`
+(`0x00763E02..0x00763E33`, `0x0076D71E..0x0076D74F`). The last four bytes hold
+whatever the stack held, so a receiver must ignore them. `_play` sends
+selector 0 with no branch before the send on its constructor path.
+`0x004D6D10` returns false without sending when the object at its
+`this+0x174EC` is null.
+
+RETAIL. The two tracked c2s `0x00CE` samples
+(`xivl-captures:derived/payload_samples.json`, `cutscene_book.pcapng`) carry
+selectors 0 and 2, name `com0g105` at `+0x04`, and different nonzero bytes at
+`+0x24`.
+
 ## Conditional 0x00D0 vector
 
 At `0x00763EBD`, `0x00763DC0` tests its third argument byte. A zero
@@ -94,11 +119,29 @@ callback boolean and the CutScene skip flag.
 
 For a nonzero byte, the constructor zeros a `0x100`-byte array at
 `0x00763EC7`-`0x00763ED3`. It walks the container returned by
-`0x004D73A0`, excludes the node whose dword `+0x0C` equals the wrapper
-pointee's `+0x1783C` value, and applies the numeric comparisons at
+`0x004D73A0` (main object `+0x4E4`, the
+[factory map](target-lock-decide-senders.md#character-removal)), excludes the
+node whose dword `+0x0C` equals the main object's `+0x1783C` value (the local
+actor id), and applies the numeric comparisons at
 `0x00763F67`-`0x00764016`. Selected node `+0x0C` dwords are appended at
-`0x00764022`-`0x0076402F`, up to `0x40` entries. Their broader semantic
-domain and the compared floating fields are not assigned here.
+`0x00764022`-`0x0076402F`, up to `0x40` entries. That the appended dwords are
+actor ids is INFERRED from the map and the self exclusion.
+
+For each element (node `+0x10`), `0x004CFE30(out, 1)` returns its position
+with parent offsets added. The code compares that position with the three
+floats at element `+0x214`. An element is omitted only when all three
+differences are below their limits:
+
+| Axis | Limit | Constant |
+| --- | --- | --- |
+| x | 0.1 | double at `0x00FBAD50` |
+| y | 1.0 | float at `0x00F54F70` |
+| z | 0.1 | double at `0x00FBAD50` |
+
+A difference equal to its limit includes the element. What writes element
+`+0x214` was not traced, so the reason an element is listed is not
+established. The tracked `0x00D0` payload samples are clientbound and do not
+sample this vector.
 
 At `0x00764051/0x0076405C`, the record receives code `0x00D0` and size
 `0x110`. The 64-dword copy at `0x00764067`-`0x00764080` places the entire
@@ -198,6 +241,8 @@ two later virtual targets' value domain remain unbound. For this default
 case, the earlier unbound slot-`+0x14` edge is narrowed to those receiver
 identities and virtual lookups. No success, cancel or booking-generation
 meaning is assigned to the returned dword.
+For the default controller, the two later targets and the index argument are
+on [the returned register page](../event/cutscene-prompt-and-return-register.md#the-returned-dword).
 
 ## Enclosing request completion
 

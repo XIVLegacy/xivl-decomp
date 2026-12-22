@@ -14,7 +14,9 @@
    "xivl-decomp:docs/actor/action-queue.md",
    "xivl-decomp:docs/actor/battle-npc-body-parts.md",
    "xivl-decomp:docs/actor/animation-bank-routing.md",
-   "xivl-decomp:docs/resource/sound-effect-triggers.md"
+   "xivl-decomp:docs/resource/sound-effect-triggers.md",
+   "xivl-decomp:docs/net/part-break-drain-gates.md",
+   "xivl-decomp:docs/actor/cast-selector-schedulers.md"
   ]
  },
  "route": {
@@ -711,9 +713,9 @@
    "command": "0x44",
    "code": "0x59",
    "handlerVa": "0x0058de90",
-   "publisherVa": "0x005856c0",
-   "publisherCaller": "0x005871ec",
-   "publisherOuterVa": "0x00587130",
+   "commandPublisherVa": "0x005856c0",
+   "commandPublisherCaller": "0x005871ec",
+   "commandPublisherOuterVa": "0x00587130",
    "finishCommand": "0x43",
    "finishCode": "0x58",
    "finishHandlerVa": "0x0058dbe0",
@@ -721,6 +723,46 @@
    "otherHandlerVa": "0x0058bc50",
    "otherPublisherVa": "0x00585740",
    "otherPublisherCaller": "0x006aca52"
+  },
+  "actorQueue": {
+   "posterVa": "0x007ce7b0",
+   "drainVa": "0x004daa10",
+   "drainCallSite": "0x004b3dd4",
+   "codeAdded": 3,
+   "queueOffset": "0x17928",
+   "payloadBytes": 16,
+   "publishers": [
+    {
+     "va": "0x0065fc40",
+     "from": "0x007bfbd0",
+     "trigger": "parameter byte +0x08 bit 0",
+     "flag": 1
+    },
+    {
+     "va": "0x0065fc40",
+     "from": "0x007bfbd0",
+     "trigger": "parameter byte +0x08 bit 1 with bit 0 clear",
+     "flag": 0
+    },
+    {
+     "va": "0x0065fc40",
+     "from": "0x007a1810",
+     "trigger": "parameter byte +0x0D positive",
+     "flag": 0
+    },
+    {
+     "va": "0x00662c30",
+     "from": "0x00815d40",
+     "trigger": "RapturePutActionLogClip enter",
+     "flag": 0
+    },
+    {
+     "va": "0x00665ae0",
+     "from": "0x00820ed0",
+     "trigger": "RaptureActionSelectClip named cft0 or cft1",
+     "flag": 0
+    }
+   ]
   },
   "stageDoor": {
    "command": "0x4f",
@@ -1129,6 +1171,43 @@
     "sites": [
      "0x0058b768"
     ]
+   },
+   {
+    "target": "0x0065fc40",
+    "sites": [
+     "0x007a1cbc",
+     "0x007c0cb8",
+     "0x007c0cfd",
+     "0x007c0d3a"
+    ]
+   },
+   {
+    "target": "0x00662c30",
+    "sites": [
+     "0x00815dcc"
+    ]
+   },
+   {
+    "target": "0x00665ae0",
+    "sites": [
+     "0x006660f5"
+    ]
+   },
+   {
+    "target": "0x006660d0",
+    "sites": [
+     "0x00820f5a"
+    ]
+   },
+   {
+    "target": "0x0065a9a0",
+    "sites": []
+   },
+   {
+    "target": "0x007a1810",
+    "sites": [
+     "0x007c0ca3"
+    ]
    }
   ],
   "pushScans": [
@@ -1154,6 +1233,20 @@
     ],
     "window": 14,
     "sites": []
+   },
+   {
+    "target": "0x007ce7b0",
+    "pushes": [
+     "0x59"
+    ],
+    "window": 14,
+    "sites": [
+     "0x0065a9cf",
+     "0x0065fc6f",
+     "0x00662c6d",
+     "0x00665c0e",
+     "0x00665c6e"
+    ]
    }
   ],
   "dwordSites": [
@@ -1168,6 +1261,34 @@
    {
     "value": "0x00585740",
     "sites": []
+   },
+   {
+    "value": "0x0065a9a0",
+    "sites": []
+   },
+   {
+    "value": "0x0065fc40",
+    "sites": []
+   },
+   {
+    "value": "0x00662c30",
+    "sites": []
+   },
+   {
+    "value": "0x00665ae0",
+    "sites": []
+   },
+   {
+    "value": "0x00815d40",
+    "sites": [
+     "0x01000dc0"
+    ]
+   },
+   {
+    "value": "0x00820ed0",
+    "sites": [
+     "0x01013170"
+    ]
    }
   ]
  },
@@ -1182,11 +1303,12 @@
    "Emit one log line per row as the 14-argument tuple, in row order, after the message sound filter of the sound effect page",
    "Create one plate per row whose own effect ID is nonzero, with the kind in its bits 27 to 30, anchored on the source for kinds 7 to 10 and on the row target otherwise, showing the low five decimal digits of the numeric value in a ring of five slots per element",
    "Take the plate gate as four host booleans: container override pointer set, configuration option (2, 5), global pointer set and global byte clear",
+   "Start the row pass from event 0x59 and not from the drain, running every row when its flag bit is 1 and one ordinal group when it is 0",
    "Run the row pass only for classes 6 to 10 inside the range gate, because 0x0058CA80 runs 0x0058C220 for no other class",
    "Pass the range gate only when the radius, read as an unsigned 32-bit integer and converted to a float, is strictly greater than the three-component distance (the unit stays CALIBRATION)"
   ],
   "blocked": [
-   "The publisher of event 0x59, so the frame on which rows run is an AUTHORED choice until a publisher is found",
+   "The order and delivery frame of the event 0x59 posts for one action, so a server or reimplementation that needs that frame must choose it (AUTHORED)",
    "worldMaster text resolution for the logged message IDs",
    "Per-kind plate visuals, animation durations and the layout of DamagePlateWidget.form",
    "The display meaning of the +0xE24 plate list, the +0xE4C group list and the two named widgets",
@@ -1195,7 +1317,7 @@
   ]
  },
  "boundaries": [
-  "CALIBRATION: the frame on which row processing runs while event 0x59 has no identified publisher",
+  "UNPROVED: which event 0x59 post comes first for a given action and the frame on which it is delivered",
   "CALIBRATION: the row cap for a wire count above the form capacity, which the client leaves unchecked",
   "CALIBRATION: the unit of the range radius at element +0xAA8",
   "UNPROVED: the display state values written for blocks past the last significant digit",
@@ -1373,13 +1495,19 @@
   {
    "id": "row-trigger",
    "tier": "STATIC",
-   "claim": "Rows are processed by element event 0x59, which finds the record by serial in its bucket ring and calls 0x0058CA80 with 0 and the record route flag, so the ordinal filter is on only for route flag 0",
+   "claim": "Rows are processed by element event 0x59, which finds the record by serial in its bucket ring and calls 0x0058CA80 with 0 and the payload flag bit, so the ordinal filter is on only when that bit is 0",
    "section": "row-trigger"
   },
   {
    "id": "row-trigger-sender",
-   "tier": "NOT FOUND",
-   "claim": "No code was found that publishes event 0x59, because the only command 0x44 publisher has no caller of its own",
+   "tier": "STATIC",
+   "claim": "0x007CE7B0 queues the given event code plus 3 with the actor ID, and 0x004DAA10 subtracts 3 and calls slot 8 of the element with that ID, so a 0x59 posted this way is element event 0x59",
+   "section": "row-trigger"
+  },
+  {
+   "id": "row-trigger-publishers",
+   "tier": "STATIC",
+   "claim": "The damage drain, the enter of RapturePutActionLogClip and the enter of a RaptureActionSelectClip named cft0 or cft1 reach routines that post event 0x59 through 0x007CE7B0",
    "section": "row-trigger"
   },
   {
@@ -2780,6 +2908,109 @@
    "va": "0x004d7490",
    "pattern": "8b 81 3c 78 01 00 c3",
    "mask": "ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "queue poster code offset",
+   "kind": "signature",
+   "va": "0x007ce800",
+   "pattern": "8b 4d 10 8b 45 08 8b b6 dc 00 00 00 51 53 83 c0 03 50 56 8d 4c 24 24 e8 c4 7d d0 ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "queue drain code offset and slot 8 call",
+   "kind": "signature",
+   "va": "0x004daa95",
+   "pattern": "8b 5e 18 8b 4e 10 8d 78 fd 81 ff 00 01 00 00 77 20 51 8b 4c 24 14 83 c1 10 e8 5d ee ff ff 85 c0 74 0f 8b 10 53 83 c6 20 56 8b c8 8b 42 20 57 ff d0",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "row trigger poster for damage drain",
+   "kind": "signature",
+   "va": "0x0065fc40",
+   "pattern": "83 ec 10 8b 44 24 14 8b 10 8b 40 04 89 44 24 04 8a 44 24 08 89 14 24 8a d0 32 54 24 18 6a 10 80 e2 01 32 c2 88 44 24 0c 8d 44 24 04 50 6a 59 e8 3c eb 16 00 83 c4 10",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "damage drain effect id post",
+   "kind": "signature",
+   "va": "0x007c0c9f",
+   "pattern": "50 51 8b ce e8 68 0b fe ff",
+   "mask": "ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "damage drain bit 0 post",
+   "kind": "signature",
+   "va": "0x007c0cac",
+   "pattern": "8a 42 08 a8 01 74 41 6a 01 57 8b cb e8 83 ef e9 ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "damage drain bit 1 post",
+   "kind": "signature",
+   "va": "0x007c0cf4",
+   "pattern": "a8 02 74 47 6a 00 57 8b cb e8 3e ef e9 ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "damage drain repeat post",
+   "kind": "signature",
+   "va": "0x007c0d2b",
+   "pattern": "8b 54 24 14 80 7a 0b 00 7e 0a 6a 00 57 8b cb e8 01 ef e9 ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "effect route post gate",
+   "kind": "signature",
+   "va": "0x007a1ca3",
+   "pattern": "8b 44 24 18 0f be 58 0d 85 db 0f 8e 1b 0a 00 00 8b 4c 24 10 6a 00 51 8b ce e8 7f df eb ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "action log clip trigger call",
+   "kind": "signature",
+   "va": "0x00815dbc",
+   "pattern": "81 78 04 78 66 76 00 75 0c 83 c0 68 50 56 8b cb e8 5f ce e4 ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "action log clip poster",
+   "kind": "signature",
+   "va": "0x00662c3c",
+   "pattern": "8b 06 8b 90 68 02 00 00 8b ce ff d2 85 c0 75 26 8b 44 24 1c 8b 08 8b 50 04 80 64 24 0c fe 6a 10 8d 44 24 08 50 89 4c 24 0c 6a 59 8b ce 89 54 24 14 e8 3e bb 16 00",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "select clip trigger call",
+   "kind": "signature",
+   "va": "0x00820f49",
+   "pattern": "81 78 04 78 66 76 00 75 0d 83 c5 10 55 50 56 8b cb e8 71 51 e4 ff",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "select clip poster cft0",
+   "kind": "signature",
+   "va": "0x00665be5",
+   "pattern": "85 c0 75 2f 8b cf e8 90 e0 ff ff 8b 4b 6c 8b 43 68 80 64 24 20 fe 6a 10 8d 54 24 1c 52 89 4c 24 24 6a 59 8b cf 89 44 24 24 e8 9d 8b 16 00",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "select clip poster cft1",
+   "kind": "signature",
+   "va": "0x00665c45",
+   "pattern": "85 c0 75 2f 8b cf e8 b0 a3 ff ff 8b 4b 6c 8b 43 68 80 64 24 20 fe 6a 10 8d 54 24 1c 52 89 4c 24 24 6a 59 8b cf 89 44 24 24 e8 3d 8b 16 00",
+   "mask": "ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff"
+  },
+  {
+   "name": "select clip name cft0",
+   "kind": "string",
+   "va": "0x00fc0328",
+   "text": "cft0"
+  },
+  {
+   "name": "select clip name cft1",
+   "kind": "string",
+   "va": "0x00fc0330",
+   "text": "cft1"
   }
  ]
 }

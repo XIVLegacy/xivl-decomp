@@ -31,7 +31,8 @@ bytes and the call graph was read in Ghidra.
   receiver draw their serials from one process-wide counter, so a clear that
   arrives before a result is drainable by that result and a clear that arrives
   after is not.
-- Three callers drain. Only one of them is the kick clip.
+- Three routes drain. Only one of them is the kick clip. [Part breakage drain
+  gates](../net/part-break-drain-gates.md) owns their gates.
 
 ## The serial counter
 
@@ -112,23 +113,27 @@ called with a second argument of 0 from the drain.
 | Caller | Serial | flag | Condition |
 | --- | --- | --- | --- |
 | `0x0065A9E0` from `0x00662C80` from kick clip begin `0x00829730` | record `+0x00` | 1 | see below |
-| `0x0065A960` from `0x00845E80` and three siblings | record `+0x00` | 0 | the action object was not built |
+| `0x0065A960`, four direct callers | record `+0x00` | 0 | a queue entry is refused, stopped or destroyed |
 | `0x007BFBD0` called by `0x007C21B0` (per frame, caller `0x00667F04`) | record `+0x00` | 1 or 0 | bit 0 or bit 1 of action byte `+0x08` |
 
-All three reach the same `0x0065A860(actor, record, flag)`, which walks the
+The first two reach `0x0065A860(actor, record, flag)`, which walks the
 record's target list (count at record `+0x30`, entries from `+0x38` at stride
 `0x14`, each looked up through `[actor+0x118]+0x54` with `0x007A0150`), calls
 `0x007BF2E0` on the component of every target found, then calls it on the
 `actor+0x1110` component of the caller. The serial passed to `0x007BF2E0` is
-`[record]` in all of them (`0x0065A88A-0x0065A8B4`). The flag is the literal at
-the call site. The record the kick clip passes is the action object's record at
+`[record]` (`0x0065A88A-0x0065A8B4`). The flag is the literal at
+the call site. `0x007BFBD0` does not call `0x0065A860`. It calls `0x007BF2E0`
+for the record source actor and, unless a part reaction started, for the
+receiving actor. The record the kick clip passes is the action object's record at
 `+0x68`, after a type tag check `[obj+4] == 0x00766678`.
 
 Kick clip begin `0x00829730` runs only when the clip's owner resolves
 (`0x00A1FFA0`, owner slot `+0x1C`, dynamic cast `0x009DA6CC`) and the action
 context passes the tag check. `0x00662C80` additionally skips when actor virtual
 `+0x268` is nonzero. The same virtual gates the whole subtype receiver
-`0x00662D30` at `0x00662D4C-0x00662D58`. UNKNOWN: the meaning of that virtual.
+`0x00662D30` at `0x00662D4C-0x00662D58`.
+[The actor virtual at `+0x268`](../net/part-break-drain-gates.md#the-actor-virtual-at-0x268)
+records what it returns.
 
 Consequences, all static:
 
@@ -141,10 +146,9 @@ Consequences, all static:
 3. A drain also reaches the actors in the record's target list. A source actor
    is drained by every action it runs. A target that is not the actor is
    drained only while the actor's record lists it.
-4. When no scheduler holding a kick clip runs and the action object is built,
-   only the per-frame `0x007BFBD0` drain applies. UNKNOWN: whether a given
-   action sets action byte `+0x08` bit 0 or 1, so a monster action without a
-   kick clip may leave a breakage entry queued.
+4. A result that becomes a queue entry drains when that entry is destroyed, so
+   an action without a kick clip does not by itself leave a breakage entry
+   queued. An entry whose load never calls back is not destroyed by that route.
 
 ## Kick clip placement in monster banks
 

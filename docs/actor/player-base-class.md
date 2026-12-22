@@ -179,7 +179,7 @@ into higher-level operations:
 | `getScenarioQuest(self, idx)` / `getScenarioQuestLength(self)` | Scenario quest table |
 | `getGuildleveQuest(self, idx)` / `getGuildleveQuestLength(self)` | Guildleve quest table |
 | `isQuestComplete(self, quest_id)` | Per-quest completion |
-| `updateQuestComplete(self, quest_id)` | Mark complete |
+| `updateQuestComplete(self, first, last)` | Request completion history for a range. Writes no bit (`xivl-client-scripts:docs/quest-completion-history-request.md`) |
 | `processUpdateQuestComplete(self, ...)` | Engine-side update handler |
 
 ### Grand Company state (6)

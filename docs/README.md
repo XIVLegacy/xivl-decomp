@@ -140,6 +140,7 @@ Each finding records its evidence and the limits of what it establishes.
 ## Events and quests
 
 - [Cutscene replay completion state](event/cutscene-replay-state.md)
+- [Cutscene prompts and the returned register](event/cutscene-prompt-and-return-register.md)
 - [Counted Lua item references](event/counted-lua-item-references.md)
 - [ChangeActorSubStatStatus receiver](event/actor-substat-receiver.md)
 - [City airship scene sequence](event/airship-scene-sequence.md)
@@ -162,7 +163,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Grand Company and exchange catalogs](event/grand-company-exchanges.md)
 - [Instance-raid widget lifecycle](event/instance-raid-widget-lifecycle.md)
 - [Inn position record continuation](event/inn-position-record.md)
-- [JobQuestCompleteTriple receiver](event/job-quest-triple-receiver.md)
+- [JobQuestComplete receiver and staged presentation](event/job-quest-triple-receiver.md)
 - [KickClientOrderEvent receiver](event/kick-order-event-receiver.md)
 - [Notice target staging and widget lifetime](event/notice-widget-lifetime.md)
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
@@ -207,6 +208,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group layout id apply](net/group-layout-apply.md) -
   s2c `0x018B` route, the member entry it rewrites and the member information
   callback.
+- [Content group member rows](net/content-group-member-rows.md) -
+  s2c `0x0183` to `0x0186` row fields, drop conditions, member entry kinds,
+  group readiness and the readers of the entries.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)
@@ -214,6 +218,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Kick dispatcher clearer](net/kick-dispatcher-clearer.md)
 - [Kick receiver offset map](net/kick-receiver-offset-map.md)
 - [Ferry scene notice constructors](net/ferry-scene-notice-producer.md)
+- [SetEventStatus and event condition status](net/set-event-status.md)
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
@@ -221,7 +226,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
 - [Client opcode handling bounds](net/opcode-handling-bounds.md)
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
+- [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
+- [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
+  that drain a queued `0x0144`, their gates and action bits, the result-row part
+  reaction, and what a server sends for a part to break.
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)
 - [Map serverbound 0x0001 application producer](net/periodic-map-0001.md)
@@ -237,6 +246,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Target cycle and click pick](net/target-cycle-and-pick.md) -
   Candidate walk, cycle and nearest scoring, predicate layers and the click pick.
 - [Move actor wire census](net/move-actor-wire-census.md)
+- [Source of another actor's target](net/target-of-target-source.md) -
+  The `/assist` read of `_getLookAtCharacter`, fed by s2c `0x00D3` and, for
+  battle NPCs, s2c `0x0195`.
+- [s2c 0x00E4, 0x0135 and 0x0176](net/s2c-00e4-0135-0176.md) -
+  Weapon hide flag and selector, named `scb` effect start and one-packet item
+  work update.
 - [Chat outbound header and fixed value](net/chat-outbound-header.md)
 - [Map 0x01C8 caller inputs](net/recruitment-1c8-caller-inputs.md)
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
@@ -583,7 +598,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Client-initiated music](resource/client-music-initiators.md)
 - [Bootup logo, rating and title phases](resource/bootup-phase-owners.md) -
   Phase factory, logo and rating end conditions, and the title version text.
+- [Character creation field values](resource/character-creation-field-values.md)
 - [Character select status block](resource/character-select-status-block.md)
+- [Character select restrictions](resource/character-select-restrictions.md) -
+  Slot flags, status and world pick messages, rename and delete gates.
+- [Title version labels](resource/title-version-labels.md)
 - [Character creation camera elements, swatches and world marks](resource/character-creation-camera-elements.md)
 - [Character creation camera input](resource/character-creation-camera-input.md) -
   What selects camera key 9, the keys that turn and zoom it, the update clock
@@ -629,6 +648,8 @@ Each finding records its evidence and the limits of what it establishes.
 
 ## Lua and UI
 
+- [Character and retainer name entry](input/character-name-entry.md) -
+  Text box filters, length rules, placeholder surname and rename dialogs.
 - [Controller configuration](input/controller-configuration.md)
 - [Controller mapping and game consumers](input/controller-mapping.md)
 - [Player movement command origin](input/player-movement-command-origin.md)

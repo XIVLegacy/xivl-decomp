@@ -64,7 +64,8 @@ EXPECTED_CLAIMS = {
     "header-line": "STATIC",
     "drain-skips-rows": "STATIC",
     "row-trigger": "STATIC",
-    "row-trigger-sender": "NOT FOUND",
+    "row-trigger-sender": "STATIC",
+    "row-trigger-publishers": "STATIC",
     "row-trigger-classes": "STATIC",
     "second-door": "STATIC",
     "local-builder": "STATIC",
@@ -215,9 +216,9 @@ FIXED_VALUES = {
         "command": "0x44",
         "code": "0x59",
         "handlerVa": "0x0058de90",
-        "publisherVa": "0x005856c0",
-        "publisherCaller": "0x005871ec",
-        "publisherOuterVa": "0x00587130",
+        "commandPublisherVa": "0x005856c0",
+        "commandPublisherCaller": "0x005871ec",
+        "commandPublisherOuterVa": "0x00587130",
         "finishCommand": "0x43",
         "finishCode": "0x58",
         "finishHandlerVa": "0x0058dbe0",
@@ -225,6 +226,46 @@ FIXED_VALUES = {
         "otherHandlerVa": "0x0058bc50",
         "otherPublisherVa": "0x00585740",
         "otherPublisherCaller": "0x006aca52",
+    },
+    ("events", "actorQueue"): {
+        "posterVa": "0x007ce7b0",
+        "drainVa": "0x004daa10",
+        "drainCallSite": "0x004b3dd4",
+        "codeAdded": 3,
+        "queueOffset": "0x17928",
+        "payloadBytes": 16,
+        "publishers": [
+            {
+                "va": "0x0065fc40",
+                "from": "0x007bfbd0",
+                "trigger": "parameter byte +0x08 bit 0",
+                "flag": 1,
+            },
+            {
+                "va": "0x0065fc40",
+                "from": "0x007bfbd0",
+                "trigger": "parameter byte +0x08 bit 1 with bit 0 clear",
+                "flag": 0,
+            },
+            {
+                "va": "0x0065fc40",
+                "from": "0x007a1810",
+                "trigger": "parameter byte +0x0D positive",
+                "flag": 0,
+            },
+            {
+                "va": "0x00662c30",
+                "from": "0x00815d40",
+                "trigger": "RapturePutActionLogClip enter",
+                "flag": 0,
+            },
+            {
+                "va": "0x00665ae0",
+                "from": "0x00820ed0",
+                "trigger": "RaptureActionSelectClip named cft0 or cft1",
+                "flag": 0,
+            },
+        ],
     },
     ("events", "stageDoor"): {
         "command": "0x4f",
@@ -485,12 +526,40 @@ EXPECTED_CALL_SITES = {
     ],
     "0x0058da10": ["0x0058dfc8"],
     "0x007950a0": ["0x0058b768"],
+    "0x0065fc40": ["0x007a1cbc", "0x007c0cb8", "0x007c0cfd", "0x007c0d3a"],
+    "0x00662c30": ["0x00815dcc"],
+    "0x00665ae0": ["0x006660f5"],
+    "0x006660d0": ["0x00820f5a"],
+    "0x0065a9a0": [],
+    "0x007a1810": ["0x007c0ca3"],
+}
+EXPECTED_PUSH_VALUES = {
+    "0x004d7980": ["0x43", "0x44", "0x45"],
+    "0x0054b0d0": ["0x43", "0x44", "0x45"],
+    "0x007ce7b0": ["0x59"],
 }
 EXPECTED_PUSH_SCANS = {
     "0x004d7980": ["0x00585722", "0x00585749"],
     "0x0054b0d0": [],
+    "0x007ce7b0": [
+        "0x0065a9cf",
+        "0x0065fc6f",
+        "0x00662c6d",
+        "0x00665c0e",
+        "0x00665c6e",
+    ],
 }
-EXPECTED_DWORD_SCANS = {"0x00587130": [], "0x005856c0": [], "0x00585740": []}
+EXPECTED_DWORD_SCANS = {
+    "0x00587130": [],
+    "0x005856c0": [],
+    "0x00585740": [],
+    "0x0065a9a0": [],
+    "0x0065fc40": [],
+    "0x00662c30": [],
+    "0x00665ae0": [],
+    "0x00815d40": ["0x01000dc0"],
+    "0x00820ed0": ["0x01013170"],
+}
 REQUIRED_CHECKS = {
     "plate epilogue",
     "radius unsigned read",
@@ -615,6 +684,21 @@ REQUIRED_CHECKS = {
     "event 0x59 handler class bound",
     "event 0x59 handler row call",
     "event publisher",
+    "queue poster code offset",
+    "queue drain code offset and slot 8 call",
+    "row trigger poster for damage drain",
+    "damage drain effect id post",
+    "damage drain bit 0 post",
+    "damage drain bit 1 post",
+    "damage drain repeat post",
+    "effect route post gate",
+    "action log clip trigger call",
+    "action log clip poster",
+    "select clip trigger call",
+    "select clip poster cft0",
+    "select clip poster cft1",
+    "select clip name cft0",
+    "select clip name cft1",
     "bus command mapping",
     "bus delivery",
     "event 0x64 stage",
@@ -1385,7 +1469,8 @@ def verify_scans(document: dict) -> list[str]:
     if dwords != EXPECTED_DWORD_SCANS:
         errors.append("dword scans changed")
     for scan in scans.get("pushScans", []):
-        if scan.get("pushes") != ["0x43", "0x44", "0x45"] or scan.get("window") != 14:
+        wanted = EXPECTED_PUSH_VALUES.get(scan.get("target"))
+        if scan.get("pushes") != wanted or scan.get("window") != 14:
             errors.append("push scan parameters changed")
     return errors
 
@@ -1581,7 +1666,9 @@ def mutation_test() -> list[str]:
         (("drain", "headerTargets", "5"), "0x0058c220"),
         (("drain", "headerPrecondition", "radiusOffset"), "0xaac"),
         (("events", "rowTrigger", "code"), "0x58"),
-        (("events", "rowTrigger", "publisherCaller"), "0x00587130"),
+        (("events", "rowTrigger", "commandPublisherCaller"), "0x00587130"),
+        (("events", "actorQueue", "codeAdded"), 0x15),
+        (("events", "actorQueue", "publishers", 0, "flag"), 0),
         (("events", "stageDoor", "routeFlag"), 1),
         (("rowProcessing", "steps", 3), "skip the rest of the row"),
         (("rowProcessing", "logArguments", 9), "numericValue"),
@@ -1600,7 +1687,10 @@ def mutation_test() -> list[str]:
         (("scans", "pushScans", 0, "sites"), ["0x00585722"]),
         (("scans", "dwordSites", 0, "sites"), ["0x00401000"]),
         (("claims", 0, "tier"), "INFERRED"),
-        (("claims", claim_index(document, "row-trigger-sender"), "tier"), "STATIC"),
+        (
+            ("claims", claim_index(document, "row-trigger-sender"), "tier"),
+            "NOT FOUND",
+        ),
         (("claims", claim_index(document, "range-radius"), "tier"), "INFERRED"),
         (("claims", claim_index(document, "sound-table-drop"), "tier"), "INFERRED"),
         (("claims", claim_index(document, "plate-effect-zero"), "tier"), "UNPROVED"),
@@ -1650,6 +1740,9 @@ def mutation_test() -> list[str]:
         "row inert test",
         "plate gate part 1",
         "event publisher",
+        "queue poster code offset",
+        "queue drain code offset and slot 8 call",
+        "action log clip poster",
         "plate digit loop bound",
         "plate form load",
         "plate epilogue",

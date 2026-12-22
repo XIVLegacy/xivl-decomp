@@ -46,7 +46,7 @@ register setup, the decompiler drops the record argument).
 | --- | --- |
 | 0 or 1 | When pair `+0x04` equals updater `+0x28` the entry matches. A layout dword equal to updater `+0x88` ends the walk with no change. Otherwise the layout dword is replaced |
 | 2 | Skipped |
-| 3 | Calls `0x006CE020` with the layout dword |
+| 3 | Calls `0x006CE020` with the entry's record, whose first dword is the layout id |
 
 After a replacement the walk ends and `0x00700760` is called with the group
 record, the group container and the entry index. It raises the Lua method
@@ -54,6 +54,48 @@ record, the group container and the entry index. It raises the Lua method
 one, the one-based slot (string at `0x00700760`, argument `param_3 + 1`).
 
 Unlike the `0x0187` store, no WorkSync state test guards this call.
+
+## Application fields
+
+STATIC, from `0x006C5240`.
+
+| Offset | Width | Use |
+| --- | --- | --- |
+| `0x00` | u64 | Group id |
+| `0x08` | u32 | Member actor id |
+| `0x0C` | u32 | Name id. Zero is stored as `-1` |
+| `0x10` | s32 | Layout id. `-1` discards the whole packet, name included |
+| `0x14` | u8 | Name descriptor byte `+0x58` |
+| `0x15` | u8 | Not read by this builder |
+| `0x16` | text | Name string |
+
+The descriptor's byte `+0x59` is set when the stored name id is `-1`. Byte
+`+0x58` is the value the string arm of `_getMemberDisplayName` appends, see the
+[member name getters](../event/group-member-name-getters.md).
+
+## Pending entries and party promotion
+
+STATIC. Kinds 0, 1 and 3 are described on the
+[member rows page](content-group-member-rows.md#what-one-row-becomes). For
+kinds 0 and 1 only the layout id changes. The name fields of this packet are
+ignored.
+
+For kind 3, `0x006CE020` compares the record's actor id with updater `+0x28`.
+On a match it replaces a differing layout id. It also replaces the name id,
+string and both descriptor bytes when the name id (with `-1` read as zero),
+byte `+0x58` or the string differs.
+
+`0x006C7870` then treats a group of kind `0x2711` specially when the matched
+entry was kind 3 (`0x006C7970..0x006C7A28`). The code casts the actor's Lua
+control to `PlayerBase` (RTTI descriptor `0x012BFA48`), not to `CharaBase`. If
+that cast succeeds, the control is the one at Lua manager `+0x0C` or has byte
+`+0x5C` set, and `[control+0x60]` has byte `+0x59` set, the entry becomes kind
+0 with the packet's layout id, and the callback below runs even when no value
+changed. In every other case the callback runs only when the layout id or, for
+kind 3, the name changed.
+
+The layout id is read back by `_getMemberLocation` and by the
+[party map markers](s2c-018d-client-consumer.md#member-lookup-behind-text-and-layout).
 
 ## The pair order
 
@@ -72,7 +114,8 @@ the member actor id.
 
 ## Open
 
-- The meaning of record `+0x14` and `+0x15` and of the entry kind 3 call.
+- The meaning of particular values of record `+0x14`, and whether any other
+  code reads record `+0x15`.
 - Whether a retail capture holds a `0x018B` with a nonzero name id.
 
 ## Reproduction
@@ -86,6 +129,8 @@ ghidra decompile 0x006D6E20
 ghidra memory read 0x00FD41AC 80
 ghidra decompile 0x006C7F50
 ghidra decompile 0x006C7870
+ghidra disasm 0x006CE020 -n 70
+ghidra memory read 0x012BFA48 64
 ghidra decompile 0x00700760
 ghidra decompile 0x006C1C00
 ghidra decompile 0x006CEB40

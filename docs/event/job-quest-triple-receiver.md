@@ -1,261 +1,110 @@
-# JobQuestCompleteTriple receiver
+# JobQuestComplete receiver and staged presentation
 
-This page maps the six-slot `JobQuestCompleteTripleReceiver` and its dispatch
-pattern alongside the six-slot `UserDataReceiver`.
+`JobQuestCompleteTripleReceiver` turns map opcode `0x01A2` into three timed
+script callbacks on a quest actor. It lets the server complete a job quest
+with no NPC interaction.
 
-## TL;DR
+Facts below come from retail 1.23b `ffxivgame.exe`, size `15996808`, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
+`0x00400000`. Addresses are VAs. The listings were read with Ghidra and the
+zword analyzer. Script facts name `xivl-client-scripts` sources.
 
-**`JobQuestCompleteTripleReceiver`** is a 6-slot Receiver wired into
-`Application::Lua::Script::Client::Command::Network::*` (vtable RVA
-`0xc57360`). It introduces a **third dispatch pattern** distinct from
-Pattern A (stack-temporary 2-slot) and Pattern B (heap-allocated
-5-slot) documented in `docs/net/actorimpl-receiver-dispatch.md`:
+## Opcode route
 
-**Pattern C - stack-built receiver dispatched through a 2-step
-success-gated helper.** LuaActorImpl::slot78 stack-builds the
-receiver, then calls `FUN_00785bf0` (a 238-byte central dispatcher)
-that gates twice on different "success byte" globals before invoking
-the receiver's slot-5 real handler. Slot 5 (`FUN_0089e520`) navigates
-into `MyPlayer[+0x110]` (a 36-byte "current job-quest completion
-triple" struct), allocates a new triple, swaps it in, and frees the
-old one.
+| Step | Locator | Observation |
+| --- | --- | --- |
+| Dispatcher | `0x004DC690` | `0x01A2` takes the [element-routed arm](../net/receive-dispatch-ranges.md#element-routed-opcodes), CharaElement slot 9 at `0x0058CCA0` |
+| Element gate | `0x0058CCE5..0x0058CD5D` | When `0x004D8830` returns zero, `0x01A2` is out of range of the reduced switch and is not handled |
+| Case selection | `0x0058D330..0x0058D345` | Index `0x01A2 - 0x0135`, byte table `0x0058D994` value `0x14`, dword table `0x0058D930` |
+| Case arm | `0x0058D612..0x0058D61C` | Passes the packet view plus `0x10` through thunk `0x00575210` |
+| Thunk | `0x00575210` | Calls slot `+0x138` of the bound actor implementation |
+| LuaActorImpl slot 78 | cell `0x00FDFC64`, target `0x0076C690` | Builds the receiver with `0x0089D270` and calls `0x00785BF0` |
 
-## The 6-slot vtable
+## Body
 
-Vtable @ RVA `0xc57360`:
+The constructor copies 24 bytes from the application body to receiver
+`+0x08..+0x1F`. The presenter constructor `0x006DDA90` reads these fields.
 
-| Slot | RVA | Size | Role | Pattern |
-|---:|:---|---:|---|---|
-| 0 | `0x4a1120` | 96 B | **Scalar deleting dtor** - writes vtable, calls parent dtor at `0x7942c0`, optionally `delete this` per heap flag | std MSVC dtor |
-| 1 | `0x49d350` | 112 B | **`New()` factory** - `operator new(0x20)` -> `ctor(this, args)` at `0x49d270` | std MSVC New |
-| 2 | `0x49d3c0` | 13 B | **Sync receive - return success byte** - writes `*out = [0x012c41af]` (the same global success byte used by KickReceiver), `RET 8` | tiny stub |
-| 3 | `0x49d3d0` | 17 B | **Trampoline to slot 5** - `MOV EAX, [ECX]; CALL [EAX+0x14]` (vtable[5]) | virtual chain |
-| 4 | `0x49d3f0` | 3 B  | **`return true` predicate** - `MOV AL, 1; RET` | const predicate |
-| 5 | `0x49e520` | 48 B | **Real handler** - calls `FUN_002f9520` (152 B), the JobQuestObject swapper | dispatch leaf |
+| Body offset | Type | Use |
+| ---: | --- | --- |
+| `+0x00` | u32 | Actor reference, resolved and cast to `QuestBase` |
+| `+0x04` | i32 | `a`, third-step argument |
+| `+0x08` | i8 | `b`, third-step argument |
+| `+0x09..+0x10` | 8 x i8 | Item arguments |
+| `+0x11..+0x17` | 7 bytes | Copied, not read by the presenter |
 
-Plus 3 **non-virtual member functions** sharing the vtable's RTTI
-neighborhood (not in any vtable slot, called by name from
-`FUN_00785bf0` and the LuaActorImpl wrapper):
+INFERRED: the actor reference is the full static actor id of the quest, not
+the bare quest number.
 
-| RVA | Size | Role |
-|:---|---:|---|
-| `0x49d270` | ~0xe0 B | **Ctor** - SEH prolog, calls parent ctor at `0x7942b0` (CommandUpdaterBase), writes vtable `0x1057360`, copies arg into `this+8` |
-| `0x49d2f0` | 72 B | **Stack-temp dtor** - writes vtable defensively, chains to parent dtor at `0x7942c0`. NOT the scalar-deleting variant (no `delete this`). Used by the LuaActorImpl wrapper after the dispatch returns. |
-| `0x49d340` | 15 B | **3-arg "Receive" variant** - same body as slot 2 (`*out = [0x012c41af]; RET`) but `RET 0xc` (cleans 3 args instead of 2). Used by `FUN_00785bf0` as the first success-gate check. |
+## Receiver and presenter
 
-The presence of both a 2-arg (slot 2) AND a 3-arg (FUN_0089d340)
-"return success byte" function - both bodies identical except for
-arg-cleanup count - suggests JobQuestCompleteTriple's interface
-exposes the result-byte query in two calling conventions. Slot 2 is
-for the standard Receiver interface; FUN_0089d340 is for
-`FUN_00785bf0`'s dispatcher convention.
+Slot 5 `0x0089E520` calls `0x006F9520` with receiver `+0x08`. That function
+allocates one `0x24`-byte presenter and stores it at `+0x110` of the player
+object. It cancels and frees a previous presenter first. The presenter is one
+state machine and is not an array of completion records.
 
-## The LuaActorImpl::slot78 wrapper
+MyPlayer slot 4 `0x0070A350` calls the ticker `0x00709EB0` while `+0x110` is
+set, and frees the presenter when the ticker returns true. The ticker switches
+on presenter `+0x0C` through the table at `0x00709EE4`. Time is read with
+`0x009D5725`, which returns whole seconds.
 
-Per `docs/net/actorimpl-receiver-dispatch.md`,
-JobQuestCompleteTripleReceiver dispatches from **LuaActorImpl::slot78
-(FUN_0076c690, 143 B)**:
+| State | Handler | Wait | Action | Next |
+| ---: | --- | --- | --- | ---: |
+| 0 | `0x006DDB30` | Quest actor resolves and byte `+0x7D` from `0x00CC72A0` is set | Record the time | 1 |
+| 1 | `0x006F7FA0` | 1 second | `_onJobQuestCompleteFirst()` | 2 |
+| 2 | `0x006F80D0` | 8 seconds | `_onJobQuestCompleteSecond()` | 3 |
+| 3 | `0x007037E0` | 6 seconds | `_onJobQuestCompleteThird(a, b, i1..i8)` | 4 |
+| 4 | none | none | Ticker returns true | freed |
 
-```c
-void LuaActorImpl::slot78(SomeArg *arg) {  // ECX=this, [EBP+8]=arg
-    char buf[?];
+Each wait is measured from the previous step. A zero item byte is pushed as
+nil.
 
-    /* Build receiver on stack */
-    PUSH arg
-    LEA ECX, [ESP+0x10]                       ; ECX = &stack_receiver
-    CALL 0x0089d270                           ; JobQuestCompleteTripleReceiver::ctor
+## Cancellation
 
-    /* Dispatch through the 2-step gated dispatcher */
-    LEA EAX, [ESP+0xc]                        ; out buffer
-    PUSH EAX
-    PUSH arg
-    ADD EDI, 4                                ; EDI = this+4 (advance into actor state)
-    PUSH EDI
-    CALL 0x00785bf0                           ; NOTE 2-step success-gated dispatcher
+`0x006F7CD0` calls the cancel callbacks for the steps that have not run.
 
-    /* Tear down */
-    LEA ECX, [ESP+0xc]
-    CALL 0x0089d2f0                           ; stack-temp dtor (not scalar-deleting)
-}
-```
+| State | Cancel callbacks |
+| ---: | --- |
+| 0 | none |
+| 1 | `_onCancelJobQuestCompleteFirst`, `Second`, `Third` |
+| 2 | `Second`, `Third` |
+| 3 | `Third` |
 
-Notably, this wrapper **does NOT call the standard Receive method
-(slot 1 of 2-slot Receivers; slot 2 of 5/6-slot)** in the normal way
-- it routes through `FUN_00785bf0` instead. That makes JobQuestComplete
-the first decoded Receiver where the dispatch path doesn't pass
-through the "official" Receive slot.
+A replacing `0x01A2` takes this path. MyPlayer slot 5 `0x00706A50` sets state 4
+before the call, so its teardown runs no cancel callback. A further route,
+`0x008A4410` through `0x006F94D0`, also cancels and clears the presenter. Its
+callers `0x00759BB0` and `0x0075AE30` were not traced to an input.
 
-## FUN_00785bf0 - the 2-step success-gated dispatcher
+The name `_cancelJobQuestCompleteTriple` is registered at `0x00735519`. No
+script in the client corpus calls it. Its native target was not traced.
 
-`FUN_00785bf0` (238 B, RVA `0x00385bf0`) is a generic dispatcher that
-gates twice before doing real work:
+## Script side
 
-```c
-void FUN_00785bf0(LuaSomething *arg0, ReceiverInstance *receiver, BytePtr flag) {
-    /* ECX=arg0, [ESP+34]=arg0, [ESP+38]=flag, [ESP+3c]=receiver */
+`quest/questbaseclass.lua:121-231` forwards each step to the matching
+`onJobQuestComplete*` method and leaves the three cancel methods empty.
+The third step also does this before it calls
+`onJobQuestCompleteThird`:
 
-    char gate1_byte, gate2_byte;
-    bool gate1_passed = false;
+1. Runs player scheduler `0x04000BDE`.
+2. Calls `openQuestRewardWidget(questId, a, b, items...)`. The widget opens in
+   mode 2, which sets an 8 second timer finish
+   (`widget/ask/questrewardwidget.lua:11-174`).
 
-    /* Navigate from arg0 to engine context root, then to per-LuaEngine registry */
-    engine_root = navigate_engine_root(arg0);  // CALL 0x00cc7510, same trampoline as KickReceiver
-    registry = engine_root[0][+4][+0xf4];      // load registry pointer
+In `setRewardData` (`widget/ask/questrewardwidget.lua:242-546`):
 
-    /* Skip dispatch if registry is empty */
-    if (registry[+0x10] != NULL) goto skip;
+- `a` is the number shown by reward types -13 (text 5052) and -16 (text 5061).
+  INFERRED: it is the experience amount.
+- `b` is a 1-based column choice. The value column is `base + 5 + (b - 1)` of
+  `questNewReward`, with a fall back to `base + 5` when the value is negative.
+- Each item argument is a 1-based block ordinal. A block has 13 columns.
 
-    /* GATE 1: call receiver's 3-arg "Receive" via FUN_0089d340 */
-    receiver->vtable[?](&gate1_byte, arg0, flag);  // CALL 0x0089d340
-    if (gate1_byte != *GLOBAL_SUCCESS_BYTE_1)      // CMP AL, [0x012c41af]
-        goto skip;
-    gate1_passed = true;
+Fourteen job quest scripts under `quest/scenario/` implement the first and
+second methods. The first opens a public information dialog and the second
+opens `showGetJobAbilityWidget`. Twelve of them implement the third method,
+which calls `showEventBeforeNpsLS`.
 
-skip:
-    if (!gate1_passed) goto cleanup;
+## Limits
 
-    /* GATE 2: call receiver->vtable[?] */
-    receiver->vtable[?](&gate2_byte, arg0);        // CALL 0x00794250
-    if (gate2_byte != *GLOBAL_SUCCESS_BYTE_2)      // CMP DL, [0x012c3120]
-        goto cleanup;
-
-    /* Real work - both gates passed */
-    EAX = receiver->vtable[?](arg0);               // CALL 0x00794240
-    registry->vtable[?](EAX, ...);                  // CALL 0x00785570
-
-cleanup:
-    ...
-}
-```
-
-Two global "success byte" sentinels are involved:
-
-| Byte | Where | Role |
-|---|---|---|
-| `[0x012c41af]` | KickReceiver identifies this as the **default kick result byte** | Gate 1 - "did the first-pass check succeed?" |
-| `[0x012c3120]` | New - not yet documented elsewhere | Gate 2 - "did the second-pass check succeed?" |
-
-The 2-step gate is consistent with a JobQuestComplete update needing
-to: (1) verify the player is in a valid state to receive a quest-
-complete update (gate 1 - e.g. "is the player even loaded?"), (2)
-verify the update applies to this player's current job (gate 2 - e.g.
-"is the player currently the job whose quest just completed?"), then
-do the actual triple swap.
-
-## The real handler - slot 5 -> FUN_002f9520
-
-Slot 5 (`FUN_0089e520`, 48 B) is a thin wrapper:
-
-```c
-void slot5(this, arg0) {
-    /* Navigate the LuaEngine context root */
-    EAX = navigate_engine_root(arg0);     // FUN_00cc7510
-    ECX = EAX[0][+4][+0xc];               // load the JobQuest manager
-
-    /* Hand off to the actual processor */
-    FUN_002f9520(this+8, arg0);           // NOTE real work
-}
-```
-
-**`FUN_002f9520` (152 B, RVA `0x002f9520`)** is the actual processor.
-Body summary:
-
-```c
-void FUN_002f9520(receiver_state *state, void *arg0) {
-    /* Allocate a 36-byte JobQuestObject */
-    JobQuestObject *new_obj = operator new(0x24);      // PUSH 0x24; CALL 0x5d1b35
-
-    if (new_obj != NULL) {
-        /* Initialize the new triple */
-        new_obj_init(new_obj, state[+0x24], state[+0x28]);   // CALL 0x2dda90
-    } else {
-        new_obj = NULL;
-    }
-
-    /* Read the existing triple (stored at the LuaEngine's m_field_110) */
-    JobQuestObject *old_obj = engine[+0x110];  // (offset relative to bound base)
-
-    if (new_obj == old_obj) return;
-
-    if (old_obj != NULL) {
-        /* Deinit + free the old one */
-        old_obj->deinit();                  // CALL 0x2f7cd0
-        operator delete(old_obj);           // CALL 0x5d1b17
-    }
-
-    /* Install the new triple */
-    engine[+0x110] = new_obj;
-
-    return;
-}
-```
-
-So the per-update lifecycle:
-1. Server emits a packet that resolves to `JobQuestCompleteTripleReceiver`
-2. LuaActorImpl::slot78 stack-builds the receiver
-3. `FUN_00785bf0` gates twice, then invokes slot 5 indirectly through
-   slot 3's vtable trampoline -> slot 5 -> `FUN_002f9520`
-4. `FUN_002f9520` allocates a fresh 36-byte JobQuestObject, swaps it
-   into `engine[+0x110]` (replacing any existing one), and deletes
-   the old object's memory
-5. LuaActorImpl::slot78 destructs the stack receiver and returns
-
-## What is the 36-byte JobQuestObject?
-
-The name "JobQuestCompleteTriple" + 36 bytes = strongly suggests
-**3 x 12-byte entries**, each entry being one completed job quest
-(e.g. (jobId: u32, questId: u32, completionFlags: u32) - 12 bytes
-each, 36 total).
-
-Cross-reference: in FFXIV 1.x, each Discipline of War/Magic job has
-a "Job Quest" line - the Triple naming probably refers to the
-"current + previous + 2-back" or "3 most recent" completed quests
-displayed somewhere in the UI (e.g. on the character page or
-nameplate). The "3 most recent" pattern is common in FFXIV's UI.
-
-The deeper structural confirmation comes from the binding being on
-`MyPlayer` (local-player only) - JobQuest history is per-player, not
-broadcast to other actors.
-
-## Architectural insight - Receiver dispatch pattern C
-
-This decomp introduces a third dispatch pattern alongside A and B
-from `docs/net/actorimpl-receiver-dispatch.md`:
-
-| Pattern | Examples | Receiver lifetime | Dispatch path |
-|---|---|---|---|
-| A (2-slot) | SetEventStatus, ChangeSystemStat, ... (24+) | Stack temporary | `LuaActorImpl::slotN` -> ctor -> `Receive` (slot 1) -> dtor |
-| B (5-slot) | Kick, Start, End event lifecycle | Heap allocated | `LuaActorImpl::slot56-58` -> `new` -> slot 1 (factory) keeps it; slot 2 (`Receive`) invoked later by event lifecycle |
-| **C (6-slot) JobQuestCompleteTriple** | This receiver | **Stack temporary** | `LuaActorImpl::slot78` -> ctor -> **`FUN_00785bf0` (2-step gate)** -> conditional slot 5 (via slot 3 trampoline) -> dtor |
-
-Pattern C is structurally a hybrid: it allocates like Pattern A but
-dispatches through an additional success-gated helper that knows how
-to talk to the LuaEngine's per-receiver registry. The presence of two
-distinct global success-byte sentinels (`0x012c41af` + `0x012c3120`)
-plus the gated invocation suggests JobQuestComplete is a **player-state-update
-receiver that needs to verify the update applies before processing**
-- hence the 2-step verification.
-
-UserDataReceiver is also 6-slot but uses Pattern A, confirming that vtable
-size alone does not determine dispatch shape.
-
-## Cross-references
-
-- `docs/net/receiver-class-inventory.md` - the 43 Receivers
-  + their vtable RVAs; JobQuestCompleteTriple is listed as
-  `0xc57360`, 6 slots)
-- `docs/net/actorimpl-receiver-dispatch.md` - the
-  LuaActorImpl/NullActorImpl 90-slot dispatch model; this Receiver
-  occupies slot 78)
-- `docs/event/kick-order-event-receiver.md` - KickReceiver
-  decomp - source of the `[0x012c41af]` "default success byte"
-  identification; same global is used as Gate 1 in `FUN_00785bf0`)
-- `docs/net/network-dispatch-paths.md` - the structural
-  pattern this Receiver fits into - dispatch through a sibling class,
-  not through a per-opcode vtable)
-- `asm/ffxivgame/0049d270_FUN_0089d270.s` - ctor
-- `asm/ffxivgame/0049d2f0_FUN_0089d2f0.s` - stack-temp dtor
-- `asm/ffxivgame/0049d340_FUN_0089d340.s` - 3-arg success-byte variant
-- `asm/ffxivgame/00385bf0_FUN_00785bf0.s` - the 2-step success-gated
-  dispatcher
-- `asm/ffxivgame/002f9520_FUN_006f9520.s` - `FUN_002f9520`, the
-  JobQuestObject swapper at `MyPlayer[+0x110]`
+All results are static. No packet capture of `0x01A2` and no live client run
+were used. The receiver gate in `0x00785BF0` and its registry were not mapped
+to a player-visible condition.
