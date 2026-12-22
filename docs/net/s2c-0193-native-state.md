@@ -228,8 +228,10 @@ reach that teardown. These sites alone do not close its early setup/release
 balance. The effective D and context at each call, successful binding before
 post, pointer lifetime and Desktop latch state require current ownership.
 The [same-zone continuation](seam-layout-staging.md#same-zone-continuation-through-stage-12)
-owns the separate phase gates. Further effects of `0x006F94D0`,
-`0x00703F60` and `0x0075B4C0` remain outside this finding. No ordinary
+owns the separate phase gates. The
+[event warp gate](../event/event-cancel-routes.md#warp-gate-at-g0x1e) records
+the event effects of `0x006F94D0` and `0x00703F60`. Their other effects and
+`0x0075B4C0` remain outside this finding. No ordinary
 Play timing, input readiness or live callback recipient is established.
 
 The slot cells, RTTI locators, callback literals and cited instruction ranges

@@ -71,12 +71,25 @@ nil.
 | 3 | `Third` |
 
 A replacing `0x01A2` takes this path. MyPlayer slot 5 `0x00706A50` sets state 4
-before the call, so its teardown runs no cancel callback. A further route,
-`0x008A4410` through `0x006F94D0`, also cancels and clears the presenter. Its
-callers `0x00759BB0` and `0x0075AE30` were not traced to an input.
+before the call, so its teardown runs no cancel callback.
+
+A warp of the local player also takes it. The pre warp gate `0x008A4410`
+calls `0x006F94D0`, which runs `0x006F7CD0`, frees the presenter and clears
+`+0x110` before it looks at the warp state word
+(`0x006F94D4..0x006F94F5`). The values that keep the
+[event gate](event-cancel-routes.md#warp-gate-at-g0x1e) open therefore still
+cancel the presenter. The callers `0x00759BB0` and `0x0075AE30` are the
+LuaActorImpl and NullActorImpl
+[pre warp slots](../net/s2c-0193-native-state.md#charaelement-implementation-and-current-control-owner).
+INFERRED: a warp during the sequence drops the steps that have not run,
+including the reward widget step.
 
 The name `_cancelJobQuestCompleteTriple` is registered at `0x00735519`. No
-script in the client corpus calls it. Its native target was not traced.
+script in the client corpus calls it. MyPlayer vtable slot 122 (cell
+`0x00FD7A44`) is `0x006F95F0`, which cancels, frees and clears the presenter
+the same way and does not touch the event gate. That the name binds to this
+slot is the inference recorded in
+`xivl-client-structs:manifests/symbols.json`.
 
 ## Script side
 

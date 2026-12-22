@@ -228,8 +228,9 @@ STATIC. For a Block condition:
   sent.
 
 When a stage displaces an older pending record whose slot 3 is nonzero, the
-client also builds a record through `0x0075E3A0` (`0x0089746A`). The setter of
-the manager reject-all byte `+0x1E` is UNKNOWN.
+client also builds a record through `0x0075E3A0` (`0x0089746A`). The
+[warp gate](event-cancel-routes.md#warp-gate-at-g0x1e) sets the manager
+reject-all byte `+0x1E`.
 
 ## Lua callbacks
 
@@ -338,7 +339,7 @@ ends an emote block with type 3 and selector 0 is INFERRED.
 - Removal of emote conditions, and the effect of the conditional implementation
   reset.
 - Any range or facing rule, and any animation of a matched emote.
-- The setter of manager `+0x1E` and the writer of target byte `+0x5D`.
+- The writer of target byte `+0x5D`.
 
 ## Reproduction
 

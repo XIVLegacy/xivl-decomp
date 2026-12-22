@@ -275,6 +275,79 @@ own the transitions, and the
 hold the c001 counts. A block has its own timeline. ClipSyncClip and KillClip
 indexes address the [list of all clips](#clip-index-word) of the scheduler.
 
+## Skip state
+
+STATIC. `S+0xc8` is the skip mode. Four setters store it only when it is 0, so
+the first request wins until the scheduler end clears it (`0x00a1e9c9`).
+
+| Value | Setter | CutSceneObject caller |
+| ---: | --- | --- |
+| 1 | `0x00a1c5e0` | Slot 45 `0x00a03a20`, and slot 49 `0x00a03ac0` when S+0xc4 is not 2 |
+| 2 | `0x00a1c620` | Slot 46 `0x00a03a40`, slot 49 when S+0xc4 is 2, and the prompt and message clips (`0x00813bd3`, `0x008144ce`, `0x00814dac`) |
+| 3 | `0x00a1c600`, which also stores a block name at S+0xcc | Slot 44 `0x00a03a00` |
+
+A general setter `0x00a1b770` has the same first writer test.
+
+Every nonzero value keeps a clip with bit 2 of `u8(D+0x0b)` from
+[beginning](#begin). The other effects differ.
+
+### Mode 1
+
+The update routine `0x00a1f3c0` tests for 1 at `0x00a1f465`. On each such pass
+it ends the running clips through `0x00a1c6e0(S+0x38)` and then calls the next
+block routine `0x00a1e820` (`0x00a1f46e..0x00a1f47b`).
+
+`0x00a1c6e0` calls slot 3 and slot 4 only on a clip in state 2 whose phase
+word is 0 or 2. The end loop of `0x00a1e820` applies the same test
+(`0x00a1e953..0x00a1e99a`). A clip held in phase 1 is on the separate held
+list and gets neither call on these two paths.
+
+In mode 1 `0x00a1e820` does not follow a block transition
+(`0x00a1e8c9..0x00a1e926`):
+
+1. When bit 0 of block data `+0x1a` is set on the current block, the scheduler
+   ends.
+2. Otherwise, when that bit is set on the block of the last block instance,
+   the scheduler changes to that instance.
+3. Otherwise the scheduler ends.
+
+Block vtable `0x01098ac8` slot 6 `0x00a2b150` reads bit 0 and slot 5
+`0x00a2b140` reads bit 1.
+
+### Modes 2 and 3
+
+Both take the transition path of `0x00a1e820`. A block with no transitions
+then uses the three steps above, as it does for any nonzero mode. Mode 2 also
+repeats the transition past every block with bit 1 of block data `+0x1a`
+(`0x00a1e858..0x00a1e89f`), and writes 0 to byte S+0xe8 when bit 0 of S+0x91
+is set and S+0x4c is above 0 (`0x00a1f50a..0x00a1f522`). In mode 3 the block
+change `0x00a1e710` compares the new block name with S+0xcc and clears the
+mode on a match. The nonzero mode reactions of single clip classes are on the
+payload pages.
+
+### Shipped blocks and prompts
+
+OBSERVED with a local walk of the 689 schedulers below `client/cut`, which is
+not tracked. Bit 0 is set on one block, block 5 of
+`rad0w502/rad0w502`, which the last of its 10 block instances names. Bit 1 is
+set on block 8 of `man0g020` and block 5 of `rad0r402`. Bit 2 of
+`u8(D+0x0b)` is set on 9 MotionClip records and 1 SetPosClip record.
+
+A [prompt clip](../event/cutscene-prompt-and-return-register.md) with
+`u8(D+0x20)` of 0 is in phase 2, so a mode 1 skip while it runs calls its
+slot 3 and writes its stored value. The RaptureAskClip constructor sets that
+value to -1 (`0x008145bf`). With `u8(D+0x20)` nonzero the clip is in phase 1
+and writes no register.
+
+INFERRED: in shipped cuts a mode 1 skip begins no later prompt clip. It ends
+the scheduler, or in `rad0w502` moves to a block with no Ask record. A
+register that a skipped prompt would have written can keep its setup value.
+
+Mode 2 does not satisfy the mode 1 test. INFERRED: after a clip sets mode 2, a
+later skip request through these setters is ignored until the scheduler ends.
+
+UNKNOWN: which input calls slots 45 and 49, and the meaning of S+0xc4.
+
 ## RaptureActorBindClip phases
 
 STATIC, from `ghidra` CLI disassembly and Capstone decoding of the pinned image.
