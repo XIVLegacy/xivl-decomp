@@ -23,6 +23,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Self record control A on the recomp build](actor/recomp-self-control-a.md)
 - [Character movement displacement branch](actor/character-movement-displacement.md)
+- [Local actor wall collision and falling](actor/local-actor-collision-and-fall.md) -
+  The character proxy sweep, capsule, segment budget, shape admission, contact
+  response, ground settle and what lowers the local actor.
 - [CharaActor ground placement acceptance](actor/ground-placement-acceptance.md)
 - [Chara look-at records and their consumers](actor/chara-look-at-consumers.md)
 - [LookAtIKObject record, goal and step](actor/look-at-ik-record-and-solver.md)
@@ -62,6 +65,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Locomotion motion bank census](actor/locomotion-bank-census.md)
 - [Locomotion wire move states](actor/locomotion-wire-move-states.md)
 - [Remote actor auto-move](actor/remote-actor-auto-move.md)
+- [Remote actor chase gate](actor/remote-actor-chase-gate.md) -
+  Which actors reach the chase step, the path mover state and other gate tests,
+  turning while chasing, the stop profile and the timestep split.
+- [Position report 0x00CA cadence and gates](actor/position-report-cadence.md) -
+  The periodic report's frame accumulator, the actor and element states that
+  suppress it, its position and heading sources and the two single reports.
 - [Non-player appearance census](actor/non-pc-appearance-census.md)
 - [Atomos and Deepvoid presentation](actor/atomos-deepvoid-presentation.md)
 - [Actor battle regimen](actor/battle-regimen.md)
@@ -148,7 +157,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Grand Company and exchange catalogs](event/grand-company-exchanges.md)
 - [Instance-raid widget lifecycle](event/instance-raid-widget-lifecycle.md)
 - [Inn position record continuation](event/inn-position-record.md)
-- [JobQuestCompleteTriple receiver](event/job-quest-triple-receiver.md)
+- [JobQuestComplete receiver and staged presentation](event/job-quest-triple-receiver.md)
 - [KickClientOrderEvent receiver](event/kick-order-event-receiver.md)
 - [Notice target staging and widget lifetime](event/notice-widget-lifetime.md)
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
@@ -484,6 +493,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
 - [Weather light curve container shape](resource/weather-light-curve-container-shape.md)
 - [Zone lighting source and time of day](resource/zone-lighting-source-and-time-of-day.md)
+- [Eorzea clock source](resource/eorzea-clock-source.md)
+- [Weather runtime operands and defaults](resource/weather-runtime-defaults.md)
 - [City seasonal root effects](resource/city-seasonal-root-effects.md)
 - [Limsa fireworks scheduler bindings](resource/limsa-fireworks-scheduler-bindings.md)
 - [SCB parsing and clip construction](resource/scb-clip-factory-composition.md)

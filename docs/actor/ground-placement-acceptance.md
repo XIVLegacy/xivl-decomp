@@ -122,7 +122,9 @@ kept. This slot has no rise limit.
   bit `0x200`, when a placement reaches the dispatch.
 - UNPROVED: that the position at `H+0x10` on the first update after a placement
   is the received one.
-- UNPROVED: the value and meaning of `s`.
+- UNPROVED: the meaning of `s`. The
+  [collision page](local-actor-collision-and-fall.md) reads its value as 0.05
+  and finds no other writer.
 - UNPROVED: what `u32(C+0x118)+0x78` and `0x006245D0` select.
 - UNPROVED: no run of the retail client was observed.
 
