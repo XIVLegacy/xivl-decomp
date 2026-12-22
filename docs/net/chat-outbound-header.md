@@ -71,9 +71,10 @@ were not reopened; this finding does not prove successful transmission.
 
 `xivl-client-structs:manifests/structs.json#BCS-S-0373` and its C475 method
 record own the complete 40-byte application for World serverbound `0x0002`.
-The callback producer `0x004DF9A0` writes a zero leading dword and 36 supplied
-bytes. The dedicated producer `0x00DB4020` writes leading `0x00003C6B`.
-They use the same Chat constructor value 2 and size `0x38`; the header store
+The callback producer `0x004DF9A0` writes a zero leading dword, 32 static
+bytes and leaves the last 4 bytes unwritten, as detailed in the
+[chat connection lifecycle](chat-connection-lifecycle.md#game-opcode-0x0002-client-to-server).
+The dedicated producer `0x00DB4020` writes leading `0x00003C6B`. They use the same Chat constructor value 2 and size `0x38`; the header store
 above supplies its numeric opcode binding. This statically implies a
 56-byte game message and 72-byte actor-wrapped subpacket, not a new captured
 witness. The supplied block does not authenticate individual identity fields
