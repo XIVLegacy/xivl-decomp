@@ -138,6 +138,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [WorldMaster](actor/world-master.md)
 - [Main state native reads](actor/main-state-native-reads.md)
 - [Status record slot and system flag reads](actor/status-record-slot-reads.md)
+- [Status timer values](actor/status-timer-values.md)
 
 ## Events and quests
 
@@ -156,6 +157,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Director and quest hierarchy](event/director-quest-hierarchy.md)
 - [EndClientOrderEvent receiver](event/end-order-event-receiver.md)
 - [Event base callback arguments and admission](event/event-base-callback-arguments.md)
+- [Event cancel routes and the warp gate](event/event-cancel-routes.md)
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)
@@ -304,6 +306,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Zone link keepalive and failure](net/zone-link-keepalive.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
+- [Lobby login queue](net/lobby-login-queue.md)
+- [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
 - [Signed delta helper](net/dispatch-delta-helper.md)
@@ -779,6 +783,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Item sheet fields of the item record](script/item-sheet-record-fields.md)
 - [Item package client model](script/item-package-client-model.md)
 - [Native action equip widget: command sheet reads and list filter](script/native-action-equip-widget.md)
+- [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
 
 ## Type notes
 

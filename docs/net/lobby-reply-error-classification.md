@@ -25,7 +25,11 @@ For `.?AVCharaMakeOperation@LobbyClient@Network@Application@@`, table
 `0x01127FD4`, slot 2 is `0x00DAD7B0`. It takes the application bytes at
 subpacket `+0x10` and continues only when their first dword equals operation
 `+0x0C`. It builds this error record and passes it to virtual `+8` of the
-callback object at operation `+0x34`, then sets the state to 4.
+callback object at operation `+0x34`, then sets the state to 4 and returns
+zero. For a zero return `0x00DAD8F0` then rewrites state 4 to 3
+(`0x00DAD930..0x00DAD944`). The lobby login, service login, character and game
+login tables `0x01127FA4`, `0x01127FBC`, `0x01127FD4` and `0x01127FEC` all hold
+`0x00DAD7B0` in slot 2.
 
 | Record field | Source in the application bytes |
 | --- | --- |
@@ -35,7 +39,8 @@ callback object at operation `+0x34`, then sets the state to 4.
 | `textId` at `+0x60` | u16 at `+0x10` |
 
 `0x00DA44E0` and `0x00DA87C0` report a client timeout through the same
-callback slot with `textId` 13001 and the string `TIMEOUT`.
+callback slot with `textId` 13001 and the string `TIMEOUT`. Their limits are in
+[lobby client timing](lobby-client-timing.md).
 
 ## Callback classification
 
@@ -47,7 +52,7 @@ case.
 
 | Condition | Effect |
 | --- | --- |
-| `textId` 13002 and `errorCode` 1007 | stores `status` at B `+0x418C` |
+| `textId` 13002 and `errorCode` 1007 | stores `status` at B `+0x418C`, the [login queue](lobby-login-queue.md) |
 | `errorCode` 1002 to 1006, or 3035 | stores `errorCode` at B `+0x1BB0` and raises no dialog |
 | `textId` 13001, 13009, 13010 or 13011, `errorCode` 5003 | raises row 13100 |
 | Same `textId` values, `errorCode` 1012 | raises row 13101 |
@@ -86,6 +91,32 @@ and the
 [dial refusal page](lobby-dial-refusal-and-error-text-suffix.md#selector-command-and-busy-flag-consumers).
 Rows 13004 and 13005 therefore lead back to name entry. The row texts are
 listed in `xivl-client-data:docs/boot-select-and-error-rows.md`.
+
+## Dialog result destinations
+
+`0x006B2710` receives the row of the closed dialog.
+
+| Row | Arm | Effect |
+| --- | --- | --- |
+| 13000 to 13003, 13006 to 13011 | `0x006B2793` | TitlePhase, selector 1 |
+| 13004, 13005 | `0x006B27C5` | NamePhase, selector `0x15` |
+| 11002, 12001 | `0x006B2738` | calls `0x0044CB30`, then `0x004D71F0` |
+| 15000 to 15002 | `0x006B2830` | returns with no effect |
+| every other row, including 13100 and 13101 | `0x006B2805` | calls `0x004D71F0` |
+
+`0x004D71F0` receives B `+0x04` and sets its byte `+0x504`, the latch of the
+[Rapture container walk gates](rapture-walk-gate-state.md#byte-0x504). The
+container step then returns zero, and the Rapture update `0x004B3C50` returns
+that value (`0x004B3DE5`, `0x004B3E42`).
+
+The English `xtx/_text_error` row 13101 reads `A version update is required.
+Select Accept and launch FINAL FANTASY XIV again.` and row 13100 reads
+`The lobby server connection has encountered an error.`. The resource files
+are recorded in `xivl-client-data:docs/boot-select-and-error-rows.md`.
+
+INFERRED. The client ends after either dialog is accepted. So `errorCode` 1012
+with `textId` 13001, 13009, 13010 or 13011 asks for a relaunch, and
+`errorCode` 5003 with the same values also ends the client.
 
 ## Name confirmation result
 
@@ -160,7 +191,8 @@ black background. Leaving to the title screen and entering again drew it.
 - Whether a later Show of BootupBg exists outside the traced NamePhase arm.
 - Whether another writer of B `+0x1BB0` can run while the name command is
   pending.
-- The handling of the same fields by operations other than character creation.
+- The handling of the parsed fields by callbacks other than
+  `RaptureLobbyCallback`.
 
 ## Reproduction
 
@@ -173,6 +205,9 @@ ghidra disasm 0x004D3390 -n 40
 ghidra disasm 0x006A43D0 -n 20
 ghidra disasm 0x006B2710 -n 30
 llvm-objdump -d --start-address=0x6B2793 --stop-address=0x6B27F7 ffxivgame.exe
+ghidra disasm 0x006B2738 -n 14
+ghidra disasm 0x006B276A -n 75
+ghidra disasm 0x004D71F0 -n 5
 ghidra disasm 0x006B0C90 -n 40
 ghidra disasm 0x006B0DDE -n 12
 ghidra disasm 0x00866640 -n 80

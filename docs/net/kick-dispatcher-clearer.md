@@ -243,9 +243,10 @@ pending/active-entry work on the nonzero path. Its callers at
 arguments 1 and 0 respectively. The constructor
 at `0x00895f50` explicitly initializes that byte to zero at
 `0x00895fbc`; `MyPlayer` slot 3 at `0x006e3440` replaces the
-`+0xf8` pointer with a new instance. These static paths do not identify
-which runtime call, if any, set or cleared the gate during the historical
-kick sequence.
+`+0xf8` pointer with a new instance. The
+[warp gate](../event/event-cancel-routes.md#warp-gate-at-g0x1e) records the
+two callers. These static paths do not identify which runtime call, if any,
+set or cleared the gate during the historical kick sequence.
 
 ### Reusable findings + key addresses
 

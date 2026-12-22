@@ -62,8 +62,20 @@ the corresponding internal scene-packet ID `0x29`.
 For flag zero only, the wrapper calls `0x004D7310` on `[C+0x7C]`.
 If its returned pointer is nonnull, it calls `0x00563920` with that receiver
 and C as its argument. This is the CharaElement pointer, without an actor-ID
-load at this call site. These helper bodies were not inspected; their
-complete behavior is not inferred from the pointer argument.
+load at this call site. `0x00563920` is the
+[object release](target-lock-decide-senders.md) of the TargetElement. It
+unlocks when the lock holds C and selects null on every cursor whose target is
+C.
+
+Indices 1 and 3 are the flag zero rows. INFERRED: a change to one of them
+removes the local player's lock and cursor selection on that actor, in
+addition to showing no icon. Indices 0 and 5 show no icon and do not release
+it. A second wrapper, `0x005882B0`, performs the same release when its first
+argument is zero and posts the record only when its second argument is
+nonzero.
+
+UNKNOWN: the consumer of the `{1,flag}` record, and whether the flag also
+stops a later selection of the actor.
 
 Finally, it loads the table's u32 at entry `+4`, replaces the incoming
 stack argument with that value and tail-jumps through virtual slot 7 at
