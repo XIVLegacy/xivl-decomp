@@ -174,7 +174,7 @@ The SEQ_005 cinematic packet sequence has this classification:
 | `0x012F` Kick | 56 | KickClientOrderEventReceiver | **B** (heap-alloc, 5-slot) | `actor[+0x5c] != 0` + 3-way state machine on `context_root[+0x128]/[+0x12c]` |
 | `0x0130` RunEventFunction | 57 | StartServerOrderEventFunctionReceiver | **B** | `0x0089E8E0` dependency vector: empty admits; otherwise the reverse pass reads registry entry byte `+0x7D` through `0x00CC72A0` |
 | `0x0131` EndEvent | 58 | EndClientOrderEventReceiver | **B** | 102-case dispatcher, 12 active types |
-| `0x0136` SetEventStatus | 48 | SetEventStatusReceiver | **A1.1** (unguarded cast to `NpcBase`) | If actor isn't NpcBase, handler dispatches with NULL -> silent no-op |
+| `0x0136` SetEventStatus | 48 | SetEventStatusReceiver | **A1.1** (unguarded cast to `NpcBase`) | If actor isn't NpcBase, types 1 to 3 fault on the null actor; [other types return](set-event-status.md#apply) |
 | `0x016B` SetNoticeEventCondition | (no LuaActorImpl slot - owned by event handler) | SetNoticeEventConditionReceiver | **A1.0** (guarded cast to `DirectorBase` with fallback to `ActorBase[+0x118]`) | If actor isn't DirectorBase, writes to `ActorBase[+0x118]` instead (the "orphaned conditions" hypothesis) |
 | `0x0166..0x016A` SetPushEventCondition* | (no LuaActorImpl slot) | SetPushEventConditionWith*Receiver | **A2.1** (pack-and-forward geometry to `FUN_006f2bxx`) | None - always runs |
 
@@ -183,7 +183,8 @@ For the SEQ_005 hang, the critical conditions are:
 - **Kick (`0x012F`)**: `+0x5c` flag plus
   `context_root[+0x128/+0x12c]` state. The clearer is
   `MyPlayer::vtable[66]`; see `docs/net/kick-dispatcher-clearer.md`.
-- **SetEventStatus (`0x0136`)**: silent no-op if the target is not NpcBase.
+- **SetEventStatus (`0x0136`)**: no-op for an unknown type or name. A non-NpcBase
+  target with type 1 to 3 [faults](set-event-status.md#apply).
 
 ## Cross-references
 
