@@ -252,14 +252,11 @@ which a virtual call on a queued receiver reaches. The NullActorImpl
 cells `0x00FE02F8` and `0x00FE02FC` (slots 19 and 20) point at the factories
 `0x007617B0` and `0x00761860`, which construct a receiver and queue it
 (`0x007945A0`). So the first write of the gate byte of a trigger-box condition
-needs a call through slot 19 or 20 of an actor implementation. No static
-call site of those two slots was identified. The 22 functions other than
-`0x00894D30` that call the handle maker `0x0057AB60` were decompiled and none
-of them calls through offset `0x4C` or `0x50`. Decompiled sites of the load
-form scan (`0x00590BB0`, `0x00592600`, `0x005E39F0`, `0x0062BF30`,
-`0x0062C390`, `0x006236B0`, `0x00A714D0`) are list, widget and interface
-calls and none passes two stack pointers to an actor implementation. The
-`0x4C` and `0x50` site sets (597 and 576 in `.text`) were not exhausted.
+needs a call through slot 19 or 20 of an actor implementation.
+`0x00574C98..0x00574CA3` calls slot 19 (`[vtbl+0x4C]`) and `0x00574D18..0x00574D23` calls slot 20
+(`[vtbl+0x50]`), reached from MapObjectForChara slot 5 (`0x007949D0`) through
+`0x00588AC0` and `0x00588AE0`, see [Trigger box](push-condition-containment.md#trigger-box). What posts
+the map command stays unproved.
 
 STATIC, start request. `0x006ED200` also looks up the trigger-box condition by
 tag (`0x0071D7B0`, matcher `0x00892930`, which requires status 1, `+0x61` equal
@@ -294,23 +291,17 @@ no enter or leave hook, and cells 3 and 4 return object fields.
 ## Circle gate shape
 
 STATIC. The circle conditions have the same gate shape as the trigger-box ones,
-so the missing gate writer is shared by both. The status apply `0x00894D30`
+so both kinds need a first gate writer outside the status apply. The status apply `0x00894D30`
 requires `+0x62` non-zero for its circle transitions as well (`bVar1` and `bVar3`
 paths calling `0x008A41E0` and `0x008A4150`). The circle apply routines reach the
 circle start request `0x006ED140` through `0x006ED560` (from `0x008A41E0`,
 `0x008A4237`) and `0x006ED2D0` (from `0x008A4150`, `0x008A41A7`), and
 `0x006ED140` is the only caller of the circle gate write `0x0071D840` besides the
 unreferenced wrapper `0x006E9A60`. Retail uses circle push conditions
-(s2c `0x016F`), so the circle gate also has a first writer that is not among
-the status apply paths. The actor implementation vtables hold the trigger-box
-receiver factories at slots 19 and 20 (`NullActorImpl` base `0x00FE02AC`,
-`LuaActorImpl` base `0x00FDFB2C`). A scan of `.text` for direct calls `FF /2`
-with a disp8 found none for slot 19 (`0x4C`) and slot 18 (`0x48`) and two for
-slot 17 (`0x44`, at `0x004D6F2D` and `0x0061275D`, not read). The load form
-scan for `0x4C` has 597 sites in 385 functions. The 18 of them that call with
-two arguments were read as decompiler text and the ones at `0x007CBCC0`,
-`0x00C0F4B0` and `0x00CD4EE0` are not receiver factories. The remaining sites
-were not read one by one.
+(s2c `0x016F`). Their first gate writer is the element edge: the CharaElement
+containment and edge passes (`0x0058B1B0`, `0x0058AEF0`) call implementation
+slots 17 and 18, which reach `0x0071D840` through `0x006ED2D0` and
+`0x006ED560`, see [From edge to event](push-condition-containment.md#from-edge-to-event).
 
 ## Unknowns
 
@@ -334,14 +325,12 @@ were not read one by one.
   `0x0058BF60`, and the door contract's `door` and `tb01` strings are only the
   tag. Where a box size, position or the player test would come from is not
   found.
-- UNKNOWN: which event first writes the gate byte `+0x62` for a trigger-box
-  condition. The writers above need either a prior receiver apply, which
-  itself needs the gate on the status route, or a call through slot 19 or 20
-  of an actor implementation, whose caller is not found (see gate
-  reachability). `0x006E9A90` has no reference at all.
-- UNKNOWN: the producer of slot 19 and 20 calls. The client also carries a
-  layout trigger-box subsystem (next section), so a client side box test is
-  not excluded, but nothing traced joins it to those slots.
+- UNKNOWN: what posts the map object command whose arm reaches slots 19 and 20,
+  and so writes the gate byte `+0x62` of a trigger-box condition first (see gate
+  reachability). The client also carries a layout trigger-box subsystem (see
+  Layout trigger-box classes), so a client side box test is not excluded, but
+  nothing traced joins it to that command. `0x006E9A90` has no reference at
+  all.
 - UNKNOWN: whether a status of 0 or 1 means inside. The code treats 1 as the
   state a transition into fires the enter receiver for. The 46 tracked s2c
   `0x0136` samples split into 30 (status 1, type 1), 15 (status 1, type 2) and

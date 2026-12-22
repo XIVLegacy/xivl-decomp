@@ -536,14 +536,12 @@
   },
   "unresolved": [
     "unit of the elapsed integer in the update argument, so the seconds per dt unit and the blend duration in seconds",
-    "look-at point: the object vector from 0x00664100 through the actor vtable slots +0x88, +0x94 and +0x9C",
-    "key 0 and key 4 follow logic in 0x007F3BA0 and 0x007F7260, including the radius changes through the setter calls at 0x007F40CE and 0x007F727F",
-    "payload and effect of command 0x29, the middle-button drag",
-    "collision margin: the query helpers 0x00613880 and 0x006141E0 depend on runtime geometry through 0x00AF94D0",
+    "actor state named by each C+0x1350 and 0x007A40A0 value behind the look-at vectors",
+    "lock-key drag methods",
     "meaning of the predicate 0x007A3A60 in user terms",
     "camera effect of the script natives _lockCameraControl, _unlockCameraControl, _isCameraControlEnabled and _forceCameraTPSMode beyond their control count and record sends",
     "pad rotation: argument values of RaptureCommands.MoveCamera for a pad axis, and the unit behind the key 0 rates",
-    "whether the 0x007A4610 predicate holds during ordinary walking",
+    "indirect writers of the 0x007A4610 predicate bit",
     "consumers of command 0x2E, 0x30 and 0x2F payload floats beyond the stores listed"
   ],
   "staticChecks": [
