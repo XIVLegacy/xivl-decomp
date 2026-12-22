@@ -191,8 +191,10 @@ bits of `owner + 0xDC` are clear, bit 13 of `E+0x0C` is set, and
 the first three bytes of the slot 0 tag at `H+0x2CC` equal `clw` and the slot
 is 1, it returns the bit of slot 0 instead. It returns 0 whenever
 `0x007A3E70` is nonzero. The bit is written by `0x00846A00(slot, flag)`, whose
-one direct caller is `0x00663A3B`. The command that reaches that call site
-is not traced.
+one direct call is `0x00663A3B`. A tail-jump thunk at `0x0065BFB0` also
+targets it, and no direct call or stored address of the thunk was found. Scene
+record `0x47` reaches the call. Its posters include
+[s2c 0x00E4](../net/s2c-00e4-0135-0176.md#s2c-0x00e4) and two client wrappers.
 
 ## Controller state tables
 
