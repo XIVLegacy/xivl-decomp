@@ -220,6 +220,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Target cycle and click pick](net/target-cycle-and-pick.md) -
   Candidate walk, cycle and nearest scoring, predicate layers and the click pick.
 - [Move actor wire census](net/move-actor-wire-census.md)
+- [Source of another actor's target](net/target-of-target-source.md) -
+  The `/assist` read of `_getLookAtCharacter`, fed by s2c `0x00D3` and, for
+  battle NPCs, s2c `0x0195`.
+- [s2c 0x00E4, 0x0135 and 0x0176](net/s2c-00e4-0135-0176.md) -
+  Weapon hide flag and selector, named `scb` effect start and one-packet item
+  work update.
 - [Chat outbound header and fixed value](net/chat-outbound-header.md)
 - [Map 0x01C8 caller inputs](net/recruitment-1c8-caller-inputs.md)
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
