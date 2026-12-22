@@ -207,12 +207,11 @@ Verified by disassembly and a PE byte scan of the retail image above.
 ## Unknowns
 
 * Which condition selects each mode is decoded in
-  [Layout residency modes](layout-block-residency.md#mode-choice). What scene
-  `+0x1F0 == 3` and bytes `+0x1F9/+0x1FB` mean at runtime stays open. The
-  ambient fleet page records the same unresolved state 3.
+  [Layout residency modes](layout-block-residency.md#mode-choice). Scene
+  `+0x1F0` and bytes `+0x1F9/+0x1FB` are on
+  [Scene bytes](layout-residency-and-seam-join.md#scene-bytes).
 * The meaning of the first dword of a name pair when it is not a layout name
   (the area resolver treats it as a float for type `0x1000`).
-* Whether a field zone uses mode 5 (load-all) on entry. Only a runtime trace
-  can show it. The only setters are the camera director routines of the
-  residency page.
+* Field zone entry is inferred not to raise mode 5 (load-all), see
+  [Mode 5](layout-residency-and-seam-join.md#mode-5). It was not observed.
 * The resident bit of each cell in the region 103 layout files.

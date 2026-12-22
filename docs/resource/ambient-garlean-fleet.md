@@ -402,7 +402,7 @@ dates or a separate server policy.
 | Control or lifecycle boundary | Retail observation / locator | Remaining limit |
 | --- | --- | --- |
 | Scope | First stored classification `0x4000` layout, `emp_stt0`, and the three placement names above | No per-player or independent server Boolean established |
-| Entry gate | `0x00627186` rejects `MapLayoutActor+0x1F0 == 3`; null `+0x158` also exits | Meaning of state 3 unresolved |
+| Entry gate | `0x00627186` rejects `MapLayoutActor+0x1F0 == 3`, and null `+0x158` also exits | State 3 is the [cut background setup request mode](layout-residency-and-seam-join.md#scene-bytes) |
 | Readiness | Caller `0x00629890` requires any one of `+0x17C/+0x180/+0x184`, nonnull `+0x164`, and `0x00623E20` success before call at `0x006298E2` | Readiness is for the selected main/other layout, not proof that every fleet target is ready |
 | Initialization | Constructor `0x0062D520` writes cursor 0 at `0x0062D7C1`; it creates the clock owner and supplies clock 36000 through `0x007E1600` | Actual login ordering and later synchronization unresolved |
 | Reset | `0x0062D1C0` writes cursor 0 at `0x0062D403`; scene operation `0x14` in `0x0062CDA0` writes it at `0x0062CE22` | Resource-miss/requeue paths bypass the first write; ordinary transfer and seamless crossing are not separately authenticated |
