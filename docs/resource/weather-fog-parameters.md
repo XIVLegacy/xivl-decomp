@@ -359,7 +359,9 @@ weather layouts to the clear colour was found. The clear colour source is U.
 - The fog expression of zone and non-character programs.
 - The `vfog` range and colour constants written when C byte `+0xBA0` is set
   and C `+0xC38` is nonnull, and the vertical fog clip arithmetic.
-- The operand order of the weather lerp: which endpoint is `a` and which is `b`.
+- The operand order at `0x008CB610`: which of `a` and `b` is the new resource.
+  The [operand table](weather-runtime-defaults.md#operands) gives the order that
+  the weather resource blends receive.
 - Why `0x007E49E0` is guarded by a boolean and a `dwev_1` or `dwev_2` name test
   while `0x007E4CA0` is not, and the source of that boolean.
 - The consumers of the two extra records that slot 2 of the Application clip
