@@ -202,7 +202,7 @@ value in this order:
    key is `HKLM\SOFTWARE\SquareEnix\` itself (INFERRED from the API
    contract). Otherwise the test `0x00405080` selects `FINAL FANTASY XIV LATEST`
    when it returns true and `FINAL FANTASY XIV` when it returns false. The test
-   is read only as far as a `\latest.txt` probe.
+   looks for `latest.txt` beside the running module.
 4. Otherwise `0x00404F70` maps `GetUserDefaultLangID`:
 
 | LANGID values | Language dword |
@@ -214,8 +214,10 @@ value in this order:
 | `0x404 0xC04` | 5 |
 | every other value, including `0x411` | 0 |
 
-STATIC. The directory from `0x00405210`, the string at `[0x01323898]` and the
-key-name test are not traced. UNKNOWN.
+STATIC. The string at `[0x01323898]` is the directory of the running module,
+and the key-name test looks for `latest.txt` there. See
+[the (LATEST) suffix](title-version-labels.md#the-latest-suffix). The directory
+from `0x00405210` is not traced. UNKNOWN.
 
 The lookup in step 1 and the setter both address the `SystemConfig` store.
 `0x00403640` allocates `0x968` bytes, constructs them through `0x00401750`
@@ -372,5 +374,5 @@ a Windows LANGID is a CALIBRATION question.
 | UNKNOWN | The `0x2F` branch of `0x00452D50` at `0x00452E7A` is not decoded. The opener passes only `0x5C`. |
 | UNKNOWN | The order and fallback of `0x008E2F40` and `0x009A1DB0` are not decoded. |
 | UNKNOWN | The directory that `0x00405210` supplies for `config.lng` is not traced. |
-| UNKNOWN | The test `0x00405080` that selects the registry key name is read only as far as a `\latest.txt` probe. The string at `[0x01323898]` that gates the name is not traced. |
+| UNKNOWN | The use that `0x00405870` makes of the `latest.txt` test `0x00405080` is not read. |
 | CALIBRATION | The language index a loader uses when no `config.lng` or registry value exists is an owner choice. |

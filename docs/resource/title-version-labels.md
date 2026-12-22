@@ -47,7 +47,28 @@ file version resource and leaves the result empty when the resource or value is
 absent. `0x0044F330` builds the `ffxivboot.exe` path in the directory of the
 running module, and `0x0044EE90` supplies the running module path.
 
+## The (LATEST) suffix
+
+STATIC. The startup routine `0x00402B30` calls `0x00405080` and, when it
+returns true, calls `0x004B6920` (`0x00402C2A..0x00402C35`). `0x004B6920` sets
+byte `+0x31`.
+
+`0x00405080` appends `\latest.txt`, the string at `0x00F54BC0`, to the string
+at `0x01323898`. It returns true when `0x004531C0` finds that the path exists
+and is not a directory, and it caches the answer. The code does not open the
+file.
+
+The same startup stores the directory of the running module at `0x01323898`.
+`0x00401A00` takes the module path and cuts it at the last backslash, and
+`0x00404E10` copies the result (`0x00402C0F..0x00402C15`). So a `latest.txt`
+file beside the running executable turns the suffix on.
+
+The same test chooses the product name `FINAL FANTASY XIV LATEST` over
+`FINAL FANTASY XIV` in `0x004051E0` and in the `My Games` path of
+`0x00405210`. Both use `FINAL FANTASY XIV Beta Version` instead when their
+byte argument is nonzero. The configuration utility has its own copy of the
+[same test](../input/config-utility-settings.md).
+
 ## Open items
 
-- What sets byte `+0x31`.
 - The `PrivateBuild` values of the retail executables.
