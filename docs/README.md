@@ -63,6 +63,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Appearance colour rows and material parameter apply](actor/appearance-color-rows.md)
 - [Idle animation bank selection](actor/idle-bank-selection.md)
 - [Locomotion animation selection](actor/locomotion-selection.md)
+- [Locomotion timing, turn rate and Cibm rows](actor/locomotion-timing-and-turn-rate.md) -
+  Walk debounce, auto-run turn rate, locked-on facing, the level change ramp,
+  the stop window and clip fallback.
 - [Battle posture state setter and end-of-clip callback](actor/battle-state-machine.md)
 - [Auto-run flag and latch](actor/auto-run-latch.md)
 - [Locomotion motion bank census](actor/locomotion-bank-census.md)
@@ -77,6 +80,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Position report 0x00CA cadence and gates](actor/position-report-cadence.md) -
   The periodic report's frame accumulator, the actor and element states that
   suppress it, its position and heading sources and the two single reports.
+- [Zone arrival types and loading screen release](actor/zone-arrival-and-loading-release.md) -
+  The self 0x00CE spawn type effects, how position and heading reach the local
+  actor, the paths that end or strand Now Loading and the CutScene reload.
 - [Non-player appearance census](actor/non-pc-appearance-census.md)
 - [Atomos and Deepvoid presentation](actor/atomos-deepvoid-presentation.md)
 - [Actor battle regimen](actor/battle-regimen.md)
@@ -530,9 +536,15 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
 - [Sky layout census and celestial sphere constants](resource/sky-celestial-layout-census.md)
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
+- [Rotation basis, Euler order and camera clips](resource/rotation-basis-and-camera-quake.md) -
+  The Rx Ry Rz helper order, the look-at basis and its vertical cases, moon node
+  composition, cut camera roll and the quake, near/far and offset clips.
 - [Weather light curve container shape](resource/weather-light-curve-container-shape.md)
 - [Zone lighting source and time of day](resource/zone-lighting-source-and-time-of-day.md)
 - [Eorzea clock source](resource/eorzea-clock-source.md)
+- [Music levels and weather ambience](resource/music-modes-and-weather-ambience.md) -
+  SetMusic level and stringendo modes, the mounted level driver and how layout
+  ambient sounds and weather layouts are selected.
 - [Weather runtime operands and defaults](resource/weather-runtime-defaults.md)
 - [City seasonal root effects](resource/city-seasonal-root-effects.md)
 - [Limsa fireworks scheduler bindings](resource/limsa-fireworks-scheduler-bindings.md)

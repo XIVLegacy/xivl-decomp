@@ -655,8 +655,10 @@ the update interpolates endpoints at `0x00619A92` and calls
 builder `0x00617A80` at `0x00619A9B`. The builder uses the
 `+0x310/+0x320` endpoints for its basis and translation and
 stores the adjusted view V in `+0x250`. The adjustment at
-`0x00617DEE` requires a remaining ordered positive duration
-`+0x46C`. The multiply at `0x00618197` and the stores through
+`0x00617DEE`, the
+[camera shake](../resource/rotation-basis-and-camera-quake.md#shake-law),
+requires a remaining ordered positive duration `+0x46C`. The multiply at
+`0x00618197` and the stores through
 `0x006181C0` publish the row-vector product
 `V * projection` to CameraActor `+0x210`.
 

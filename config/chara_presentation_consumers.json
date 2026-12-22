@@ -1249,7 +1249,7 @@
   {
    "id": "turn-unit",
    "tier": "UNPROVED",
-   "claim": "The unit of the frame delta, the origin of the low 6 bits at controller +0x258 and the angle chase that follows 0x007A4CD0 were not traced",
+   "claim": "The unit of the frame delta and the angle chase that follows 0x007A4CD0 were not traced",
    "section": "turn-completion",
    "page": "chara-turn-and-field-consumers"
   },
@@ -3039,7 +3039,7 @@
     "Use the marker number only while bit 2 of +0x26D (set by element event 0x55, meaning not traced) is set, map 0 and numbers above 0x40 to -1 for a chara other than the local player, clear the map entity only for 0x3F, and apply a pending marker when the NpcBase byte at +0x5C becomes nonzero (what -1 shows is CALIBRATION)"
    ],
    "blocked": [
-    "The unit of the frame delta behind the turn timer, the origin of the controller dword at +0x258 and the default controller scale at +0xF8",
+    "The unit of the frame delta behind the turn timer and the default controller scale at +0xF8",
     "The marker icon table behind 0x00680730 and any reader of the marker strings at chara +0x3E4 and +0x438",
     "The writers of NpcBase +0x154 and the role of the ready byte at +0x5C",
     "Visibility effects on separate attachments, nameplates, targeting, effects and other draw paths"
@@ -3055,7 +3055,7 @@
   ],
   "chara-turn-and-field-consumers": [
    "CALIBRATION: the unit of the frame delta behind the 10.0 turn timer",
-   "UNPROVED: the origin of the low 6 bits of the controller dword at +0x258 and the rotation that follows 0x007A4CD0",
+   "UNPROVED: the rotation that follows 0x007A4CD0",
    "UNPROVED: other readers of actor +0xE8 and the timing of model visibility writes against pending draws",
    "UNPROVED: the icon table behind 0x00680730 and the display of marker numbers 1 to 0x40",
    "NOT FOUND: a reader of the marker strings at chara +0x3E4 and +0x438",

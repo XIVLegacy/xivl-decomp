@@ -330,7 +330,8 @@ the float 30.0 at `0x00F932E4` and the easing is 0.5. Other branches use 10.0,
 half the signed byte at `H+0x254`, or -1.0 for no ramp, which is the reset
 value. The condition that
 chooses a branch reads clip metadata bytes at `H+0x254` to `H+0x256` and
-was not resolved. The curve `0x009DB280` was not traced.
+is on the [chase gate page](remote-actor-chase-gate.md#stop-profile), with the
+curve `0x009DB280`.
 
 ## Timestep unit
 
@@ -391,8 +392,9 @@ Keep as AUTHORED or CALIBRATION:
   `0x006245D0` (zero displacement factor).
 - The frame clock that supplies `dt` and the link from the scene packet to the
   dispatcher command numbers.
-- The installed Cibm resource selection, stop-row values and runtime aliases.
-- The easing curve `0x009DB280` and the conditions of the level change ramp.
+- The installed Cibm resource selection and runtime aliases. The
+  [timing page](locomotion-timing-and-turn-rate.md#installed-player-rows) holds
+  the player stop rows.
 - The role of the second 16-slot table at `H+0x14C`.
 - The smoothing from `+0x588` to `+0x58C` and the reader of the `E+0xB0` copy.
 - No live retail session was observed.
