@@ -138,6 +138,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [WorldMaster](actor/world-master.md)
 - [Main state native reads](actor/main-state-native-reads.md)
 - [Status record slot and system flag reads](actor/status-record-slot-reads.md)
+- [Status timer values](actor/status-timer-values.md)
 
 ## Events and quests
 
@@ -773,6 +774,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Item sheet fields of the item record](script/item-sheet-record-fields.md)
 - [Item package client model](script/item-package-client-model.md)
 - [Native action equip widget: command sheet reads and list filter](script/native-action-equip-widget.md)
+- [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
 
 ## Type notes
 
