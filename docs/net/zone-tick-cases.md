@@ -14,9 +14,10 @@ ghidra-cli with Ghidra 12.1.4 produced the decompilation and disassembly of
 `FUN_004E20A0` and `FUN_004E38B0`. The owner is the NetworkModule held in
 ECX, called owner below. Offsets are from that object.
 
-Per inbound record the loop at `0x004E2192` runs the clock step, then
-`MOVZX EAX,word [rec+2]` at `0x004E2233` selects the case through the
-17-entry table at `0x004E2644` (opcode minus 1). Record `+0x08` is the
+Per inbound record the loop at `0x004E2152` runs the clock step, then
+`MOVZX EAX,word [rec+2]` at `0x004E2233` selects the case. The 17-entry byte
+table at `0x004E2654` (opcode minus 1) indexes the jump table at
+`0x004E2644`. Record `+0x08` is the
 header seconds, `+0x10` the first application dword and `+0x14` the second.
 
 ## Per-record clock step
@@ -38,8 +39,9 @@ shifts the anchor and every later correction by half its value.
 `timeGetTime` is read and the record's first application dword P is loaded.
 Owner `+0x3AC` is stored as `now - P` when `P < now` and as `now - P - 1`
 otherwise, in 32-bit arithmetic. When the second application dword is above
-`0x14C` and the connection object's `+0x70` is set, `func_0x00DADF50` runs;
-its effect, and the store the plan lists at `+0xE2`, were not traced here.
+`0x14C` and the connection object's `+0x70` is set, `0x00DADF50` stores its
+low 16 bits as the channel send spacing in milliseconds. See
+[zone link keepalive and failure](zone-link-keepalive.md#clientbound-0x0001-pong-tail).
 
 The first dword of Map serverbound `0x0001` is the `timeGetTime` word from
 [Map serverbound 0x0001 application producer](periodic-map-0001.md), so the
@@ -50,8 +52,8 @@ subtraction is a round-trip time in milliseconds when the server echoes it.
 The case builds a record with opcode `6` at `+0` and size `0x18` at `+4`.
 Application dword 0 is stored as zero. Application dword 1 is the dword at
 owner `+0x230`. The record is sent through `FUN_00DAE010` when the
-connection object and its `+0x70` are set. Only opcode and size gate the
-case: the inbound application is not read. The origin of owner `+0x230` was
+connection object and its `+0x70` are set. The opcode alone selects the case.
+The inbound application is not read. The origin of owner `+0x230` was
 not traced.
 
 ## Cases 0x0E and 0x11
@@ -65,6 +67,9 @@ were not read.
 
 ## Limits
 
-The identity of `FUN_00DAE3B0` as a flush, the `+0x3B0` teardown bodies, the
-`func_0x00DADF50` store and the source of owner `+0x230` remain unestablished.
+`FUN_00DAE3B0` is the channel manager tick. It calls the connection manager
+pump `0x00DB7E50`, which is described in
+[zone link keepalive and failure](zone-link-keepalive.md#ping-and-pong).
+Whether the opcode `4` record leaves the socket during that call, the `+0x3B0`
+teardown bodies and the source of owner `+0x230` remain unestablished.
 No server policy, countdown or retail timing of the teardown follows.

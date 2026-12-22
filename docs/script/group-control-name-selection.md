@@ -192,7 +192,10 @@ An active temporary carrier can retain them at `0x006C2F96` for replay at
 `0x006C3A95` on matching `0x017E` completion. For EntryBuilder,
 `0x006C1B9A` invokes slot `+0x40` through `0x006CD680`, which forwards the payload
 to `0x006CC760`. A nonzero record flag and successful member-control lookup
-bypass the append (`0x006CC79B..0x006CC7CC`). Otherwise a self-key match
+leave this path (`0x006CC79B..0x006CC7CC`) for an arm that appends its own
+entry at `0x006CCA8F`, described in
+[content group member rows](../net/content-group-member-rows.md). Otherwise a
+self-key match
 (`0x006CC7F5..0x006CC7FC`) builds a tag-0 member and appends it to the
 vector at payload `+0x80` through `0x006CC853`. Matching `0x017E` reaches
 `0x006C0570`, which marks the request ready for staging. A later callback

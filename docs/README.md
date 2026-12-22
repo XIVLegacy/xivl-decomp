@@ -213,6 +213,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Content group member rows](net/content-group-member-rows.md) -
   s2c `0x0183` to `0x0186` row fields, drop conditions, member entry kinds,
   group readiness and the readers of the entries.
+- [Client group store transaction](net/group-store-transaction.md) - header
+  `0x017C` and player member rows `0x017F` to `0x0182`, request ordering and
+  failures, removal by `0x0143` and `0x0007`, and when c2s `0x0133` is sent.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)
@@ -226,6 +229,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -
   group, item package, item work and group work request fields, their senders
   and what the client waits for.
+- [Item transaction failure and ordering](net/item-transaction-failure-and-ordering.md)
+- [s2c 0x0138, 0x018E and 0x0192 element consumers](net/s2c-0138-018e-0192-element-consumers.md)
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
@@ -296,6 +301,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Stream record parser pair](net/stream-record-parser-pair.md)
 - [Stream pump and state path](net/stream-pump-and-state.md)
 - [Zone link loss error rows](net/zone-link-loss-error.md)
+- [Zone link keepalive and failure](net/zone-link-keepalive.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Named group record routes](net/named-group-record-routes.md)
