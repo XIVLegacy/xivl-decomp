@@ -590,6 +590,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Client-initiated music](resource/client-music-initiators.md)
 - [Bootup logo, rating and title phases](resource/bootup-phase-owners.md) -
   Phase factory, logo and rating end conditions, and the title version text.
+- [Character creation field values](resource/character-creation-field-values.md)
 - [Character select status block](resource/character-select-status-block.md)
 - [Character select restrictions](resource/character-select-restrictions.md) -
   Slot flags, status and world pick messages, rename and delete gates.
