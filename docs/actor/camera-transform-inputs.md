@@ -280,8 +280,9 @@ The constructor can select key 0 or key 4, subject to the
 [initial context predicates](camera-input-chain.md#initial-state).
 
 Let `E` be the candidate eye, `F` the context vector at
-`+0x30`, and `O` the separately calculated focus candidate
-that the helper stores to context `+0x80`.
+`+0x30` (the
+[player point](gameplay-camera-follow-and-lock.md#key-4-placement)), and `O` the
+separately calculated focus candidate that the helper stores to context `+0x80`.
 
 1. The line call at `0x007F6CA9` uses `E` and
    `E + (0, -r, 0)`, with binary32 `r = 0.20000000298023224`.

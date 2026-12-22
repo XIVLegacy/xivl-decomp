@@ -40,6 +40,8 @@ scene `+0x178` and the conditions that reach them:
 | 5 | `+0x1E9` set, the type `0x1000` pair flag nonzero | 1 | `0x00629BFF` |
 | 6 | `+0x1E9` set otherwise | 4 minus the group flag, so 3 with a nonempty group name and 4 without | closing store |
 
+Dword `+0x1F0` is the [region request mode](layout-residency-and-seam-join.md#scene-bytes).
+
 Mode 5 is stored only by setter `0x00629760` (`0x006297B9`) when byte `+0x1E8`
 changes to nonzero, with area slots `+0x168/+0x170/+0x174` cleared and the
 block manager from `0x00645DF0` stored at `+0x16C`.
@@ -75,8 +77,10 @@ camera.
 
 INFERRED. These camera routines run for cut scene and scripted cameras and not
 while a player walks a field. That is the link between the table above and
-ordinary play. The callers in `0x00815F00` and `0x00817180` were not traced to
-a trigger.
+ordinary play.
+
+STATIC. `0x00815F00` and `0x00817180` are
+[cut clip methods](layout-residency-and-seam-join.md#mode-5).
 
 ## Name pairs and the dispatch
 
@@ -183,7 +187,10 @@ released at once through the factory `0x01365788` slot `+0x38`. There is no
 hysteresis and no distance margin in this code. A folder whose serialized byte
 `+0x62` bit 0 is set is created at manager build and is not in the box vector.
 
-UNKNOWN. The consumer of the deferred set and its timing.
+Manager update drains the deferred set, see
+[Deferred set](layout-residency-and-seam-join.md#deferred-set). The writers of
+`+0x1F9` and `+0x1FB` are under
+[Scene bytes](layout-residency-and-seam-join.md#scene-bytes).
 
 ## Radius scale
 
@@ -192,7 +199,9 @@ STATIC. The manager build `0x0064F430` stores its manager radius at complete
 `+0x3C` of the settings object that the build stored at `+0x80` (read through
 `0x00A8AFA0`) when the settings getter at slot `+0x180` is nonzero, and the
 float at `0x00FB6E84` (128.0) otherwise. At `0x0064F68C..0x0064F6AC` it is then
-multiplied by scene `+0x338`. The product is computed once, at manager build.
+multiplied by scene `+0x338`. A scale change or scene reset
+[recomputes the radius](layout-residency-and-seam-join.md#radius-changes-by-the-same-routines) of built
+managers.
 
 STATIC. The settings object is the `MiscObjects/LaySettings/LaySettingsObject`
 node that the build matches at `0x0064F4A9` and which the transform and DrawEnv
@@ -215,8 +224,10 @@ record's first dword. The store at `0x0062982D` takes
 | 3 | 0.3333333 | `0x3EAAAAAB` from `0x00FBAC48` |
 | any other | 1.0 | `0x3F800000` from `0x00F54F70` |
 
-It then calls `0x00626B60`, `0x00627E40` and `0x00626BE0` with the float at
-`0x00F62F80` (-1.0), which were not read.
+It then calls `0x00626B60`, which
+[recomputes each manager radius](layout-residency-and-seam-join.md#radius-changes-by-the-same-routines), and
+`0x00627E40` and `0x00626BE0`, which were not read. The float at `0x00F62F80`
+is -1.0.
 
 STATIC. The sender is `0x00560FA0` (publisher `0x004D7980`, record 22, 4
 bytes). Its only caller is the game store listener `0x004DB800` at
@@ -276,10 +287,9 @@ radius is the value plus 16.0, so 144.0 for 128, 208.0 for 192 and 336.0 for
   settings byte `+0x2C` bit 0, and the load state) and the retained list state
   at the time of a pass are not.
 - That the camera routines above do not run in ordinary field walking.
-- The meaning of scene `+0x1F0` equal to 3 and of bytes `+0x1F9` and `+0x1FB`.
-- The consumer and timing of the deferred block list.
 - Whether a retail install ever sets `map_seamless_scale`.
-- The calls that `0x006297F0` makes after the store.
+- The calls `0x00627E40` and `0x00626BE0` that `0x006297F0` makes after the
+  store.
 
 ## Reproduction
 

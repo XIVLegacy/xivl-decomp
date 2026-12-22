@@ -102,14 +102,17 @@ inputs records the same call. At `0x0059EAB4`, MapLayoutElement destructor
 at `0x0059F593`. That the receivers of `0x0059D0D0` are the layout element
 is INFERRED from the shared field offsets. No producer of a particular
 `0x000E` or `0x0011` record is identified. Whether a dialog completes at a
-map change and the conditions for the `0x0059D0D0` calls are not traced.
+map change is not traced. Both `0x0059D0D0` calls are
+[conditional on a byte of the calling object](../resource/layout-residency-and-seam-join.md#region-and-byte).
 
 The consumer takes a region as its first stack argument. When it is nonzero it
 writes it to L `+0x94`. A zero region leaves `+0x94` unchanged. Both branches
 reach the `+0xBC` store.
 
 The consumer has three direct call sites: `0x0059E6F7` in `0x0059E6D0`,
-`0x006A7970`, and `0x006B0A34`. The contexts of the last two are not traced.
+`0x006A7970`, and `0x006B0A34`. The
+last two pass fixed regions, see
+[Region and byte](../resource/layout-residency-and-seam-join.md#region-and-byte).
 `0x0059E6D0` passes L `+0xAC` as the region. Its one direct caller is
 `0x0058A383` in stage 6 of the arrival tick. Stage 6, at `0x0058A345`, reaches
 it only for the local element, only when the arrival type at element `+0xE4`
@@ -728,9 +731,9 @@ arrival arm. The
 record this rewrite. A self type `0x16` leaves its case early. A record that
 starts no arrival stage leads to none of the arrival clears, so the byte stays
 set unless another writer or an earlier arrival clears it. The unproved links
-are the writer search limits, the untraced consumer callers, and which reset
-routes run at a map change. What a staged same-region load does when no arrival
-reaches the consumer is UNKNOWN.
+are the writer search limits and which reset routes run at a map change. A
+staged region that no arrival consumes is covered under
+[Unconsumed stage](../resource/layout-residency-and-seam-join.md#unconsumed-stage).
 
 ## STATIC: arrival records on the wire
 
@@ -786,5 +789,6 @@ application `+0x04` is not `0xFFFFFFFF`, so it neither moves the actor nor
 starts an arrival.
 
 Neither a static read nor the capture study shows these values in client
-memory. The camera at a seam and the layout streaming that follows are not
-traced.
+memory. The camera at a seam is not traced. Without an arrival,
+[layout streaming continues](../resource/layout-residency-and-seam-join.md#camera-and-streaming) from the focus position
+while scene bytes `+0x1F9` and `+0x1FB` are clear.
