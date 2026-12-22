@@ -119,3 +119,9 @@ the crash. Why a condition registered at runtime with `0x016B` is not found by
 the search was not explained. The runs h3 and h4 end without a crash report, so
 the crash there is inferred from the log ending and the lost probe, not from
 a report.
+
+STATIC. A `0x016B` that reaches an actor whose Lua implementation is already
+bound is ignored, as
+[the binding window](event-message-binding-window.md#slot-behaviour) records.
+INFERRED: that is why the condition sent at run time was not found, assuming
+the attendant was bound in those runs.
