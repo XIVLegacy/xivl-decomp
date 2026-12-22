@@ -678,6 +678,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Transmission Tower rendering](resource/transmission-tower-rendering.md)
 - [Transmission Tower shutter clock](resource/transmission-tower-shutter-clock.md)
 - [UI form path strings](resource/ui-form-path-strings.md)
+- [Native aetheryte list consumers](resource/native-aetheryte-list-consumers.md)
 
 ## Lua and UI
 
@@ -800,6 +801,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Item package client model](script/item-package-client-model.md)
 - [Native action equip widget: command sheet reads and list filter](script/native-action-equip-widget.md)
 - [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
+- [Achievement reward parents, category lists and step lists](script/achievement-reward-parents-and-list-steps.md)
 
 ## Type notes
 
