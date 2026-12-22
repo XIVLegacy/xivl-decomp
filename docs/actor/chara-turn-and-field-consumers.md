@@ -435,7 +435,7 @@ the underlying claims above:
 
 What stays blocked, and why:
 
-- The unit of the frame delta behind the turn timer, the origin of the controller dword at +0x258 and the default controller scale at +0xF8
+- The unit of the frame delta behind the turn timer and the default controller scale at +0xF8 (the dword at +0x258 comes from the [Cibm row](locomotion-timing-and-turn-rate.md#cibm-row))
 - The marker icon table behind 0x00680730 and any reader of the marker strings at chara +0x3E4 and +0x438
 - The writers of NpcBase +0x154 and the role of the ready byte at +0x5C
 - Visibility effects on separate attachments, nameplates, targeting, effects and other draw paths

@@ -215,7 +215,9 @@ elapsed ticks. STATIC:
 - Nodes. For each group index of a chain the evaluator reads the curves by name
   and builds matrices with `0x00430430` (translation in the fourth row of a
   4 by 4 row-vector matrix), `0x00430350` (diagonal scale), and `0x0062ddc0` (rotation
-  from three angles in radians). The row-vector product helper `0x0042ec50`
+  from three angles in radians, `Rx * Ry * Rz`, see
+  [Euler order](rotation-basis-and-camera-quake.md#euler-order)). The row-vector
+  product helper `0x0042ec50`
   multiplies a row by the matrix in ECX. Chain A nodes use `tx ty tz`, `rx ry rz`
   and `sx sy sz`, and the angle curves are in degrees (the same double
   constant converts them). Chain B and C nodes use only `tx ty tz`.
@@ -263,18 +265,16 @@ on this fit.
 
 UNKNOWN or open:
 
-- The rotation order of `0x0062ddc0`. It is built from a vectorised sine and
-  cosine routine (`0x00622fd0`) whose lane layout was not decoded. The fit
-  above does not separate the six axis orders (medians 2.45 to 2.55). A
-  single-axis rotation, as the rigs mostly use, is not affected.
 - The two translation vectors added to the chains at CameraObject +0x17c and
   +0x18c (`0x00a11e04` onwards), and what the pose is copied to afterwards
   (`0x00833160`). STATIC: the constructor `0x00a125c0` sets +0x17c to +0x184
   and +0x18c to +0x194 to 0.0 and +0x188 and +0x198 to the float 1.0 at
   `0x00f54f70` (`0x00a1264c` to `0x00a12684`). Whether any other code writes
   them was not searched.
-- How a consumer applies the roll and the up point. The focal length and film
-  gate mapping on one clip path is on [Projection inputs](#projection-inputs).
+- How the listener turns the rolled up vector into a view. The up getter is on
+  [Cut camera roll and up](rotation-basis-and-camera-quake.md#cut-camera-roll-and-up).
+  The focal length and film gate mapping on one clip path is on
+  [Projection inputs](#projection-inputs).
 - Whether chain C is parented to the chain A result alone (taken here) or to
   the result of chain B.
 

@@ -113,9 +113,10 @@ quoted from decompiler output. `set(level, force)` means SetLevel and
   `dt` into `C+0x11BC` and leaves the level unchanged until the timer reaches
   3.0, then requests level 1 when `applied` is not 1.
 - Outside battle with `m >= 0.99`, `C+0x11BC` is cleared and level 2 is
-  requested without force when `C+0x168` is 0 and `applied` is not 2, else
-  level 1 as above. With `m` at or below 0.01 the timer is cleared and level 0
-  is requested when `applied` is not 0.
+  requested without force when `C+0x168` is 0 and `applied` is not 2. With
+  `C+0x168` set, level 1 is requested at once when `applied` is not 1. With `m`
+  at or below 0.01 the timer is cleared and level 0 is requested when `applied`
+  is not 0.
 - In battle, a control-forced category 0 actor requests level 3 with force when
   `C+0x168` is nonzero or `applied` is 1 or 2. Otherwise `m > 0.01` requests
   level 3 for category 0 and level 2 for other categories when `applied`
@@ -1047,8 +1048,10 @@ Stop (`0x008B2970`, level 0): from a walk state 6 to 12 it enters state 13
 (`stp_ls`) or 14 (`stp_rs`), from a run state 15 to 21 it enters 22 or 23. The
 foot is `0x007A4A10`, which reads bit 1 of the byte at `+0x68` of the object
 at `C+0x2130` (set gives right). The blend is 5 frames for the local actor
-(`0x0065A500` true) and 15 for others, and the local branch first seeds the
-metadata record with `cbnm_id0`.
+(`0x0065A500` true) and 15 for others. Inside the
+[stop window](locomotion-timing-and-turn-rate.md#stop-window) the local branch
+first seeds the metadata record with `cbnm_id0`. Outside it the blend is 5 for
+any actor and the record holds the stop row.
 
 End of clip: the callback `0x008ABDF0(this, p2, finished_state, phase)` sends turn
 and stop states (2 to 5, 13, 14, 22, 23) to state 1 (`cbnm_id0`) with blend 10,
@@ -1249,6 +1252,7 @@ owns the blends of scheduler motion clips and hit reactions.
   in the bank (states 7 and 16, `cbnm_01f_f_rs` and `cbnm_02f_f_rs`). The retry
   `0x007B9030` makes with a `cbbm` name and the fallback of `0x007B1AA0` are the
   candidates and neither was traced against the census.
-- The meaning of the metadata record fields beyond the dword that forces a
-  repeated name, and the foot parity object at `C+0x2130`.
+- Record bytes `+0x28` and `+0x2C` (the other fields are on the
+  [timing page](locomotion-timing-and-turn-rate.md#cibm-row)), and the foot
+  parity object at `C+0x2130`.
 - No live retail session was observed.

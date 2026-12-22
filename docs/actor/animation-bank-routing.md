@@ -560,12 +560,14 @@ local element tests `0x004D7110` (`0x0058a845`). When that is true it calls
 `ghidra x-ref to 0x004d6fe0` lists callers `0x0058a204`, `0x0058a955`,
 `0x0075b506`, `0x0088647c` and `0x006b115b`. `ghidra x-ref to 0x004d70b0`
 lists `0x0058a60e`, `0x0058a866`, `0x0058aa57`, `0x0058ab0c`,
-`0x0075b514`, `0x006b006b` and `0x006b11c2`. The callers outside stages 1
-and 12 and `0x0058a7f0` were not traced.
+`0x0075b514`, `0x006b006b` and `0x006b11c2`. `0x0058a955`, `0x0058aa57` and
+`0x0058ab0c` belong to the
+[CutScene reload](zone-arrival-and-loading-release.md#cutscene-reload).
 
 INFERRED. For a local arrival with bit `0x80` the client shows Now Loading
 and drops the temporary gain to 0.0 in stage 1, and restores it with the
-screen in stage 12 or when `0x0058a7f0` ends the arrival early.
+screen in stage 12, except for types `0x10` and `0x15`, or when `0x0058a7f0`
+[ends the arrival early](zone-arrival-and-loading-release.md#replacement-during-an-arrival).
 
 ### Arrival fade in
 

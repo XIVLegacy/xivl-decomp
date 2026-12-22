@@ -223,7 +223,9 @@ Orientation: the non-mode-4 path `0x008D3400` also sets a node rotation from the
 camera object, the node position and an integer `0..7` moon phase index computed
 from the ET clock. The [sun and moon orientation](sun-moon-orientation.md) page
 records the gates, the phase index and the roll. The facing basis of the moon
-node is partly decoded there and the sun disc is not rotated by this path.
+node is on
+[rotation basis](rotation-basis-and-camera-quake.md#sun-moon-and-sky-lights)
+and the sun disc is not rotated by this path.
 
 The same clip class drives the directional lights `main_lght_sky` and
 `sub_lght_sky` (a small radius and an offset of 0 or 180) and `sky0_meteor120`.

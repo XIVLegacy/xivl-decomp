@@ -131,14 +131,14 @@ and `(0, 1, 0, 0)` as sixth. The three outputs are packed into matrix rows by
 angles by `0x007DD840` and set through target vtable `+0x3C`. `0x007DD840`
 calls the CRT dispatcher `0x009DAEBA` three times and `0x00652200` once, and
 tests a matrix lane against 0.0 (`0x01086650`) to pick 1.0 or -1.0
-(`0x007DD8D8..0x007DD9F0`). Reading the three results as Euler angles from
-`atan2` is INFERRED. The same call
+(`0x007DD8D8..0x007DD9F0`). The three results are the angles of
+[Euler order](rotation-basis-and-camera-quake.md#euler-order). The same call
 chain serves the moon and the directional light records. What the rotation does
 to a light direction is not traced.
 
-The call arguments are STATIC. Reading the builder as a look-at toward the
-camera with world up is INFERRED. The axis role of each output row, the
-multiplication order and the handedness are not established here.
+The call arguments are STATIC. The row roles, handedness and multiplication
+order are on
+[sun, moon and sky lights](rotation-basis-and-camera-quake.md#sun-moon-and-sky-lights).
 
 ## Clip mode
 
@@ -204,9 +204,8 @@ STATIC. `0x00C2F8F0` multiplies the node matrices `[node+0xD8]+0x30` and
 INFERRED. With eye P and at the origin, out3 is `p = normalize(P)`, the unit
 orbit position, so row 2 of a light node is p. The light direction, `(0, 0,
 -1, 0)` times the node matrix, is `-p`: the light travels from its orbit
-position toward the orbit centre with no camera term. The cross product
-order of `0x0042E930`, and so the sign of rows 0 and 1, is not established
-here.
+position toward the orbit centre with no camera term. Rows 0 and 1 follow the
+[look-at basis](rotation-basis-and-camera-quake.md#look-at-basis).
 
 ## Consumer implications
 
@@ -218,18 +217,14 @@ here.
   of word `+0x28` (zero for the sun), which is decoded sky data and not read
   from the executable bytes. This function applies a rotation to the moon node
   and to the light nodes whose record word is nonzero on each update. The
-  toward-camera facing of that rotation is INFERRED and a stand-in until the
-  axis roles are decoded.
-- Keep the facing and roll composition as a stand-in until the axis roles and
-  the multiplication order are decoded.
+  toward-camera facing and the composition order are on
+  [sun, moon and sky lights](rotation-basis-and-camera-quake.md#sun-moon-and-sky-lights).
 - Orient a lane light from its orbit position alone and take its direction
   as minus the unit orbit position. Do not gate a light on record word
   `+0x28`, which the mode 4 path does not read.
 
 ## Not established
 
-- The axis roles of the look-at outputs, the multiplication order and the
-  handedness of the final rotation.
 - Whether any other writer selects a moon texture region.
 - The instance accessor behind the mode overwrite of the enter and the
   composition of the angle setter at target vtable `+0x3C`.

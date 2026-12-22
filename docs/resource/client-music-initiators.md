@@ -50,7 +50,7 @@ arithmetic and the failed-load behavior.
 | A cutscene that ends with no skip reaches the end routine with the mode still 0 | UNPROVED | [Stop requests](#stop-requests-and-the-mode-dword) |
 | The retail cut scheduler data holds no BGMStopClip or BGMVolumeClip record | NOT FOUND | [Engine clips](#engine-clips) |
 | Two parameter cells are written by modes 7 through 10 and by the CharaElement driver | STATIC | [Parameter cells](#parameter-cells) |
-| The meaning of element states `0x0F` and `0x5B` and of the cell values | UNPROVED | [Parameter cells](#parameter-cells) |
+| The cell values select the stream level of the playing song. That states `0x0F` and `0x5B` are mounted states is INFERRED | STATIC for the cells | [Parameter cells](#parameter-cells) |
 | The module reset runs at five sites, three of them in receive handlers | STATIC | [Module reset](#module-reset) |
 | Opcode `0x0004` resets only while the byte at owner `+0x54B` is clear | STATIC | [Module reset](#module-reset) |
 | Reset receiver slot 7 with (0, 500) stops the module's sounds | INFERRED | [Module reset](#module-reset) |
@@ -60,7 +60,7 @@ arithmetic and the failed-load behavior.
 | The environment sound clip gates on an SE instance type, a time window and string conditions | STATIC | [Ambient layout sound](#ambient-layout-sound) |
 | The environment sound fades its handle by ticks over 300000.0 over 3.0 or 1.0 per update | STATIC | [Ambient layout sound](#ambient-layout-sound) |
 | The environment sound is the layout-scheduled ambient loop | INFERRED | [Ambient layout sound](#ambient-layout-sound) |
-| Which sound a layout object names and what the clip's string conditions compare | UNPROVED | [Ambient layout sound](#ambient-layout-sound) |
+| Which sound a layout object names | UNPROVED | [Ambient layout sound](#ambient-layout-sound) |
 
 STATIC means read from instructions or data in the pinned executable.
 OBSERVED means measured on the retained installation. INFERRED means the
@@ -415,9 +415,10 @@ state dword is at `+0xF0`.
   sets the bit. Each time the element leaves the states of the first branch, the
   last mode 7 through 10 value is therefore sent once more.
 
-What states `0x0F` and `0x5B` are, what the float and the table hold, and what
-the handle does with either cell are UNPROVED. The driver is the only game-state
-input to the cells.
+The [music levels page](music-modes-and-weather-ambience.md#mounted-driver)
+identifies the table as the speed list and both cells as a stream level index.
+That the states are mounted states is INFERRED. The driver is the only
+game-state input to the cells.
 
 ## Module reset
 
@@ -549,8 +550,9 @@ The [driver configuration](sound-effect-triggers.md#driver-configuration) lists 
 These facts support the claim that ambient loops are layout data that the
 layout scheduler enables and fades. The definition names suggest day and night
 variants, which is INFERRED. The facts do not say which resource an SE instance
-names, what the string comparisons test, or whether a tick is 1/300000 second.
-Those points are UNPROVED.
+names or whether a tick is 1/300000 second. Those points are UNPROVED. The
+[ambience selection](music-modes-and-weather-ambience.md#ambience-selection)
+section identifies what the comparisons test.
 
 ## Durations
 
@@ -622,8 +624,8 @@ anything that depends on it.
   its payload that raise the mode, what starts the application reset and the
   arrival block, and which bus effect virtual `+0x10` of bus 11 has, since a
   mode of 0 or 1 leaves the clip song playing after the cutscene.
-- The meaning of element states `0x0F` and `0x5B`, of the float at `+0x868` and
-  of the two parameter cells.
+- The gameplay names of element states `0x0F` and `0x5B` and the writer of a
+  nonzero float at `+0x868`.
 - The vtable `+0x08` call with (1.0, 1000) in the cut manager end routine, the
   meaning of argument `0xB` in its `+0x1C` call, and the effect of mode 4.
 - The owner of the menu helper's call sites and of the begin caller at

@@ -119,11 +119,13 @@ uses `timeGetTime`, independently establishing its millisecond interval.
 | 11..14 | Calls `request(ID, 0)`, then calls `0x00B908F0(mode - 11)`. |
 | 15..255 | No operation. |
 
-Modes 5/6 are consistent with muting and unmuting the selected handle, but
-the final parameter's audio meaning is not established by the traced wrappers.
-The meaning of the mode-7..10 parameter and `0x00B908F0`'s external virtual
-call also remains unresolved. None of these numbers is intrinsically a
-zone, normal, combat, boss, event, or priority selector in the inspected body.
+Modes 5/6 are consistent with muting and unmuting the selected handle, but the
+final parameter's audio meaning is not established by the traced wrappers. The
+mode-7..10 parameter selects a stream level and `0x00B908F0` selects a driver
+stringendo entry, see [music
+levels](../resource/music-modes-and-weather-ambience.md#stream-levels). None of
+these numbers is intrinsically a zone, normal, combat, boss, event, or priority
+selector in the inspected body.
 
 ## Timing, duplicates and pending state
 

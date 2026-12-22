@@ -2036,8 +2036,10 @@ That helper multiplies the +0x20 vectors at `0x00BCBB2B` and adds the
 +0 vectors at `0x00BCBBDC`. It converts the two +0x10 triples through
 `0x0062DDC0`, calls matrix product `0x0042EDB0` at `0x00BCBA35`, then
 passes the resulting matrix to `0x00823740` at `0x00BCBAAC` and stores
-that helper's returned vector as output +0x10. The helpers produce the merged rotation triple. Their angle units and
-full composition remain open.
+that helper's returned vector as output +0x10. The helpers produce the merged
+rotation triple. `0x0062DDC0` takes
+[radians in X, Y, Z order](rotation-basis-and-camera-quake.md#euler-order), and
+the composition of the other two helpers remains open.
 
 The Cib callback separately multiplies parent and child +0x40 vectors at
 `0x00D5BD9D` and +0x30 vectors at `0x00D5BE4D`. It copies child
