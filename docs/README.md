@@ -564,6 +564,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Bootup logo, rating and title phases](resource/bootup-phase-owners.md) -
   Phase factory, logo and rating end conditions, and the title version text.
 - [Character select status block](resource/character-select-status-block.md)
+- [Character select restrictions](resource/character-select-restrictions.md) -
+  Slot flags, status and world pick messages, rename and delete gates.
+- [Title version labels](resource/title-version-labels.md)
 - [Character creation camera elements, swatches and world marks](resource/character-creation-camera-elements.md)
 - [Character creation camera input](resource/character-creation-camera-input.md) -
   What selects camera key 9, the keys that turn and zoom it, the update clock
@@ -609,6 +612,8 @@ Each finding records its evidence and the limits of what it establishes.
 
 ## Lua and UI
 
+- [Character and retainer name entry](input/character-name-entry.md) -
+  Text box filters, length rules, placeholder surname and rename dialogs.
 - [Controller configuration](input/controller-configuration.md)
 - [Controller mapping and game consumers](input/controller-mapping.md)
 - [Player movement command origin](input/player-movement-command-origin.md)

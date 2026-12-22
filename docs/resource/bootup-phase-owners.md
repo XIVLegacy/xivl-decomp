@@ -208,7 +208,8 @@ music release sites on the
 
 The same routine formats `Label_Ver_%d` (`0x01053118`) for indices 0 to 2
 and stores the found elements at `+0x39C`, `+0x3A0` and `+0x3A4`
-(`0x00886A79..0x00886AEF`) (STATIC). Their text sources are not recorded here.
+(`0x00886A79..0x00886AEF`) (STATIC). Their text sources are on
+[title version labels](title-version-labels.md).
 
 ### Version text collapse
 
@@ -253,7 +254,6 @@ attribute writes nothing (INFERRED, by the same reasoning the
   long the logo waits before its second sound request.
 - The roles of `0x009871C0`, `0x006A4D60`, `0x006A4DB0` and `0x004D6F90`.
 - Whether the logo and rating updates run once per frame.
-- The text sources of `Label_Ver_0` through `Label_Ver_2`.
 
 ## Reproduction
 
