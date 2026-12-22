@@ -217,7 +217,10 @@ value in this order:
 STATIC. The string at `[0x01323898]` is the directory of the running module,
 and the key-name test looks for `latest.txt` there. See
 [the (LATEST) suffix](title-version-labels.md#the-latest-suffix). The directory
-from `0x00405210` is not traced. UNKNOWN.
+from `0x00405210` is `<Personal>\My Games\` plus `FINAL FANTASY XIV`,
+`FINAL FANTASY XIV LATEST` or `FINAL FANTASY XIV Beta Version`. Personal is
+folder 5 of `SHGetSpecialFolderLocation` (`0x00454750`) and `\My Games\` is
+the literal at `0x00F54C74`. STATIC.
 
 The lookup in step 1 and the setter both address the `SystemConfig` store.
 `0x00403640` allocates `0x968` bytes, constructs them through `0x00401750`
@@ -373,6 +376,5 @@ a Windows LANGID is a CALIBRATION question.
 | UNKNOWN | No loader of the `.sd.form` and `.sd.tpl` files is found. |
 | UNKNOWN | The `0x2F` branch of `0x00452D50` at `0x00452E7A` is not decoded. The opener passes only `0x5C`. |
 | UNKNOWN | The order and fallback of `0x008E2F40` and `0x009A1DB0` are not decoded. |
-| UNKNOWN | The directory that `0x00405210` supplies for `config.lng` is not traced. |
 | UNKNOWN | The use that `0x00405870` makes of the `latest.txt` test `0x00405080` is not read. |
 | CALIBRATION | The language index a loader uses when no `config.lng` or registry value exists is an owner choice. |

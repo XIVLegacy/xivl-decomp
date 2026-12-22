@@ -525,10 +525,6 @@
     },
     {
       "label": "UNKNOWN",
-      "text": "The directory that 0x00405210 supplies for config.lng is not traced."
-    },
-    {
-      "label": "UNKNOWN",
       "text": "The use that 0x00405870 makes of the latest.txt test 0x00405080 is not read."
     },
     {

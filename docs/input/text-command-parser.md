@@ -397,8 +397,9 @@ callback `0x006F7A60` (`0x006F7BCC` in the arm for package key `0xFC` and
 The held callback is the only route to an item's `_onInit` traced here. The literal
 `0x00FD48B8` in `0x006F6D60` dispatches `_onInit` through a control that
 `0x006E2510` builds and not through the item init control `0x006E2970`. Its one
-caller is `0x006C8CF0`, and the class of that control is not read, so whether
-`0x006F6D60` reaches an item's `_onInit` is open.
+caller is `0x006C8CF0`, which builds the control of a group inserted into the
+[group store](../net/group-store-transaction.md#apply-rule), so this dispatch
+does not reach an item's `_onInit`.
 
 STATIC. `MoneyItemBaseClass._onInit` is one `_callSuperClassFunc("_onInit")`
 call and its parent is `ItemBaseClass`

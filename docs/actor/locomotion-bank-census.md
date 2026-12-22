@@ -101,9 +101,10 @@ banks listed in the next section repeat these clips and report no `f_rs` entry.
 Absence from the other banks is not claimed, because this page does not list
 every bank's entries. The client name tables carry both names
 as start states 7 and 16 (see the
-[selection finding](locomotion-selection.md#state-machine)). The fallback path
-`0x007B9030` and `0x007B1AA0` offer for a missing name was not traced, so the
-clip those two states play is open.
+[selection finding](locomotion-selection.md#state-machine)). For a missing name
+the [clip fallback](locomotion-timing-and-turn-rate.md#clip-fallback) takes the
+second name of the `cibm` row, so a right-foot start is INFERRED to play the
+left-foot clip.
 
 Battle group (`cbbm_*`, `cbbp_*`): `cbbm_id0` 100 frames, `cbbm_03f_lp0` 20,
 `cbbm_03b_lp0` 28, `cbbm_03l_lp0` 30, `cbbm_03r_lp0` 30, `cbbm_03f_l`,

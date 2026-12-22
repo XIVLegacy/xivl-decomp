@@ -231,9 +231,10 @@ move through `0x0065eb20` and sets the actor position through `0x0065e660`
 INFERRED: the record names a movement path stored as curves in a track, n is
 the number of path points, `u16(D+0x24)` selects a path that starts at the
 authored curve or at the actor position and the clip ends when the move
-ends. The scheduler chunk behind the table of `0x00a20090`, the meaning of the
-words at +0x14, +0x16, +0x18 and +0x1c after the handoff and the effect of
-`0x0065eaf0` on the actor are UNKNOWN.
+ends. The scheduler chunk behind the table of `0x00a20090` and the meaning of the
+words at +0x16, +0x18 and +0x1c after the handoff are UNKNOWN. CharaActor method
+`0x0065eaf0` starts a path on the actor, see the
+[chase gate page](../actor/remote-actor-chase-gate.md#path-mover-state).
 
 OBSERVED: all 3,381 records are 0x28 bytes and the key entry byte is 3. The
 count is within 2 to 20 and is 2 in 2,400 records. The mode word is 0 in 2,086,
@@ -591,9 +592,8 @@ from 2 to 109.
 
 ## Open items
 
-- The effect of CharaActor method `0x0065eaf0` on the actor and the meaning of
-  the RaptureAutoMoveClip words at +0x14, +0x16, +0x18 and +0x1c after the
-  handoff are UNKNOWN.
+- The meaning of the RaptureAutoMoveClip words at +0x16, +0x18 and +0x1c after
+  the handoff is UNKNOWN.
 - The scheduler chunk behind the table of `0x00a20090` is UNKNOWN.
 - The sound objects, the receiver of the RaptureSoundClip play argument and the
   owner of the counters `0x0134e2a8` and `0x0134e2ac` are UNKNOWN. The key entry

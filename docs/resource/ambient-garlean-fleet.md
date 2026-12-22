@@ -407,7 +407,7 @@ dates or a separate server policy.
 | Initialization | Constructor `0x0062D520` writes cursor 0 at `0x0062D7C1`; it creates the clock owner and supplies clock 36000 through `0x007E1600` | Actual login ordering and later synchronization unresolved |
 | Reset | `0x0062D1C0` writes cursor 0 at `0x0062D403`; scene operation `0x14` in `0x0062CDA0` writes it at `0x0062CE22` | Resource-miss/requeue paths bypass the first write; ordinary transfer and seamless crossing are not separately authenticated |
 | Retry | Cursor selection precedes object/owner/manipulator lookup; advancement follows the dispatch at `0x00627384` | A nonzero cursor retries only in its selected window; failure in initial interval 0 leaves the zero sentinel and permits another window search |
-| Clock production | `0x007E1600` writes the shared clock; scene operation `0x64` reaches it at `0x0062CEBF`. Operation `0x66` reaches alternate writer `0x007E1820`. Per-frame `0x007E91D0` calls clock advancement `0x007E0BC0` | Incoming wire field and complete clock override ordering unresolved |
+| Clock production | `0x007E1600` writes the shared clock; scene operation `0x64` reaches it at `0x0062CEBF`. Operation `0x66` reaches alternate writer `0x007E1820`. Per-frame `0x007E91D0` calls clock advancement `0x007E0BC0`. Operation `0x64` carries the [packet header anchored time](eorzea-clock-source.md#publication) | Complete clock override ordering unresolved |
 | Exact values | SCB body show/hide words are 1/0; the direct fleet path supplies phase and `-1` to playback | No producer enable/disable command values established |
 
 These observations were read directly from the pinned executable with Python

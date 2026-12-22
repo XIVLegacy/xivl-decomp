@@ -238,6 +238,10 @@ Each finding records its evidence and the limits of what it establishes.
   group, item package, item work and group work request fields, their senders
   and what the client waits for.
 - [Item transaction failure and ordering](net/item-transaction-failure-and-ordering.md)
+- [Tagged parameter stream](net/tagged-parameter-stream.md)
+- [Text fields on the wire](net/wire-text-encoding.md) - encoding, byte limits
+  and malformed input handling for chat, name, group, recruitment, support desk
+  and setup strings.
 - [s2c 0x0138, 0x018E and 0x0192 element consumers](net/s2c-0138-018e-0192-element-consumers.md)
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)

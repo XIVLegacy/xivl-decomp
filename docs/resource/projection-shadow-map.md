@@ -757,8 +757,9 @@ into the receiver through the slot 4 bytes above the getter:
 - Before the copies it returns unless both sources hold the enable byte
   or both hold the slot `+0x1D4` byte (`0x007E25A4..0x007E25FD`).
 
-The fraction that `0x007E2AF0` passes, and which of the weather and the
-spatial fractions drives it, was not traced.
+`0x007E2AF0` passes the
+[weather fraction](weather-runtime-defaults.md#operands), not the spatial
+fraction.
 
 Reproduce with `ghidra disasm 0x00a58b20 -n 30`,
 `ghidra disasm 0x00c47e00 -n 30`, `ghidra disasm 0x00a5b302 -n 160`,

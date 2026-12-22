@@ -582,7 +582,8 @@ The dispatcher also retained D=`0x004D7340(P)` and helper C=`[P+0x4C4]`
 at entry. It sampled D+`0x248` through `0x0055DF90` at `0x0058A0CC`.
 The result-1 heading branch clears the copied helper byte. With nonnull C,
 `0x0058A597` calls `0x00563BD0` with that byte. A zero byte returns,
-while nonzero calls `0x005636B0`, whose effects are not established here.
+while nonzero calls `0x005636B0`, the
+[default position routine](../actor/camera-input-chain.md) of the camera.
 Call `0x0058A5A3` supplies the original sampled byte to `0x0055DFD0`,
 which is `RET 4` in this executable. Neither call adds a wait in the
 inspected stage-11 arm. Stage 12 then uses the already traced
