@@ -6,15 +6,14 @@ set.
 
 ## TL;DR
 
-Both receivers' `Receive` body is the same MSVC-RTTI two-step:
+Both `Receive` bodies cast the target actor with MSVC RTTI and then call one
+apply routine.
 
-```c
-TargetType* derived = dynamic_cast<TargetType*>(dispatch_ctx);
-derived->doIt(...);    // (SetEventStatus - unguarded, always runs)
-// OR (SetNoticeEventCondition):
-if (derived) derived->doRich(...);   // (path A: rich registration on DirectorBase)
-else         dispatch_ctx->doBasic(...); // (path B: fallback on the original ActorBase)
-```
+- SetEventStatus casts to `NpcBase` and calls the apply without testing the
+  cast result.
+- SetNoticeEventCondition casts to `DirectorBase`. A successful cast takes the
+  director routine and a failed cast takes a second routine on the original
+  `ActorBase`.
 
 `dispatch_ctx` is the receiver's first arg - the per-packet target
 **actor object** (looked up by the IpcChannel dispatcher before invoking
@@ -35,7 +34,7 @@ namespace receivers**:
   result is the director whose notice-event registry will get a new
   entry.
 
-**Neither receiver has a `+0x5c`-style actor flag gate** (unlike
+**Neither `Receive` body tests a `+0x5c`-style actor flag** (unlike
 KickReceiver). The gate is **implicit in the dynamic_cast**:
 the target actor must already be of the right derived type when the
 packet arrives. For SetNoticeEventCondition this is *soft* - the
@@ -46,15 +45,9 @@ drop.
 
 ### Implications for the SEQ_005 hang
 
-These receivers are **NOT** the silent-drop suspect in the KickReceiver
-sense (gated on a `+0x5c` flag that toggles via the spawn sequence).
-They always do *something*. But:
-
-The audit's prior "third suspect mechanism" (some receiver state init
-missing) is **partially eliminated**: SetEventStatus and
-SetNoticeEventCondition don't need state priming. But the dispatch
-context's *derived type* matters and is an additional source of silent
-failure. KickReceiver's `+0x80` flag remains the prime suspect.
+SetEventStatus changes nothing when no condition with the packet's type and name
+is registered. SetNoticeEventCondition registers an entry whether or not the
+target is a director, in a different vector for each case.
 
 ## SetEventStatusReceiver - `FUN_0089d860` (RVA `0x0049d860`, 58 bytes)
 
@@ -65,77 +58,24 @@ failure. KickReceiver's `+0x80` flag remains the prime suspect.
 | 0 | (dtor) | (dtor) | - | Scalar deleting destructor |
 | 1 | `0x0049d860` | `0x0089d860` | **58 B** | **`Receive()` - entry from the IpcChannel dispatcher** |
 
-### Decomp
+### Receive body
 
-```c
-char *SetEventStatusReceiver::Receive(int dispatch_ctx, char *out_result) {
-  NpcBase *npc = (NpcBase *)__RTDynamicCast(
-      (ActorBase *)dispatch_ctx,    // [EBP+8]   inptr
-      0,                             // [EBP+0xC] vfDelta
-      &TypeDesc_ActorBase,           // [EBP+0x10] SrcType   = 0x1270964
-      &TypeDesc_NpcBase,             // [EBP+0x14] TargetType = 0x12709e4
-      0                              // [EBP+0x18] isReference (no throw)
-  );
-
-  // No null check - caller guarantees the actor is an NpcBase.
-  // If npc is NULL here, the next call dereferences a junk this (0x00),
-  // which only crashes if the discriminator byte at receiver[+0x58]
-  // matches one of CONST_A/B/C (see FUN_006e67c0 below).
-  NpcBase::setEventStatus(
-      npc,                           // ECX = NpcBase *
-      dispatch_ctx,                  // arg1 (lookup context, passthrough)
-      &this->event_name,             // arg2 = &this[+0x04] - Utf8String (event name)
-      &this->event_kind,             // arg3 = &this[+0x58] - Utf8String (status kind: 1st byte selects sub-vector)
-      &this->new_value               // arg4 = &this[+0x59] - byte (new status value: enable/disable)
-  );
-
-  return out_result;
-}
-```
+The body casts the context from `ActorBase` (`0x01270964`) to `NpcBase`
+(`0x012709E4`) at `0x0089D876`, then calls `0x006E67C0` at `0x0089D891` with
+ECX set to the cast result. There is no null test between the two calls.
 
 ### Downstream - `NpcBase::setEventStatus` (`FUN_006e67c0`, 113 bytes)
 
-```c
-void NpcBase::setEventStatus(NpcBase *this, void *ctx,
-                             Utf8String *event_name,
-                             Utf8String *kind_key,
-                             byte *new_value)
-{
-  byte kind = ((byte *)kind_key)[0];   // first byte of the kind Utf8String
-  EventTable *table;
-  if (kind == CONST_A) table = &this->table_a; // this[+0xe8]
-  else if (kind == CONST_B) table = &this->table_b; // this[+0xf8]
-  else if (kind == CONST_C) table = &this->table_c; // this[+0x108]
-  else return;                          // <- silent no-op for unknown kind
+`0x006E67C0` takes the context, the name (receiver `+0x04`), a pointer to the
+type byte (receiver `+0x58`) and a pointer to the status byte (receiver
+`+0x59`). The type byte selects the vector at `+0xE8`, `+0x108` or `+0xF8`,
+`0x0071CA50` looks up the name in it, and condition slot 9 is called with the
+context, the actor and the status pointer. An unknown type or a missing name
+does nothing. [SetEventStatus and event condition status](../net/set-event-status.md)
+owns the type values, slot 9 effects and the readers of the status byte.
 
-  EventEntry *entry = table->lookup_by_name(kind_key);  // FUN_0071ca50
-  if (entry == NULL) return;            // <- silent no-op if name not registered
-
-  entry->vtable[9](entry, new_value, this, event_name);
-}
-```
-
-- `FUN_0071ca50` is a **linear-scan over `std::vector<EventEntry*>`**
-  with 4-byte element stride; per-element comparison is
-  `Utf8String::operator==` (`FUN_00445d20`) against `key->[+0x4]`
-  (where the entry stores its name).
-- Three sub-tables: `this[+0xe8]`, `this[+0xf8]`, `this[+0x108]` -
-  best guess "notice / talk / push" status tables given the broader
-  context.
-- The unknown bytes at `[0x012c3f7a]` / `[0x012c3f7b]` / `[0x012c3f7c]`
-  are three contiguous 1-byte discriminator constants in `.rdata`
-  (semantic not established; candidate ASCII chars).
-
-### Gates summary
-
-1. `dynamic_cast<NpcBase>(dispatch_ctx)` - must succeed or downstream
-   may crash. Implicit: target actor must be NpcBase-derived.
-2. `kind_key->[0]` must match `CONST_A/B/C` - else silent no-op.
-3. Sub-table lookup must find an entry by name - else silent no-op.
-
-Gates 2 and 3 are **per-packet semantic** - both depend on the
-packet's own contents being well-formed against a script-registered
-event-name. Not a "spawn ordering" issue like KickReceiver.
+A failed cast leaves a null actor. Types 1 to 3 then read a vector at a low
+address and fault.
 
 ## SetNoticeEventConditionReceiver - `FUN_0089d980` (RVA `0x0049d980`, 83 bytes)
 
@@ -146,78 +86,20 @@ event-name. Not a "spawn ordering" issue like KickReceiver.
 | 0 | (dtor) | (dtor) | - | Scalar deleting destructor |
 | 1 | `0x0049d980` | `0x0089d980` | **83 B** | **`Receive()` - entry from the IpcChannel dispatcher** |
 
-### Decomp
+### Receive body
 
-```c
-char *SetNoticeEventConditionReceiver::Receive(int dispatch_ctx, char *out_result) {
-  DirectorBase *director = (DirectorBase *)__RTDynamicCast(
-      (ActorBase *)dispatch_ctx,    // [EBP+0x10] inptr (note +0x10 here, not +0x8 - fn uses different prolog)
-      0,                             // vfDelta
-      &TypeDesc_ActorBase,           // SrcType = 0x1270964
-      &TypeDesc_DirectorBase,        // TargetType = 0x12bf9c8
-      0                              // isReference (no throw)
-  );
-
-  if (director != NULL) {
-    // Path A: target IS a director - store in DirectorBase[+0x60]
-    DirectorBase::addNoticeCondition(
-        director,                    // ECX = DirectorBase *
-        &this->event_name,           // arg1 = &this[+0x04]
-        &this->cond_data,            // arg2 = &this[+0x58]
-        &this->cond_flag             // arg3 = &this[+0x59]
-    );
-  } else {
-    // Path B: target is NOT a director - store in ActorBase[+0x118]
-    ActorBase::addNoticeConditionFallback(
-        (ActorBase *)dispatch_ctx,   // ECX = the ORIGINAL ActorBase
-        &this->event_name,           // arg1 = &this[+0x04]
-        &this->cond_data,            // arg2 = &this[+0x58]
-        &this->cond_flag             // arg3 = &this[+0x59]
-    );
-  }
-
-  return out_result;
-}
-```
+The body at `0x0089D980` casts the context from `ActorBase` (`0x01270964`) to
+`DirectorBase` (`0x012BF9C8`). It passes receiver `+0x04`, `+0x58` and `+0x59`
+to `0x006F1380` with the director as ECX, or, when the cast fails, to
+`0x006F2E80` with the original actor as ECX.
 
 ### Downstream - both add-condition methods (208/211 bytes each)
 
-`FUN_006f1380` (path A -> DirectorBase) and `FUN_006f2e80` (path B ->
-ActorBase fallback) are **near-identical**. Difference is the
-container they push the new entry into:
-
-- Path A stores into `this[+0x60]` (DirectorBase's notice-condition
-  vector).
-- Path B stores into `this[+0x118]` (ActorBase's generic-condition
-  vector).
-
-Both bodies:
-
-```c
-void addNoticeCondition(T *this, Utf8String *event_name,
-                        Utf8String *cond_data, byte *cond_flag)
-{
-  ConditionEntry *entry;
-  byte kind = *cond_flag;                   // third argument; receiver +0x59
-  if (kind == CONST_X /* [0x0134c3fe] */) {
-    // "rich" condition (0x60 bytes, 2 ctor args)
-    entry = (ConditionEntry *)operator new(0x60);   // FUN_009d1b35
-    if (entry != NULL) {
-      ConditionEntry::ctor_rich(entry, event_name, cond_data);  // FUN_00892770
-    }
-  } else {
-    // "basic" condition (0x5c bytes, 1 ctor arg)
-    entry = (ConditionEntry *)operator new(0x5c);
-    if (entry != NULL) {
-      ConditionEntry::ctor_basic(entry, event_name);            // FUN_008927f0
-    }
-  }
-  if (entry != NULL) {
-    // push_back into the receiver's condition container
-    ConditionVector::push_back(&this->conditions, entry);       // FUN_00725ed0
-  }
-}
-```
+The two routines differ in the vector they append to: `+0x60` for
+`0x006F1380` and `+0x118` for `0x006F2E80`. Each allocates `0x60` bytes and
+calls constructor `0x00892770` with receiver `+0x04` and `+0x58`, or allocates
+`0x5C` bytes and calls `0x008927F0` with `+0x04` only. A non-null object is
+appended through `0x00725ED0`.
 
 The 0x60/0x5c sizes correspond to two ConditionEntry subclasses. The
 third supplied pointer, receiver `+0x59`, supplies the byte compared with

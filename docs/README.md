@@ -23,6 +23,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Self record control A on the recomp build](actor/recomp-self-control-a.md)
 - [Character movement displacement branch](actor/character-movement-displacement.md)
+- [Local actor wall collision and falling](actor/local-actor-collision-and-fall.md) -
+  The character proxy sweep, capsule, segment budget, shape admission, contact
+  response, ground settle and what lowers the local actor.
 - [CharaActor ground placement acceptance](actor/ground-placement-acceptance.md)
 - [Chara look-at records and their consumers](actor/chara-look-at-consumers.md)
 - [LookAtIKObject record, goal and step](actor/look-at-ik-record-and-solver.md)
@@ -62,6 +65,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Locomotion motion bank census](actor/locomotion-bank-census.md)
 - [Locomotion wire move states](actor/locomotion-wire-move-states.md)
 - [Remote actor auto-move](actor/remote-actor-auto-move.md)
+- [Remote actor chase gate](actor/remote-actor-chase-gate.md) -
+  Which actors reach the chase step, the path mover state and other gate tests,
+  turning while chasing, the stop profile and the timestep split.
+- [Position report 0x00CA cadence and gates](actor/position-report-cadence.md) -
+  The periodic report's frame accumulator, the actor and element states that
+  suppress it, its position and heading sources and the two single reports.
 - [Non-player appearance census](actor/non-pc-appearance-census.md)
 - [Atomos and Deepvoid presentation](actor/atomos-deepvoid-presentation.md)
 - [Actor battle regimen](actor/battle-regimen.md)
@@ -147,7 +156,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Grand Company and exchange catalogs](event/grand-company-exchanges.md)
 - [Instance-raid widget lifecycle](event/instance-raid-widget-lifecycle.md)
 - [Inn position record continuation](event/inn-position-record.md)
-- [JobQuestCompleteTriple receiver](event/job-quest-triple-receiver.md)
+- [JobQuestComplete receiver and staged presentation](event/job-quest-triple-receiver.md)
 - [KickClientOrderEvent receiver](event/kick-order-event-receiver.md)
 - [Notice target staging and widget lifetime](event/notice-widget-lifetime.md)
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
@@ -158,6 +167,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Seasonal event work control plane](event/seasonal-control-plane.md)
 - [Player profile work accessors](event/player-profile-work-accessors.md)
 - [Server-order talk admission](event/server-order-talk-admission.md)
+- [Server-order event type values](event/server-order-type-values.md)
 - [Talk condition receiver](event/talk-condition-receiver.md)
 - [Little Ladies' Day and Foundation actor scripts](event/spring-foundation-actor-scripts.md)
 - [Winter and Valentione actor protocol](event/winter-valentione-actor-protocol.md)
@@ -190,6 +200,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group layout id apply](net/group-layout-apply.md) -
   s2c `0x018B` route, the member entry it rewrites and the member information
   callback.
+- [Content group member rows](net/content-group-member-rows.md) -
+  s2c `0x0183` to `0x0186` row fields, drop conditions, member entry kinds,
+  group readiness and the readers of the entries.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)
@@ -197,6 +210,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Kick dispatcher clearer](net/kick-dispatcher-clearer.md)
 - [Kick receiver offset map](net/kick-receiver-offset-map.md)
 - [Ferry scene notice constructors](net/ferry-scene-notice-producer.md)
+- [SetEventStatus and event condition status](net/set-event-status.md)
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
@@ -204,6 +218,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
 - [Client opcode handling bounds](net/opcode-handling-bounds.md)
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
+- [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
 - [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
   that drain a queued `0x0144`, their gates and action bits, the result-row part
@@ -223,6 +238,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Target cycle and click pick](net/target-cycle-and-pick.md) -
   Candidate walk, cycle and nearest scoring, predicate layers and the click pick.
 - [Move actor wire census](net/move-actor-wire-census.md)
+- [Source of another actor's target](net/target-of-target-source.md) -
+  The `/assist` read of `_getLookAtCharacter`, fed by s2c `0x00D3` and, for
+  battle NPCs, s2c `0x0195`.
+- [s2c 0x00E4, 0x0135 and 0x0176](net/s2c-00e4-0135-0176.md) -
+  Weapon hide flag and selector, named `scb` effect start and one-packet item
+  work update.
 - [Chat outbound header and fixed value](net/chat-outbound-header.md)
 - [Map 0x01C8 caller inputs](net/recruitment-1c8-caller-inputs.md)
 - [PartyRootWidget edit-state entry](net/party-root-edit-state-entry.md)
@@ -485,6 +506,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
 - [Weather light curve container shape](resource/weather-light-curve-container-shape.md)
 - [Zone lighting source and time of day](resource/zone-lighting-source-and-time-of-day.md)
+- [Eorzea clock source](resource/eorzea-clock-source.md)
+- [Weather runtime operands and defaults](resource/weather-runtime-defaults.md)
 - [City seasonal root effects](resource/city-seasonal-root-effects.md)
 - [Limsa fireworks scheduler bindings](resource/limsa-fireworks-scheduler-bindings.md)
 - [SCB parsing and clip construction](resource/scb-clip-factory-composition.md)
