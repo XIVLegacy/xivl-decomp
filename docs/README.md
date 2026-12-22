@@ -136,6 +136,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [WindowActor nameplate anchor producer](actor/window-actor-anchor-producer.md)
 - [Name plate layout and attachment](actor/nameplate-layout-and-attachment.md)
 - [WorldMaster](actor/world-master.md)
+- [Main state native reads](actor/main-state-native-reads.md)
+- [Status record slot and system flag reads](actor/status-record-slot-reads.md)
 
 ## Events and quests
 
@@ -761,6 +763,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Craft recipe list after a declined confirm](script/craft-recipe-selection.md) -
   the unresponsive list on the recomp build, its bytecode cause and the local
   levequest quantity relation.
+- [Command admission, queries and cancel](script/command-admission-state.md)
+- [Script number conversion and arithmetic](script/number-conversion-semantics.md)
+- [Item sheet fields of the item record](script/item-sheet-record-fields.md)
+- [Item package client model](script/item-package-client-model.md)
+- [Native action equip widget: command sheet reads and list filter](script/native-action-equip-widget.md)
 
 ## Type notes
 
