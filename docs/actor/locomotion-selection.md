@@ -136,8 +136,9 @@ message `0x51`, which `CharaActor` slot 142 emits at `0x00667D5E` (and at
 at `0x00667CCA`. One exception is unresolved: when `edi == 0` and a compare of
 `H+0x100` against zero passes, the previous reported value at `C+0x1958` is
 sent instead unless it is `0x10`. The element writes `edi` as the u16 at body
-offset 40 and sends only when the value or a second flag byte changed
-(`E+0x212`, `E+0x213`). The studied c2s values 0 and 2 are therefore idle and
+offset 40. The compare of that value and a second flag byte with `E+0x212` and
+`E+0x213` gates a widget call, not the send, as the
+[report cadence page](position-report-cadence.md#second-byte) shows. The studied c2s values 0 and 2 are therefore idle and
 run, and 1 and 3 are walk and battle move by the same field.
 
 The s2c `0x00CF` receiver (`0x0058CEF7`, wire offsets as in the wire page)
