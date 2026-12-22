@@ -157,6 +157,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Director and quest hierarchy](event/director-quest-hierarchy.md)
 - [EndClientOrderEvent receiver](event/end-order-event-receiver.md)
 - [Event base callback arguments and admission](event/event-base-callback-arguments.md)
+- [Event cancel routes and the warp gate](event/event-cancel-routes.md)
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)

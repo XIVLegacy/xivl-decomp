@@ -155,7 +155,7 @@ Rec+4 is N. Rec+8 is the dword copied from X2 by `0x00895860` (`0x0089589A`,
 `0x0089589C`). Rec+`0x20` of a NonBlock record is a 16-bit token copied by
 `0x008959C0` (`0x00895A0E`). The word cells `0x0134BC18`, `0x0134BC1C` and
 `0x0134BC20` to `0x0134BC3C` lie in zero-fill space. The listener slots
-`0x00896090` and `0x00896260` of the NonBlock record compare the callback
+`0x00896090` and `0x00896260` of the PlayerManager compare the callback
 thread word against them. `0x006DE170` pushes `0x0134BC18` into the
 call-context builder (`0x006DE19A`) and `0x006DE2D0` passes the supplied a3
 instead. The cells and tokens are not Lua arguments.
@@ -276,7 +276,8 @@ Sources of the values:
   The record slots pass 1 on completion and 0 after a cancel (see timing).
 - The boolean of the cancel callbacks is the comparison of the byte at the
   third argument pointer with the byte at `0x01355294`, zero-fill space
-  (`0x00898107` to `0x0089811A`). Its meaning is UNKNOWN.
+  (`0x00898107` to `0x0089811A`). [Event cancel routes](event-cancel-routes.md)
+  records which routes give true and false.
 - A null result of the key lookup is not tested before the request routines.
   `0x00CCF9C3` to `0x00CCF9C7` reads byte +`0x7F` of the resolved object
   without a null test. Behavior for a null lookup, and the Lua value of a
@@ -545,8 +546,8 @@ current condition registration, or live result is established here.
 
 ## Open conditions
 
-- Origin and meaning of the Block priority byte, G+`0x1E`, the cancel reason
-  pointer and the byte at `0x01355294`.
+- Origin and meaning of the Block priority byte. G+`0x1E` and the cancel
+  reason pointer are on [event cancel routes](event-cancel-routes.md).
 - The caller of `ExecutionClientSideBlockEvent` slot8.
 - Lua behavior for a null object operator and for a null key lookup.
 - The timeline of group `0xF` registration and the retail owner keys that

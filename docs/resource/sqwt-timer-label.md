@@ -445,6 +445,19 @@ from `RaptureCommands.TimerCommand1` (`0x00FA8598`, `0x00F0EED0`).
 `RaptureCommands.TimerCommand2` (`0x00FA85B8`, `0x00F0EF50`). Every call that
 reaches the end of the function stores its shown value at `+0x3D8`.
 
+## Consumers of the timer commands
+
+STATIC. Cross references and a byte search of the image for the two object
+addresses find the initializers (`0x00F0EED0`, `0x00F0EF50`), their exit
+destructors and the firing sites in `0x0069B280`. The two name literals are
+referenced only by the initializers. All 2671 script chunks of the client,
+decoded with `xivl-client-scripts:tools/retail_script.py`, contain no
+`TimerCommand` byte string. Two of them contain `TimerEnd`.
+
+INFERRED: the first and second command thresholds reach no script or native
+handler by object or by name. Form resources were not decoded, so a markup
+binding is not excluded.
+
 ## Text
 
 STATIC, at `0x0069B65A..0x0069B9B2`. The function negates a shown value that
