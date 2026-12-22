@@ -47,7 +47,7 @@ writers support this common prefix:
 +0x04  callback handler object
 +0x08  callback context
 +0x0C  16-bit counter
-+0x0E  mode byte; exact semantics unresolved
++0x0E  byte-swap flag for multibyte scalar apply; its writer is unresolved
 +0x10  typed storage begins
 ```
 

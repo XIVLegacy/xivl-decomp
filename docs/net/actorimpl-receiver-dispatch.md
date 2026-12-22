@@ -288,31 +288,19 @@ receiver involvement - it just no-ops the packet.
 
 ## `Set*EventCondition` receiver family
 
-| Receiver | Pattern |
+| Receiver | NullActorImpl slot |
 |---|---|
-| `SetCommandEventConditionReceiver` | Unknown |
-| `SetEmoteEventConditionReceiver` | NullActorImpl slot 52 `0x00761E10` constructs it, see [emote condition wire](../event/npc-emote-condition-wire.md) |
-| `SetNoticeEventConditionReceiver` | Unknown |
-| `SetPushEventConditionWithCircleReceiver` | Unknown |
-| `SetPushEventConditionWithFanReceiver` | Unknown |
-| `SetPushEventConditionWithTriggerBoxReceiver` | Unknown |
-| `SetTalkEventConditionReceiver` | NullActorImpl slot 50 `0x00761B90` constructs it, see [talk condition receiver](../event/talk-condition-receiver.md) |
+| `SetTalkEventConditionReceiver` | 50 `0x00761B90`, see [talk condition receiver](../event/talk-condition-receiver.md) |
+| `SetNoticeEventConditionReceiver` | 51 `0x00761CA0` |
+| `SetEmoteEventConditionReceiver` | 52 `0x00761E10`, see [emote condition wire](../event/npc-emote-condition-wire.md) |
+| `SetPushEventConditionWithCircleReceiver` | 53 `0x00761F30` |
+| `SetPushEventConditionWithFanReceiver` | 54 `0x00762060` |
+| `SetPushEventConditionWithTriggerBoxReceiver` | 55 `0x007621A0` |
+| `SetCommandEventConditionReceiver` | Not traced |
 
-All 7 are **event-condition configurators** - they set "when this
-condition fires, kick this event". The receiver itself doesn't
-deliver gameplay data; it stores a condition rule into some
-per-event registry. For the receivers marked Unknown, the owner is likely
-an event-handler instance (one per active event), not the actor's
-LuaActorImpl.
-
-This is consistent with the finding that
-`SetNoticeEventConditionReceiver` has a fallback that writes into
-`ActorBase[+0x118]` - the receiver is "owned" by the actor's
-condition list, not by LuaActorImpl.
-
-The owner class, probably under
-`Application::Lua::Script::Client::Command::Network::Event::`,
-remains unidentified.
+The LuaActorImpl slots 50 to 55 are `RET 4`. See
+[the binding window](event-message-binding-window.md) for the queue and the
+effect of arrival order.
 
 ## SEQ_005 dispatch path
 

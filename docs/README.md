@@ -238,6 +238,33 @@ Each finding records its evidence and the limits of what it establishes.
   group, item package, item work and group work request fields, their senders
   and what the client waits for.
 - [Item transaction failure and ordering](net/item-transaction-failure-and-ordering.md)
+- [Session control opcodes](net/session-control-opcodes.md): s2c 0x0002,
+  0x0004, 0x000E and 0x0011 (no application byte read), the client language
+  dword in c2s 0x0006, and the c2s 0x0002 resend after a 0x0004 pair.
+- [Actor add and remove records 0x00CA and 0x00CB](net/actor-add-and-remove.md)
+  - The element type dword, the factory table, the null fault on a failed
+  create and the remove arm.
+- [Map object binding and scheduler records 0x00D8 and
+  0x00D9](net/map-object-binding-requests.md) - The one-time layout binding,
+  its appearance side effect and the two scheduler name branches.
+- [Action effect request records 0x00DA, 0x00E0 and
+  0x00E1](net/action-effect-requests.md) - Selector, target and control layout
+  of the one-target action records.
+- [Event messages and the actor binding
+  window](net/event-message-binding-window.md) - which actor-addressed event
+  messages are kept or ignored before and after the Lua implementation is
+  bound, and the 0x016B payload.
+- [Actor work property stream (Map 0x0137)](net/work-property-stream.md) -
+  Record grammar, unknown property skip, unchecked bounds and writer width
+  handling
+- [s2c 0x018A current snapshot](net/s2c-018a-current-snapshot.md) - Payload
+  layout, whole-snapshot replacement and entry count limits
+- [Mount, chocobo name and player dream messages](net/mount-and-dream-state.md)
+  - s2c 0x0197, 0x0198, 0x0199, 0x01A0, 0x01A1 and 0x01A7 payloads, mount grade
+  records and pending actor bytes.
+- [Support desk requests and replies](net/support-desk-exchange.md) - Map
+  0x01D0 to 0x01D6 payloads in both directions, senders, gates and window
+  effects
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
 - [Text fields on the wire](net/wire-text-encoding.md) - encoding, byte limits
   and malformed input handling for chat, name, group, recruitment, support desk
