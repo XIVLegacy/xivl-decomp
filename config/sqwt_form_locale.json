@@ -141,7 +141,7 @@
     "derivation": [
       "If the user-config value at group 0 key 0x19 is nonzero the language is that value minus one, unchecked.",
       "Otherwise the first five bytes of config.lng are read and byte 4 is the language when it is below 6.",
-      "Otherwise the DWORD value Language under HKLM SOFTWARE\\SquareEnix\\ plus a product key name is the language, unchecked. The name is FINAL FANTASY XIV LATEST or FINAL FANTASY XIV when the string at 0x01323898 is nonempty and none when it is empty.",
+      "Otherwise the DWORD value Language under HKLM SOFTWARE\\SquareEnix\\ plus a product key name is the language, unchecked. The name is FINAL FANTASY XIV LATEST or FINAL FANTASY XIV when the string at 0x01323898, the directory of the running module, is nonempty and none when it is empty. The LATEST name is used when a latest.txt file is in that directory.",
       "Otherwise GetUserDefaultLangID is mapped through the LANGID table."
     ],
     "defaultFunctionVa": "0x004055d0",
@@ -529,7 +529,7 @@
     },
     {
       "label": "UNKNOWN",
-      "text": "The test that selects the LATEST registry key name, 0x00405080, is read only as far as a \\latest.txt probe. The string at 0x01323898 that gates the name is not traced."
+      "text": "The use that 0x00405870 makes of the latest.txt test 0x00405080 is not read."
     },
     {
       "label": "CALIBRATION",

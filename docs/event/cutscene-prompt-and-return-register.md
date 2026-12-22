@@ -168,6 +168,7 @@ in that scheduler. In 31 it is a prompt letter. In `man20140`, `rtn0g010`,
 - The controller selected at result time was not observed, as the
   [ferry page](../net/ferry-scene-notice-producer.md#default-result-controller)
   notes.
-- Whether slot 3 runs for a skipped or aborted scene was not traced.
-- The effect of Scheduler+`0xC8` was not traced.
+- The [skip state](../resource/cut-scheduler-clip-timing.md#skip-state) records
+  which prompt clips end on a skip and what Scheduler+`0xC8` does. An aborted
+  scene was not traced.
 - The meaning of a particular returned value belongs to the calling script.

@@ -142,6 +142,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [WindowActor nameplate anchor producer](actor/window-actor-anchor-producer.md)
 - [Name plate layout and attachment](actor/nameplate-layout-and-attachment.md)
 - [WorldMaster](actor/world-master.md)
+- [Main state native reads](actor/main-state-native-reads.md)
+- [Status record slot and system flag reads](actor/status-record-slot-reads.md)
+- [Status timer values](actor/status-timer-values.md)
 
 ## Events and quests
 
@@ -160,6 +163,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Director and quest hierarchy](event/director-quest-hierarchy.md)
 - [EndClientOrderEvent receiver](event/end-order-event-receiver.md)
 - [Event base callback arguments and admission](event/event-base-callback-arguments.md)
+- [Event cancel routes and the warp gate](event/event-cancel-routes.md)
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)
@@ -225,6 +229,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Kick receiver offset map](net/kick-receiver-offset-map.md)
 - [Ferry scene notice constructors](net/ferry-scene-notice-producer.md)
 - [SetEventStatus and event condition status](net/set-event-status.md)
+- [Item search request and reply layouts](net/item-search-exchange.md)
+- [Recruitment requests and replies](net/recruitment-request-reply-contract.md)
+- [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -
+  group, item package, item work and group work request fields, their senders
+  and what the client waits for.
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
@@ -297,6 +306,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Zone link loss error rows](net/zone-link-loss-error.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
+- [Lobby login queue](net/lobby-login-queue.md)
+- [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
 - [Signed delta helper](net/dispatch-delta-helper.md)
@@ -773,6 +784,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Craft recipe list after a declined confirm](script/craft-recipe-selection.md) -
   the unresponsive list on the recomp build, its bytecode cause and the local
   levequest quantity relation.
+- [Command admission, queries and cancel](script/command-admission-state.md)
+- [Script number conversion and arithmetic](script/number-conversion-semantics.md)
+- [Item sheet fields of the item record](script/item-sheet-record-fields.md)
+- [Item package client model](script/item-package-client-model.md)
+- [Native action equip widget: command sheet reads and list filter](script/native-action-equip-widget.md)
+- [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
 
 ## Type notes
 
