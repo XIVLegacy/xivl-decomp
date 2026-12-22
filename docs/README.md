@@ -167,6 +167,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Seasonal event work control plane](event/seasonal-control-plane.md)
 - [Player profile work accessors](event/player-profile-work-accessors.md)
 - [Server-order talk admission](event/server-order-talk-admission.md)
+- [Server-order event type values](event/server-order-type-values.md)
 - [Talk condition receiver](event/talk-condition-receiver.md)
 - [Little Ladies' Day and Foundation actor scripts](event/spring-foundation-actor-scripts.md)
 - [Winter and Valentione actor protocol](event/winter-valentione-actor-protocol.md)
