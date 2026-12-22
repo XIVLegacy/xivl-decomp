@@ -200,6 +200,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group layout id apply](net/group-layout-apply.md) -
   s2c `0x018B` route, the member entry it rewrites and the member information
   callback.
+- [Content group member rows](net/content-group-member-rows.md) -
+  s2c `0x0183` to `0x0186` row fields, drop conditions, member entry kinds,
+  group readiness and the readers of the entries.
 
 - [Armoire stored-item state](net/armoire-storage-state.md)
 - [Network u32 tree and RTTI census](net/channel-dispatch-tree.md)
