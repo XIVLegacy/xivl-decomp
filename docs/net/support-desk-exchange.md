@@ -38,9 +38,21 @@ A is shared with the friend list and blacklist
 ([replies](friend-and-blacklist-replies.md)). Each sender does nothing while A
 is nonzero. Each except `0x004B8180` sets A, and only after a successful send.
 So a request from one of those senders that gets no reply keeps friend,
-blacklist and support requests blocked until R is reset
-([state lifetime](friend-and-blacklist-replies.md#state-lifetime)). The reply
-handlers that write A do so without checking which request was pending.
+blacklist and support requests blocked until something else clears A, such as a
+reset of R ([state lifetime](friend-and-blacklist-replies.md#state-lifetime)) or
+the per frame step below. The reply handlers that write A do so without checking
+which request was pending.
+
+STATIC. The per frame step
+[`0x004CDE10`](party-root-edit-state-entry.md#per-frame-step) sets A to 0 and
+the entry state to 1 when it finds the window of an entry, bit 0 of the form
+object byte `+0x135` is clear and the entry state is not already 1
+(`0x004CDF36..0x004CDF4C`, `0x004CE048..0x004CE07F`). The three support desk
+windows are entries of that walk. INFERRED: hiding one of them therefore
+unblocks a request that got no reply, including `0x01D5`. UNKNOWN: whether
+closing a support desk window hides its form or destroys it, and the step skips
+a window that it does not find. No timeout for a pending A was found in the
+step or the three window handlers.
 
 ## Requests
 
@@ -98,6 +110,9 @@ passes each body to one handler. No handler checks a length.
 | `0x01D4` | `0x004B6160` | header `0x80`, then body `0x800` at `+0x80` | `R+0x1748`, `R+0x17C8` | `0x24` |
 | `0x01D5` | `0x004CAA30` | result byte | `R+0x2108` | `0x26` |
 | `0x01D6` | `0x004B61B0` | result byte | see below | `0x28` |
+
+The `0x01D4` handler zeroes the `0x880` bytes at `R+0x1748`, then copies `0x80`
+and `0x800` bytes from the payload (`0x004B6165..0x004B6199`).
 
 ### Byte values
 
@@ -170,7 +185,22 @@ from a later `0x01D3` with value 1.
 
 STATIC. The topic, category, header and body blocks are read with no length
 limit, so each needs a NUL inside its block
-([detail](wire-text-encoding.md#support-desk-replies)).
+([detail](wire-text-encoding.md#support-desk-replies)). Entry 7 reads the
+`0x01D4` body at `R+0x17C8` this way for selection 101
+(`0x004C22BA..0x004C22D6`) and writes it to `TextBlock_Content.Text` through
+`0x00537DE0` (`0x004C233B`). A full body with no NUL continues into the category
+names at `R+0x1FC8`. The `0x01D1` body is written through the same function
+(`0x004C287A`).
+
+STATIC. `0x00537DE0` calls the generic property setter `0x00912850` with flag 0
+(`0x00537F55..0x00537F63`). For a property that it resolves under that flag, the
+setter passes a nonempty value that starts with `{` to the
+[binding pre-parser](../resource/sqwt-binding-source-arms.md) `0x00911890`
+(`0x00912960..0x009129E7`). INFERRED: a body write passes the gates of both
+functions, so a body that starts with `{` reaches the pre-parser and is not only
+plain text. UNKNOWN: what the pre-parser makes of it, the resulting display, and
+whether either body passes through the character counter `0x00445E50` after the
+write.
 
 ## Retail observations
 
@@ -184,7 +214,7 @@ at `+0x00`. The reply is all zero. The file holds no sample of `0x01D0` to
 - UNKNOWN: how the combo value maps to the server category list when a category
   string is empty, since `Kind_Maker` rows are numbered without the gaps.
 - UNKNOWN: the roles of the script signal values written to the buttons and
-  title, and what returns an entry from state 4 to state 1.
+  title.
 - UNKNOWN: any retail reply content, including the meaning of the leading dword
   of `0x01D1`.
 
@@ -193,5 +223,8 @@ at `+0x00`. The reply is all zero. The file holds no sample of `0x01D0` to
 1. Check the executable digest.
 2. Decompile the builders, reply handlers and window handlers named above, and
    `0x004CFE10`.
-3. Disassemble `0x004CD9F0..0x004CDB34` and `0x004C335D..0x004C3786`.
+3. Disassemble `0x004CD9F0..0x004CDB34`, `0x004C335D..0x004C3786`,
+   `0x004C22B1..0x004C2340`, `0x004C2800..0x004C287A`,
+   `0x004CDF36..0x004CE07F`, `0x004B6160..0x004B61A5`,
+   `0x00537F3B..0x00537F63` and `0x00912921..0x009129E7`.
 4. Read the control and property literals the three handlers push.
