@@ -46,6 +46,10 @@ key 8 through `0x00443E40` (`0x004D7F42`) and returns a phase by its value.
 
 The last row may also request phase 1 or 2 at `0x004D7F90` before it returns.
 
+STATIC. No direct call of `0x00565AA0` pushes a literal 13. The calls at
+`0x006A7FEE`, `0x006A82A9` and `0x006A960F` pass a variable. `UNKNOWN`: the
+values those three pass.
+
 INFERRED. `0x004D9260` runs at container startup, so `gamemode` 4 starts the
 client in the patch phase and the default does not. Values 4 to 6 also select
 the [`boot` sqwt root](../resource/sqwt-form-locale-resolution.md#the-sqwt-root),
@@ -71,8 +75,10 @@ STATIC. The host and port are pointers in the image, not config reads:
 STATIC. `0x0087A2F0` picks the repository names by byte `+0x31` of the config
 object. Zero selects `ffxiv/win32/release/boot` and
 `ffxiv/win32/release/game`. Nonzero selects `ffxiv/win32/latest/boot` and
-`ffxiv/win32/latest/game`. `0x004B92A7` stores 0 there. `UNKNOWN`:
-whether anything stores 1.
+`ffxiv/win32/latest/game`. The config constructor stores 0 (`0x004B86A7`). The
+startup routine calls `0x004B6920`, which stores 1, when a `latest.txt` file is
+beside the running executable
+([the (LATEST) suffix](../resource/title-version-labels.md#the-latest-suffix)).
 
 STATIC. `gamemode` is registered in the `SystemConfig` store at `0x004B937B`
 as an integer from 0 to 8 with default 2
@@ -84,8 +90,8 @@ key 8. `UNKNOWN`: whether the shared config parser `0x004448E0` or a computed
 setter call changes the value in a session.
 
 INFERRED. A client started by a launcher with session arguments keeps
-`gamemode` 2 and makes no request to `ver01.ffxiv.com`. The phase has no skip
-switch of its own. It is absent from the path unless `gamemode` is 4.
+`gamemode` 2 and makes no request to `ver01.ffxiv.com`. No skip switch apart
+from `gamemode` was found on the startup path.
 
 STATIC. The same registry defines `patch_info_url`, `patch_debug_install_dir`,
 `patch_debug_use_test_cert`, `patch_debug_repository_boot`,
@@ -104,7 +110,7 @@ patch directory and the key object at config `+0x4D8`. The send routine
 http://ver01.ffxiv.com:54996/patch/vercheck/<repository>/<version>
 ```
 
-So the two release requests are these, in this order.
+So without `latest.txt` the two requests are these, in this order.
 
 ```text
 GET /patch/vercheck/ffxiv/win32/release/boot/<boot.ver text>
@@ -114,12 +120,13 @@ GET /patch/vercheck/ffxiv/win32/release/game/<game.ver text>
 STATIC. The verb is `GET` (`0x01067008`). Byte `+0x148` of the checker would
 select `HEAD` (`0x0106721C`), and `0x009027C0` passes 0.
 
-STATIC. `0x00876920` opens the repository's version file in `rt` mode, reads
-it into a `0x2000` byte buffer and keeps that text as the version. A file that
-does not open raises `0x9C41` and an empty text raises `0x9C42`. INFERRED: the
-files are the `boot.ver` and `game.ver` of the install directory, which
-`0x004BAFC0` also reads, and one line is read. `UNKNOWN`: whether the text is
-trimmed.
+STATIC. `0x00876920` opens the repository's version file in `rt` mode and
+reads one line with `0x009D26C2`, the CRT `fgets`, into a `0x2000` byte buffer.
+A newline is kept, and no trim was seen between that buffer and the URL. A file
+that does not open raises `0x9C41` and an empty text raises `0x9C42`. INFERRED:
+the files are the `boot.ver` and `game.ver` of the install directory, which
+`0x004BAFC0`
+[also reads](../resource/title-version-labels.md#version-files).
 
 STATIC. The checker sends through WinHTTP. `0x00D3CC10` calls
 `WinHttpOpen` with the user agent `FINAL FANTASY XIV Patch Client`
@@ -141,7 +148,7 @@ it requires four headers. A missing one raises `0x4FE0`.
 | Header | Use |
 | --- | --- |
 | `X-Latest-Version` | Kept as text |
-| `X-Protocol` | `0x009047B0`: contains `torrent` gives 0, else contains `http` gives 1, else -1 |
+| `X-Protocol` | `0x009047B0`: the text after the last `.`, or the whole value without one, is lowercased. Equal to `torrent` gives 0, equal to `http` gives 1, else -1 |
 | `X-Patch-Module` | `0x00905A60`: `ZiPatch` 0, `RTPatch` 1, `VcdPatch` 2, else -1 |
 | `X-Info-Url` | Kept as text |
 
@@ -191,23 +198,30 @@ walk ends at a boundary followed by `--`.
 | Part header | Use |
 | --- | --- |
 | `Content-Location` | File name under the patch directory. A part without it is skipped. The data is written to that file (`0x4FE1`, `0x4FE2`) |
-| `X-Patch-Length` | Decimal length, read for a part whose path names a protocol |
-| `X-Signature` | Required with `X-Patch-Length` (`0x4FE0`) |
+| `X-Patch-Length` | Decimal length of a patch entry |
+| `X-Signature` | Signature of a patch entry |
 
-Only parts for which `0x009047B0` returns 0 or 1 on the path become patch
-entries (INFERRED that it tests the file extension). A body that does not
-follow the framing raises `0x4FE3`.
+Only parts whose path gives 0 or 1 in the `X-Protocol` test (`0x009047B0`)
+become patch entries. Each of those must carry both `X-Patch-Length` and
+`X-Signature` (`0x4FE0`). A body that does not follow the framing raises
+`0x4FE3`.
 
-STATIC. `0x00901C10` then digests each entry file into 20 bytes and checks it
-against the entry signature with the key object (`0x0045B4C0`). INFERRED: the
+STATIC. When the checker holds a key object (`+0x144`), `0x00901C10` then
+digests each entry file into 20 bytes and checks it against the entry signature
+with that object (`0x0045B4C0`). INFERRED: the
 digest is SHA-1. `UNKNOWN`: the signature encoding and the key.
 
 ## Torrent step
 
-STATIC. With protocol 0 the control runs a disk space check (`0x00877200`),
-UPnP port mapping (`0x008797C0`, state 3) and a torrent download (`0x00877D60`,
-state 4), then applies the files (state 6). `0x00877CB0` builds a downloader
-only for protocol 0. A server that reports no patches needs none of this.
+STATIC. When the patch list has entries, the control runs a disk space check
+(`0x00877200`) and then `0x008797C0`. With protocol 0 it runs UPnP port mapping
+(state 3) and a torrent download (`0x00877D60`, state 4), then applies the
+files (state 6). With another protocol `0x008797C0` moves straight to state 3
+(`0x00879825`, `0x00879BD4`), `0x00877CB0` returns 0 instead of a downloader,
+and `0x00877D60` reads a vtable through that null pointer (`0x00877FDB`).
+
+INFERRED. This image faults on a patch list unless `X-Protocol` gives 0. A
+server that reports no patches needs none of this.
 
 ## Failure dialogs
 
@@ -219,12 +233,15 @@ text of these ids.
 | Text id | Queued by | Condition read |
 | ---: | --- | --- |
 | 11013 | `0x0087C080` | `0x00454880` returns 5, 6 or 12 before the check |
-| 11014, 11018, 11023 | `0x008760A0` | Check error inside one of three code ranges |
+| 11014 | `0x008760A0` | Error `0x4FE4`, `0x4FE5` or `0x4FEC`, and any error that no other branch of this routine takes |
+| 11018 | `0x008760A0` | Error `0x4FDC`, `0x4FDD`, `0x4FDE` or `0x4FE9` |
+| 11023 | `0x008760A0` | Error `0x4FE7` |
 | 11021 | `0x008760A0` | Error `0x2724` |
 | 11024 | `0x008760A0` | Error `0x2723` |
 | 11028 | `0x008760A0` | Error `0x4FEA`, the 410 answer |
 | 11031 | `0x00877200` | The free space check fails |
-| 11034, 11035 | `0x008779A0` | Apply step failures on the path that the config byte `+0x30` leaves to the function object `0x0135140C` |
+| 11034, 11035 | `0x008779A0` | Apply step failures through the function object `0x0135140C`, taken when config byte `+0x30` is 0. The constructor stores 1 (`0x004B86A3`) |
+| 11030, 11038, 11036, 11019, 11015 | `0x00876170` | Torrent step errors: `0x5012`, `0x5013`, `0x29D7`, the code list at `0x010508A4`, and any other |
 | 11033, 11036, 11020, 11022, 11039 | `0x00876200` | Errors `0x504D`, `0x29D7`, `0x508A`, `0x502C` and one code range after the apply step |
 
 Request errors of the checker itself are `0x4FD8` to `0x4FEC`. A start that
@@ -236,7 +253,7 @@ The phase is separate from lobby row 13101, which asks for a relaunch after a
 ## Open
 
 - Whether anything sets `gamemode` to 4, and which program ran this mode.
-- Whether any path stores 1 in config byte `+0x31`.
+- The values of the three variable phase requests.
 - The writer and reader of the `<version file>.updating` marker that resumes
   an interrupted apply (`0x00876360`, `0x00876420`, `0x00876640`).
 - The signature format and key, and the request headers WinHTTP adds.
