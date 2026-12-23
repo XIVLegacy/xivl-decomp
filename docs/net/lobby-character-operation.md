@@ -19,7 +19,7 @@ header.
 ## Action codes
 
 Five wrappers build the character operation parameter. They are the only
-callers of its installer `0x00DA4AE0`.
+direct callers of its installer `0x00DA4AE0`.
 
 | Action | Operation | Wrapper | Call site | Reply callback slot and function |
 | ---: | --- | --- | --- | --- |
@@ -28,6 +28,10 @@ callers of its installer `0x00DA4AE0`.
 | 3 | Rename character | `0x004DFDF0` | `0x006B0D55` | `+0x40`, `0x0088E590` |
 | 4 | Delete | `0x004DFCD0` | `0x006B0C0A` | `+0x3C`, `0x0088E540` |
 | 6 | Rename retainer | `0x004DFF10` | `0x006B0CF9` | `+0x44`, `0x0088ED80` |
+
+The reserve wrapper has a second direct call, `0x004E0BA1`, in a thunk at
+`0x004E0B90` that passes slot 0. No direct call to the thunk or stored pointer
+to it was found.
 
 No wrapper produces action 5 or any value above 6. The callback table is
 `0x01056A4C` (`RaptureLobbyCallback`).
@@ -62,7 +66,7 @@ The character select pick routine `0x0088B6D0` copies the picked record's byte
 `+8` into draft `+0x130` and manager `+0x4184` (`0x006A9D30`), and its dword
 `+4` into draft `+0x134`. The reserve reply callback `0x0088E1F0` overwrites
 draft `+0x134` with dword `+4` of the first reply record. These two sites are
-the only callers of the setter `0x00862850`. INFERRED: the make request
+the only direct callers of the setter `0x00862850`. INFERRED: the make request
 carries the character id that the reserve reply assigned.
 
 For action 6, the dialog answer handler `0x00889D00` fills the command data
@@ -135,7 +139,7 @@ default arm, which calls nothing.
 
 ### Cached lists
 
-Three lists matter. L is the lobby client and M is BootupManager.
+Four lists matter. L is the lobby client and M is BootupManager.
 
 | List | Address | Stride |
 | --- | --- | ---: |
@@ -173,14 +177,15 @@ Every callback stores state `0x14D`, success, at M `+0x1BAC`.
 
 Consequences:
 
-- For make, app `+0x10` must equal the `+0` dword of a screen entry or the new
-  character does not appear. The request does not carry that value, so it comes
-  from the server's list record. INFERRED: app `+0x18` should be that entry's
-  index, which keeps the roster in step and keeps slot byte `+8` usable by
-  later requests.
-- For delete, the screen entry is replaced by the reply record, so the reply
-  supplies the content of the emptied slot. The lobby roster keeps the old
-  entry. INFERRED: a later rebuild from that roster shows it again.
+- For make, app `+0x10` must equal the `+0` dword of a screen entry or this
+  callback changes nothing. The request does not carry that value. INFERRED: it
+  is the value that entry received in the server's list record, and app `+0x18`
+  should be that entry's index, which keeps the roster in step and keeps slot
+  byte `+8` usable by later requests.
+- For delete, the matching screen entry is replaced by the reply record, so
+  the reply supplies the content of the emptied slot. This reply path leaves the
+  old entry in the lobby roster. INFERRED: a later rebuild from that roster
+  shows it again.
 - For actions 1 to 4, a zero count leaves the result list empty. Each callback
   then takes its range failure call `0x009D22B4` before reading the first
   record. INFERRED: a success reply for these actions needs a nonzero count.
