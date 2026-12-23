@@ -108,7 +108,9 @@ The string comes from `0x004E1600`. When its third argument is nonzero it is
 that value formatted with `%u`. Otherwise it is a copy of the string at network
 object `+0x12C`. The zone connection builds its string the same way. The copy
 length is the string length plus one and `0x00DB2A90` does not cap it to the
-36-byte window. What the number identifies is not established here.
+36-byte window. What the number identifies is not established here. Its lobby
+source is in
+[lobby game login reply](lobby-game-login-handoff.md#dialling).
 
 The manager field at `+0x78` selects a different record (subevent type 9,
 size `0x278`, `0x00DB2BD0`). The constructor zeroes it (`0x00DB3C49`). No

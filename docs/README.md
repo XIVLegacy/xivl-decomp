@@ -364,6 +364,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
   `0x0015` and `0x0016` layout, accumulation, row order and the world selection
   skip.
+- [Lobby game login reply and the world connections](net/lobby-game-login-handoff.md)
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
