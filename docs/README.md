@@ -191,6 +191,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Inn position record continuation](event/inn-position-record.md)
 - [JobQuestComplete receiver and staged presentation](event/job-quest-triple-receiver.md)
 - [KickClientOrderEvent receiver](event/kick-order-event-receiver.md)
+- [Login event gate](event/login-event-gate.md)
 - [Notice target staging and widget lifetime](event/notice-widget-lifetime.md)
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
 - [NpcSay window chain](event/npcsay-window-chain.md)
@@ -363,12 +364,17 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
+- [In-game patch phase and version check](net/ingame-patch-version-check.md) -
+  The `gamemode` entry condition, the ver01 request, the accepted answers and
+  the failure dialogs.
 - [Lobby login queue](net/lobby-login-queue.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
   `0x0015` and `0x0016` layout, accumulation, row order and the world selection
   skip.
+- [Lobby game login reply and the world connections](net/lobby-game-login-handoff.md)
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
+- [Character make request blob](net/lobby-chara-make-blob.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
 - [Signed delta helper](net/dispatch-delta-helper.md)
