@@ -83,6 +83,13 @@ exactly that long. The dependency collector `0x0089E320` reads the same
 `0x00896F70` decodes the stored copy at execution. See
 [the producer page](../script/delegate-command-producer.md#incoming-record-and-receiver).
 
+Runtime-confirmed, recomp build: a server-sent `craftCommandUI` call whose
+arguments took 67 stream bytes ended the client with an access fault when it
+opened the command list. The same character received the call with 61 bytes and
+saw the whole list. The retail Windows executable was not run. The fault path
+was not traced, so the link to the `0x40`-byte vector is inferred from the two
+lengths. A sender should keep the records of one call within `0x40` bytes.
+
 ### 0x0133
 
 The stream starts at the first payload byte. The first byte is also tested by
