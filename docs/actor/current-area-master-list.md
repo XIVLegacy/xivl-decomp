@@ -123,8 +123,10 @@ before each vtable. The `PrivateAreaBase` hierarchy lists `AreaBase` as its
 first base. The call-site scan finds `0x006E1689` as the only caller of
 `0x00768390` and `0x006E35D9` as the only caller of `0x00768460`. The dword
 scan finds `0x006E1670` only in cell `0x00FD63E0` and `0x006E35C0` only in
-cell `0x00FD6548`. Which Lua classes are bound to these two control classes is
-NOT TRACED here.
+cell `0x00FD6548`. A Lua class takes the control class of its nearest ancestor
+that has a native prototype, as
+`xivl-client-structs:docs/create-actor-native-contract.md` records. Which
+area class of the record takes which of the two is NOT TRACED here.
 
 Both routines take the context and the control as stack arguments and run the
 same steps on M.
@@ -155,8 +157,12 @@ bytes M `+0xB8` to `+0xBA` to the same control offsets, clear those bytes and
 the strings at M `+0x0C` and `+0x60`, and store -1 at M `+0xB4`
 (`0x007683F3..0x0076844F`, `0x007684C7..0x0076854B`). `0x00768460` also
 assigns M `+0x60` to control `+0xBC` (`0x007684FD..0x0076850B`) and copies the
-dword M `+0xB4` to control `+0x110` (`0x007684F7`, `0x0076851B`). STATIC. The
-meaning of the dword and of the three bytes is NOT TRACED.
+dword M `+0xB4` to control `+0x110` (`0x007684F7`, `0x0076851B`). STATIC. These
+are the values of the `0x00CC` setup bundle. `_getAreaType` returns the dword
+plus 1 as its PrivateArea type number, the first byte answers the chocobo
+ride predicates, the second `_canStealth` and the third `_isInn`, as
+[area setup bundle](actor-instantiation-and-self-player.md#area-setup-bundle)
+records.
 
 Code that links a node into this list without one of the two routines was not
 enumerated. `0x00778580` has other callers, on other lists.
@@ -342,7 +348,7 @@ G is the dispatcher receiver, `EDI` in the arm. The general map is the
 container at G `+0x17804` that `0x004D9910` searches. A node holds the key at
 `+0x0C` and the element pointer at `+0x10` (`0x0071B74C..0x0071B74F`). Q is
 the staged pair range at G `+0x17810`, owned by
-[Shared staging and erase](../net/low-opcode-pair-staging.md#shared-staging-and-erase).
+[Vector owner](../net/low-opcode-pair-staging.md#vector-owner).
 
 The first loop visits every node of the general map
 (`0x004DC8F5..0x004DC92A`). The steps for one node run in this order.
@@ -539,9 +545,11 @@ place argument the current area is not read at all.
 
 The Lua 5.1 `SELF` instruction at PC 15 indexes its operand. A nil result of
 the native therefore raises an index error at PC 15 before any menu is built.
-This is INFERRED from the instruction semantics. Whether the native's null
-control reaches Lua as nil is NOT TRACED, as the native's owning section
-records.
+This is INFERRED from the instruction semantics. With an empty list the
+callback passes a zero control to `0x00748B30` (`0x006F9648..0x006F9650`).
+The converter `0x00CF9D60` pushes nil for a binding variant of type 4 with a
+zero control dword (`0x00CF9E22..0x00CF9E2A` to `0x00CF33A0`). That
+`0x00748B30` builds that variant is INFERRED.
 
 The house list depends on which area is first in the list. With a zone area
 ahead of a `PrivateAreaMasterBranch` area in the list, the class test at PCs
@@ -557,7 +565,8 @@ ahead of a `PrivateAreaMasterBranch` area in the list, the class test at PCs
 - Whether a retail server sends `0x00CD` for an area actor.
 - Whether an area actor has an element in the general map, and its class.
 - The effect of `0x005761D0` and `0x006CAFC0` on a deleted key.
-- Stores to Y `+0x0C` outside the setter `0x00758E40`.
+- Stores to Y `+0x0C` outside the setter `0x00758E40` and the constructor
+  `0x00773270`, which stores 0 (`0x00773325`).
 - A count read at `0x007645E3` during a retail zone change. No client code
   ran.
 - Writers of the bytes M `+0xBB` and M `+0xBC` outside the cited routines.

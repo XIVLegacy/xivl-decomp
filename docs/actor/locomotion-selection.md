@@ -91,7 +91,7 @@ Inputs read from the actor:
 | `ctl` | `H+4` bit 3 (`0x007A4610`) |
 | `cat0` | `*(C+0x2B5C)+0x54 == 0` (visual category word, same field the idle page calls the category) |
 | `battle` | byte `S+0x5A9` equals 2 or 0x51 (`0x007A74A0`) |
-| `lock` | bit 4 of byte `C+0xB7D` (`0x007A3110` on `C+0xB50`) |
+| `lock` | bit 4 of byte `C+0xB7D` (`0x007A3110` on `C+0xB50`), set by the [Stealth status ids](status-movement-flags.md#ids-and-flags) |
 | `C+0x168` | toggle, flipped by actor command `0x21` (arm `0x00662E45`) |
 | `C+0x11BC` | float debounce timer |
 | `C+0x2B74` bit 7 | previous `lock` |
@@ -1032,7 +1032,8 @@ for the run handler), selected by the facing class `p3`:
 
 The `f_rs` names of states 7 and 16 have no motion entry in the c001 banks
 that the [bank census](locomotion-bank-census.md) enumerates, while every other
-start name has one. The clip those two states resolve to is open.
+start name has one. The [clip fallback](locomotion-timing-and-turn-rate.md#clip-fallback)
+covers those two states.
 
 (Run case labels in `0x008B46D0` read 0xF, 0x10, 0x11, 0x12, 0x13, 0x14 for
 `p3` = -1, 1, -2, 2, -3, 3.) From a
@@ -1245,13 +1246,10 @@ owns the blends of scheduler motion clips and hit reactions.
 
 - Full posture-phase admission, actual machine activation and selection for
   other states, and the separate 03f weapon-stance producer for a PC.
-- The `H+0x100` rule that repeats the last reported moveState.
+- The role of the `H+0x100` ramp beyond the
+  [report substitution](position-report-cadence.md#values).
 - The role of the 100-scaled float argument of `0x007B9030`.
 - What sets bit `0x80` of scheduler byte `+0x90`.
-- The clip a start or stop state resolves to when its `cbnm` name has no entry
-  in the bank (states 7 and 16, `cbnm_01f_f_rs` and `cbnm_02f_f_rs`). The retry
-  `0x007B9030` makes with a `cbbm` name and the fallback of `0x007B1AA0` are the
-  candidates and neither was traced against the census.
 - Record bytes `+0x28` and `+0x2C` (the other fields are on the
   [timing page](locomotion-timing-and-turn-rate.md#cibm-row)), and the foot
   parity object at `C+0x2130`.

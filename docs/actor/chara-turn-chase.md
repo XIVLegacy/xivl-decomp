@@ -31,7 +31,7 @@ scripts hit.
 | The low 6 bits of `+0x258` come from a named record chosen by the locomotion state, or are 10 when the name has no record | STATIC | [duration-bits](#duration-bits) |
 | Which record an idle NPC holds when a talk turn starts | UNPROVED | [duration-bits](#duration-bits) |
 | `0x007B6C20` copies the ramp value at `+0x1E4` into the scale `+0xF8` each frame. For a chara other than the container's player actor the ramp rises by 0.08 times the step toward 1.2 while the counter at `+0x1E0` is above 0, and falls toward 1.0 otherwise | STATIC | [scale](#scale) |
-| What raises the counter at `+0x1E0`, so whether the scale of an idle NPC is 1.0 | UNPROVED | [scale](#scale) |
+| The counter at `+0x1E0` is raised by a far movement target (30), a main state commit (150) and one status controller branch (90), so an idle NPC with none of these recently has scale 1.0 | STATIC for the writers | [scale](#scale) |
 | Whether other controller routines that store `+0x1AC` run during a scripted turn | UNPROVED | [movement-overlap](#movement-overlap) |
 | Callers of the scene frame rate setter, slot 1 of the object at scene thread `+0x20` | NOT FOUND | [delta-unit](#delta-unit) |
 
@@ -136,7 +136,9 @@ The step is `trunc(C+0xF8 * 10.0 * step * 2^24 / 360)` units. With `u = (target 
 current) & 0xFFFFFF`, a `u` below the step or above `2^24` minus the step
 stores the target in `+0x1AC` and `+0x1B0`. Otherwise it adds the step to both
 when `u` is below `0x800000` and subtracts it when not (`0x007AB03B` to
-`0x007AB0D4`). The writers of `+0xE0` were not traced.
+`0x007AB0D4`). `+0xE0` is the applied locomotion level of
+[`0x007AFD90`](locomotion-selection.md#level-enum-and-where-it-lives), so the
+speed turn runs while the chara has a nonzero gait.
 
 ## Heading apply
 
@@ -207,8 +209,10 @@ player actor (`0x0065A500` true) it first stores 1.0 in `+0x1E4` and 0 in
 at `+0x1E0` is above 0 it lowers the counter by the step and raises `+0x1E4` by
 0.08 times the step (the double at `0x00FE8180`) up to the float 1.2 at
 `0x00FE8188`. While the counter is not above 0 it lowers `+0x1E4` by 0.08 times
-the step down to 1.0 (`0x007B6CA9` to `0x007B6D49`). What raises the counter
-was not traced, so the scale of an NPC is 1.0 only if nothing raised it.
+the step down to 1.0 (`0x007B6CA9` to `0x007B6D49`). The
+[catch-up writers](remote-actor-auto-move.md#catch-up-multiplier) are the only
+nonzero writers that a displacement scan for `+0x1E0` found, so the scale of an
+NPC is 1.0 once their windows end and the ramp has fallen back.
 
 ## Movement overlap
 
@@ -329,11 +333,14 @@ INFERRED. Main state `0x0B` is a seated state. It selects
 holds the [`cbem_sit` motions](locomotion-bank-census.md#seat-entries-and-nested-schedulers).
 The meaning of the state byte itself was not traced.
 
-INFERRED, only for an actor that passes the remote mover gate: the correction
-runs on each controller sub-step while the mover is in state 3 with bit 4 of
-`+0x04` clear. The producer of `+0x1104` equal to 4 is
-[unknown](remote-actor-auto-move.md#gate), so whether a standing retail NPC
-runs the correction is not shown.
+The correction runs on each controller sub-step while the mover is in state 3
+with bit 4 of `+0x04` clear. A server-driven actor outside a cut holds `+0x1104`
+equal to 4 and passes the
+[chase gate](remote-actor-chase-gate.md#path-mover-state) (STATIC), so a standing
+NPC in main state 0, 2, `0x0F` or `0x5C` runs it. A seated NPC (`0x0B`) calls
+the routine but returns at the state test above. The
+[hold bit](remote-actor-auto-move.md#deceleration) is set in states other than
+these five.
 
 ## Consumer contract
 
@@ -351,7 +358,6 @@ What a consumer can implement from this page, with the tier of the claims above:
 What stays blocked, and why:
 
 - The duration of an idle NPC turn, which the locomotion record name decides
-- The writers of the counter at `+0x1E0` and of the index at `+0xE0`
 - The stores to `+0x1AC` outside the chase and the gate on the object at actor
   `+0x1030`
 - The tick base of the elapsed value and the frame rate setter callers
@@ -359,9 +365,6 @@ What stays blocked, and why:
 ## Open questions
 
 - UNPROVED: the locomotion record that an idle NPC holds, and its low 6 bits at record `+0x4C`
-- UNPROVED: the writers of controller `+0xE0` and `+0x1E0`
 - UNPROVED: which routines that store `+0x1AC` run during a scripted turn
-- UNPROVED: whether a standing NPC passes the remote mover gate and so runs the
-  idle facing correction
 - INFERRED: 300000 ticks to the second for the scene thread elapsed value
 - NOT FOUND: a caller of the frame rate setter at `0x00A558B0`

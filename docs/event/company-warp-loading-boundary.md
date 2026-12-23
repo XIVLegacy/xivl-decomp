@@ -31,7 +31,10 @@ This is a real native-facing loading and retained-flag operation, not just
 a cosmetic fade in the Lua method. The adjacent function at VA `0x006E32A0`
 checks `+0x166` and conditionally clears it after separate helper calls;
 that supports a distinct cleanup boundary, but this evidence does not assign
-every historical event return to it.
+every historical event return to it. That function is the body of
+`_resetFade`. The
+[release routes](../actor/zone-arrival-and-loading-release.md#script-natives-that-raise-and-end-the-screen)
+record when it ends Now Loading and which arrivals end it otherwise.
 
 The script and native chain do not prove that retail invoked this method for
 a particular city destination, that one invocation increments the counter
