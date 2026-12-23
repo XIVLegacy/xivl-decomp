@@ -345,6 +345,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby login queue](net/lobby-login-queue.md)
+- [Lobby world list and import list records](net/lobby-world-list-records.md) -
+  `0x0015` and `0x0016` layout, accumulation, row order and the world selection
+  skip.
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
