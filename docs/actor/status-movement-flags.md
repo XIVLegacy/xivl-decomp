@@ -159,5 +159,6 @@ pause on the client.
 
 - Whether an unscanned route fills `C+0xB54`. No live session was observed.
 - The reader of bit `0x01`.
-- The durations that installed move stop clips carry, and the scale factor that
-  both clip routines divide into them.
+
+The durations of installed move stop clips and their scale factor are on the
+[forced displacement page](forced-displacement.md#move-stop-durations).

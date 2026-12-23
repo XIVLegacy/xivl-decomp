@@ -347,4 +347,6 @@ the 10010 frame length) and at 120.0 gives the same result:
   page.
 * The writer of the eight-stop block and the star `mtb` (`SpuBinary`).
 * The default state of the meteor masks.
-* Whether the weather scheduler changes the 10010 frame length.
+* The frame order of the
+  [frame length write](weather-light-curve-container-shape.md#light-clip-colour-and-intensity-v)
+  against weather curve sampling.

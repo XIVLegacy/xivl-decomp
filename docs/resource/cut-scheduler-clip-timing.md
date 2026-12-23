@@ -53,12 +53,14 @@ second, so a frame is 300000 / f ticks. The image value 10010 is the truncation
 of 300000 / 29.97. A value of f of 30 gives 10000 ticks per frame, and 10000
 divides every start tick in the install.
 
-UNKNOWN: the float passed to the setter comes from slot 2 of the object that
-slot 4 of the object at `[manager +0x74] + 4` returns in `0x00a025c0`, and from
-the observer method `0x00a036e0`. The type and the value were not traced, so
-the frame rate of a running client is not established. A consumer that needs a
-frame length must take f as a CALIBRATION input. The only static ticks per frame
-is the image value.
+STATIC, with one UNKNOWN: the float passed to the setter comes from slot 2 of
+the object that slot 4 of the object at `[manager +0x74] + 4` returns in `0x00a025c0`, and from
+the observer method `0x00a036e0`. For the ordinary update through `0x00a025c0`
+the object is the shared ApplicationConfiguration, whose selected initializer
+writes f = 30.0, giving 10000
+([ordinary clip delta](ferry-door-schedulers.md#conditional-ordinary-clip-delta)).
+The float that the observer path passes was not traced. A consumer can use
+10000 for the ordinary update with that configuration retained.
 
 ## Clip start and end
 
@@ -467,7 +469,8 @@ under the phase-store contract above.
   The [queue base-Scheduler item loop](action-queue-scheduler-handoff.md#retained-item-and-scheduler-update)
   qualifies another same-instance delivery under retained J/list/state conditions;
   its actual framework-slot entry and selected callback remain unproved.
-- The frame rate source of the ticks per frame setter is UNKNOWN.
+- The float that the observer path `0x00a036e0` passes to the ticks per frame
+  setter is UNKNOWN.
 - The use of S+0x1cc, the repetition of the wrapper within a frame step and the
   seek branches of the tick were not traced.
 - The names tick and phase word are INFERRED from the arithmetic and the base

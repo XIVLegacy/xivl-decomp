@@ -140,7 +140,7 @@ are the ones traced to a store or a call.
 | 44 | `0x00618B40` with the payload flag |
 | 47 | optional key request, slot 0 from payload float 0 through the clamp setter, then `0x00619F80` with float 1 |
 | 48 | `0x00619FE0` with two floats |
-| 0x2E | sent by the update itself through `0x007CE7B0` (`0x00619A22`) for keys 0 and 2 with 8 bytes, two floats from `0x00619010` and `0x006190E0`. The consumer is not traced |
+| 0x2E | sent by the update itself through `0x007CE7B0` (`0x00619A22`) for keys 0 and 2 with 8 bytes, two floats from `0x00619010` and `0x006190E0`. The [camera element](gameplay-camera-follow-and-lock.md#command-0x2e) as receiver is INFERRED |
 
 Commands 40, 41 and 42 return while the first or second word stored by command
 1 is nonzero. The pushes `0x00618BF0`, `0x00618C50` and `0x00618CB0` request key
@@ -743,9 +743,10 @@ The manifest lists these as `unresolved`.
   key 0 rates.
 - Indirect writers of the
   [follow predicate](gameplay-camera-follow-and-lock.md#follow-predicate).
-- The consumers of commands 0x2E, 0x2F and 0x30. The lens arm sends command
-  0x2E with two floats for keys 0 and 2 (`0x00619A22`), the
-  [level eye distance and eye height](gameplay-camera-follow-and-lock.md#command-0x2e).
+- The consumers of commands 0x2F and 0x30. Command 0x2E, which the lens arm
+  sends with two floats for keys 0 and 2 (`0x00619A22`), carries the
+  [level eye distance and eye height](gameplay-camera-follow-and-lock.md#command-0x2e)
+  to the camera element (receiving element INFERRED).
 
 ## Reproduction
 

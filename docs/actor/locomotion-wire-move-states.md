@@ -91,6 +91,9 @@ The client side, from the selection finding:
 - Which gait the retail server intends by each s2c value. The client uses the
   value itself as the requested level and as the speed slot (see the
   [auto-move finding](remote-actor-auto-move.md#the-chase)), and the captures
-  show value 1 in login placement bursts and travel captures.
+  show value 1 in login placement bursts and travel captures. The
+  [retail movement attribution](retail-movement-attribution.md#monster-walk-and-run)
+  shows monsters receiving value 1 in main state 0 and value 2 in main states 2
+  and 3.
 - The clip names that each level plays are in the selection finding and the
   census. No capture ties a clip to a move state value.

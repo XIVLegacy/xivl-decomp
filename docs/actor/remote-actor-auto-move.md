@@ -9,7 +9,9 @@ actor decelerates once it is within an arrival radius. This page records that
 contract, its constants and the points that remain open. The
 [locomotion selection finding](locomotion-selection.md) owns the animation
 level and state machine that the chase feeds. The
-[wire census](../net/move-actor-wire-census.md) owns the capture counts.
+[wire census](../net/move-actor-wire-census.md) owns the capture counts, and
+[retail movement attribution](retail-movement-attribution.md) splits them by
+actor kind.
 
 Labels. STATIC means the cited instructions and data state it. OBSERVED means
 it was counted in the retail captures. INFERRED is an interpretation of STATIC
@@ -211,7 +213,10 @@ position method at vtable cell `0x00FC0FCC` (slot 166, `0x00660F70`). When its
 ground query reports a hit it replaces the actor `y` with the hit `y` plus
 `+0x58C`. Without a hit the actor keeps its own `y`. INFERRED: the second
 vector `y` is a height above the ground, which the server sends as 0 for
-ordinary ground actors. How `+0x588` is smoothed into `+0x58C` is OPEN. The vector `x`, `z` and the element copy at `E+0xB0` have no traced reader.
+ordinary ground actors. In the captures only airborne monster classes carry a
+nonzero `y` among attributed actors (OBSERVED, see
+[second vector height](retail-movement-attribution.md#second-vector-height)).
+How `+0x588` is smoothed into `+0x58C` is OPEN. The vector `x`, `z` and the element copy at `E+0xB0` have no traced reader.
 `xivl-client-structs:manifests/0x00CF_moveactor_pipeline.json` describes the
 `0x0058F160` write as an interpolation helper for the current position. The
 instructions cited here show a height store for command `0x26` and no reader of

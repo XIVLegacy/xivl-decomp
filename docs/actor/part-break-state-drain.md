@@ -157,9 +157,9 @@ install, 1.23b data. A scheduler is an `SEDBSCB` span read with
 `tools/scb_clip_scheduler.py` (`find_scheduler_starts`, `parse_scheduler`, a span
 ending at the next start). A kick clip is a clip of class
 `RaptureActionSubStatusSchKickClip` and its frame is the dword at clip record
-`+0x04` divided by 10000. INFERRED: 10000 ticks per frame, the 30 fps of
-[clip timing](../resource/cut-scheduler-clip-timing.md#time-unit). The image
-holds 10010.
+`+0x04` divided by 10000, the ticks per frame that the ordinary CutScenePlayer
+update writes over the image value 10010 at the selected 30.0 rate
+([clip timing](../resource/cut-scheduler-clip-timing.md#time-unit)).
 
 | Bank | Schedulers | With a kick clip | Kick frames seen |
 | --- | ---: | ---: | --- |

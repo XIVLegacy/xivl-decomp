@@ -88,7 +88,9 @@ Thus the supplied scalar becomes owner+8 and its difference from zero
 becomes owner+0x18. Owner+4/+0x14 receive zero; owner+0xC/+0x10 receive
 30.0. This supports an endpoint-and-difference interpretation. No consumer
 in these spans identifies seconds, FPS, scheduler ticks or a sampling-time
-domain.
+domain. The
+[layer playback](mtb-layer-playback.md#layer-fields) finding reads those
+consumers: the range is start, end and time in frames.
 The bound getter's plain RET, expected floating-point state, preserved live
 registers, stack/control and readable/writable storage remain conditions.
 
