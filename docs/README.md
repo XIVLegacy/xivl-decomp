@@ -360,6 +360,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
+- [In-game patch phase and version check](net/ingame-patch-version-check.md) -
+  The `gamemode` entry condition, the ver01 request, the accepted answers and
+  the failure dialogs.
 - [Lobby login queue](net/lobby-login-queue.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
