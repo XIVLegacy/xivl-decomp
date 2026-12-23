@@ -464,6 +464,33 @@ No recovered Lua callsite uses `_hasAchievementTitle` outside its generated
 wrapper. Its argument must not be documented as an available title ID merely
 from the API name.
 
+## Achievement point message
+
+This section rests on ghidra-cli listings.
+
+STATIC: the attribution of s2c `0x019C` to `AchievementPointReceiver`, the
+point total at achievement state `+0xA8` and the reset on a negative value are
+in the
+[trophy group native contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/trophy-group-native-contract.md).
+The `LuaActorImpl` receive slot `0x0075A4B0` reads only the application dword
+`+0x00` (`0x0075A4DA`), and no instruction on the path reads `+0x04`. It builds
+the receiver (`0x0089C460`), applies it (`0x0089C510`) and destroys it
+(`0x0075A4E1` to `0x0075A50B`). The apply path calls no Lua callback and
+notifies no widget. A script reads the value through `_getAchievementPoint`.
+The indexed shipped caller is `widget/achievementlistwidget` line 769
+(`xivl-client-scripts:lua/napi_index.json`).
+
+The `NullActorImpl` receive slot `0x0076D010` also reads only `+0x00`. With its
+byte `+0x50` nonzero it queues a receiver (`0x0076D05E`, `0x007945A0`).
+Otherwise it stores the dword at `+0x44` of the record that `0x0076A3F0`
+returns (`0x0076D0B9` to `0x0076D0C0`).
+
+`0x0089C526` casts the target to `MyPlayer`, and `0x0089C532` to `0x0089C534`
+use the result with no null test. `0x006E2DD0` reads `+0x114` of it. INFERRED:
+a message that reaches this receiver for another existing actor faults. An
+unknown actor id is dropped earlier by the shared route (`0x004DD00A`). No run
+was made.
+
 ## Earn notification and selected-title order
 
 The achievement state update above precedes the handler's filtered Lua

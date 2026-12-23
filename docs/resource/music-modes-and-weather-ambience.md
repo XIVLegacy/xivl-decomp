@@ -70,7 +70,14 @@ entry and stores the index. Entries are 16 bytes from `+0x29C`.
 
 A zero time word sets the gain at once (`0x00B56F10`). Otherwise `0x00B570D0`
 takes the low 28 bits as the duration and the top nibble as a curve selector.
-The duration unit and the curve shapes were not traced.
+The block is a ramp object of vftable `0x010ACB10`. With selector 0 the ramp
+is linear: `0x00B570D0` stores the step `(target - current) / duration`, and
+slot 2 `0x00B56ED0` adds step times the elapsed delta until the duration runs
+out. The four other selector arms of `0x00B57120` were not traced. The words
+of the three installed blocks have selector 0, so their level changes are
+linear ramps of 500 rising and 2000 falling. The unit is milliseconds
+(INFERRED from the driver ramp of the same class, see
+[Stringendo levels](#stringendo-levels)).
 
 The loader `0x00B6ED30` reads the block from the sound entry of the container,
 whose offset table starts at file offset `0x50` ([bus of a
@@ -151,6 +158,12 @@ from `+0x68`, the floats from `+0x6C` and the time words from `+0x7C`. The
 `STRINGENDO_FADE_TIMES 4500 4500 4500 4500`, which matches bus 8, four entries,
 the floats and the times.
 
+The ramp time is in milliseconds. `SoundDriver` slot 10 `0x00E39890` takes
+`0x00555B20`, which is `QueryPerformanceCounter * 1000 /
+QueryPerformanceFrequency`, subtracts the previous value and passes the
+difference to `0x00B5B1E0`. That routine advances the ramp at `0x01367118`
+through `0x00B56ED0`. So a mode 11 through 14 change takes 4.5 seconds.
+
 `0x00B6D2E0` includes the value at `0x012FA6E8` in the product it stores at
 `+0x1D0` only when the sound's bus byte equals `0x012FA6EC`
 (`0x00B6D2F4..0x00B6D300`). The bus byte comes from sound virtual `+0x90`
@@ -218,8 +231,27 @@ records of this shape, 72 bytes each. The strings used with modes 1 and 2 are
 (INFERRED). DrawEnv names run over `dwev_NN` values.
 
 The common windows are 0 to 600000, 600000 to 1800000, 1800000 to 2400000 and
-0 to 2400000. Reading these as night, day, night and all day with 100000 per
-Eorzea hour is INFERRED. The source and unit of the tick time were not traced.
+0 to 2400000.
+
+### Clip time
+
+STATIC. The clips live in the weather layouts, and the tick above is slot 38
+(`+0x98`) of the clip. The weather layout calls that slot with
+`(int)(length * phase)`, where phase is the Eorzea time of day and length is
+the largest clip end time of the scheduler, see
+[time of day](zone-lighting-source-and-time-of-day.md#time-of-day). A clip is
+active while `start <= time < end`.
+
+OBSERVED (structure-only read). Of the 133 installed schedulers that hold this
+clip, 132 have a largest end of 2400000, so for them 100000 ticks are one
+Eorzea hour and the common windows are 0:00 to 6:00, 6:00 to 18:00, 18:00 to
+24:00 and all day. Short windows 490000 to 590000 and 1890000 to 1990000 also
+occur, which are 4:54 to 5:54 and 18:54 to 19:54. The one other scheduler, in
+`data/8C/E6/00/01.DAT`, holds six clips from 0 to 9000000 and is always active.
+The `@CBLK` length words read only 9000000 in 130 of the 133 schedulers, and
+2400000 or 9000000 in the other 3. That word is not the length the seek uses. A server therefore sets the day and night ambience only through
+the clock it gives the client, see
+[Eorzea clock source](eorzea-clock-source.md#conversion).
 
 ### Weather layout
 
@@ -246,8 +278,14 @@ indoor flag. Slot 1 `0x008081E0` moves its current value toward the level, or
 toward 0 when off, by `level * ticks / 300000.0 / 3.0` per update, clamped. The
 sum of all current values goes to virtual `+0x24` of the object that
 `0x00B8FFA0(0)` returns, through `0x00B55930` (`0x00808C63..0x00808C87`). The
-class name indicates a reverb amount (INFERRED). Retail record values were not
-read.
+class name indicates a reverb amount (INFERRED).
+
+OBSERVED (structure-only read). Bit 2 of the node byte `+0x2C` is set in all
+287 installed layouts, and only the 21 installed Sky layouts hold records,
+6 to 18 of them, as a run at node `+0x60` with the count at `+0x64`
+(INFERRED that this run is the source list). Each record is a name reference, a
+float level and a byte indoor flag. The names are DrawEnv names `dwev_NN`, and
+the levels run from 0.05 to 0.4.
 
 ### Thunder
 
@@ -283,11 +321,9 @@ lightning effect names of the same layouts.
 
 - The writer of a nonzero element float `+0x868`, without which the mounted
   driver always selects level 0.
-- The unit of the level time words and of the stringendo time 4500.
+- The four nonzero ramp selectors.
 - Whether a level sent with a new song ID reaches the song before its sound
   exists.
 - The `StringendoEffectXA2` processing.
 - Whether retail sends modes 7 through 14, which only a capture can answer.
-- The source and unit of the environment clip tick time.
-- The reverb records of the Sky layouts and the driver parameter behind virtual
-  `+0x24`.
+- The driver parameter behind virtual `+0x24`.

@@ -89,7 +89,7 @@ does not check the tag byte. The control reader only tests whether its byte is
 | Path | `0x0078F8D0` | tag, NUL terminated string | The script path. Not an argument |
 | Control A | `0x0078F840` | 1 byte, true only for `0x03` | Last argument of the submission `0x00774530`. True binds at once when the queue is in state 10 |
 | Control B | `0x0078F840` | 1 byte | True adds the setup bundle |
-| Setup bundle | `0x0078F8D0` twice, `0x0078F870`, `0x0078FA30`, `0x0078F840` twice | string, string, word, tag and byte, bool, bool | Passed to `0x00758810`. [First string supplies the pending area name](#area-setup-name); remaining consumers are not fully traced |
+| Setup bundle | `0x0078F8D0` twice, `0x0078F870`, `0x0078FA30`, `0x0078F840` twice | string, string, word, tag and byte, bool, bool | Passed to `0x00758810` and copied to the area control, as [area setup bundle](#area-setup-bundle) records |
 | Control C, word C | `0x0078F840`, `0x0078F900` | 1 byte, then tag and 4 bytes when true | The word is stored at `+0x4C` of the object from `0x0076A3F0` |
 | Control D, word D | `0x0078F840`, `0x0078F870` | 1 byte, then tag and 4 bytes when true | The low byte goes to `+0xB6` of that object. A zero word clears control D |
 | Control E, word E | `0x0078F840`, `0x0078F870` | 1 byte, then tag and 4 bytes when true | The word is read and discarded |
@@ -107,8 +107,20 @@ the 16 entries of the vector behind `profile+0x4` through the loop at
 `0x00774EC0`. The loop calls `0x009D22B4`, the invalid-parameter route, if the
 vector is shorter. Words 16 to 19 go to `profile+0x10`, `+0x14`, `+0x18` and
 `+0x1C`. The profile is the state of
-[player profile work accessors](../event/player-profile-work-accessors.md#owner-join).
-Which getters read these words is NOT TRACED here.
+[player profile work accessors](../event/player-profile-work-accessors.md#owner-join),
+the object `S` of
+`xivl-client-structs:docs/player-misc-native-contract.md`, "Object S" and
+"Timers and replay state", and of "Timer scalars" in
+`xivl-client-structs:docs/player-world-native-contract.md`. `0x00578C90`, the
+`0x0193` route, writes the same fields later.
+
+| Word | Destination | Lua read |
+| ---: | --- | --- |
+| 0 to 15 | The 16 vector entries | The occupancy contents times, `_getOccupancyContentsTime` indexes 1 to 16 |
+| 16 | `S+0x10` | `_getNormalBehestTime`, getter `0x0075D220` |
+| 17 | `S+0x14` | `_getCompanyBehestTime`, getter `0x0075D240` |
+| 18 | `S+0x18` | `_getWarpRecastTime`, getter `0x0075D260` |
+| 19 | `S+0x1C` | `_getNMRushUpdateTime`, getter `0x0075D280` |
 
 The values are read by the visitor `0x007906C0`, which decodes one tag per
 step and calls a slot of the visitor table `0x00FE1178`.
@@ -121,7 +133,7 @@ step and calls a slot of the visitor table `0x00FE1178`.
 | `0x03`, `0x04` | tag | true, false |
 | `0x05` | tag | nil |
 | `0x06` | tag and 4 bytes | Actor key resolved to an instance table. An unresolved key sets the error flag and still appends a null binding, so the argument keeps its slot |
-| `0x07` to `0x09` | own extents | Own visitor slots, NOT TRACED |
+| `0x07` to `0x09` | own extents | Own visitor slots. On table `0x00FE1178`, `0x07` adds one nil and sets the error flag, `0x08` adds its count of nils and `0x09` adds no argument, as [visitor effects by carrier](../net/tagged-parameter-stream.md#visitor-effects-by-carrier) records, together with the invalid-parameter route of a `0x09` with no earlier item entry |
 | `0x0A`, `0x0B`, `0x0C` | tag and 9, 8 or 1 bytes | Consumed. Slots `0x24`, `0x28` and `0x30` are the bare return `0x00776340`, so no value is added |
 | `0x0D`, `0x0E`, `0x0F` | tag | Stop. Entries 14 to 16 of the decoder table `0x007909E0`, index tag plus 1, all point at the exit `0x007909B6`. `0x0F` is END |
 | `0x10` to `0xFF` | tag | Stop. The byte is sign-extended, so `0x80` and above are negative and also fail the unsigned compare at `0x00790719` |
@@ -130,8 +142,10 @@ step and calls a slot of the visitor table `0x00FE1178`.
 A stop other than END leaves the cursor in place and adds no value. The apply
 function ignores the return of `0x00790AA0`, which `0x00774FE9` calls and `0x00774FEE` does not read, so a
 record whose visitor error flag is set is still submitted. For tag `0x06`, `0x00793D6F` sets the flag and `0x00793D7B`
-appends the null result. An unresolved actor key therefore reaches `_onInit` as a null binding in its own position, and the
-Lua value of that binding is NOT TRACED here. [Native delegateCommand producer](../script/delegate-command-producer.md#typed-values-and-bounds)
+appends the null result. An unresolved actor key therefore reaches `_onInit` as a null binding in its own position. The
+converter `0x00CF9D60` sends a binding variant of type 4 with a zero control dword to `lua_pushnil` at `0x00CF33A0`
+(`0x00CF9E22..0x00CF9E2A`), so the argument is Lua nil. That the appended result is that variant, built through
+`0x0089B130` and `0x00748B30`, is INFERRED. [Native delegateCommand producer](../script/delegate-command-producer.md#typed-values-and-bounds)
 owns the conversion of each pushed value. The call is then
 
 ```text
@@ -173,7 +187,7 @@ The values look like Unix seconds, which is INFERRED.
 | `Player` | `/Chara/Player/Player_work` | `true` | Self record: control D true, self block. Other players: five false controls |
 | `Debug` | `/System/Debug.prog` | `true, true` | Control E true with word `50497` |
 | `WorldMaster` | `/World/WorldMaster_event` | `nil` | |
-| `ZoneMasterFstF0`, `ZoneMasterPrvI0` | `/Area/Zone/...` | `true, false, false` | Control B true. The bundle holds the layout name, an empty string, `0xFFFFFFFF`, a zero byte, false, true |
+| `ZoneMasterFstF0`, `ZoneMasterPrvI0` and the other area masters | `/Area/Zone/...` | `true, false, false` | Control B true. [Area setup bundle](#area-setup-bundle) records the other fields |
 | `AfterQuestWarpDirector` | `/Director/AfterQuestWarpDirector` | integer | |
 | `WeatherDirector` | `/Director/Weather/WeatherDirector` | integer | |
 | `PopulaceStandard` | `/Chara/Npc/Populace/PopulaceStandard` | integer, false, false, integer, integer, then an integer or a string | A 16-value variant (integer, true, false, three integers, true, seven false values, integer, then an integer or a string) is in 9 records. The manifest `valueTypes` lists every shape |
@@ -227,6 +241,38 @@ submission. The client receives region and zone separately from the name,
 class and path. A sufficient set of new sheet rows and successful completion
 for an authored area remain unestablished.
 
+## Area setup bundle
+
+The setter `0x00758810` stores the six values in wire order at manager
+`+0x0C`, `+0x60`, `+0xB4`, `+0xB8`, `+0xB9` and `+0xBA`, with the argument
+mapping read at `0x00774D0C..0x00774D97`. The AreaBase insertion `0x00768390`
+(`0x007683FF..0x0076841D`) and the PrivateArea insertion `0x00768460`
+(`0x007684D3..0x007684F1`) copy the three bytes to the same offsets of the area
+control, then reset the manager. `0x00768460` also copies the second string to control `+0xBC` and the
+word to control `+0x110`. The AreaBase constructor zeroes `+0xB8..+0xBB` at
+`0x006F325F..0x006F3271`. All rows are STATIC.
+
+| Value | Control field | Lua read |
+| --- | ---: | --- |
+| First string | `+0x64` | `_getZoneName` |
+| Second string | `+0xBC`, PrivateArea only | `_getAreaType` string result, `0x00706F20` |
+| Word | `+0x110`, PrivateArea only | `_getAreaType` integer result, the word plus 1 |
+| Byte | `+0xB8` | `_canRideChocobo` is true for 1 (`0x006F9721`), `_isWarpRideChocobo` is true for 2 (`0x006F9751`) |
+| First Boolean | `+0xB9` | `_canStealth`, callback `0x006F9780`, registered at `0x00749F80` with the name at `0x0074A069` |
+| Second Boolean | `+0xBA` | `_isInn`, `0x006F97A0` |
+
+Control `+0xBB` is not part of the bundle. `_setInstanceRaid` writes it from the
+second `_onInit` value.
+
+The 13 captured area records all carry word `0xFFFFFFFF` (MEASURED, the same
+17 captures).
+
+| Layouts | Records | Byte | First Boolean | Second Boolean |
+| --- | ---: | ---: | --- | --- |
+| `fst0Field01`, `fst0Field02`, `fst0Field03`, `fst0Field05`, `roc0Field03`, `wil0Field03` | 7 | 1 | true | false |
+| `fst0Town01`, `fst0Town01a` | 4 | 0 | false | false |
+| `prv0Inn01` | 2 | 0 | false | true |
+
 ## Creation order
 
 Every record goes through `0x00774530`. The immediate arm at `0x007745A3`
@@ -260,8 +306,41 @@ The path test `0x00712BB0` returns false for a shorter string, compares equal
 lengths directly and compares the leading characters otherwise, so it is a
 prefix test, which is INFERRED from that shape. The commit label `0x00766748`
 asks an owner object at `candidate+0x134` for readiness through `0x00765410`
-and restores the previous state if the answer is false. That predicate is NOT
-TRACED. The source of `+0x175`, a constructor argument, is NOT TRACED.
+and restores the previous state if the answer is false, as
+[owner readiness](#owner-readiness) records. The byte at `+0x175` is the second
+stack argument of constructor `0x00773A30`, stored at `0x00773AD4`. Its only
+rel32 caller `0x0057A5CF` pushes 0 (`0x0057A5C6`). A scan of `.text` for byte
+stores at displacement `+0x175` also found `0x00B68154` and `0x00B6836A`, whose
+objects were not identified. That the field stays 0 is INFERRED.
+
+### Owner readiness
+
+The object at `candidate+0x134` is the `ActorInitializeParameter` `O` that the
+NullActorImpl of the actor held at `+0x48`. The apply function moves it into the
+descriptor, whose constructor `0x00773960` stores it at `+0x134`. What `O`
+collects is recorded in [actor pre-bind state](actor-pre-bind-state.md). It
+holds only packets that arrived before the `0x00CC` was applied. A later
+`0x013D` or status change is queued for replay at bind and does not affect
+readiness, as
+[before and after the record](actor-pre-bind-state.md#before-and-after-the-record-is-applied)
+records.
+
+`0x00765410`, called only from `0x00766752`, returns true only when
+`0x007642D0` returns true, the dword at `O+0xB0` is 0 and the byte at `O+0xAD`
+is not 0 (`0x00765413..0x00765441`). A false result restores the queue state at
+`0x0076675B`. The pass `0x00766F00` then tries the next candidate
+(`0x00766FA5..0x00766FA9`). In state 10 an unready actor is therefore passed
+over and later actors bind first. In states 0 to 9 only the class candidate of
+the state can pass, so the whole sequence waits for it.
+
+| Condition | Meaning | Tier |
+| --- | --- | --- |
+| `O+0xAD`, `O+0xB0` | The display-name state. The sub-object at `O+0x54`, constructor `0x006BF420`, starts with id `-1` and an empty string, so `+0xAD` is 1 and `+0xB0` is 0. Setter `0x00771230`, reached from NullActorImpl slot 62 (`0x013D`), stores the id and string and sets `+0xAD` only for id `-1`. For another id it allocates an `ActorInitializeParameter::DisplayNameResolverListener`, vtable `0x00FDF968`, stores it at `+0xB0` and starts the lookup through `0x00770F10` (`0x00771289..0x0077131D`). The release path `0x00776500` sets `+0xAD` and clears `+0xB0` | STATIC |
+| `0x007642D0` | A vector at `O+4` of 12-byte entries, filled by status packets for this actor. An empty vector passes. Otherwise it requires queue state 3 or later through `0x00759120`, with a separate arm for state 2, then walks the entries with `0x00776370`, which creates the static actor of an entry through `0x00CC78C0` when it does not exist and marks the entry done when `0x00CC72A0` reports its control ready | STATIC. That the entries are status static actors is INFERRED |
+
+An actor whose `0x013D` carries a display-name id and precedes its `0x00CC` is
+therefore bound only after the client has resolved that name.
+[Display-name id 0](../resource/display-name-id-zero.md) covers the name lookup.
 
 The only stores to the state word that a linear scan of
 `0x00760000..0x007B0000` found are the handler arms above. The constructor
@@ -340,8 +419,10 @@ the self player's `_onInit`, and `PlayerBaseClass.isMyPlayer` returns true there
 `workDeclarations.isMyPlayer` of
 `xivl-client-structs:manifests/work_binder_native_call_contract.json` records
 that `CharaBaseClass._onInit` sizes its work members from `isMyPlayer()`. The
-initial value of `CoreWork+0x0C` is NOT TRACED. A null value before the first
-write is INFERRED.
+CoreWork constructor `0x00773270` stores 0 at `+0x0C` (`0x00773325`) and the
+null key `[0x0130C778]` at `+0x10`, so `_getMyPlayer` returns nil before the
+first write. The identity of that constructed object with the object read by the
+callback is the INFERRED join above.
 
 ## Instance creation
 
@@ -418,13 +499,16 @@ the `_getStaticActor` entry of `returnObjects` in
 1. Split the 264-byte application at `0x04` (name), `0x24` (class) and `0x44`
    (stream). Refuse a stream whose last nonzero byte is not `0x0F` or `0xFF`.
 2. Read the stream in the order of the step table. Interleave controls A to E
-   with their words and read the setup bundle when B is true.
+   with their words, read the setup bundle when B is true and apply it to the
+   area control.
 3. Treat a record as the self player when its key equals the source of the
    `0x0002` sub-event, and only then read the 20-word self block.
 4. Queue every record. Create instances in the order of the state table, using
    the arrival order for the rest. Hold the queue while `Debug` or
    `WorldMaster` is missing, and while any entry of the waiting container at
-   `+0x20` is unready, whose filler is NOT TRACED.
+   `+0x20` is unready, whose filler is NOT TRACED. Hold an individual actor
+   while a display name or status entry received before its record is not
+   ready, and in state 10 let later actors pass it.
 5. At creation, make an instance of the class field and set
    `globals[name]` to its table. Do not create the instance when the global is
    already set or the class is not valid.
@@ -444,23 +528,16 @@ the `_getStaticActor` entry of `returnObjects` in
    instance named `_static%X` on demand and yield until it exists.
 10. Decode tag `0x01` as a float, though no captured record exercises it. Stop
     the values at tags `0x0D` and above and at an
-    exhausted length, and keep a tag `0x06` whose key does not resolve as a
-    null binding in its slot.
+    exhausted length, and pass a tag `0x06` whose key does not resolve as nil
+    in its slot.
 
 ## Open questions
 
 These are CALIBRATION gaps except the one marked INFERRED. None has a tracked
 artifact.
 
-- The source of the constructor byte at `+0x175` is untraced. Take it false.
-- The owner readiness test `0x00765410` at the commit label is untraced. Take it
-  true.
-- The visitor slots of value tags `0x07` to `0x09` are untraced, and no retail
-  `0x00CC` record carries them.
-- The initial value of `CoreWork+0x0C` is untraced.
-- The consumers of the self block words and the remaining setup-bundle
-  fields are not fully traced. The first setup string's area-name assignment
-  is established above.
+- The meaning of the dword copied to `implementation+0x14` is untraced.
+- The use of the PrivateArea fields by shipped scripts is untraced.
 - No retail record carries tag `0x01`, so the float reading is not exercised.
 - The zone-in teardown is untraced. A later self record whose `_pc<id>` global
   still exists makes `0x00CD7970` return null at `0x00CD79AD` instead of
@@ -470,7 +547,6 @@ artifact.
   current player, as the [owner join](../event/player-profile-work-accessors.md#owner-join)
   records.
 - Who fills the waiting container at `+0x20` is untraced.
-- The Lua value of a null actor binding is untraced.
 - Whether an explicit enable can target the same fresh control before its
   initialization thread ends remains untraced, as the
   [activation caller analysis](run-event-gate-candidates.md#explicit-activation-and-fresh-records)

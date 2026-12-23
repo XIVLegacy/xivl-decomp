@@ -137,6 +137,21 @@ string helpers into state `+0x2C`, and copies payload word `+4` and bytes
 `+6/+7` to state `+0x80/+0x82/+0x83`. These presentation inputs are separate
 from the producer's key set.
 
+The producer writes are at `0x00767650` to `0x007676F1`. MyPlayer getters read
+the same state offsets. The getter and accessor bodies were read from ghidra-cli
+listings.
+
+| Payload | State | Lua getter | MyPlayer body | State accessor |
+| --- | ---: | --- | ---: | ---: |
+| `+265` to `+296` | `+0x2C` | `_getCutSceneReplaySnpcNickname` | `0x007063E0` | `0x0075D290` |
+| word `+4` | `+0x80` | `_getCutSceneReplaySnpcCoordinate` | `0x00706410` | `0x0075D2A0` |
+| byte `+6` | `+0x82` | `_getCutSceneReplaySnpcSkin` | `0x00706450` | `0x0075D2B0` |
+| byte `+7` | `+0x83` | `_getCutSceneReplaySnpcPersonality` | `0x00706490` | `0x0075D2C0` |
+
+The three numeric getters sign-extend. Their Lua contracts are in
+`xivl-client-structs:docs/cutscene-native-contract.md` and
+`xivl-client-structs:docs/player-misc-native-contract.md`.
+
 ## Evidence and limits
 
 The input was retail 1.23b `ffxivgame.exe`, 15,996,808 bytes, SHA-256
