@@ -39,6 +39,7 @@ Names used below: `C` CharaActor, `H = C+0xBF0` movement helper,
 | While the send gate is closed, the queue keeps the first waiting report and the latest one, and drops those between | STATIC | [Send queue](#send-queue-and-flush-gate) |
 | The gate spaces flushes by at least the u16 at settings `+0x5E`, 333 ms at construction | STATIC | [Send queue](#send-queue-and-flush-gate) |
 | This limit produces the retail capture rate and its two step length groups | INFERRED | [Capture comparison](#capture-comparison) |
+| In the retail captures 8271 of 8414 report containers hold two reports, containers are never closer than 332 ms, and the server sent 333 in every clientbound `0x0001` | OBSERVED | [Capture comparison](#capture-comparison) |
 | The recompiled client builds up to 30 reports per second and sends about 6 | runtime-confirmed, recomp build | [Runtime check](#runtime-check) |
 
 ## Route
@@ -171,10 +172,10 @@ The report block needs:
 |---|---|
 | `C+0x2B70` bit `0x200` clear | `0x007AA715` |
 | virtual `+0x258` false: bit `0x20` clear or low nibble not 0 | `0x007AA727` |
-| float `H+0x1CC`, or `H+0x1D4` when `H+4` bit 2 is set, above 0 | `0x007AA733..0x007AA752` |
+| float `H+0x1CC`, or `H+0x1D4` when `H+4` bit 2 is set, above 0 ([lock timers](status-movement-flags.md#lock-timers)) | `0x007AA733..0x007AA752` |
 | local actor and float `H+0x34` above 0 | `0x007AA756..0x007AA76B` |
 | `H+0x1EC` not 0 | `0x007AA76D` |
-| `C+0xB7D` bit `0x02` | `0x007AA778` |
+| `C+0xB7D` bit `0x02` ([status flags](status-movement-flags.md#flag-bits), INFERRED to stay clear) | `0x007AA778` |
 | committed state differs from desired, except 0 to 2 and 2 to 0 | `0x007AA781..0x007AA7A5` |
 | death phase `S+0x5AC` not 0, or committed or desired state 1 or 3 | `0x007A3EA0` |
 | the object at `C+0x1030` has `+0x0C` not -1 and its looked up value is missing or below 5.0 | `0x007A8170` |
@@ -319,27 +320,45 @@ cap while the debugger was attached.
 
 ## Capture comparison
 
-This is a comparison with tracked products of
-[`c2s-00ca-position-report`](https://github.com/XIVLegacy/xivl-captures/blob/main/studies/c2s-00ca-position-report/README.md),
-not a static claim. In `derived/accounting.json` the two captures hold 4 to 7
-reports in each interior second of their runs, mostly 6. Step lengths fall in
-two groups, under 0.5 and 1 to 2. Some reports repeat the previous position,
-which fits a send with no change gate.
+Two sources are compared. The tracked study
+[`c2s-00ca-position-report`](https://github.com/XIVLegacy/xivl-captures/blob/main/studies/c2s-00ca-position-report/README.md)
+covers two Gridania captures. In its `derived/accounting.json` they hold 4 to 7
+reports in each interior second of their runs, mostly 6, step lengths fall in
+two groups, under 0.5 and 1 to 2, and some reports repeat the previous position.
 
-INFERRED. Two reports per gate period of 333 ms or more is at most about 6 per
-second, below the build ceiling of 30. A pair of the first and the latest
-report gives a long step inside the pair and a step of one build interval to
-the next pair, which fits the two step groups. The gate value and frame rate of
-the captured client are not known, and the container grouping of the captures
-was not compared here.
+The container grouping below was counted over all 54 retail captures of the
+`xivl-captures` pcap archive (the manifest hashes matched), walking each lane
+with `reconstruct_lanes` and `parse_outer_frames` of
+`xivl-captures:tools/extractors/extract_streams.py`. A container is one outer
+frame. Only counts are recorded.
+
+| Measure | Value |
+|---|---:|
+| serverbound containers holding a `0x00CA` | 8414 |
+| reports in them | 16867 |
+| containers with one, two, three or more reports | 73, 8271, 70 |
+| intervals between successive report containers on a lane | 8360 |
+| shortest interval | 332 ms |
+| median interval | 365 ms |
+| intervals of 330 to 340, 360 to 370, 392 to 402, 420 or more ms | 2320, 5229, 493, 125 |
+| median horizontal step inside a container | 1.666 units (3663 steps) |
+| median horizontal step to the next container | 0.167 units (3754 steps) |
+| clientbound `0x0001` records, their second word | 3458, all 333 |
+
+Steps use successive reports with the same nonzero move state.
+
+INFERRED. These match the client rules. At 30 builds per second and a 333 ms
+gate the first and latest waiting report are about ten build intervals apart
+(1.667 units at 5 units per second) and the next pair is one interval (0.167)
+after the latest. The interval clusters at 333, 365 and 397 ms fit a flush test
+that runs once per frame of about 33 ms. The captured client therefore built at
+about 30 reports per second and sent pairs at the gate the server set.
 
 ## Open
 
-- The gate value the retail server sent, and whether the captured containers
-  hold the reports in pairs.
-- What sets `C+0xB7D` bit `0x02`, `H+0x1CC`, `H+0x1D4` and `H+0x34`, and
-  whether events or fades use them.
+- What fills `H+0x34`, which also suppresses the local report.
 - The meaning of the code passed to `0x0079A0A0`.
+- The cause of the containers that hold three or more reports.
 - Computed or bulk writes to `E+0x26D` and `D+0x248`, and callers of the setter
   `0x0055DFA0`, for which no direct call or pointer was found.
 - No live retail session was observed.

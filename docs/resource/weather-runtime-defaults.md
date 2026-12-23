@@ -94,6 +94,12 @@ names `scev_0000`, `scev_00`, `scev_01`, `scev_10`, `scev_11`, `scev_12`, `scev_
 `scev_21` and `scev_22`. INFERRED: they are ScreenEnv objects, so a region that
 uses this Sky layout takes the blended tone and shadow of its lane from it.
 
+Census of the installed layouts that the `sky*` rows of the region table name
+(structure-only read): 21 of the 30 distinct keys have a file, and each holds 8
+to 10 `ScreenEnvBaseObject` nodes named `scev_*`. INFERRED: every installed Sky
+layout can supply override targets. The names differ between layouts, for example
+`scev_01` is present in some and absent in others.
+
 INFERRED for a region with no such object: the queried object is the ScreenEnv
 referenced by the DrawEnv that `0x007D3A90` swaps in, and that lookup
 (`0x007E45B0`) searches the first queue record only. The values then change
@@ -106,9 +112,14 @@ and the blended work copies live in map `+0x20`.
 
 The global light array at `0x0136E908`, which the draw-time light list applies
 first, is written by the timed sequence `0x0060B8D0` (called at `0x0060C196`).
-It sets the count to 1 at `0x0060BB0A` and to 0 at `0x0060B919`. What starts
-the sequence was not traced. It takes no input from the weather queue in the
-windows read.
+It sets the count to 1 at `0x0060BB0A` and to 0 at `0x0060B919`. The sequence
+state is the dword at `+0xBC` of its object. `0x0060B5D0` sets state 1, and its
+two callsites `0x00844533` and `0x0084488A` are in `0x00844330`, slot 8 of
+`CharaActionQue` (vftable `0x0103E428`). `0x0060B2F0`, called at `0x007BFC19`,
+moves a running sequence with the matching id at `+0xC4` to state 4. INFERRED:
+the array is a character action light effect. It takes no input from the
+weather queue in the windows read, and no path from a weather or zone packet to
+it is known.
 
 ## Before the first packet
 
@@ -157,8 +168,7 @@ colour.
   `view_clear_color`.
 - Field meanings in the `+0x3E8`, `+0x410`, `+0x414`, `+0x420` and `+0x42C`
   trees.
-- Whether Sky layouts other than `0x29B0000E` hold ScreenEnv objects, and the
-  values the holder uses while no Sky layout is loaded.
+- The values the holder uses while no Sky layout is loaded.
 - Which path a login takes into the first region, and whether a `0x000D`
   packet can arrive before it.
-- What drives the global light sequence `0x0060B8D0`.
+- Which character actions start the global light sequence `0x0060B8D0`.

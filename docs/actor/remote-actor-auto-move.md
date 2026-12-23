@@ -43,7 +43,7 @@ timestep argument that the slot-142 update passes to `0x007B6C20`.
 |---|---|
 | `0x00D0` fills a four-slot table, wire value divided by 30 per step | The table has 16 slots. The wire carries slots 0 to 3. The divisor is STATIC. The wire value being per second is INFERRED. |
 | Nonzero `0x00CF` state sets the auto-move level and the first vector is the target | STATIC. A zero state keeps the previous level, and the target is still replaced. |
-| The actor advances toward the target at the table speed and stops by arrival | STATIC for the chase and the arrival test, behind a gate whose producer is OPEN. |
+| The actor advances toward the target at the table speed and stops by arrival | STATIC for the chase and the arrival test, behind the [chase gate](remote-actor-chase-gate.md). |
 | The gait handed to the pose layer is the moving level | STATIC. The chase requests level `H+0x80` every step and the arrival requests 0. |
 | The second vector often carries `(0,h,0)` with `h` near 1.1 to 1.7 | Refined. OBSERVED in 416 of 15100 records. Its `x` and `z` are always 0 and the client consumes only `y`, as a height above the ground, never as a position. |
 
@@ -60,8 +60,8 @@ bytes. The command arm (table below) is `0x0065CE50`. For each record it calls
 scalar from the entry of the applied level `H+0xE0`. The scalar is `H+0xF4`, or
 `H+0xEC` when the ramp length `H+0x100` is positive (the ramp is in the
 [level change ramp](#level-change-ramp) section). A second 16-slot table at
-`H+0x14C` is cleared and initialised like the first, and no traced setter
-writes it.
+`H+0x14C` is initialised like the first and then filled from the model's
+[`cibg` resources](#authored-gait-speeds).
 
 The float comes first and its slot follows in the same record. The payloads
 agree. In the on-foot records the u16 values 0, 1, 2, 3 follow the floats 0.0,
@@ -78,6 +78,64 @@ float `0x3D888889` at `0x00FE7FC4` (2.0 / 30) and slots 2 and 3 as the float
 `0x3E2AAAAB` at `0x00FE818C` (5.0 / 30). The default list is therefore
 0, 2, 5, 5 per second, equal to the most common retail list. The mounted list
 in the captures is 0, 3.6, 9, 9.
+
+### Authored gait speeds
+
+`0x007B95C0` calls the `cibm` loader and then `0x007B4A60` (`0x007B95CB`).
+The second loader requests tag `0x63696267` (`cibg`) through the same actor
+virtual `+0x198`. A resource holds a 4 byte header and then u8 pairs of slot and
+value, parsed at `0x00852310`. Loop `0x007B4C50..0x007B4C7E` stores
+`value / 10 / 30` at `H+0x14C+4*slot` (the divisors are the doubles at
+`0x00F67848` and `0x00FA7B18`, slot reader `0x008515F0`, value reader
+`0x00851620`). No bound is applied to the slot. The list insert compares each
+resource name with `cmn` (`0x007B4B5D`), and a later resource overwrites an
+earlier one.
+
+When a cut begins, `0x007A4500` (call `0x0065E4C1`) copies table slots 0 to 3 of
+`H+0x14C` over the live table and sets the time scale to 1.0. The path mover
+reset does the same copy
+([speed scalars](remote-actor-chase-gate.md#speed-scalars)). Each sub-step also
+writes `C+0x46C` as the multiplier times live speed over base speed for the
+applied level. INFERRED: `C+0x46C` scales the gait playback so that feet match
+ground speed, but its consumer was not traced.
+
+The values below were read from `cibg` resources in
+`client/chara/{pc,mon}/*/act` of build `2012.09.19.0001` on a retail install.
+The 624 banks that hold a `cibg` resource all parsed, 585 player-tree and 39
+monster-tree. Speeds are in units per second, the value divided by 10. Slot 1 is
+walk, 2 run and 3 battle move. Zero pairs pad the resources and are omitted. The
+tree name is the directory, and the table does not say which creature or race a
+model is.
+
+| Bank | Models | Speeds |
+|---|---|---|
+| `pc` `cmn/fid/base/0001` | `c001` to `c009`, `c021`, `c022`, `c023` | 1: 2.0, 2: 5.0 |
+| `pc` `cmn/fid/base/0001` | `c024`, `c025` | 1: 0.6, 2: 2.5 |
+| `pc` `*/bid/base/0000` | `c001` to `c010` | 3: 5.0 |
+| `pc` `*/cid/base/0000` and `*/pid/base/0000` | `c001` to `c009` | 3: 5.0 |
+| `pc` `*/bid/base/0000` | `c022`, `c023` | 3: 4.0 |
+| `pc` `*/bid/base/0000` | `c021` | 1: 2.0, 2: 5.0 |
+| `pc` `*/bid/base/0000` | `c024`, `c025` | 1: 0.6, 2: 2.5 |
+| `pc` `cmn/fid/base/0010` | `c001`, `c002`, `c008` | 1: 2.0 |
+| `pc` `cmn/fid/base/0010` | `c003`, `c004` | 1: 1.2 |
+| `pc` `cmn/fid/base/0010` | `c007` | 1: 0.9 |
+| `pc` `cmn/fid/base/0010` | `c021` | 1: 0.4 |
+| `pc` `cmn/fid/base/0011` | `c007` | 1: 0.7 |
+| `pc` `cmn/fid/base/0011` | `c021` | 1: 2.0, 2: 5.0 |
+| `pc` `cmn/fid/base` banks `1010` to `2033` that hold the resource | varies by bank | 1: 2.0, 2: 5.0 |
+| `pc` `cmn/rid/base/0001` | `c001` to `c004`, `c007` to `c009` | 1: 2.5, 2: 8.0 |
+| `pc` `cmn/rid/base/0001` | `c005`, `c006` | 1: 2.5, 2: 10.0 |
+| `mon` `cmn/fid/base/0001` | `m030`, `m031`, `m056`, `m901`, `m905`, `m910`, `m911`, `m912`, `m917` | 1: 2.0, 2: 5.0 |
+| `mon` `cmn/fid/base/0001` | `m902`, `m903`, `m904` | 1: 2.5, 2: 5.5 |
+| `mon` `*/bid/base/0000` | `m030`, `m911` | 1: 2.0, 2: 4.0 |
+| `mon` `*/bid/base/0000` | `m031`, `m056`, `m901`, `m905`, `m912` | 1: 2.0, 2: 5.0 |
+| `mon` `*/bid/base/0000` | `m902`, `m903`, `m904` | 1: 2.5, 2: 5.5 |
+| `mon` `*/bid/base/0000` | `m917` | 3: 5.0 |
+
+Player `c001` to `c009` speeds equal the retail `0x00D0` list (0, 2, 5, 5) that
+the captures show for the local player on foot. If `C+0x46C` scales playback as
+inferred above, a server that sends another speed changes the playback rate by
+the ratio. Whether the feet then match the ground was not shown.
 
 ### Which slot is used
 
@@ -114,18 +172,20 @@ then the arm table at `0x00663AE8`.
 | `0x35` | `0x00662E9D` | `0x0065CCA0` calls `0x007A76C0`, the target setter |
 | `0x36` | `0x00662ECF` | `0x007A4700`, the level setter |
 
-The arms are STATIC. The step from `0x004D7980` (it builds a scene packet with
-the command plus `0x15`) to this dispatcher with the unshifted command was not
-traced. The command identities rest on the matching argument shapes of
-commands `0x34`, `0x35` and `0x36` and on the `0x26` and `0x10` arms reading the
-shapes that the senders write. That link is INFERRED.
+The arms are STATIC. `0x004D7980` builds a scene packet with the command plus
+`0x15`, and the scene dispatch `0x007C93C0` subtracts `0x15` and calls slot 157
+of the keyed actor (`0x007C95D3..0x007C95F2`), so the arm receives the
+unshifted command. The
+[weather transition finding](../net/weather-transition-runtime.md) records the
+same route.
 
 ### Level setter `0x007A4700`
 
 It stores the argument at `H+0x80` only when the argument is nonzero and
-`C+0x2B78` bit 0 is clear. A state of 0 therefore never lowers the level. The
-role of `C+0x2B78` bit 0 is OPEN. When it is set, the level setter, the target
-setter and the chase are all skipped.
+`C+0x2B78` bit 0 is clear. A state of 0 therefore never lowers the level. Actor
+command `0x46` writes that bit, see the
+[chase gate](remote-actor-chase-gate.md#gate-predicates). When it is set, the
+level setter, the target setter and the chase are all skipped.
 
 ### Target setter `0x007A76C0`
 
@@ -138,8 +198,8 @@ the new vector with 1.0 in the fourth lane. `H+0xB4` takes `H+0xB0` and
 It then measures the flat distance, over x and z only, from `H+0x10` to the new
 target. When that distance exceeds the double 30.0, `C+0xE0` is not
 `0x7FFFFFFF`, predicate `0x0065A580` is false and `C+0x2B78` bit 0 is clear, it
-stores the float 30.0 at `H+0x1E0` (see catch-up below). The role of
-`0x0065A580` is OPEN. It reads the object at `u32(C+0x118)+0x68`.
+stores the float 30.0 at `H+0x1E0` (see catch-up below). `0x0065A580` is the
+[cut begun byte](remote-actor-chase-gate.md#gate-predicates).
 
 ### Second vector
 
@@ -173,11 +233,11 @@ clears the window `H+0x1E0` and takes no ramp. With `H+0x1EC` equal to 0 it call
 `remote mover gate`). Any other `C+0x1104` calls `0x007B4D10`, which does not
 chase `H+0x50`.
 
-OPEN and load-bearing. The only store to `C+0x1104` found in the executable is
-the value 3 at `0x007B534C`. A scan of the code for 32-bit displacement stores,
-indexed stores, vector stores and `H`-relative forms found no store of 4. The
-producer of 4 is unknown, so whether a given retail actor takes the chase was
-not shown statically.
+The dword `C+0x1104` is the state of the path mover. Construction and reset
+store 4, and only a cut moves it, so a server-driven actor holds 4 and takes the
+chase ([path mover state](remote-actor-chase-gate.md#path-mover-state)).
+`0x0065DFD0` is true for a mount carrier with a rider link
+([gate predicates](remote-actor-chase-gate.md#gate-predicates)).
 
 ### Step
 
@@ -199,7 +259,8 @@ the applied level `H+0xE0` is 0 (row `arrival test`). The step then, in order
    also multiplied by the double 0.0 at `0x00F62F70` (row `constant 0.0 double`)
    when the object at `*(C+0x118)+0x78` is nonzero and `0x006245D0` is true, and
    again when `C+0x2B78` bit 0 is set. Under either condition a chasing actor
-   moves 0 per step. The role of `0x006245D0` is OPEN.
+   moves 0 per step. `0x006245D0` reads the
+   [MapLayoutActor](remote-actor-chase-gate.md#gate-predicates).
 5. Copies `H+0xF4` to `H+0x74`. When `H+0x80` was 0 it sets `H+0x80 = 1` and
    `H+0x84 = 3`.
 
@@ -217,6 +278,17 @@ double `0.08` at `0x00FE8180` and the float 1.2 at `0x00FE8188`. A far target
 (flat distance above 30.0, see the target setter) therefore starts a window of
 30 steps with a speed multiplier that reaches 1.2 after 2.5 steps and returns
 to 1.0 after the window. For the selected actor the multiplier is fixed at 1.0.
+
+Three writers open a window on `H+0x1E0` besides the reset, which clears it.
+
+| Writer | Window in delta units | Trigger |
+|---|---:|---|
+| Target setter `0x007A76C0` | 30 | flat distance to a new target above 30.0 |
+| Posture commit `0x007BA850`, store at `0x007BACAA` | 150 (float `0x00FE816C`) | each commit of a selected main state on an actor with `C+0xE0` not `0x7FFFFFFF`, outside a cut, with `C+0x2B78` bit 0 clear |
+| `0x007A4550`, called at `0x007C2A77` | 90 (3.0 s times 30, `0x00FA7AD8` and `0x00FA7B18`) | a branch of the status controller update `0x007C2170` at `C+0x1110`. Its condition was not traced |
+
+The same commit routine sets the hold state and bit 4 of `H+4` for some states,
+see [hold](#deceleration).
 
 ### Arrival radius
 
@@ -318,7 +390,22 @@ the difference. With `H+4` bit 4 clear it then calls `0x007B0740`, which
 re-enters the chase (`H+0x84 = 0`) when the actor is farther than the double
 0.1 from the target (row `hold re-engage`). With the bit set it skips that call
 and instead moves the actor toward the target by a fraction `0.1 * dt` of the
-offset, no more than 1/15 per step. The meaning of the bit is OPEN.
+offset, no more than 1/15 per step. The glide changes no gait level and starts
+no walk or run motion.
+
+The bit is set and cleared by the posture commit `0x007BA850` for actors other
+than the local player (`0x007BAC0F..0x007BAC4A`). It reads the selected main
+state byte `S+0x5A8` through the byte table at `0x007BAD78`. States 0, 2, `0x0B`,
+`0x0F` and `0x5C` clear the bit. Every other state, including 1, 3 and values
+above `0x5C`, sets it and stores mover state 3 (hold). So a corpse or another
+non-walking state takes a new `0x00CF` target as a slide without a gait, and a
+standing or battle actor walks to it. STATIC.
+
+State `0x0B`, the seated state, is different. `0x007B0740` returns before its
+distance test when the committed or selected state is `0x0B` (`0x007B0772` to
+`0x007B0786`), so a holding actor in that state neither walks nor slides to a new
+target. STATIC. The same routine returns early while the committed and desired
+states differ or the posture phase is 1 to `0x0D`.
 
 ### Level change ramp
 
@@ -381,23 +468,21 @@ Keep as AUTHORED or CALIBRATION:
 - Level change ramps (30 steps, 10 steps, easing 0.5) are INFERRED branch
   constants. Use them as CALIBRATION until the condition that selects them is
   settled.
-- The gate `C+0x1104 == 4`. Treat every NPC as chasing as an AUTHORED
-  assumption until the producer of 4 is found.
-- The meaning of `C+0x2B78` bit 0, predicates `0x0065A580`, `0x0065DFD0` and
-  `0x006245D0`, and the hold bit `H+4` bit 4. Two of them stop the chase
-  (`0x0065DFD0` skips it, `0x006245D0` or `C+0x2B78` bit 0 zeroes the step), so a
-  client that always chases is an AUTHORED simplification.
+- The [gate predicates](remote-actor-chase-gate.md#gate-predicates) that stop
+  the chase (`0x0065DFD0` skips it, `0x006245D0` or `C+0x2B78` bit 0 zeroes the
+  step), and the [hold bit](#deceleration) `H+4` bit 4 that replaces walking
+  with a slide in non-walking main states.
+- Movement lock timers, see the
+  [status movement flags](status-movement-flags.md#lock-timers).
 
 ## Open
 
-- The producer of `C+0x1104 == 4`.
-- The roles of `0x0065DFD0` (early return before the ramp and the chase) and
-  `0x006245D0` (zero displacement factor).
-- The frame clock that supplies `dt` and the link from the scene packet to the
-  dispatcher command numbers.
+- The tick base of the frame clock, which the
+  [delta unit](chara-turn-chase.md#delta-unit) infers.
 - The installed Cibm resource selection and runtime aliases. The
   [timing page](locomotion-timing-and-turn-rate.md#installed-player-rows) holds
   the player stop rows.
-- The role of the second 16-slot table at `H+0x14C`.
+- The consumer of `C+0x46C`.
+- The condition on the `0x007A4550` call in `0x007C2170`.
 - The smoothing from `+0x588` to `+0x58C` and the reader of the `E+0xB0` copy.
 - No live retail session was observed.
