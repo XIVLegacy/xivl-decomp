@@ -360,7 +360,7 @@ it additionally calls helpers including `0x0065B160(owner)`.
 That helper's false arm rewrites selected 11 to 13 at `0x007BC731`.
 Its true arm saves owner virtual `+0x88/+0x94` outputs at
 `S+0x300/S+0x310`. Both routes advance to subphase 4.
-The helper's physical admission semantics remain unresolved.
+The helper is a [seat probe](facing-and-posture-triggers.md#seat-probe).
 
 Subphase 4 repeats the owner sentinel/helper gate and requires the
 `cbnm_id0` check. It requests `0x00665140(4,1)` for selected 11

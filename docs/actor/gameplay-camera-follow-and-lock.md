@@ -238,7 +238,9 @@ update 30 times with `dt = 1.0`.
 
 Slots `+0x40` and `+0x44` store `ctx+0x94` and `ctx+0x98`. Camera command
 `0x30` reaches them for keys 4 and 6 through `0x00619FE0`. The constructor
-stores zero in both. The command's sender was not traced.
+stores zero in both. The
+[camera settings](camera-scripted-control.md#camera-settings) send the command
+from `cam_tplock_limit`.
 
 ## Collision margin
 
@@ -310,7 +312,6 @@ selects is a `CameraElement`. The readers of the two fields were not traced.
 ## Open
 
 - Which state each `C+0x1350` value and each `0x007A40A0` value names.
-- The sender of command `0x30` and so the live dead band and height limit.
 - The readers of `CameraElement` `+0x128` and `+0x138`, which command `0x2E` fills.
 - The screen direction of the key 4 turn.
 - Indirect writers of `H+0x04` bit 3, and live retail behavior.

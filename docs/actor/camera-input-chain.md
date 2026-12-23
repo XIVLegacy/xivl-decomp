@@ -721,12 +721,12 @@ and `_forceCameraTPSMode` (`PlayerBaseClass`) and `_aimCameraTutorial`,
 `0x00732E20`, `0x00732F70`, `0x007330C0`, `0x00735970`, `0x0073B7F0`,
 `0x0073B940`, `0x0073A830`, `0x0073BD30` and `0x0073BE80`. The
 [aim and cancel pair](camera-held-keys-and-lock-aim.md#_aimcameratutorial)
-reaches the camera through the lock record. The effect of the other natives on
-the camera flags is unresolved. The server can already gate the camera commands
-through the user-control groups of the s2c 0x0193 page cited above.
-
-Client consequence. Apart from the aim and cancel pair, the natives' effect is
-unresolved, so this section gives nothing more to implement.
+reaches the camera through the lock record. The
+[scripted control page](camera-scripted-control.md) records what
+[`_forceCameraTPSMode`](camera-scripted-control.md#force-third-person) and the
+[Chocobo pair](camera-scripted-control.md#chocobo-aim) do to the camera. The
+server can already gate the camera commands through the user-control groups of
+the s2c 0x0193 page cited above.
 
 ## Open questions
 
@@ -737,13 +737,11 @@ The manifest lists these as `unresolved`.
   [look-at vectors](gameplay-camera-follow-and-lock.md#look-at-vectors) names.
 - The lock-key drag methods.
 - The user-level meaning of `0x007A3A60`.
-- The camera effect of the script natives above other than the aim and cancel
-  pair.
 - The argument values of `MoveCamera` for a pad axis, and the unit behind the
   key 0 rates.
 - Indirect writers of the
   [follow predicate](gameplay-camera-follow-and-lock.md#follow-predicate).
-- The consumers of commands 0x2F and 0x30. Command 0x2E, which the lens arm
+- Command 0x2E, which the lens arm
   sends with two floats for keys 0 and 2 (`0x00619A22`), carries the
   [level eye distance and eye height](gameplay-camera-follow-and-lock.md#command-0x2e)
   to the camera element (receiving element INFERRED).

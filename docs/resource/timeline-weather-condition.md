@@ -15,6 +15,9 @@ Addresses are VAs in retail 1.23b `ffxivgame.exe`, PE32 x86, image base
 Retained Ghidra instruction listings were checked against the original PE with
 Python 3.12.0, pefile 2024.8.26 and Capstone 5.0.7 in x86-32 mode.
 These are static observations. No client execution or playback was observed.
+The installed records that carry such a condition, including lamp and other
+time-of-day switches, are on
+[Layout objects switched by time of day and weather](layout-time-and-weather-switches.md).
 
 ## Entry and record-view boundary
 

@@ -30,6 +30,7 @@ build `2012.09.19.0001`.
 | --- | --- | --- |
 | Modes 7 through 10 select level 0 through 3 of the playing stream, and an index at or above the level count does nothing | STATIC | [Stream levels](#stream-levels) |
 | A stream with a level block starts at level 0 | STATIC | [Stream levels](#stream-levels) |
+| A level in the same packet as a song that is not loaded does not reach that song | STATIC | [Level sent with a new song](#level-sent-with-a-new-song) |
 | Of the installed sound files, only songs 64, 83 and 91 have a level block, with two levels each | OBSERVED | [Songs with levels](#songs-with-levels) |
 | Element states 15 and 91 are the mounted states | INFERRED, nameplate string labels and the mounted resolver | [Mounted driver](#mounted-driver) |
 | In those states the element selects level 1 when its float `+0x868` times 30 exceeds speed slot 1, else level 0 | STATIC | [Mounted driver](#mounted-driver) |
@@ -54,8 +55,9 @@ calls sound virtual `+0x78`. The sixteen `Sd::Driver` sound class tables,
 A handle that still waits for its sound takes another path. `0x00B53FD0` calls
 `0x00B2EB90` for a negative handle, and `0x00B29FD0` keeps the index at
 `+0xCC` of the pending object. The pending sound classes send it again after
-they create their handle (for example `0x00B40B79..0x00B40B83`). Which path a
-freshly requested song takes was not traced.
+they create their handle (for example `0x00B40B79..0x00B40B83`). This path
+starts only once a sound object exists. A song whose resource is not yet loaded
+has none, see [Level sent with a new song](#level-sent-with-a-new-song).
 
 `0x00B6F2D0` returns without action when byte `+0x289` is zero, when the index
 is not below the count at `+0x28A`, or when it equals the current index at
@@ -95,6 +97,38 @@ The level has no packet field of its own. A request for the song the slot
 already holds does not restart it, so a mode 7 through 10 packet with that song
 ID changes only the level. Modes 1 through 6 and 11 through 14 do not select a
 stream level.
+
+### Level sent with a new song
+
+STATIC. The mode 7 through 10 arm `0x004BBD17` calls
+`request(ID, 0)` and then, in the same call, `0x004B5740(1, mode - 7)`
+(`0x004BBD2C`, `0x004BBD43`). The result for a new song depends on the state of
+its request in the module map. The table follows request slot 4, whose use is
+INFERRED ([request path](music-song-table.md#request-path)). The miss path of
+slot 5 `0x00441F00` queues through the same constructor (`0x004435FD`).
+
+| Request state | What request slot 4 does | Level in the same packet |
+| --- | --- | --- |
+| Loaded, with a sound ID | The map hit reaches `0x004429D0` at `0x00441C41`, which creates the controller and copies its handle into the slot (`0x00442A47`) before returning | Sent to the new handle |
+| Not in the map | `0x00441E96` builds the request, whose constructor `0x00442AA0` queues the play record (`0x00442AF9`). The slot gets no handle until the load callback `0x00443390` replays the queue (`0x00443449`) | Not sent to the new song |
+
+In the second case `0x00B53FD0` finds the slot handle either zero, where it does
+nothing (`0x00B54029`), or left from the released song, because the stop
+`0x00B52C40` does not write the handle. The index stays in cell `0x0132F324`.
+The queued play `0x00443A10` reads neither cell. The new song therefore starts
+at level 0. A scan of the image for the two cell addresses finds them only in
+`0x004B5740` and the module reset, and a rel32 scan finds three calls of
+`0x004B5740`: this mode arm and two in the
+[mounted driver](#mounted-driver). The driver is the exception. It selects a
+level on every update in a mounted state. Outside those states it sends cell
+`0x0132F324` once more while bit 2 of element byte `+0x274` is clear, and that
+is the only call that resends a stored cell. That a level sent to a sound
+created in the same call takes effect is INFERRED.
+
+A song is not in the map on its first request and after the
+[idle reaper](music-song-table.md#failed-load) has removed its entry. A request
+that is still loading takes the queue path of `0x004429D0` and behaves as the
+second row.
 
 ### Songs with levels
 
@@ -313,6 +347,10 @@ lightning effect names of the same layouts.
   song and restores the earlier one, for example with modes 2 and 3.
 - For songs 64, 83 and 91 send mode 8 for the full mix and mode 7 for the quiet
   mix. A mounted client overrides both with its own speed rule.
+- To start one of these songs at full level, send mode 8 again with the same
+  song ID after the client has had time to load it. The first packet may leave
+  it at level 0. No traced path reports the end of the load to the server, so
+  the delay is CALIBRATION.
 - Modes 11 through 14 matter only for a sound on bus 8.
 - No traced ambience path reads a sound ID from a packet. Selection follows the
   position, the selected weather layout and the clip time window.
@@ -322,8 +360,6 @@ lightning effect names of the same layouts.
 - The writer of a nonzero element float `+0x868`, without which the mounted
   driver always selects level 0.
 - The four nonzero ramp selectors.
-- Whether a level sent with a new song ID reaches the song before its sound
-  exists.
 - The `StringendoEffectXA2` processing.
 - Whether retail sends modes 7 through 14, which only a capture can answer.
 - The driver parameter behind virtual `+0x24`.

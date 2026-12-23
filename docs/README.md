@@ -62,10 +62,14 @@ Each finding records its evidence and the limits of what it establishes.
 - [Scene actor and body resource identity](actor/body-resource-identity.md)
 - [Background visibility ranges](actor/background-visibility.md)
 - [Indexed float storage and clamp](actor/indexed-float-clamp.md)
+- [Facing and posture triggers](actor/facing-and-posture-triggers.md) - Which
+  input turns, seats, draws or hides an actor and whether a packet is needed.
 - [Camera context registration and selection](actor/camera-context-selection.md)
 - [CameraActor transform input path](actor/camera-transform-inputs.md)
 - [Key-2 camera endpoint calculation](actor/camera-endpoint-calculation.md)
 - [Camera collision query filter and shape admission](actor/camera-collision-query-filter.md)
+- [Scripted camera control and restore](actor/camera-scripted-control.md) -
+  Conversation lock, script natives, cutscene takeover and restore.
 - [Camera input chain](actor/camera-input-chain.md)
 - [Gameplay camera follow and lock placement](actor/gameplay-camera-follow-and-lock.md) -
   What keys 0 and 4 do while walking, the middle drag steer, the focus points,
@@ -622,6 +626,8 @@ Each finding records its evidence and the limits of what it establishes.
   Region rebuild results, zones that force a rebuild and the visible character cap.
 - [MTB layer playback](resource/mtb-layer-playback.md) - MTB layer time, looping,
   mixing order and the budget pass.
+- [Layout time and weather switches](resource/layout-time-and-weather-switches.md) -
+  Layout objects the client switches by time of day and weather.
 - [Eorzea clock source](resource/eorzea-clock-source.md)
 - [Music levels and weather ambience](resource/music-modes-and-weather-ambience.md) -
   SetMusic level and stringendo modes, the mounted level driver and how layout
