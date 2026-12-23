@@ -110,7 +110,8 @@ A consumer building the same query admits geometry as follows:
    camera world.
 6. Build non-box CollisionBox kinds from sphere, capsule or hemisphere
    primitives (classification byte `+0x0D` values 1, 2 and 4), and the thin
-   slab for value 3, instead of a unit box.
+   slab for value 3, instead of a unit box. The radius query
+   [never hits](#not-established) a hemisphere.
 
 Exclusion byte 3 and the triangle mask 1 are distinct tests on distinct
 fields. A face-level exclusion of `surface & 1` reproduces test 4's triangle
@@ -118,7 +119,10 @@ form for Attribute meshes and nothing else.
 
 ## Not established
 
-The line and radius leaf routines for primitive shapes (`0x00B0C970` dispatch
-by shape type, `0x00B0B040`) are not traced, so hit points against boxes,
-spheres, capsules and hemispheres are UNKNOWN. Two-sided versus one-sided
+The
+[non-mesh query leaves](../resource/layout-shape-groups-and-flags.md#non-mesh-query-leaves)
+identify the routines per shape type. The radius leaf `0x00B0B040` skips types
+above 3, which includes the hemisphere CollisionBox kind. The hit arithmetic
+inside the leaves is not traced, so hit points against boxes, spheres, capsules
+and hemispheres are UNKNOWN. Two-sided versus one-sided
 triangle hits are UNKNOWN. No live camera position or hit was observed.

@@ -141,11 +141,12 @@ The focus X and Z come from the helper. Its Y is the position Y plus
 `ctx+0x70`, the helper Y minus the position Y. While `cam+0x1D4` is positive,
 `ctx+0x70` moves toward that value by `min(1.0, 0.15 * dt)`. Otherwise it
 takes the value at once (`0x007F3E4D..0x007F3F44`). The update counts
-`cam+0x1D4` down by `dt` and floors it at zero (`0x00619610..0x00619644`). A
-writer of a positive value was NOT FOUND in `0x0060C000..0x00624000` or
-`0x007F0000..0x007FA000`. The `CameraActor` stores found there write zero or
-the countdown. The store at `0x00613C9D` belongs to `GameManagerActor`, in
-the routine described for a
+`cam+0x1D4` down by `dt` and floors it at zero (`0x00619610..0x00619644`).
+`0x0065BBC0` and `0x0065BC00` write 60.0 to it on a
+[posture state change](mounted-movement-and-camera.md#focus-blend). The
+`CameraActor` stores found in `0x0060C000..0x00624000` and
+`0x007F0000..0x007FA000` write zero or the countdown. The store at
+`0x00613C9D` belongs to `GameManagerActor`, in the routine described for a
 [neighboring offset](camera-input-chain.md#lens).
 
 ## Key 4 placement
