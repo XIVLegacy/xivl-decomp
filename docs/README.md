@@ -170,6 +170,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Context-root priming](event/context-root-priming.md)
 - [NPC emote conditions and callback selection](event/npc-emote-event-dispatch.md)
 - [NPC emote condition wire, matching and replies](event/npc-emote-condition-wire.md)
+- [NpcBase break natives](event/npc-break-natives.md)
 - [DirectorBase hooks](event/director-base-hooks.md)
 - [Director and quest framework](event/director-quest-framework.md)
 - [Director and quest hierarchy](event/director-quest-hierarchy.md)
