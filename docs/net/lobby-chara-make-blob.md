@@ -126,42 +126,23 @@ and `E` is `int[4]`. All 26 digits agree with the registry types.
 
 ## Request record
 
-STATIC. For action 2, `0x00DAA190` clears a `0x1D0` byte record and fills it.
-
-| Record offset | Content |
-| ---: | --- |
-| `+0x00` | u32 operation counter |
-| `+0x08`, `+0x0C` | parameter `+0x10` and `+0x14` |
-| `+0x10` | byte at parameter `+0x0C` |
-| `+0x11` | action |
-| `+0x12` | u16 world |
-| `+0x14` | name, 32 bytes with the last set to 0 |
-| `+0x34` | blob text, copied up to 400 bytes, with `+0x1C3` set to 0 |
-
-The encoder loops while blob text remains, sends 400 characters per record and
-sets bit `0x80` of the action byte when more follows. INFERRED: the 116
-character text fits in one record with the bit clear.
+STATIC. For action 2, `0x00DAA190` copies the blob text to application offset
+`+0x34` with a 400-byte bound, then clears `+0x1C3`, so one request carries at
+most 399 characters. The other request fields and the segmentation rule are on
+[character operation](lobby-character-operation.md#make-is-segmented).
+INFERRED: the 116 character text fits in one request with continuation bit
+`0x80` clear.
 
 ## Other operations
 
-STATIC. `0x00DAA190` fills a request from `0x005A6F10` only on its action 2
+STATIC. `0x00DAA190` fills `+0x34` from `0x005A6F10` only on its action 2
 branch, at `0x00DAA30E` for the length and `0x00DAA3B6` for each part. The call
 sites `0x00DAA54F`, `0x00DAA590` and `0x00DAA5BE` sit behind a second action 2
 test inside the branch for other actions, which that branch cannot pass.
 
-| Action | Wrapper | Caller | `+0x34` | Other content |
-| ---: | --- | --- | --- | --- |
-| 1, reserve name | `0x004E09F0` | bootup command `0x0A` | second parameter string, `+0x6C` | name, world |
-| 2, make | `0x004DFBA0` | bootup command `0x0C` | blob | empty name |
-| 3, rename | `0x004DFDF0` | bootup command `0x0A` | zero | name |
-| 4, delete | `0x004DFCD0` | bootup command 8 | zero | name |
-| 6, retainer rename | `0x004DFF10` | bootup command `0x0A` | zero | name, byte at `+0x1C8` |
-
-The make wrapper assigns an empty string to the name at `0x004DFC4F`. For
-delete, `CharacterDeletingPhase` slot 6 `0x00888360` queues command 8 at
-`0x00888492`, and the command table cell at `0x006B2608` selects
-`0x006B0BD9`, which calls `0x004DFCD0`. The rename and retainer rename dialogs
-are on [name entry](../input/character-name-entry.md#character-rename-dialog).
+Reserve puts a different string at `+0x34`. Rename, delete and retainer rename
+leave it zero
+([request fields](lobby-character-operation.md#request-fields)).
 
 Records with parameter discriminant 1 take the separate `0x000F` branch, which
 copies raw bytes and does not use `CharaMakeData`
@@ -169,12 +150,10 @@ copies raw bytes and does not use `CharaMakeData`
 
 ## Not established
 
-- The text that action 1 places at `+0x34`. INFERRED: it is the string that
-  `0x004E09F0` copies from LobbyClient `+0x180`. Its content was not traced.
 - Which of these words a server must check. The client listings show only what
   is written.
-- The meaning of the 12 trailing zero bytes beyond the size function's `0x10`
-  allowance.
+- Why the size function adds `0x10` when the collection class id takes only 4 of
+  those bytes, which leaves the 12 trailing zero bytes.
 - A retail capture of this request. The lobby records in
   `xivl-captures:studies/lobby-handshake-triage` do not include one.
 - The values `initialBonusItem` can take.
