@@ -261,9 +261,9 @@ copied extent". For this reply the fields are:
 OBSERVED. The normal completion `0x00894AB0` calls the same wrapper with
 `0x0134C3FC` in the kind position (`0x00894B53`), a cell with no image value.
 `0x00894BC0` also sends a zeroed `0x40` block with `0x012C3F72` in that
-position (`0x00894C67` to `0x00894C7C`). UNKNOWN: the runtime value at
-`0x0134C3FC`, and so whether a receiver can tell the refusal from a normal
-completion with no results by the kind word alone.
+position (`0x00894C67` to `0x00894C7C`). INFERRED: the kind word tells a
+refusal from a normal completion with no results, as
+[EventUpdate producers](../event/event-update-producers.md#kind-word) records.
 
 ## Lua error inside the called function
 

@@ -191,6 +191,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [EndClientOrderEvent receiver](event/end-order-event-receiver.md)
 - [Event base callback arguments and admission](event/event-base-callback-arguments.md)
 - [Event cancel routes and the warp gate](event/event-cancel-routes.md)
+- [EventUpdate producers, kind word and event type](event/event-update-producers.md)
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)
