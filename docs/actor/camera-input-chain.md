@@ -382,6 +382,8 @@ is the open [update clock](#update-pipeline-and-command-receiver) question.
 Client consequence. The third-person wheel step is 0.4 per notch and its radius
 limits are 1.5 and 10.0. Zoom in past 1.5 toggles to first person. Wheel input in first person
 changes a 0 to 1 zoom that maps to the field of view below.
+Mounting changes the third person radius under keys 0 and 2, see
+[mounted camera radius](mounted-movement-and-camera.md#camera-radius).
 
 ## Drag rotation
 
