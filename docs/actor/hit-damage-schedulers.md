@@ -245,6 +245,10 @@ calls `0x007ACD60` on `+0x4C0`, passes the name to `0x007B9920`
 (`0x007BA162`) and, on success, to `0x007B1030` (`0x007BA17E`). It tries no
 second name.
 
+STATIC. `+0xB39`, `+0xB3C` and `+0xB3D` are the committed state, death phase
+and posture phase of the posture object at actor `+0x590`
+([knockout](battle-result-visibility.md#knockout)).
+
 INFERRED. The stance flag is the battle stance, so an auto attack that the
 receiver guards plays `cbbm_grd1_f_1` or `cbbm_grd2_f_1` in or out of
 battle, and a brace plays the `cbbm_` name in battle and the `cbnm_` name

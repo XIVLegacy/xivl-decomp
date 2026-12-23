@@ -25,6 +25,10 @@ Each finding records its evidence and the limits of what it establishes.
   what a hidden actor still does.
 - [Mounted movement and camera](actor/mounted-movement-and-camera.md) - What
   main state 15 changes for reports, movement, collision, speeds and camera.
+- [Battle result visibility](actor/battle-result-visibility.md) - What delays
+  damage numbers, what ends queued results and casts and knockout suppression.
+- [Name plate mode selection](actor/nameplate-mode-selection.md) - Which name
+  plate elements show, and the HP, level and enmity sources.
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Actor packets before the bind](actor/actor-pre-bind-state.md) - Which server
   packets for an actor are collected, queued or dropped before its 0x00CC binds a
@@ -597,6 +601,8 @@ Each finding records its evidence and the limits of what it establishes.
   UnitTree instances.
 - [Map object state after zone-in](resource/map-object-state-after-zone-in.md) -
   What a late client can recover of door and lift scheduler state.
+- [Map world coordinates and markers](resource/map-world-coordinates-and-markers.md) -
+  The world to map transform and the input of each map marker list.
 - [Eorzea clock source](resource/eorzea-clock-source.md)
 - [Music levels and weather ambience](resource/music-modes-and-weather-ambience.md) -
   SetMusic level and stringendo modes, the mounted level driver and how layout
