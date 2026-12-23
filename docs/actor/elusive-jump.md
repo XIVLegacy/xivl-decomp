@@ -21,8 +21,10 @@ files are under `client/` of a `2012.09.19.0001` install with that executable.
 | A motion named `cbbm_*` also starts its `cbbr_*` partner, and a partner name ending `3` moves the actor along its own heading at scale 1 | STATIC | [Root motion start](#root-motion-start) |
 | The motion controller adds the root translation to the actor position | STATIC for the arithmetic. That this controller is the one started is INFERRED | [Applying the track](#applying-the-track) |
 | While the motion runs, input, chase and path movement are skipped | STATIC | [Movement and reports](#movement-and-reports) |
-| The server does not need to move the jumping player with a position packet | INFERRED | [Server obligations](#server-obligations) |
-| A live client moves 15 units, and what walls and ground do to the move | UNPROVED | [Open](#open) |
+| On flat ground the client moves 15.0 units with no position packet | runtime-confirmed, recomp build | [Runtime check](#runtime-check) |
+| A wall shortens the move and turns it along the wall | runtime-confirmed, recomp build, one wall | [Runtime check](#runtime-check) |
+| The server does not need to move the jumping player with a position packet | runtime-confirmed, recomp build | [Server obligations](#server-obligations) |
+| What drops, ledges and slopes do to the move | UNPROVED | [Open](#open) |
 
 ## Command and animation
 
@@ -144,6 +146,29 @@ on the joint `n_throw`, a
 [weapon attach joint](weapon-slot-attach-and-sheathe.md#attach-step-and-joint-names).
 It is absent from the other bodies and is not the root motion.
 
+## Runtime check
+
+A recompiled build of the client binary above ran against a private server as a
+level 50 Dragoon with a polearm drawn, one character body. Positions came from
+the client, the server log of `0x00CA` and a packet capture, which agreed. The
+server move for the command was removed, and no `0x00CE` or `0x00CF` was sent
+between the command and the landing.
+
+| Case | Start | End | Horizontal move |
+|---|---|---|---:|
+| Flat ground, heading 0.000 | (639.000, 183.700, 140.000) | (639.000, 184.000, 125.000) | 15.000 backward |
+| Cliff face about 1.3 behind | (620.840, 184.563, 130.150) | (623.796, 184.464, 131.473) | 3.24, along the wall |
+
+The heading did not change in either case. A second flat run with the server
+still sending a self `0x00CF` 10 units back ended 15 units back, and a wall run
+with that packet pointing past the wall ended at the same collision point.
+
+The server answered the command with a `0x013C` that had no result row and
+carried the animation word, and the jump played. Position reports, about 0.35 s
+apart before the command, paused and resumed about 1.8 to 1.9 s later already at
+the landing point. The client position, sampled every 100 and 300 ms, changed in
+one step about 2 s after the key press, with no intermediate value seen.
+
 ## Captures
 
 The 54 captures of the `pcap-1.23b` set were reassembled with
@@ -153,25 +178,25 @@ There is no occurrence. What retail sent around this ability is not observed.
 
 ## Server obligations
 
-These follow from the traced client. They are not an observed retail sequence.
+These follow from the traced and run client. They are not an observed retail
+sequence.
 
 | Step | Basis |
 |---|---|
-| Send the `0x0139` result for command `27267` with animation `0x12326416` | workbook word |
-| Send no position packet to the jumper for the move | INFERRED from the client route above |
+| Send the battle result of command `27267` with animation `0x12326416` | workbook word, played on the recompiled client |
+| Send no position packet to the jumper for the move | runtime-confirmed, recomp build |
 | Put no knockback or draw-in code on the row of the jumper. A forced move blocks or releases the root motion | STATIC |
-| Accept the `0x00CA` reports that follow as the new position, including a change of up to 15 units, and do not correct the player back | INFERRED |
+| Accept the `0x00CA` reports that follow as the new position, including a change of up to 15 units, and do not correct the player back | runtime-confirmed for the report, INFERRED for the rest |
 | Relay those reports to observers as usual. Each observer that plays the result runs the same motion on its copy of the jumper, and the copy then returns to its latest [`0x00CF` target](forced-displacement.md#remote-actors) | INFERRED |
 
-A server that predicts the landing place uses 15 units opposite to the heading
-of the jumper, with the limits under [Open](#open).
+A wall can end the move far short of 15 units, so a predicted landing place can
+be wrong. The next report is the position.
 
 ## Open
 
-- A client test would settle the live side: give the result to a lancer on flat
-  ground and compare the reported positions before and after. Repeat with a wall
-  or a drop behind the character.
-- Whether walls, slopes or ledges shorten or bend the move.
+- What drops, ledges and slopes do to the move.
+- The move on the other character bodies at runtime.
+- How an observer client shows the jump of another player.
 - The branch of `0x00A6E8B0` taken for a player character.
 - That the `MotionClip` of the played schedulers reaches `0x007B9830`. It has
   two direct callers, `0x007B9C44` and `0x007BF828`, which were not traced
