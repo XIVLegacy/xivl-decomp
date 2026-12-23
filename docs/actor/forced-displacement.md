@@ -25,7 +25,7 @@ of a result row. A delta unit is the unit of the
 | A remote actor keeps its old `0x00CF` target and can walk back to it afterwards | INFERRED | [Remote actors](#remote-actors) |
 | Action schedulers lock movement with two move stop clips | STATIC | [Movement lock](#movement-lock) |
 | No action or effect scheduler under `client/vfx` or `client/chara` holds a clip that travels along a path | STATIC for the parsed install files | [Scheduler clips](#scheduler-clips) |
-| No route was found that moves the logical position from the root joint of a motion | NOT FOUND in the traced callers, UNPROVED overall | [Root motion](#root-motion) |
+| A `cbbr_*` motion with a `root` section moves the logical position of the actor that plays its `cbbm_*` partner | STATIC, live movement not observed | [Root motion](#root-motion) |
 
 ## Forced move
 
@@ -238,19 +238,23 @@ frequent are 60, 30, 45, 150 and 35.
 ## Root motion
 
 The actor position that the movement update reads each step is the logical
-position: `0x007A4AE0` copies it into `H+0x10`. The callers of the placement
-routines `0x0065B7F0`, `0x007CE080` and `0x007A77B0` were listed. The one group
-in the posture machine code, `0x008AC53D..0x008AC86A`, is a timed
-interpolation between two stored points. It is ticked by `0x007A7090` only when
-the selected or committed main state is `0x0B` during a posture phase. INFERRED:
-it is the sit down and stand up slide. None of the listed callers takes a
-sampled root joint. The walk and run loop clips carry no forward travel
-([gait clips](locomotion-bank-census.md#what-the-gait-clips-encode)), and no
-installed `RootMoveClip` record was counted above
-([root motion](../resource/mtb-layer-playback.md#root-motion)).
+position: `0x007A4AE0` copies it into `H+0x10`. A motion named `cbbm_*` starts
+a `cbbr_*` partner through `0x007AB470`, and the motion controller adds the
+translation of the partner's `root` section to the actor position. The route
+and its limits are on the
+[Elusive Jump page](elusive-jump.md#root-motion-start). The handle of that
+motion is at `C+0x103C`: the movement update skips input, chase and path
+movement while it is held, `0x007AA890` releases it, and `0x007AB470` starts no
+new one while `H+0x1EC` is nonzero.
 
-Virtual position setters called from other code were not swept, so root motion
-is not excluded.
+The interpolation at `0x008AC53D..0x008AC86A` is a separate mover. It is ticked
+by `0x007A7090` only when the selected or committed main state is `0x0B` during
+a posture phase. INFERRED: it is the sit down and stand up slide. The walk and
+run loop clips carry no forward travel
+([gait clips](locomotion-bank-census.md#what-the-gait-clips-encode)). No
+installed `RootMoveClip` record was counted above. That clip is not the route
+described here
+([root motion](../resource/mtb-layer-playback.md#root-motion)).
 
 ## Open
 

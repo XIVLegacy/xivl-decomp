@@ -130,6 +130,8 @@ jobs:
         run: python -m unittest -v tools.test_ffxivconfig_inventory
       - name: Test network opcode bounds
         run: python tools/test_net_opcode_bounds.py
+      - name: Test monster movement speed census
+        run: python tools/test_monster_movement_speeds.py
       - name: Test public evidence links
         run: python tools/test_repository_links.py
       - name: Test region snapshot contract
