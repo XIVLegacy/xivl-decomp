@@ -38,9 +38,10 @@ significant. For byte index `b` and bit index `k`, it computes `8*b+k` at
 `0x006EFD21`, calls mapper `0x00714E40`, then classifies the returned
 catalog ID through `0x007153D0`. It appends that catalog ID to the selected
 category's four-byte-element vector, then visits each category and calls
-`0x00720BB0` at `0x006EFE3A`. That helper and the growth/append helper were
-not inspected; the capacity-available append is directly visible at
-`0x006EFD7C` through `0x006EFD84`.
+`0x00720BB0` at `0x006EFE3A`. The growth/append helper was not inspected. The
+capacity-available append is directly visible at `0x006EFD7C` through
+`0x006EFD84`. The `0x00720BB0` sort is described under
+[enumeration order](#enumeration-order).
 
 This worker loops over the supplied vector length; it contains no fixed
 20-byte bound. Mapper `0x00714E40` accepts indices 0 through 153 and returns
@@ -58,6 +59,26 @@ body was not inspected. The existing owned-range-copy finding is
 `ApplicationLuaScriptClientCommandNetworkEntrustItemReceiver`, `BCS-S-0443`.
 The factory calls the receiver immediately at `0x0075A77A`; its apply body
 forwards receiver `+4` to the cache worker at `0x0089CBB4`.
+
+`0x0089CBA6` casts the target from `ActorBase` to `MyPlayer` and passes the
+result to `0x006EFBD0` with no null test, and the worker takes `ECX+0x144`. A
+target that is not a `MyPlayer` is inferred to fault. This was not run.
+
+## Enumeration order
+
+This section rests on ghidra-cli listings.
+
+`0x00720BB0` is an introsort over the four-byte catalog IDs, with insertion sort
+for 32 or fewer elements and a heap sort fallback. Its comparisons are not on the
+ID value. They order by the signed result of `0x00715A60`, ascending
+(`0x0071D12A` through `0x0071D13E`). That helper gives the 130 catalog IDs the
+ranks 1 through 130, rising with bit index, and returns 0 for any other value.
+`_getStoredItem` index order therefore follows bit order within a category, not
+ID order.
+
+An unsupported set bit gives ID 0 and rank 0. Inferred from the mapper,
+classifier and rank helpers: it sorts to the front of Lua category 1. This was
+not run.
 
 ## Lua readers and eligibility
 

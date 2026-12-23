@@ -101,6 +101,14 @@ Count handling:
 
 No case in the item wrappers compares the message length with the family size.
 
+All five item sizes decode an entry with `0x0076B760`, at a stride of `0x70`
+(calls at `0x0077139E`, `0x00771447`, `0x007714F5`, `0x007715A5` and
+`0x00771655`). That decoder does not read record bytes `+0x6A` to `+0x6F`. The
+field names are in the
+[bazaar native wire contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/bazaar-native-wire-contract.md).
+A link decoder reads entry bytes `+0` to `+4` and not byte `+5`
+(`0x00768D80`, `0x00768E40`, `0x00768EF0`).
+
 Adjacent records of one family are merged into one command (`0x00764A30`,
 `0x00764B30`, `0x00764C30`). Entry order is preserved.
 
@@ -156,6 +164,28 @@ the same subscript error (`0x006EE2E0`).
 An item record marks its slot dirty when its command executes, and requests a
 load (`0x006F45F6`, `0x006E0F20`). The item is installed later by the load
 completion `0x006F7A60`, through the checked setter `0x006EE0F0`.
+
+The loop in `0x006F4490` applies no test to catalog id 0, quantity 0 or an
+empty record. Every entry is inserted into the dirty set (`0x006F4651`,
+`0x007213F0`). Each gets a `0xD0` byte `ItemBuilder` (`0x006F4539`, constructor
+`0x006EF520`) and a `0x20` byte `ItemSheetLoadRequest` (`0x006F45AA`,
+constructor `0x006E0F20`), and the request is queued.
+
+The command reads no package capacity. The slot reaches the checked index
+`0x0052F7F0` only at installation (`0x006EE12A` to `0x006EE12D`), where an
+occupied slot object is destroyed and replaced. INFERRED: a slot at or past
+capacity fails at installation, and a request whose load never completes never
+reaches the check.
+
+Under `0xFD` and `0xFE`, link execution calls `0x006EE2E0` for every entry.
+There is no empty or sentinel value, and only the destination is bounds-checked
+(`0x0052F7F0`).
+
+INFERRED. An all-zero entry that pads a fixed size item record targets slot 0
+with catalog id 0. It either holds publication, if row 0 does not resolve, or
+later installs over slot 0. An all-zero link entry under `0xFD` or `0xFE` links
+destination slot 0 to slot 0 of package 0. An X08 entry past the count is not
+applied. None of these was run.
 
 INFERRED. Commands of one batch execute in the drain before the load pass of
 that call. A removal that follows an item record for the same slot, within the
@@ -262,6 +292,10 @@ An in-flight request finishes only after both of these:
 1. `0x006DFB50` returns 1, which stores loader byte `+8`. It returns 0 when the
    `_item` sheet object is null, when that object's slot `+4` returns true, or
    when the row lookup for the catalog id gives null. The call is retried on every pass.
+   The catalog id is record `+0x0C`, held at item `+0x24`. The third argument of
+   `0x006DFB50` is that item, returned by request vtable slot `+8`
+   (`0x00CB1C80`, `0x006EF97D` to `0x006EF987`) from request `+0x0C`.
+   `0x006DFBFC` passes item `+0x24` to the row lookup `0x0078E220`.
 2. Loader byte `+0x0A` is set by the script listener slot at `0x006E0EF0`. The
    other listener slot, `0x006DD900`, sets `+0x0B`, which the pass does not
    read.

@@ -16,7 +16,9 @@ were treated as leads and decoded again with Capstone 5.0.7 over the file-backed
 PE sections. The sequences cited here are the `staticChecks` rows of
 [`config/player_profile_accessors.json`](../../config/player_profile_accessors.json),
 and `tools/verify_player_profile_accessors.py --exe` compares each one with the
-pinned bytes.
+pinned bytes. The sections [State defaults](#state-defaults) and
+[Debug command reader](#debug-command-reader) are outside those rows and rest on
+the ghidra-cli listings.
 
 STATIC means read from instructions or data in the pinned executable. INFERRED
 means the evidence is consistent with the claim and does not close it.
@@ -138,7 +140,8 @@ and compares `index - 1` unsigned against 7.
   reader `0x005819A0` requires for the numeric argument.
 
 Neither helper checks the index. Index 0 gives the argument `0xFFFFFFF7` and
-reads the word at state `+0x7A`. Index 17 reads the word at `+0x9C`. Larger and
+reads the word at state `+0x7A`. Index 17 reads the word at `+0x9C`, past the
+end of the [state allocation](#state-defaults). Larger and
 negative indices wrap the 32-bit address arithmetic and read other object
 memory. The helpers are plain loads, so those reads return whatever bytes the
 state object holds there.
@@ -151,6 +154,35 @@ The recovered Lua consumers use index 9 only, as listed in the
 Return a Boolean for indices 1 to 8 and a number for every other index. An
 index outside 1 to 16 reads neighbouring memory in retail, so a model that
 returns nil or zero for it is a stand-in and not a client rule.
+
+## State defaults
+
+STATIC. `0x00773270` allocates the state with `operator new(0x9C)`
+(`0x00773448`), calls its constructor `0x0076DF60` (`0x00773464`) and stores it
+at owner `+0x10C` (`0x00773472`). The constructor zeroes `+0x10` to `+0x1C`, the
+word at `+0x80`, the bytes at `+0x82` and `+0x83`, the flags at `+0x84` to
+`+0x8B` and the words at `+0x8C` to `+0x9B`. It builds the key container at
+`+0x20` and an empty string at `+0x2C`. At `+0x00` it calls `0x00726230` with
+the arguments `0x10` and 0, which reaches `0x007240E0` to allocate sixteen
+four-byte elements. The fill helper `0x0080F500` was not read. All eight flags
+are therefore false and all eight words zero before any `0x0196`.
+
+## Debug command reader
+
+STATIC. A second native reader of the work state is a command named `gmevent`,
+registered with handler `0x00579000` (`0x0057A2F7`, `0x0057A31C`). The handler
+splits its argument on `,` and requires two tokens, the first equal to `get`
+(`0x005790E8` to `0x0057910A`). It parses the second as a base 10 index
+(`0x0057916F` to `0x0057917A`). Indices 1 to 8 read through `0x0075D390` and
+write `[n]=true` or `[n]=false`. Indices 9 to 16 read through `0x0075D3A0` and
+write `[n]=` and the word. Other indices write nothing, unlike the Lua getter.
+
+For the selector `prog`, the Lua native `_commandDebug` (`0x00708FC0`) calls
+`0x006FCB80` (`0x00709465`), which reaches the command lookup `0x00577EB0`
+through `0x0075BDD0`. `0x00577EB0` calls the handler stored in the found node
+(`0x00577F27`). The arguments `prog`, `gmevent`, nil and `get,1` therefore
+reach the handler statically. No shipped caller and no way for a retail player
+to trigger it is established.
 
 ## Title and job readers
 
@@ -207,8 +239,7 @@ records the title dword's zero default, initializer write and local setter.
 ## Not established
 
 - Whether the setup context and the callback context are one object.
-- The class name and constructor defaults of the owner aggregate and its
-  `+0x10C` state.
+- The class names of the owner aggregate and its `+0x10C` state.
 - Whether the title reader behaves the same way on non-player actors.
 - What sets the receiver byte `+0x54B` and what the predicate `0x00575740` tests.
 
