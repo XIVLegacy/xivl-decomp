@@ -61,8 +61,9 @@ that path. These points add to it:
 8 transition, and calls `0x0080B5E0` with `ET mod 0x15180` (86400) as a float.
 `0x0080B5E0` iterates a child vector (`+0x38..+0x3C` of its receiver) and calls
 `0x00809E90` with the float per child. This is the seconds-of-day feed. The
-receiver object is not resolved here (I: the sky and light children of the
-weather object). The clock sources and the timeline position rule are in
+receiver is `VfxGraphManager`, see
+[VFX graph time position](layout-time-and-weather-switches.md#vfx-graph-time-position).
+The clock sources and the timeline position rule are in
 [Zone lighting source and time of day](zone-lighting-source-and-time-of-day.md#time-of-day).
 Each weather layout holds its time curves in embedded SCB blobs named
 `time_dwev_<bucket>`, one per bucket. The clip classes found in them are listed

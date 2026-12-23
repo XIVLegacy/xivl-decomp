@@ -187,7 +187,9 @@ Lua string. `0x00589380` is called through `0x0075C630` and reaches the angle
 worker `0x005880F0` with kind 3. The server routes below write slot 1 at
 priority `0x64`. A script target at `0xC8` therefore outranks a server target.
 The routine at `0x00562D30` also calls the server character entry
-`0x00589290`, at `0x00562DEE`, with weight 1.0.
+`0x00589290`, at `0x00562DEE`, with weight 1.0, on a
+[target change](facing-and-posture-triggers.md#target-look-at) while the
+container override pointer is null.
 
 The cancel worker `0x00587EF0` stores priority 0, decay 0, target `0xC0000000`
 and weight 1.0, and sets the flag word to kind 5 with bit 0 clear. The arbiter
@@ -500,7 +502,7 @@ definition record that the loader `0x00AED060` reads, described in
 
 - CALIBRATION: the head and eye rotation limits, rotation order and blend speed of the LookAtIKObject solver
 - UNPROVED: the role of the group 1 slots, which only kind 4 reaches, and of the call 0x0065BB50 for a zero weight
-- UNPROVED: the Lua natives that reach the angle worker through 0x0075C630 and the purpose of the call at 0x00562DEE
+- UNPROVED: the Lua natives that reach the angle worker through 0x0075C630
 - UNPROVED: the target resolver branch for the setter flag 0x400 and the EID_LOOK_AT1 use that follows 0x0085388D
 
 ## Consumer contract
@@ -519,7 +521,7 @@ What stays blocked, and why:
 
 - The LookAtIKObject solver 0x00AEAB00, so the head and eye rotation, its angle limits and its blend speed are a host choice (CALIBRATION)
 - The effect of the zero weight flag call 0x0065BB50 and of the group 1 slots that only kind 4 reaches
-- Which Lua natives reach the angle and position workers beyond the contract rows, and the user of the server character entry at 0x00562DEE
+- Which Lua natives reach the angle and position workers beyond the contract rows
 
 ## Reproduction
 
