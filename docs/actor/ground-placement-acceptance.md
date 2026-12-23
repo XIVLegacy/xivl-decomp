@@ -35,8 +35,9 @@ STATIC. The table, with its tests of `C+0x1104`, byte `C+0x1109` and bit 2 of
 in the same call, `0x007B6C20` passes `H+0x10` to `0x007A77B0` at `0x007B717B`
 with mode 1 for the selected actor
 ([movement call routes](../resource/attribute-resource-and-scene-binding.md#character-query-inputs)),
-and mode 1 there goes to `0x0065B7F0`. The conditions under which `0x007B6C20`
-reaches that call are not traced here.
+and mode 1 there goes to `0x0065B7F0`. `0x007B6C20` reaches that call only
+during a forced move
+([sweep cadence](local-actor-collision-and-fall.md#sweep-cadence)).
 
 STATIC. Bit `0x200` of `u32(C+0x2B70)`, the mode 1 gate, follows activation.
 

@@ -13,6 +13,8 @@ was found for this proxy.
 |---|---|---|
 | A queued absolute position is swept against geometry only when proxy flag `0x100` is set, which the client keeps for the selected actor with collision mode on | STATIC | [Route](#route) |
 | The body is a capsule of radius 0.5 and total height 2.0 with its base at the actor position | STATIC (constants and construction) | [Capsule](#capsule) |
+| Ordinary movement places once per slot 142 call, after the sub-step loop, and the controller holds one queued target | STATIC | [Sweep cadence](#sweep-cadence) |
+| Slot 86 runs after slot 142 in the same scheduler walk, so one sweep covers the whole update displacement | STATIC (registration and walk order) | [Sweep cadence](#sweep-cadence) |
 | Each displacement is cut into segments of at most 0.1, with up to 5 re-queries per segment | STATIC | [Segments](#segments-and-refusal) |
 | Running out of re-queries restores the position held before the whole move | STATIC | [Segments](#segments-and-refusal) |
 | The query admits body groups 1, 2, 5 and 16, rejects shape flag `0x01`, and ignores triangles whose surface word has bit `0x02` | STATIC (group row from the linked page) | [Admission](#admission) |
@@ -55,16 +57,15 @@ position read back from `B` through `0x00A61130` (`0x00A601C1`).
 
 `0x00A60195` is a branch of `0x00A5FF60`, `CharaActor` virtual slot 86, and
 other scene actor classes use the same routine. The branch is taken when the
-actor follows no parent (`u32(this+0x48)` or its `+0x20` is zero). A scene job
-calls vtable `+0x158`, the slot 86 offset, on one object per run
-(`0x00ABA248..0x00ABA25E`). That the object is the actor is INFERRED. The
+actor follows no parent (`u32(this+0x48)` or its `+0x20` is zero). The
 controller is at `C+0x18`
 ([character group index](../resource/attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix))
 and the movement update's placement calls, through `0x007A77B0` and
 `0x007A78E0`, run inside `CharaActor` slot 142
 ([frame order](chara-turn-chase.md#frame-order)). The placement routines also
 have other callers. A mode 1 or 2 placement is queued and applied by a later
-controller slot 10 call, which slot 86 makes.
+controller slot 10 call, which slot 86 makes
+([sweep cadence](#sweep-cadence)).
 
 `0x00856EC0`, the collision flag evaluation
 ([Character group index](../resource/attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix)),
@@ -92,6 +93,66 @@ ground slots rewrite it through `0x007D44D0`. For slot 165 it is set only when
 the map-ready gate discards the query (`0x00660E29..0x00660EB4`). A query that
 misses while the gate is open clears it. Slot 166 instead sets it whenever it
 has no accepted hit, a miss included (`0x00661074..0x006610A3`).
+
+## Sweep cadence
+
+STATIC. Slot 142 takes `d` in [delta units](chara-turn-chase.md#delta-unit) of
+a nominal 1/30 s, calls `0x007B6C20` in sub-steps of at most 1.0 and then calls
+`0x007A78E0` once at `0x00668048`
+([frame order](chara-turn-chase.md#frame-order)). `0x007B6C20` reaches its
+placement call `0x007B717B` only when all of these hold:
+
+1. `u32(C+0x2B98)` is zero (`0x007B6C3A..0x007B6C43`).
+2. The early return for the selected actor with the float `H+0x34` above 0 is
+   not taken (`0x007B6E37..0x007B6E82`).
+3. `u32(H+0x1EC)` is nonzero at `0x007B6F20..0x007B6F28`.
+
+`H` is the movement helper at actor `+0xBF0`, the object the
+[frame order](chara-turn-chase.md#frame-order) page calls its controller, not
+the controller at actor `+0x18`. A nonzero `H+0x1EC` selects the
+forced move in place of the path mover and input displacement
+([gate order](remote-actor-chase-gate.md#gate-predicates)). Value 5 is a timed
+linear move and values 1 to 4 approach the target at `H+0x200`. A sub-step that
+finishes the move and clears the dword still places. The mode passed is 1 for
+the selected actor and 2 for any other (`0x007B716B..0x007B717A`).
+`0x007AA890` stores its third argument there (`0x007AA8F6`). A scan of
+`0x007A0000..0x007D2000` for `mov` stores with displacement `0x1EC` found no
+other store of a nonzero value. Stores through other addressing are not
+excluded.
+
+So while `H+0x1EC` is zero, which covers walking and running under input, no
+sub-step places. The only placement is the `0x007A78E0` one, with the sum of
+the sub-step displacements, subject to its
+[dispatch table](ground-placement-acceptance.md#dispatch).
+
+The controller has one queue slot: the state at `+0x0C` and the target at
+`+0x10..+0x1F`. Slot 7 `0x00A67F80`, slot 8 `0x00A67FB0` and slot 9
+`0x00A67FD0` store state 1, 2 or 3 and overwrite the target. Nothing is
+appended. Slot 10 `0x00A68000` applies the held target according to the state
+and stores state 0. With state 0 it applies nothing, so no sweep and no settle
+step run. A forced move therefore queues a target in each sub-step and again
+after the loop, and only the last one is swept. Each mode 1 call still runs
+the slot 165 ground query. `0x00A5F7C0` also passes the queued, unswept target
+to virtual `+0x3C` of the object at actor `+0x0C`, and slot 86 later passes the
+position read back from `B` to virtual `+0x34` of the same object. INFERRED:
+those calls set the actor position.
+
+Slot 86 is scheduled per actor. The constructor at `0x00A60BFB..0x00A60C2A`
+builds a record at actor `+0x68` with group 170 (dword at `0x010935B8`), name
+`UPDATE_MODEL_TRANSFORM` and thunk `0x00A61180`, which jumps to vtable
+`+0x158`. It links the record into the group list
+(`0x00A60CC0..0x00A60CEA`) that also holds `UPDATE_AI_RAPTURE`, group 145,
+whose callback `0x004E9700` reaches slot 142
+([selected scene clock input](character-movement-displacement.md#selected-scene-clock-input)).
+The [group walk](../resource/action-queue-scheduler-handoff.md#dispatch-and-argument-cleanup)
+ascends, so within one walk slot 142 runs, sub-steps and final placement
+included, before slot 86. This holds while both records stay linked and the
+actor record keeps a zero offset; a carried actor moves its group by `0x32`
+([carrier offset](goobbue-mount-resolver.md#selected-idle-request-and-update-ownership)).
+
+INFERRED: the local player is swept once per scene update, from the current
+body position to the last queued target, however many sub-steps the update had.
+That one scene update is one presented frame was not traced.
 
 ## Capsule
 
@@ -349,8 +410,9 @@ other actor to actor positional rule was traced for the selected actor.
 - UNPROVED: that nothing rewrites the world gravity vector at run time. The
   constructor and the setter were read, not every store through a world
   pointer.
-- UNPROVED: the order, within one frame, of the slot 142 update and the scene
-  job that calls slot 86.
+- UNPROVED: that no other indirect call reaches controller slot 10 or slot 86
+  between a placement and the scheduled slot 86 call.
+- UNPROVED: which gameplay events call `0x007AA890`.
 - UNPROVED: that no path writes rigid body record `+0x60` other than the
   allocator, so `s = 0.05` at run time. This is also the `s` of the ground
   placement rise rule.
@@ -374,7 +436,8 @@ other actor to actor positional rule was traced for the selected actor.
 
 Read the vtables at `0x00FEE17C` (controller) and `0x00FEE210` (proxy).
 Disassemble `0x007D8080`, `0x007D77E0`, `0x007D70D0`, `0x007D79C0`,
-`0x007D58C0`, `0x007D5B00`, `0x00A681C0`, `0x00856EC0`,
+`0x007D58C0`, `0x007D5B00`, `0x007B6C20`, `0x00A67F80..0x00A68060`,
+`0x00A60BFB..0x00A60CEA`, `0x00A681C0`, `0x00856EC0`,
 `0x00B06330..0x00B063FC`, `0x00A5FF60..0x00A601E5`, `0x007AAB30..0x007AAE40`,
 `0x00850FC0` and `0x00AFF0E0..0x00AFF1C0`. Read the floats at `0x00F62F60`,
 `0x00F62F64`,
