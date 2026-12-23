@@ -124,6 +124,34 @@ source offsets, `0x006DCBB1-0x006DCBD2` for scalar copies, and
 `0x006DCBD8-0x006DCBDE` for the derived byte. The decoder does not read
 raw byte `+0x4B`.
 
+### Row order
+
+This section rests on ghidra-cli listings of the same executable.
+
+`0x0089CE86` to `0x0089CE94` casts the target to `AreaBase` with no null test
+before calling `0x006F3310`. That handler creates the state at `AreaBase+0x60`
+when needed, clears it and inserts the decoded rows.
+
+The rows are not kept in input order. `0x007214B0` inserts each into an ordered
+tree with unique keys. The comparator at `0x007214E0` to `0x00721517` orders by:
+
+1. intermediate `+0xAC` (raw `+0x04`), signed, descending
+2. intermediate `+0xA8` (raw `+0x00`), signed, ascending
+3. the string copied from raw `+0x08`, ascending
+
+The string compare `0x00446EF0` calls `0x00445B70` over the shorter stored
+length. Each length includes the terminator. Bytes compare as signed values, so
+bytes `0x80` and above sort before ASCII. A proper prefix therefore sorts
+before a longer string whose next byte is `0x01` to `0x7F`, and after one whose
+next byte is `0x80` or above.
+Only a row equal on all three keys is not inserted. The getter `0x006E58F0`
+walks the tree from its leftmost node. The meaning of raw `+0x04` as points is
+owned by the
+[Hamlet wire contract](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/hamlet-wire-contract.md).
+
+INFERRED: the displayed row index follows this client sort, and a target that is
+not an `AreaBase` faults on the read of `+0x60`. Neither was run.
+
 ## Unresolved boundaries
 
 The static code establishes receiver-to-parser paths, table indexing,

@@ -149,13 +149,13 @@ opcode -> LuaActorImpl::slot (via docs/net/actorimpl-receiver-dispatch.md)
        -> Receiver (via slot map)
        -> Receive body pattern (this doc):
             Pattern A1.0 - guarded cast: client receives if actor IS-A target subclass; null-checks fall through silently
-            Pattern A1.1 - unguarded cast: client dispatches with NULL on cast failure -> typically silent no-op
+            Pattern A1.1 - unguarded cast: client dispatches with NULL on cast failure -> effect depends on the handler
             Pattern A2.x - inline: client ALWAYS dispatches; gate (if any) is in the downstream handler
 ```
 
 **Most likely silent-drop causes for each pattern**:
 
-- **A1.1 (24 receivers)**: a payload targeting the wrong actor type can fail the cast to `MyPlayer`, then invoke the handler with `NULL this` and no effect. For example, an `AchievementPoint` packet sent to an NPC actor follows this path.
+- **A1.1 (24 receivers)**: a payload targeting the wrong actor type can fail the cast, then invoke the handler with `NULL this`. The effect depends on the handler. For `AchievementPointReceiver`, `0x006E2DD0` reads `+0x114` of the null pointer, and a fault is inferred, not run. See [Achievement point message](../script/player-achievement-titles.md#achievement-point-message).
 
 - **A1.0 (3 receivers)**: a failed cast takes the null-check path and returns without dispatch; it has no A1.1 null-handler risk.
 
