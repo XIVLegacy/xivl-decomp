@@ -76,8 +76,56 @@ distance ramp. The shadow term and the family colour logic are in
 The CTAB of each of the 40 programs names `fogColor`, `modulateColor`,
 `latitudeParam` and `glareLdrScale`.
 
-Scope: only the c001 equipment, face, hair and accessory models were walked.
-Other model families and the zone and sky programs are U.
+Scope: this section covers the c001 equipment, face, hair and accessory
+models. Programs of zone models are under
+[Zone model programs](#zone-model-programs). Sky programs are U.
+
+## Zone model programs
+
+V (file). Method: a throwaway token walker over the resources that the tables
+of the 287 installed `MapLayoutResourceData` files name with tag `brt` or
+`ldmv`. It found 3429 distinct shader model 3 programs with a CTAB.
+
+| Program group | Count | Fog form |
+|---|---|---|
+| Pixel, `w = min(fogColor.a, TEXCOORD6.w)` then mix to `fogColor.rgb` | 3061 | The character tail above |
+| Pixel, `fogColor` mixed by another expression | 82 | The one read in `0x5D1E0001` takes the factor from the `w` lane of an interpolant with no `min` |
+| Pixel, no fog constant | 100 | None |
+| Vertex, `fogParam` only | 120 | The same distance ramp as the character programs, written to `TEXCOORD6.w` |
+| Vertex, `fogParam` and `fogColor` | 58 | The mix is done per vertex. The one read in `0x5D1E0000` uses `pow` on the same ramp, `min` with `fogColor.a` and writes the mixed colour |
+| Vertex, no fog constant | 8 | None |
+
+So ordinary zone geometry and the character families share one distance fog
+law. The ramp input is the negated view z, not the radial distance to the
+camera.
+
+## Vertical fog
+
+V (file). 179 of the pixel programs above also read `vfogRange`,
+`vfogTopColor`, `vfogMidColor` and `vfogBottomColor`. All 179 evaluate the
+same function, in four instruction spellings, after the distance fog mix and
+before `modulateColor`. The input `y` is `TEXCOORD1.y`, and the 120 ramp
+vertex programs write a world matrix product to `TEXCOORD1`. With
+`R = vfogRange`:
+
+    if y <= R.y: v = lerp(vfogMidColor, vfogBottomColor, saturate((y - R.y) / (R.z - R.y)))
+    else:        v = lerp(vfogTopColor, vfogMidColor,    saturate((y - R.x) / (R.y - R.x)))
+    rgb = lerp(rgb_after_distance_fog, v.rgb, v.a)
+
+Vertical fog has no distance term. It depends on height alone, and the alpha
+of the chosen colour is its opacity. I: `R.x`, `R.y` and `R.z` are the top,
+middle and bottom heights in descending order. With that order each of the
+three colours is reached and both ramps run between their end colours. The
+formula is continuous at `R.y` for any order.
+
+V. `PixelLightShaderDriver` Apply uploads the four constants at
+`0x00C23165..0x00C233B8` when byte C `+0xBA0` is set and C `+0xC38` is
+nonnull. The values come from the getters `0x00C1F460`, `0x00C1F470`,
+`0x00C1F480` and `0x00C1F490`, which return DrawEnv `+0x418`, `+0x428`,
+`+0x438` and `+0x448`. I: the four are the range, top, middle and bottom
+colours in the order Init resolves the names. The VFX shader manager also
+looks these names up, see
+[BG water material inputs](bg-water-material-inputs.md).
 
 ## Driver constants (V)
 
@@ -236,9 +284,22 @@ and 8 to 11 of an entry. Dword 7 is not touched. It is called from two places.
 A name with neither `dwev_1` nor `dwev_2` is skipped by `0x007E49E0`, so the fog
 blend of an outdoor `dwev_0N` name, if any, is the `0x008CB080` path (I). The
 same float feeds fog and lights in `0x008CB080`, which makes the fog fraction
-the light fraction (I for the identity with the queue fraction). `0x007E6460`
-tests the current area DrawEnv name for `dwev_0` and passes the result on.
-Which of `a` and `b` is the older weather endpoint is U.
+the light fraction (I for the identity with the queue fraction).
+
+V. The call at `0x008CB1F7` passes the older weather's entry as `a` and the
+newer one's as `b`, so fog blends as `old + (new - old) * t`. The same operand
+roles follow from the discrete fields, see
+[operands](weather-runtime-defaults.md#operands).
+
+V. The boolean that `0x007E49E0` takes is set at `0x007E6494..0x007E64AF` when
+the name buffer at `+0xC0` of the screen environment controller contains
+`dwev_0` (string `0x00FEF520`). That buffer holds the name of the DrawEnv at
+the [followed position](weather-sky-fog-environment-path.md#followed-position-and-direction),
+so the boolean means the followed position is outdoors.
+`0x007E6460` calls `0x007E49E0` at `0x007E658F` only when WeatherManager
+`+0x8C` is at least 1.0 and the name at `+0x90` is not empty. So the extra
+`dwev_1` and `dwev_2` blend runs for an outdoor viewer after the spatial fade
+has finished.
 
 ## Clip plugin
 
@@ -249,7 +310,8 @@ RTTI class `Application::Scene::Cut::Clip::LayRaptureFogParamClip` has vftable
 `0x00FBE3CC`. Slot 1 `0x0080FBF0` calls the plugin OnEnter and slot 2
 `0x0080FFF0` calls the plugin OnIdle, then copies the 0x30 byte record at
 `this+0x54` into the records addressed by the pointers at `this+0x8C` and
-`this+0x90`. What those two records feed is U. The plugin class is
+`this+0x90`, scales their colour and passes both to the weather layout, see
+[Character and VFX fog copies](#character-and-vfx-fog-copies). The plugin class is
 `SQEX::CDev::Engine::Cut::Plugins::FogParamClip` (vftable `0x01095EDC`) and the
 scheduler class `...::Lay::Default::External::Cut::Scheduler::Clip::LayFogParamClip`
 (vftable `0x010A0E34`, RTTI string at `0x012F31C0`) uses the same two functions
@@ -300,6 +362,14 @@ record into entry 0 (`0x00C1F3C0`).
 
 ### Layout default record (V)
 
+V (file, structure-only read of the 287 installed layouts). All 1835
+`FogObject` nodes hold 1 at `+0x14`, and a `DrawEnvObject` names at most one
+of them, at `+0x20`. 1333 DrawEnv nodes name one and 321 name none. I: `+0x14`
+is the record count the initializer reads. A DrawEnv built from the installed
+data then has no more than one fog entry, the weather clip also sets 1, and the
+angular weighting under [Layer blend](#layer-blend-v) is not reached by
+shipped data.
+
 The layout initializer `0x00A82020` reads 11 dwords of a FogObject record through
 a vtable call and stores them into entry `i` of the DrawEnv: record dwords 0 to
 2 into entry dwords 0 to 2, record 3 to 5 into entry 4 to 6, record 6 into
@@ -336,6 +406,47 @@ Whether mode 0 is the shipped default for the retail playback of all lanes is I.
 The clip reads the mode at `+0x20` of the clip data pointer held at clip `+0x14`
 (`0x00A0F7D0`), and the equality of that pointer with the record start is I.
 
+### Character and VFX fog copies
+
+V. A weather layout does not keep one fog per lane. Slot 1 of the Application
+clip (`0x0080FBF0`) binds two further curve groups named `CharaBias` and
+`VfxBias` (strings `0x00FF5790` and `0x00FF579C`), each with the properties
+`tx`, `ty` and `tz`. Slot 2 (`0x0080FFF0`) evaluates them at the same frame
+argument as the clip and builds two copies of the record:
+
+| Copy | rgb | Other dwords |
+|---|---|---|
+| Character, `this+0x8C` | record rgb times `CharaBias` (`0x00810110..0x0081018D`) | Unchanged |
+| VFX, `this+0x90` | record rgb times `VfxBias`, or the character rgb times `VfxBias` (`0x008101E0..0x00810277`) | Unchanged |
+
+The second VFX form is taken when the dword at `+0x44` from the record pointer
+at `this+0x14` is nonzero (`0x008101E7`). V (file, structure-only read): the
+installed fog clip records are `0x30` bytes with the actor name at `+0x24`,
+which is the offset slot 2 passes to `0x0083ACB0` (`0x00810293`). I: the pointer
+is the raw record, so the dword lies in the data that follows it, at `+0x14`
+past the record end. That word is zero after 823 of 1186 installed records and
+nonzero after 363. Whether the loaded data keeps the file layout was not
+traced, so which form retail draws for a given lane is U.
+
+`0x0083ACB0`, called from slot 1 at `0x0080FDC0` and from slot 2 at
+`0x00810297`, walks the layout's DrawEnv tree at `+0x3D0`. For each entry whose
+FogObject name equals the clip actor name it sets the fog count of four further
+DrawEnv objects to 1 and writes their entry 0:
+
+| Tree node field | Fog written |
+|---|---|
+| `+0x64` | Not written here. It holds the FogObject name that is compared, and its entry 0 is the source of `+0x70` |
+| `+0x68` | Character copy |
+| `+0x6C` | VFX copy |
+| `+0x70` | Copy of `+0x64` |
+| `+0x74` | Character copy |
+
+V. The call at `0x007E913E` hands `0x007E7C50` the layout's `+0x3D0` tree
+(getter `0x0083A740`), and `0x007E7C50` passes the same five node fields to
+`0x008CB370` (`0x007E7CFC..0x007E7D2C`), which builds the five clones of the
+blend work set. I: the plugin OnIdle has already written the `+0x64` entry, and character draws
+use the character copy. The draw-side selection of a clone was not traced.
+
 ## Clear colour
 
 A D3D9 `ClearTask::Process` (`0x00435B50`) calls device vtable slot `+0xAC`,
@@ -352,19 +463,13 @@ weather layouts to the clear colour was found. The clear colour source is U.
 ## Unknowns
 
 - Which render passes end with `+0x4E4` or `+0x4E5` set, so which draws mix
-  fog at all, beyond the [per pass writes](#per-pass-fog-enable-writes). Zone,
-  sky and effect programs are outside the c001 shader walk.
-- How many entries a zone layout DrawEnv carries, so whether the multi-entry
-  layer blend is reached outside the weather clip, which writes one.
-- The fog expression of zone and non-character programs.
-- The `vfog` range and colour constants written when C byte `+0xBA0` is set
-  and C `+0xC38` is nonnull, and the vertical fog clip arithmetic.
-- The operand order at `0x008CB610`: which of `a` and `b` is the new resource.
-  The [operand table](weather-runtime-defaults.md#operands) gives the order that
-  the weather resource blends receive.
-- Why `0x007E49E0` is guarded by a boolean and a `dwev_1` or `dwev_2` name test
-  while `0x007E4CA0` is not, and the source of that boolean.
-- The consumers of the two extra records that slot 2 of the Application clip
-  fills.
+  fog at all, beyond the [per pass writes](#per-pass-fog-enable-writes).
+  Sky programs were not walked.
+- Which draws set C byte `+0xBA0`, and the vertical fog clip arithmetic that
+  fills DrawEnv `+0x418..+0x457`.
+- Why the `dwev_1` and `dwev_2` blend in `0x007E49E0` is separate from
+  `0x007E4CA0`.
+- Which draws take each DrawEnv clone, and which VFX colour form
+  [applies](#character-and-vfx-fog-copies).
 - The value role of dword 7 of an entry, which no function writes.
 - The clear colour producer and the key reader.
