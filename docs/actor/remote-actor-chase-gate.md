@@ -124,7 +124,9 @@ The classes and triggers of those three were not identified.
 Each non-carrier sub-step also writes `C+0x46C` as the multiplier `H+0xF8` times
 `table[level] / base[level]`, where `table` is `H+0x10C`, `base` is `H+0x14C`,
 `level` is `H+0xE0` and the ratio is 1.0 when the base entry is not above 0
-(`0x007B6D49` to `0x007B6E2D`). The consumer of `C+0x46C` was not traced. The
+(`0x007B6D49` to `0x007B6E2D`). The base table holds the model's
+[authored gait speeds](remote-actor-auto-move.md#authored-gait-speeds). The
+consumer of `C+0x46C` was not traced. The
 path mover reset copies base slots 0 to 3 back over the live table while a cut
 is begun (`0x007A5C6C` to `0x007A5CA6`).
 

@@ -77,6 +77,33 @@ construction route is owned by
 [Fresh character admission to the keyed reply](../net/seam-layout-staging.md#fresh-character-admission-to-the-keyed-reply).
 `T` command `0x0D` passes its key at `0x007C94CF` and `0x007C9546`.
 
+## Who draws element IDs
+
+`0x004D7C10` allocates from pool `0x01336B78` and passes the ID and a type
+number to the element factory registry at `W+0x4AC` (`0x00537620`), so these
+are elements that the client creates itself. When the pool is full it uses the
+key `0xC0000000` (`0x004D7C1D..0x004D7C2A`). The type names are the RTTI names
+of the classes that the registry entries, installed by `0x0053B230`, construct.
+
+| Call | Type | Element |
+| --- | ---: | --- |
+| `0x00552336` | `0x0F` | SqwtElement |
+| `0x0067A74E` | `0x0B` | CustomControlElement |
+| `0x006A6007`, `0x006A86D0`, `0x006B38B2`, `0x00885E95` | `0x0A` | EffectElement |
+| `0x006B38A6` | `0x05` | BootupElement |
+| `0x0075BE17` | the caller's selector | See below |
+
+`0x0075BE17` is in the identity routine `0x0075BE10` that `_createActor` uses,
+with selector 0 (DaemonElement) for a SpreadSheet and `0x1A` (FormElement) for
+a widget or DesktopUtil class, as
+`xivl-client-structs:docs/create-actor-native-contract.md`, "Creation",
+records. Script-created widgets and spreadsheets therefore share the 512 IDs of
+this pool with the elements above.
+
+The other allocator call, in `0x004D7270` at `0x004D7275`, only returns an ID.
+A scan of `.text` for rel32 transfers and of the image for its address found no
+caller and no dword naming that routine.
+
 ## Weapon actors
 
 The CharaActor constructor builds `K` in place at `C+0x1960` (call
@@ -104,6 +131,14 @@ The update routine `0x007E6C00` walks the CharaActor map at `T+0x84`. For each
 entry whose slot `+0x130` returns an object, it reads that object `+0x1494` and
 calls slot `+0x08` of the `K` at `+0x1960` there (`0x007E6D14..0x007E6D4A`).
 Its cadence was not traced.
+
+The delete queue of [Release](#release) is flushed through `0x0060C2B0`
+(transfer to `0x007C9060` at `0x0060C2B3`). That routine is called at
+`0x004EABBD` in `0x004EAB20`, which is slot 32 of the `SceneThreadImpl` vtable
+`0x00F931D4` (cell `0x00F93254`), and at `0x004EA1BD` in the slot 8 routine
+`0x004EA1B0`. A queued actor, and the weapon IDs its destructor releases,
+therefore stay allocated until the next such call. That slot 32 is the periodic
+scene tick is INFERRED.
 
 Arithmetic from these facts: 2048 entries hold nine weapons for at most 227
 CharaActors, with five entries over. Every other pool user lowers that figure.
@@ -217,11 +252,10 @@ describes.
 
 ## Open
 
-- How often `0x007C9060` runs (its direct transfer is at `0x0060C2B3`, in a
-  routine called from `0x004EA1BD` and `0x004EABBD`), and whether weapon IDs of removed characters are
-  free before newly spawned characters allocate theirs.
+- Whether weapon IDs of removed characters are free before newly spawned
+  characters allocate theirs. It depends on the order of the flush and the
+  receive dispatch within a frame, which was not traced.
 - Computed users of `T` slot `+0x04`, and so the full set of pool consumers.
 - Whether a retail server ever set `C+0xE0` to `0x7FFFFFFF` for a spawned
   character.
 - The visible result of a full pool.
-- Which consumers draw from pool `0x01336B78`.

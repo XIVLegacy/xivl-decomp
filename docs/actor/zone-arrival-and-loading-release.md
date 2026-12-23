@@ -26,8 +26,11 @@ at `A+0x7C`, "arrival active" for s16 `A+0xE4` not -1, "loading bit" for bit
 | Position, heading and the vector at payload `+0x18` reach the actor as records `0x25`, `0x24` and `0x26`. The staged copy adds record `0x27 {3,type}` | STATIC | [Position and heading](#position-and-heading) |
 | The only default camera position call in the dispatcher is at stage 11 and needs the initial load flag | STATIC | [Camera](#camera) |
 | Types 16 and 21 raise Now Loading and their stage 12 does not end it | STATIC | [Types that keep the screen](#types-that-keep-the-screen) |
-| A type 17 or 23 message received during an active loading arrival leaves the screen up | STATIC for the order of writes and tests, INFERRED that no other route ends it | [Replacement during an arrival](#replacement-during-an-arrival) |
+| A type 17 or 23 message received during an active loading arrival leaves the screen up | STATIC for the order of writes and tests, INFERRED that the arrival itself never ends it | [Replacement during an arrival](#replacement-during-an-arrival) |
 | Type 1 or zoning flag 1 after a SetMap that took the same-region early return waits at stage 6 | INFERRED, assumes no earlier unconsumed stage left `L+0xBA` set | [Same region](#same-region) |
+| `_fadeInAfterWarp` raises Now Loading. A later staged arrival with the loading bit other than type 16 or 21, or `_resetFade` before the warp ends, ends it | STATIC | [Script natives](#script-natives-that-raise-and-end-the-screen) |
+| `_fadeInNowLoadingForNoticeEventJustInArea` ends Now Loading for any count while the player has an event owner or staged target | STATIC | [Script natives](#script-natives-that-raise-and-end-the-screen) |
+| Retail self `0x00CE` records in the captures use types 1, 2 and 15 only, and the recorded guildleve warp uses type 2 | STATIC (capture bytes) | [Retail sequences](#retail-sequences) |
 | A CutScene removal with `+0xC0` or `+0x64` set starts a separate self reload that raises and ends Now Loading without a server packet and holds back arrival stages | STATIC for the route, INFERRED for when a server meets it | [CutScene reload](#cutscene-reload) |
 
 ## Type table
@@ -129,34 +132,62 @@ them was traced.
 
 ## Loading screen release
 
-The arrival routes to `0x004D70B0` are stage 12 and the early end
-`0x0058A7F0`. The early end is called by `0x0058ADC0` and by the element
-destructor. The other direct callers are listed with the
-[loading bit](animation-bank-routing.md#loading-bit-and-the-temporary-gain).
-The script route and the effect on the count are under
+The count is the dword at `+0x21C` of the NowLoading object. The effect of an
+end on the count, the timer and the window is under
 [loading end](../net/seam-layout-staging.md#nowloading-end-opacity-and-same-owner-rearm).
-Stage 12 and the early end call it only when the form completion byte is set
-(`0x004D7110`). With that byte clear the arrival finishes and the loading
-count stays raised.
+A scan of the code section for relative calls and jumps to `0x004D70B0`,
+`0x004D7030`, `0x0056A7C0` and `0x0056A6D0` finds these release routes.
+Computed calls and direct stores to the count were not searched.
+
+| Route | Call | Kind | Condition |
+|---|---|---|---|
+| Arrival stage 12 | `0x0058A60E` | forced end | local element, form complete, loading bit set, type not 16 or 21 |
+| Arrival early end `0x0058A7F0` | `0x0058A866` | forced end | local element, active arrival, form complete, loading bit set |
+| [CutScene reload](#cutscene-reload) stage 7 and teardown | `0x0058AA57`, `0x0058AB0C` | forced end | that run |
+| `_fadeInNowLoadingForNoticeEventJustInArea` | `0x0075B514` from `0x006E331C` | forced end | [player target test](#script-natives-that-raise-and-end-the-screen) |
+| `_resetFade` | `0x0075B514` from `0x006E32D3` | forced end | byte `+0x166` of the player set by `_fadeInAfterWarp` |
+| Error dialog Button handler `0x004DB5B0` | `0x004DB648` | forced end, argument 1 | NowLoading object present. Every arm reaches it except button value 0 with a non-null phase controller |
+| [BootupManager](../input/sqwt-creation-pointer-joins.md) command 22 | `0x006B11C2` | forced end | title and boot flow |
+| BootupManager command 20 | `0x006B117E` (`0x004D7030`) | one decrement | title and boot flow |
+| Routine `0x006AF200`, which queues BootupManager commands | `0x006B006B` | forced end, argument 0 | title and boot flow, INFERRED from its callers |
+
+Stage 12 and the early end test the form completion byte (`0x004D7110`)
+first. With that byte clear the arrival finishes and the loading count stays
+raised. The other routes call the wrapper without that test.
+
+A scan for relative calls and jumps to `0x004D6FE0` and `0x004D7070` finds
+that a request for Now Loading comes from arrival stage 1, the CutScene reload,
+`_fadeInAfterWarp`, the dialog callback `0x00886440` (`0x0088647C`) and
+BootupManager command 19 (`0x006B115B`) or 21 (`0x006B11A0`). The command
+numbers are the case indexes of table `0x006B25EC` in the BootupManager
+update `0x006B0220`, plus one. The captured initial entry is a type 1 arrival
+([retail sequences](#retail-sequences)), so its stage 12 is the in-world end
+of the screen at login. INFERRED.
 
 ### Types that keep the screen
 
 For types 16 and 21, `0x0058A5F6` and `0x0058A5FC` jump past both the loading
 end and the plane fade. Stage 15 then stores -1 in `A+0xE4`, so a later
 message finds no active arrival and the early end does nothing. The count
-then stays raised until another caller of `0x004D70B0` runs, for example:
+then stays raised until one of the [release routes](#loading-screen-release)
+runs. Within a play session these are:
 
 - a later staged arrival with the loading bit that reaches stage 12 or is
   ended early. Its stage 1 request finds the count already positive and starts
   nothing new
-- the script native `_fadeInNowLoadingForNoticeEventJustInArea`
+- the script natives
+  [below](#script-natives-that-raise-and-end-the-screen). Every
+  `CutScene.startCutScene` calls
+  `_fadeInNowLoadingForNoticeEventJustInArea` before it loads the cutscene, so
+  an event that starts one ends the screen when the native's player target
+  test passes (INFERRED)
 - stage 7 or the teardown of the [CutScene reload](#cutscene-reload)
-  (`0x0058AA57`, `0x0058AB0C`)
+- the error dialog handler
 
 A later type 17 or 23 arrival takes the plane fade arm and does not end it.
-INFERRED. These two types fit a transfer that a script ends. No script or
-capture was checked, and the callers `0x006B11C2` and `0x006B006B` were not
-tied to this case.
+INFERRED. These two types fit a transfer that a script or cutscene ends. No
+capture of types 16 or 21 was found (see
+[retail sequences](#retail-sequences)).
 
 ### Replacement during an arrival
 
@@ -187,8 +218,11 @@ and the
 [consumer](../net/seam-layout-staging.md#arrival-consumes-the-staged-region)
 with a zero region publishes no region operation. INFERRED. A server that
 reloads in the held region either uses another type with zoning flag 0, which
-skips stage 6, or supplies a SetMap that sets the byte. Which of these retail
-did was not checked.
+skips stage 6, or supplies a SetMap that sets the byte. The
+[recorded warps](#retail-sequences) use both: flag 1 follows a self `0x00E2`,
+whose [stored byte](../net/seam-layout-staging.md#static-who-sets-0xbc) makes
+the next SetMap stage even a held region, and the moves without a SetMap use
+flag 0.
 
 The other waits are in the
 [stage table](../net/seam-layout-staging.md#same-zone-continuation-through-stage-12).
@@ -213,8 +247,8 @@ slot 6 runs `0x0058A8E0` (`0x0058E00A`). While `A+0xEC` is 1, it indexes table
 |---:|---|---|
 | 0 | `0x0058A93F` | `0x00589190`, then `0x004D6FE0(0,0)`: count raised, Show and opacity 1 at once |
 | 1 | `0x0058A978` | waits for `0x004D70F0` to return 0 |
-| 2 | `0x0058A9AE` | `0x00563C40(2)` on the object at `P+0x4C8` |
-| 3 | `0x0058A9BD` | waits for dword `+0x98` of that object to be 0 |
+| 2 | `0x0058A9AE` | `0x00563C40(2)`, the [cut stop request](../resource/client-music-initiators.md#stop-requests-and-the-mode-dword), on the [CutManagerElement](../resource/character-creation-camera-input.md) at `P+0x4C8` |
+| 3 | `0x0058A9BD` | waits for dword `+0x98` of that element to be 0 |
 | 4 | `0x0058A9FB` | sets the layout loading byte through `0x0059CEB0(1)`, stores `0x708` at `0x01338D34` |
 | 5 | `0x0058AA1B` | waits for `L+0xB9` to be 0 or the counter to reach 0 |
 | 6 | `0x0058A9CE` | advances |
@@ -226,12 +260,105 @@ stages wait. Type 1 still copies the destination on receipt. A form
 that is still incomplete at stage 7 leaves the count raised, and a later
 arrival that reaches stage 12 with the loading bit ends it.
 
+## Script natives that raise and end the screen
+
+The MyPlayer table cells `+0x100`, `+0x104` and `+0x108` (vtable
+`0x00FD785C`) hold `0x006E3260`, `0x006E32A0` and `0x006E32F0`. Their Lua
+names are fixed by the bridges that registration strings reach:
+`_fadeInAfterWarp` (bridge `0x006DE7B0`, registration `0x00732250`),
+`_resetFade` (bridge `0x006DE7C0`, registration `0x007323A0`, string
+`0x00FD6988`) and
+[`_fadeInNowLoadingForNoticeEventJustInArea`](../net/kick-dispatcher-clearer.md#ghidra-corrections-and-lua-binding).
+
+| Native | Native body | Effect on the screen |
+|---|---|---|
+| `_fadeInAfterWarp` | `0x006E3260` calls `0x0075B500` (`0x004D6FE0(0, 0)`), then setup-all `0x0075B300`, then sets byte `+0x166` | Raises the count and shows the window at once. The second argument 0 increments even over a positive count. Arrival stage 2 passes at once because the wait byte `N+0x228` is 0 |
+| `_resetFade` | `0x006E32A0` requests a zero frame clear of the plane fade (`0x0075B490(0)`) and clears `+0x165`. With `+0x166` set it calls `0x0075B510` (forced end) and teardown `0x0075B330`, then clears `+0x166` | Ends a screen that `_fadeInAfterWarp` left up |
+| `_fadeInNowLoadingForNoticeEventJustInArea` | `0x006E32F0` returns when `+0x128` and `+0x12C` both equal the sentinel dword at `0x0130C778`. Else it calls `0x0075B510` and stores the sentinel in both | Forced end, independent of which code raised the screen |
+
+Byte `+0x166` is set by `_fadeInAfterWarp` and cleared by `_resetFade`, the
+[post warp gate](../net/s2c-0193-native-state.md#warp-end-release)
+(`0x008A4527`) and the constructor (`0x006F92D7`). Those are the byte stores
+with a 32 bit displacement `0x166` found in `0x006D0000..0x008B0000`. The
+post gate calls `0x0075B330` and does not end Now Loading. Arrival stage 13
+and the local element's early end can reach it through
+[`0x00589030`](../net/s2c-0193-native-state.md#warp-end-release), which needs
+the pre warp bit set and a LuaActorImpl to dispatch the post call. After an
+arrival that reaches the gate, `_resetFade` no longer forces an end.
+INFERRED.
+
+`+0x128` holds the owner of the running event. MyPlayer slot 30
+`0x006F3420` writes it from the event descriptor
+([copy](../resource/sqwt-command-parameter-consumer.md)), including the
+non-sentinel constant `0xA0F05E29` for event category bytes 1, 2 and `0x14`
+(initializer `0x00F17FD0`, dword `0x0134B78C`).
+`+0x12C` holds a
+[staged Notice target](../event/notice-widget-lifetime.md#fresh-notice-dispatch).
+INFERRED. A script that runs inside a server ordered event therefore passes
+the test once, and a second call in the same event does nothing unless one of
+the fields was written again.
+
+Callsites are listed in `xivl-client-scripts:lua/napi_index.json`, and file
+identities in `xivl-client-scripts:manifests/scripts.json`. The roles below
+are read from the hash matched decompiled scripts.
+
+| Native | Script sites |
+|---|---|
+| `_fadeInAfterWarp` | `QuestBaseClass.startFadeInCutSceneAfterWarp` (skipped in the zone named `test`), `ElevatorStandard`, `PopulaceBountyPresenter`, `PopulaceChocoboLender`, `PopulaceCompanyWarp`, `ChocoboRideCommand`, `LoginEventCommand`, `InstanceRaidBaseClass.failedEvent` and `exitCutScene` |
+| `_resetFade` | the `_onEventCancel` of `NpcBaseClass` (talk, push, emote and command event names), of `DirectorBaseClass` (`noticeEvent`) and of `InstanceRaidBaseClass` |
+| `_fadeInNowLoadingForNoticeEventJustInArea` | `CutScene.startCutScene`, `QuestBaseClass.questBaseRewardSeting`, the three opening quests `man0l0`, `man0g0`, `man0u0`, `InstanceRaidBaseClass.startEvent` without a cutscene and `reloginEvent`, `relogin` of `RaidFst0Dungeon03` and `RaidRoc0Dungeon01`, and one site in the test director `OccupancyPlayersTest` |
+
+The `_fadeInAfterWarp` sites call it where a script would otherwise fade back
+in. INFERRED. A script uses it to hold the screen until the warp that the
+server sends. No route that ends it on a client timeout was found.
+
+A cancel of the event reaches `_onEventCancel`, and for the classes above
+`_resetFade` then ends the screen if byte `+0x166` is still set. Which cancel reaches the callback depends
+on the event record kind, so a server cancel is not a general recovery. The
+[cancel routes](../event/event-cancel-routes.md#the-cancel-boolean) record
+that a server ordered record runs the callback only for a true reason.
+
+## Retail sequences
+
+STATIC, from capture bytes of `xivl-captures:sources/pcap-1.23b`, decoded
+with `xivl-captures:tools/extractors` (`events()`), with each capture checked
+against its manifest hash. The
+[self position study](https://github.com/XIVLegacy/xivl-captures/blob/main/studies/seam-self-position-block/README.md)
+classifies every self `0x00CE` in the set. Their types are 1 (initial entry
+and seamless blocks), 2 and 15, and none is 16, 17, 21 or 23.
+
+Every self `0x00E2` in the captures carries the value that the following self
+`0x00CE` has as its type (2 or 15). The client does not read it as a type
+([`0x00E2` effects](../net/e2-selector-state.md#conditional-effects)).
+
+| Recorded move | Server records in order | Arrival |
+|---|---|---|
+| Aetheryte teleport, return to inn, inn exit door | event `0x0131`, self `0x00E2`, about 6 seconds, `0x0005` SetMap, self `0x00CE` | type 2 (teleport, return) or 15 (door), flag 1 |
+| Guildleve warp point (`eventTalkGuildleveWarp`, `party_battle_leve.pcapng`) | `0x0131`, `0x00E2`, self `0x00CE` in one frame, no SetMap | type 2, flag 0 |
+| `war_quest_update2.pcapng` | `0x0131`, `0x00E2`, self `0x00CE` in one frame, no SetMap | type 2, flag 0 |
+
+`gridania_to_coerthas.pcapng` holds one more type 15 flag 1 move after a
+self `0x00E2` and a SetMap. There the `0x00E2` precedes the last `0x0131` by
+about 3 seconds.
+
+The captures hold one client `0x0007` with `0xFFFFFFFF` after each of these
+moves. The client's
+[arrival stage 15](../net/seam-layout-staging.md#static-arrival-records-on-the-wire)
+sends it, so a server can read it as the end of the arrival. INFERRED.
+
 ## Open
 
-- Which server messages or script states produce the CutScene reload in play.
-- The effect of `0x006179B0` in the actor case of record `0x27 {3,type}`, and
-  the readers of mask `0x02` in `A+0x274`.
-- The identity of the object at `P+0x4C8` and of its `+0x98` wait.
+- Which server messages or script states remove a CutScene control that has
+  `+0xC0` or `+0x64` set, and so produce the CutScene reload in play. The
+  [generic removal routes](../event/airship-scene-sequence.md#generic-cutscene-removal)
+  are known.
+- What `0x006179B0` does in the actor case of record `0x27 {3,type}`: it looks
+  up keys 9 and 8, and the key at `+0x434` while that is below 4, in the
+  container at `+0x1B0` of its receiver and calls virtual `+0x10` on each, but the receiver was not identified. The readers
+  of mask `0x02` in `A+0x274`.
+- The meaning of the nonzero values of the CutManagerElement dword `+0x98`.
+- Which retail situation sends arrival types 16, 17, 21 and 23. The captures
+  hold none.
 - Writers of bits 8 to 13 of `A+0xE8`, which gate the heading flip.
 - Camera behaviour after a later arrival, which this dispatcher does not
   command.
