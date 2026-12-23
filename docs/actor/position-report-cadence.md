@@ -180,6 +180,9 @@ The report block needs:
 | death phase `S+0x5AC` not 0, or committed or desired state 1 or 3 | `0x007A3EA0` |
 | the object at `C+0x1030` has `+0x0C` not -1 and its looked up value is missing or below 5.0 | `0x007A8170` |
 
+A [mount or dismount transition](mounted-movement-and-camera.md#movement-and-reports-during-a-transition)
+is one case of the committed and desired difference.
+
 ## Element gates
 
 Case `0x51` sends only when all of these hold:
