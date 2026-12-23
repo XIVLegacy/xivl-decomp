@@ -1,9 +1,10 @@
 # Login event gate
 
 `PlayerBaseClass._onLoginEvent` takes its code and argument from the MyPlayer
-bytes `+0x161` and `+0x162`. MyPlayer slot 4 `0x0070A350` calls it only after
-a bed actor has been recorded and a separate flag at `+0x163` has been set.
-This page records that gate.
+bytes `+0x161` and `+0x162`. MyPlayer slot 4 `0x0070A350` calls it only when a
+flag at `+0x163` is set and the actor key at `+0x130`, which `_readyInnBed`
+records, resolves to a control with byte `+0x5C` set. This page records that
+gate.
 
 ## Binary and method
 
@@ -45,7 +46,9 @@ The constructor initializes the key at `+0x130` through `0x00CC9310`, which
 reads the global dword `[0x0130C778]`, `0xE0000000` in the mapped image.
 The `_readyInnBed` body `0x00706700` does nothing to the key while `+0x161` is
 zero. Otherwise it stores the key of its character argument at `+0x130`
-(`0x00706791`). The return values are in
+(`0x00706791`), as
+[Block event cleanup](../script/chat-log-window-and-nameplate.md#visibility-in-block-event-cleanup)
+also records. The return values are in
 `xivl-client-structs:docs/zone-in-native-contract.md`.
 
 `ObjectBed.initForEvent` calls `_readyInnBed` on the current player with the
@@ -66,7 +69,7 @@ constructor and slot 4, and the test in slot 4.
 | `0x006DE362` | `0x006DE350` | 1, 2 or `0x14` | No relative call, relative jump or raw pointer to `0x006DE350` was found |
 
 `0x006E1D70` runs its body only when DesktopWidget byte `+0x5C` equals 1. It
-passes its control with key `0xC0000007` to `0x0075BE30` and calls
+passes itself and the key `0xC0000007` to `0x0075BE30` and calls
 `0x0075BC10` before it tests the player byte. It reaches the player as
 `[[Y+4]+0x0C]`, where Y is the dword at the pointer that `0x00CC7510` returns.
 
@@ -74,7 +77,8 @@ The completion code of `0x00703F60` is the type of the local arrival that ends,
 as [completion code source](../net/chocobo-rental-state.md#completion-code-source-and-callback-names)
 records. The test is at `0x0070400C..0x00704013`.
 
-No writer found sets `+0x163` for codes 3 to `0x13` or for negative codes.
+No writer found sets `+0x163` for code 0, for codes 3 to `0x13` or for negative
+codes.
 
 ## Fire and clear
 
@@ -96,7 +100,7 @@ control found for `+0x130` (`0x0070A443..0x0070A4AD`).
 holds 1, 2 or `0x14`, and clears `+0x162` and `+0x163`
 (`0x0070A4D2..0x0070A4F2`). Codes from `0x15` stay in `+0x161`. When the result
 is zero the three bytes keep their values, so a later slot 4 pass that meets
-the same conditions calls the method again. INFERRED.
+the same conditions attempts the call again. INFERRED.
 
 INFERRED: a code set by `0x01A7` reaches Lua only after a bed object has run
 `_readyInnBed`, the flag writer for that code range has run and the bed control
@@ -108,6 +112,7 @@ owns what the script does with the arguments.
 
 - The caller of DesktopWidget slot 12 and its order against `_readyInnBed`.
 - A route to `0x006DE350`, including a computed one.
-- Stores that reach `+0x163` through another base or a register offset.
+- Stores that reach `+0x163` through another base, a register offset or a wider
+  store at a lower displacement.
 - Writers of `+0x130` that take the field address or copy a larger block.
 - Which codes and arguments a retail server sent.
