@@ -21,6 +21,9 @@ was found for this proxy.
 | The ground placement can set a target height up to 5 below the actor in one update | INFERRED (query length from the linked page) | [Falling](#falling) |
 | With collision mode on, each settle call sweeps the capsule 1.5 downward when its ray hits anything | STATIC | [Settle](#ground-settle) |
 | The proxy integrates a gravity velocity but its gravity step writes no position | STATIC | [Falling](#falling) |
+| The world gravity vector is `(0, -9.80665, 0)` at world construction | STATIC | [Falling](#falling) |
+| The body query admits no character body group that the traced writers assign | STATIC | [Other characters](#other-characters) |
+| The selected actor is pushed back horizontally from one other actor, keyed by the movement helper | STATIC | [Other characters](#other-characters) |
 | A fall acceleration, speed limit or falling motion state for the local actor | NOT FOUND | [Falling](#falling) |
 
 Binary: retail 1.23b `ffxivgame.exe`, SHA-256
@@ -49,6 +52,19 @@ in all three axes. When `u32(P+0x40)` bit `0x100` is clear it writes the target
 to `B` with no query (`0x007D8E90` behaviour). The routine around
 `0x00A60195` calls controller slot 10 (`0x00A601A3`) and then publishes the
 position read back from `B` through `0x00A61130` (`0x00A601C1`).
+
+`0x00A60195` is a branch of `0x00A5FF60`, `CharaActor` virtual slot 86, and
+other scene actor classes use the same routine. The branch is taken when the
+actor follows no parent (`u32(this+0x48)` or its `+0x20` is zero). A scene job
+calls vtable `+0x158`, the slot 86 offset, on one object per run
+(`0x00ABA248..0x00ABA25E`). That the object is the actor is INFERRED. The
+controller is at `C+0x18`
+([character group index](../resource/attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix))
+and the movement update's placement calls, through `0x007A77B0` and
+`0x007A78E0`, run inside `CharaActor` slot 142
+([frame order](chara-turn-chase.md#frame-order)). The placement routines also
+have other callers. A mode 1 or 2 placement is queued and applied by a later
+controller slot 10 call, which slot 86 makes.
 
 `0x00856EC0`, the collision flag evaluation
 ([Character group index](../resource/attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix)),
@@ -136,7 +152,8 @@ This differs from the
 group 2 from its mask. Bit
 `0x01` of `+0x4B` excludes the TriggerBox group 5 shapes (that bit is INFERRED
 on the camera page). Character body groups 6, 7 and 31 are not in the row, so
-this query does not collide actors with each other.
+this query does not collide actors with each other. Mounting is covered on the
+[mounted movement page](mounted-movement-and-camera.md#collision-and-speeds).
 
 ## Contact resolver
 
@@ -244,10 +261,13 @@ The controller callback `0x00A68500` calls proxy slot 5 with
 `dt = count / 300000` (binary64 at `0x00F67020`), unless `C` virtual `+0xC8`
 returns nonzero. The Rapture override `0x007D58C0`, when flag
 `0x02` is set, adds `dt` times the world gravity vector (world `+0x10`) to the
-velocity at `P+0x10`. While grounded with a velocity component along gravity of
-zero or more, it removes that component instead. Bit `0x200` then zeroes the
-velocity. The routine applies no speed limit and writes no
-position. The base proxy slot 5 `0x00A693F0` does move its actor by velocity
+velocity at `P+0x10`. While grounded with a velocity component along gravity
+of zero or more, it removes that component instead. Bit `0x200` then zeroes
+the velocity. The routine applies no speed limit and writes no position.
+The world constructor `0x00AFF0E0`, called from `0x00AF92D0`, stores
+`(0, -9.80665, 0, 0)` at world `+0x10` (binary32 at `0x010A9A00`). The only
+dedicated setter found, `0x00AF9740`, has no direct call, jump or stored
+pointer in the image. The base proxy slot 5 `0x00A693F0` does move its actor by velocity
 under flag `0x04`, but the Rapture class replaces it. The settle step reads the
 sign of the vertical velocity. No routine that turns it into displacement for
 this proxy was found.
@@ -256,30 +276,106 @@ The [movement update switch](character-movement-displacement.md) on `C+0x1104`
 has arms 0 to 3 and none was identified as a fall state. The grounded flag is exposed by controller slot 21
 `0x00A685F0`. No consumer that selects a falling motion was traced.
 
+INFERRED, from the placement and settle query lengths: the settle ray starts 3
+above the capsule base and ends 4 below it, and the placement reaches 5 below.
+When neither query meets an admitted surface, the move changes height only
+through its contacts. A swept local actor can then move horizontally past a
+ledge without descending until a surface comes within reach. The velocity
+built by the gravity step does not change this.
+
+## Slopes near the limit
+
+INFERRED, by arithmetic on the resolver rules above. No slope was observed in a
+client.
+
+- A surface within 70 degrees of level (`n.y >= c`) has direction `up`. A level
+  segment has `dot(m, up) = 0`, so it ignores the contact and moves into the
+  slope. The following downward settle segments meet the same contact. Their
+  downward part is removed, and once `n.y * depth` reaches 0.1 the excess
+  pushes the capsule up. The actor climbs through the settle step.
+- A steeper surface has direction `n`, the full normal, except for the low
+  contacts of the next point. A level segment with
+  horizontal part `v` into the slope is changed to `v - dot(n, v) * n`. For
+  `n.y > 0` the result has a positive vertical part, so the slide itself
+  deflects the segment up the face. The downward settle segments are deflected
+  down the face by the same rule. The page does not establish the net height
+  after both.
+- A low contact (`h` below about 0.113 with `n.y^2 < (1-c)^2`) has direction
+  `up`, so a level segment ignores it too.
+
+## Other characters
+
+STATIC. The traced group writers give character bodies groups 6, 7 and 31
+([character group index](../resource/attribute-resource-and-scene-binding.md#character-group-index-and-collision-matrix),
+which lists other group writers as open)
+and the selected actor's row `0x00010026` holds none of them. Actors that are
+not selected are written to their targets with no query. The body query
+therefore never blocks on another player or an NPC body. Layout shapes placed
+near an NPC are ordinary geometry and are outside this statement.
+
+A separate rule runs for the selected actor only, in `0x007AAB30`, the tail of
+the movement helper update `0x007B6C20`. It uses the actor `O` found by the key
+at helper `H+0x08`
+([movement displacement](character-movement-displacement.md)). Positions are
+`H+0x10` for the selected actor and the virtual `+0x88` position of `O`, with
+the vertical difference set to zero. The helper position is changed only when
+all of these hold (`0x007AAB7D..0x007AACC3`):
+
+1. `u32(O+0x2B70)` has bit `0x200` and `O` virtual `+0x258` returns true
+   (`CharaActor` `0x006694E0`: bit `0x20` set and the low nibble zero).
+2. The horizontal distance is below the sum of the two radii.
+3. The selected actor's step from `0x007A7E50` at multiplier 1.0 is not zero.
+4. The previous horizontal distance, stored at `H+0x44`, is greater than the
+   current one.
+5. `O` has no step of its own, or `dot(step of O, H - O) < 0`, that is `O` is
+   moving away.
+
+The new helper position is `O` plus the normalized horizontal offset times
+`min(previous distance, radius sum)`, keeping the selected actor's height
+(`0x007AACC5..0x007AAD3D`). The placements that follow use that position. The rule
+therefore holds the distance already reached instead of pushing the actors out
+to the full radius sum.
+
+A radius is `scale.y * u8(record+0x25) * 0.1` (binary64 at `0x00FBAD50`). The
+scale is actor virtual `+0x9C`. The record comes from the object at
+`actor+0x2B10` through `0x00850FC0`, and only when its byte `+0x03` has bit
+`0x80`. Otherwise the radius is 0.
+
+The writer of `H+0x08`, and so which actor `O` is, is not established. No
+other actor to actor positional rule was traced for the selected actor.
+
 ## Open
 
-- UNPROVED: the gravity vector value.
-- UNPROVED: when the routine around `0x00A60195` runs relative to the placement
-  that queued the move.
+- UNPROVED: that nothing rewrites the world gravity vector at run time. The
+  constructor and the setter were read, not every store through a world
+  pointer.
+- UNPROVED: the order, within one frame, of the slot 142 update and the scene
+  job that calls slot 86.
 - UNPROVED: that no path writes rigid body record `+0x60` other than the
   allocator, so `s = 0.05` at run time. This is also the `s` of the ground
   placement rise rule.
 - UNPROVED: who reads the velocity (controller slot 11 `0x00A68100`) or the
-  grounded flag, and any fall animation chosen from them.
+  grounded flag, and any fall animation chosen from them. A scan of the image
+  for calls through `u32(X+0x18)` to vtable `+0x2C` or `+0x54` found no call on
+  this controller. Callers that obtain the controller another way are not
+  excluded.
 - UNPROVED: the net vertical distance of one update when placement and nested
-  settle sweeps combine, for example over a drop deeper than the query.
+  settle sweeps combine. It depends on the contacts of each segment.
 - UNPROVED: how retail behaves on slopes near the 70 degree limit or where the
-  rise rule refuses the placement. No client run was observed.
-- UNPROVED: the primitive contact generators `0x00B1D3A0` and `0x00B13D20`.
-  The line leaves `0x00B0C970` and `0x00B0B040` belong to the ray queries, not
-  to the overlap route above.
-- Actor to actor separation around the current target (`0x007AAB30`) is a
-  different mechanism and is not covered here.
+  rise rule refuses the placement. [Slopes near the limit](#slopes-near-the-limit)
+  is arithmetic only and no client run was observed.
+- UNPROVED: the contact arithmetic of the capsule pair routines listed in
+  [query leaves](../resource/layout-shape-groups-and-flags.md#non-mesh-query-leaves).
+  `0x00B13D20` and `0x00B1D3A0` are their dispatchers. The line leaves
+  `0x00B0C970` and `0x00B0B040` belong to the ray and radius queries, not to
+  the overlap route above.
 
 ## Reproduction
 
 Read the vtables at `0x00FEE17C` (controller) and `0x00FEE210` (proxy).
 Disassemble `0x007D8080`, `0x007D77E0`, `0x007D70D0`, `0x007D79C0`,
-`0x007D58C0`, `0x007D5B00`, `0x00A681C0`, `0x00856EC0` and
-`0x00B06330..0x00B063C4`. Read the floats at `0x00F62F60`, `0x00F62F64`,
+`0x007D58C0`, `0x007D5B00`, `0x00A681C0`, `0x00856EC0`,
+`0x00B06330..0x00B063FC`, `0x00A5FF60..0x00A601E5`, `0x007AAB30..0x007AAE40`,
+`0x00850FC0` and `0x00AFF0E0..0x00AFF1C0`. Read the floats at `0x00F62F60`,
+`0x00F62F64`,
 `0x0109C418`, `0x00FC33C4` and the dword at `0x012D150C`.

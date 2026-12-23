@@ -258,6 +258,10 @@ value to virtual offset `0x6C` of the object at actor `+0x0C`, and then calls
 virtual offset `0x250` of the actor. For CharaActor that slot is `0x00712B40`,
 which returns at once.
 
+Command `0x10` or `0x11` writes only bit 1. The other bits of the byte, the
+spawn default and the reveal gates are on
+[actor visibility](actor-visibility.md#hide-bits).
+
 ### Model draw admission
 
 STATIC. CharaActor construction follows the

@@ -20,6 +20,11 @@ Each finding records its evidence and the limits of what it establishes.
   category dispatch and the automatic bow-shot binding boundary.
 - [Emote and server animation IDs](actor/emote-animation-ids.md)
 - [Actor architecture](actor/architecture.md)
+- [Actor reveal and hide](actor/actor-visibility.md) - The hide reason bits, the
+  hidden state at spawn, fade ramps, camera distance and occlusion limits and
+  what a hidden actor still does.
+- [Mounted movement and camera](actor/mounted-movement-and-camera.md) - What
+  main state 15 changes for reports, movement, collision, speeds and camera.
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Actor packets before the bind](actor/actor-pre-bind-state.md) - Which server
   packets for an actor are collected, queued or dropped before its 0x00CC binds a
@@ -182,6 +187,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Inn position record continuation](event/inn-position-record.md)
 - [JobQuestComplete receiver and staged presentation](event/job-quest-triple-receiver.md)
 - [KickClientOrderEvent receiver](event/kick-order-event-receiver.md)
+- [Login event gate](event/login-event-gate.md)
 - [Notice target staging and widget lifetime](event/notice-widget-lifetime.md)
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
 - [NpcSay window chain](event/npcsay-window-chain.md)
@@ -354,11 +360,15 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
+- [In-game patch phase and version check](net/ingame-patch-version-check.md) -
+  The `gamemode` entry condition, the ver01 request, the accepted answers and
+  the failure dialogs.
 - [Lobby login queue](net/lobby-login-queue.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
   `0x0015` and `0x0016` layout, accumulation, row order and the world selection
   skip.
+- [Lobby game login reply and the world connections](net/lobby-game-login-handoff.md)
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Character make request blob](net/lobby-chara-make-blob.md)
 - [Named group record routes](net/named-group-record-routes.md)
@@ -588,6 +598,11 @@ Each finding records its evidence and the limits of what it establishes.
   composition, cut camera roll and the quake, near/far and offset clips.
 - [Weather light curve container shape](resource/weather-light-curve-container-shape.md)
 - [Zone lighting source and time of day](resource/zone-lighting-source-and-time-of-day.md)
+- [Layout named points and instance lookup](resource/layout-named-points-and-instance-lookup.md) -
+  PositionMarker and EnemyPath creators and why map object numbers reach only
+  UnitTree instances.
+- [Map object state after zone-in](resource/map-object-state-after-zone-in.md) -
+  What a late client can recover of door and lift scheduler state.
 - [Eorzea clock source](resource/eorzea-clock-source.md)
 - [Music levels and weather ambience](resource/music-modes-and-weather-ambience.md) -
   SetMusic level and stringendo modes, the mounted level driver and how layout
