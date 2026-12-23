@@ -68,9 +68,14 @@ submits the requested bank through `0x007D1C80`, polls readiness through
 apply function.
 
 Resource readiness can delay the visible replacement. That latency is not an
-authored transition: the path has no old/new render pair, duration, delta-time
-input, blend weight, alpha ramp, or transition curve. The generic RGBA fade at
-`0x0065EF60` has no recovered call edge from this chain.
+authored transition: the path has no old/new render pair, blend weight or
+transition curve. The generic RGBA fade at `0x0065EF60` has no recovered call
+edge from this chain.
+
+`0x00665E40` does deactivate the model before it applies the bank
+(`0x00665E68 -> 0x00664460`), which resets the actor's visibility gate and
+alpha ramp. INFERRED: the replacement model reappears under the
+[spawn reveal rules](actor-visibility.md#spawn-fade).
 
 ## BODYGEAR indexing
 

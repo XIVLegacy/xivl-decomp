@@ -76,13 +76,15 @@ Each further queue reply runs `0x0088D220` again and restarts the countdown.
 A normal game login reply admits the client. The `s2c 0x000F` handler
 `0x00DAA950` calls the parser `0x00DA64B0`, which has one return and returns
 zero. The handler therefore always calls `0x00DA5110`, which calls slots
-`+0x30` and `+0x2C` of the operation's callback object. Slot `+0x2C` of the
-`RaptureLobbyCallback` table `0x01056A4C` is `0x0088E190`. It sets byte B
-`+0x1C27`, which is S `+0x1BF3`.
-
-INFERRED. The callback object of the game login operation is the
-`RaptureLobbyCallback`, so the next pass of a repeated command 38 takes the
-phase selector `0x39` row above.
+`+0x30` and `+0x2C` of the operation's callback object. That object is a
+`MyGameLoginCallback`, whose slot `+0x2C` forwards to slot `+0x2C` of the
+callback passed to `0x004E0890`
+([route](lobby-game-login-handoff.md#route-to-the-dial-routine)). Command 38
+passes the dword at S `+0x1BA8`. `0x006B3855..0x006B386C` stores there, as B
+`+0x1BDC`, the boot callback of vtable `0x01056A4C` that `0x0088E0B0`
+constructs. Its slot `+0x2C` is `0x0088E190`, which sets byte B
+`+0x1C27`, which is S `+0x1BF3`. The next pass of a repeated command 38 then
+takes the phase selector `0x39` row above.
 
 The server side of the queue has no other held state on the client. An error
 reply finishes the operation, and the client obtains a new answer only by
