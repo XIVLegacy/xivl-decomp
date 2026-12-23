@@ -173,7 +173,7 @@ outdoor flag of `0x007E6460` and a fog parameter pass over the `dwev_1` and
 `dwev_2` entries in `0x007E49E0` (I for its purpose, call structure in
 [Weather fog parameters and fog mix](weather-fog-parameters.md#weather-blend-v-call-structure-i-fraction)). No default lane name is
 read anywhere. When the query returns nothing, `+0x1C` keeps its previous value
-(U for the state before the first hit). The literal `dwev_21` in `0x007E4690`
+(before the first hit, see below). The literal `dwev_21` in `0x007E4690`
 feeds a compare whose result is unused (U). What the replaced DrawEnv does to
 the zone's own lights is in
 [Zone lighting source and time of day](zone-lighting-source-and-time-of-day.md#zone-layout-lights).
@@ -256,6 +256,10 @@ nonzero `0x00627610` result. What those volumes are is U. When B is still
 null the name and the indoor flag keep their values. When bit 0 of byte
 `+0x86` is set, slot 7 runs `0x007DCDF0` if byte `+0x81` is zero and then reloads that byte from
 `+0x80`, else it decrements it (`0x007DD4D0..0x007DD4ED`).
+
+V. Before the first hit the holder has no environment object. The constructor
+`0x007DA6D0` stores zero at `+0x18` and `+0x1C` (`0x007DA739`, `0x007DA73C`)
+and zeroes the name buffer that starts at `+0xC0`.
 
 ### Followed position and direction
 
@@ -347,6 +351,15 @@ for `0x29D90001` (1197104 bytes) and
 for `0x29D90002` (728976 bytes). In `0x29D90001` the table starts at file
 offset `0x42C5C`, and in `0x29D90002` at `0x2E61C`.
 
+V (file, structure-only read). The layouts that hold a `time_dwev` timeline,
+which are the weather and Sky layouts, place no `AttributeBaseObject` and no
+`CollisionBoxBaseObject`. Their key tables are empty (21 layouts), map 0, 10
+and 20 to `dwev_00`, `dwev_10` and `dwev_20` (126), or add a second key 0 for
+`dwev_01` that a first-match lookup never returns (13). I: the triangle route
+above cannot read those tables, because the layout owns no collision hull, so
+they are not a spatial fallback. Another reader was not looked for beyond the
+lookup on this page.
+
 Reproduce with `ghidra x-ref to 0x007db9c0`, `ghidra x-ref to 0x007dcdf0`,
 `ghidra x-ref to 0x007e7480`, `ghidra disasm 0x007db9c0 -n 200`,
 `ghidra disasm 0x007d4130 -n 100`, `ghidra disasm 0x007d3a90 -n 60`,
@@ -365,13 +378,11 @@ payload to its LaySettings node
   page, and which values the time clips override. The fog entry fields are in
   [Weather fog parameters and fog mix](weather-fog-parameters.md).
 - The clear colour producer and default.
-- The default state of the holder's `+0x1C` object before the first query hit.
 - Which DrawEnv a zone BG draw node holds at node `+0xF4`, or takes from the
   scheduler default at `+0x10`
   ([node selection](chara-engine-samplers-and-light-inputs.md#same-machinery-for-actors-and-terrain-v-unless-marked)).
   The followed position selects the controller's environment and the indoor
   flag. This page does not show that it selects the fog of every zone draw.
-- The sky gradient producer (FCurve payload) and how SunMoon clips place the
-  sun and moon from seconds-of-day.
-- Whether the three-entry LaySettings draw-env list in weather layouts is the
-  default or a spatial fallback.
+- The sky gradient producer (FCurve payload). SunMoon placement is on the
+  [sun and moon orientation page](sun-moon-orientation.md).
+- What, if anything, reads the key table of a weather layout.

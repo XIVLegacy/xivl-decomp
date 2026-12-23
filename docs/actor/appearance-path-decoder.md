@@ -353,6 +353,13 @@ submitted only when `E > 0`, and kind 4 submits key 0 without reading a word.
 | Kinds 8, 9, 10 | with `v` = helper `+0x64` and lane `L` = `v & 0x3FF`, `(v >> 20) & 0x3FF`, `(v >> 10) & 0x3FF` for kind 8, 9, 10: `(n + 1000 * (kind - 7)) * 100 + L`, when `n >= 0` | `0x006B6AB6..0x006B6B0B` |
 | Category 2, table 2 slot 0 | with `w` = helper `+0x9C`, `E2 = (w >> 10) & 0x3FF`, `G = w & 0x3FF`: `((n + 1000) * 1000 + E2) * 1000 + G`, when `n > 0`, `E2 > 0` and the key is not negative | `0x006B686E..0x006B68E4` |
 
+A gear kind with `E <= 0` skips the call (`0x006B696D..0x006B6971`), so its
+waiter slot keeps the key and row of the previous request. `0x00CA7D70` also
+returns without work when the key equals the stored one
+(`0x00CA7D98..0x00CA7D9B`). Slot 19 of the CharaVisual vtable (cell
+`0x00FD3F20`, `0x006B5920`) calls `0x00CA7E60` on the three waiters, which sets
+every slot key to -1.
+
 Category 3 submits nothing (`0x006B685C`). The sheet row that each key selects
 and the column set of each sheet are decoded retail data. This page records
 no row values. Row values are read from the installed sheets at run time.
@@ -471,25 +478,36 @@ Every path built by these functions is handed to `0x006320C0` with a bank
 number. The bank numbers are in
 [Appearance resource slots](appearance-resource-slots.md).
 
+## Related paths
+
+- The `_snd` sibling branch of `0x006B7A40` for the `top` slot, with the format
+  strings at `0x00FD2D50` and `0x00FD2D1C`, is recorded in
+  [character table sources](../resource/chara-action-sound-clip.md#character-table-sources).
+- The weapon words, record dwords 6 to 12, and their `var_wep` key are recorded
+  in
+  [weapon word to slot](weapon-slot-attach-and-sheathe.md#weapon-word-to-slot)
+  and
+  [WeaponVisual lanes](weapon-slot-attach-and-sheathe.md#weaponvisual-lanes-and-the-var_wep-key).
+
 ## Open items
 
 - The meaning of the sheet columns read here, `0x6C` and `0x6D` of
   `var_equip`, `0xCB` of `var_wep` and the `var_tex_path` columns, is `UNKNOWN`
   beyond the reads recorded above. The sheet column layouts are decoded retail
   data and are not published here.
-- What happens when no row is found for a requested key is `UNKNOWN`. Whether
-  a gear kind with `E = 0` keeps an earlier row in its slot is not traced.
+- What happens when no row is found for a requested key is `UNKNOWN`. A gear
+  kind with `E = 0` keeps an earlier row in its waiter slot until the slots are
+  released, as
+  [Row keys requested by 0x006B6850](#row-keys-requested-by-0x006b6850)
+  records. What the path builder then does with that row is not traced.
 - What the engine does with a registered `bgobj` or `wep` model, and what
   happens when its texture directory is missing, is `UNKNOWN`.
 - Whether `.bin` (`0x00FD2C80` and the literals after it) is a file-name suffix.
 - What the engine does with the loaded bank 0 and bank 1 `cmn` and `skl`
   resources for a `bgobj` or `wep` base. The model pass does not gate them by
   category, but their own functions are not traced for it.
-- The `_snd` sibling path branch for the `top` slot in `0x006B7A40` is not
-  recorded here. Its format strings are at `0x00FD2D1C` and `0x00FD2D38`.
 - The role of the companion `9999` and `9998` files is `UNKNOWN`. This page
   makes no skeleton or PWIB claim.
-- Weapon words (record dwords 6..12) are not decoded here.
 - Record dwords 1 and 5, the face lane bits 29:14 and 7:0 outside the key
   formulas, the gear lane bits 9:0 outside the key formulas, and the bits 31:30
   lane have no path role established here.

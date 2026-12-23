@@ -70,8 +70,9 @@ layouts also carry their own lights, see
   whole seconds plus a ms remainder, and published as world message 100.
   Handler `0x007E1600` stores it at `WeatherManager+0x108` and `+0xF8`.
   Alternate clock: message 102 to `0x007E1820` writes `+0x120`, mode message 98
-  (`0x007E0410`) writes `+0xF4`, nonzero selects `+0x120`. Meaning of that
-  mode is U. Scene switch is `0x0062CDA0` (ids = case table `0x0062D0E0`).
+  (`0x007E0410`) writes `+0xF4`, nonzero selects `+0x120`. The mode selects
+  the presentation clock that cutscenes and `BootupManager` use, see
+  [Eorzea clock source](eorzea-clock-source.md#alternate-clock). Scene switch is `0x0062CDA0` (ids = case table `0x0062D0E0`).
   Reading the clock: `0x007E13F0` takes the 64-bit seconds at `+0x108`, or at
   `+0x120` when `+0xF4` is nonzero.
 - Phase `0x007E13F0` = (seconds mod `86400`, dword at `0x00FE5494` that reads
@@ -86,6 +87,19 @@ layouts also carry their own lights, see
   10010 by default), no table of discrete hourly keys. The weather lane
   timelines are 2,400,000 ticks long (V, see
   [Weather light curve container shape](weather-light-curve-container-shape.md#scb-clip-table-and-fcr-pairing-v)).
+  Only the three weather layout classes reach this from their own update
+  (`0x0083B500` is slot 6 of `MapLayoutWeatherBase`, `MapLayoutWeatherSky` and
+  `MapLayoutWeather`).
+- The length is not the `@CBLK` length word (V). The length getter ends at
+  `0x00A1C680`, which returns the largest end time (clip virtual `+0x20`) over
+  the scheduler's clips. `0x0083AFF0` then passes the position to virtual
+  `+0x98` of each clip. The base slot `0x00A21090` stores it at clip `+0x28`,
+  and slot 9 `0x00A210A0` returns it, so a clip's local time is the timeline
+  position. A clip that overrides `+0x98`, such as the
+  [environment sound clip](music-modes-and-weather-ambience.md#clip-time),
+  is evaluated directly on it. I: the object behind the length getter is
+  `CutScenePlayer::CutSceneObject`, from its slot targets (`0x00A03930` for
+  length, `0x00A035B0` for the clip owner).
 - Local interpolation between net updates: `0x007E0BC0` adds multiplier
   (`+0x134`, message 104 handler `0x007E03D0`) * frame delta * 6.0 when
   `+0x118` (message 108) is set.
@@ -147,7 +161,8 @@ bytes) walks LightSets (`+0x30` vector), tests enable bytes, ranks directionals
 by luma*intensity and everything by priority then magnitude, skips below
 `1e-5` (`0x00FEE2B4`). Ambient lights bypass ranking and are accumulated.
 A global fixed light array at `0x0136E908` (count `0x0136E978`) is applied
-first, source U.
+first. Its writer is a timed light sequence that `CharaActionQue` starts, see
+[ScreenEnv override map](weather-runtime-defaults.md#screenenv-override-map).
 
 `PixelLightShaderDriver` slot 2 `0x00C22DD0` builds one list of up to 4
 non-ambient lights and one ambient colour per draw. Light nodes come from the
@@ -267,7 +282,7 @@ them back.
 Slot 9 of `0x00FF2A9C` (`0x007FF260`) calls `0x007FEE00`, which acts only on
 a runtime point light and returns at once when the four floats are all 1.0
 (`0x007FEE3D..0x007FEECD`). Otherwise it applies the
-[distance fade](#distance-fade-0x007fee00).
+[distance fade](#distance-fade-0x007fee00-v).
 
 ### Registration (V)
 
@@ -448,6 +463,21 @@ The sampler side of the cube bind, with slot 0 read by every `chara`
 material record, is in
 [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v).
 
+### DrawEnv node references
+
+V (file, structure-only read of the 287 installed layouts).
+`DrawEnvObject` nodes hold these references. A null word means none.
+
+| Node offset | Target |
+|---|---|
+| `+0x18`, count `+0x1C` | A run of references to `InstanceObject` nodes |
+| `+0x20` | `FogObject` |
+| `+0x24` | `LightSetObject` |
+| `+0x28` | `EnvironmentMapDrawEnvObject` |
+| `+0x30` | `ScreenEnvBaseObject` |
+
+The float at `+0x34` is 500.0 in all 1654 nodes. Its use is U.
+
 ### Cube object reference
 
 V. `LayoutDrawEnvObject` (vtable `0x0109FD44`) slot 30 `0x00A81640`
@@ -477,9 +507,18 @@ a cube object name: 0 `f0f_fine_000`, 30 `f0f_fine_000`, 50
 
 I. Slot 0 of a lane DrawEnv is the cube of its own `envmap_NN` object. The
 clip swaps the outdoor cubes over the day in lanes `00` and `01` only, so an
-indoor lane such as `21` keeps `f0i_21_00`. The runtime use of the clip
-payload (class string `0x010A0EDC`) and the blend between two keys are not
-traced.
+indoor lane such as `21` keeps `f0i_21_00`.
+
+V. The clip OnIdle (`0x00A13800`, slot 2 of `LayEnvMapClip` vftable
+`0x010A107C`) computes a frame number `(int)(ticks / frameLength + 0.5)`,
+takes the key at or before it and the next key from the map at clip `+0x5C`,
+and stores `(frame - k0) / (k1 - k0)` as a float at `+0x3C`. It stores the
+objects of the two keys at `+0x44` and `+0x48`. The ratio is linear and steps
+once per frame, 10010 ticks by default. When the search for the next key
+passes the last key it restarts at key 0 (`0x00A13999`). I: the keys 0 to 210
+with frames 0 to 240 per day are tenths of an Eorzea hour, and the wrap span
+after key 210 is invisible because key 210 and key 0 name the same cube. The
+reader of `+0x3C`, `+0x44` and `+0x48` was not traced.
 
 Cube shapes from the installed weather bundles (counts): 128x128 RGBA8 cube,
 8 mips, 524820 bytes (9 per layout, names `f0f_<weather>_`, `f0d_`, `f0i_`),
@@ -488,13 +527,13 @@ Cube shapes from the installed weather bundles (counts): 128x128 RGBA8 cube,
 
 ## Unknown
 
-- How `LayEnvMapClip` blends between two cube keys (the blend ratio
-  source). Slot 0 is the slot every character material record reads.
+- Which code samples the two cubes and ratio that `LayEnvMapClip` stores,
+  and whether they reach slot 0, which every character material record reads.
 - The source of the distance fade position and the order of the fade
   against a timeline clip's intensity write.
 - The holder of `0x007D5750`, the caller of kind 2 `0x007E6A30`, and the
   pass selection of a BG model with point lights.
-- Layout property byte offsets of Fog and DrawEnv objects.
-- Default state before the first weather packet, the `0x0136E908` source, the
-  euler order of layout instance rotations on lights.
-- Meaning of clock mode message 98.
+- The file byte offsets of the fields inside a `FogObject` record.
+- The euler order of layout instance rotations on lights. The state before the
+  first weather packet is on the
+  [runtime defaults page](weather-runtime-defaults.md#before-the-first-packet).

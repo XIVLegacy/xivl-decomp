@@ -21,6 +21,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Emote and server animation IDs](actor/emote-animation-ids.md)
 - [Actor architecture](actor/architecture.md)
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
+- [Actor packets before the bind](actor/actor-pre-bind-state.md) - Which server
+  packets for an actor are collected, queued or dropped before its 0x00CC binds a
+  Lua instance.
 - [Self record control A on the recomp build](actor/recomp-self-control-a.md)
 - [Character movement displacement branch](actor/character-movement-displacement.md)
 - [Local actor wall collision and falling](actor/local-actor-collision-and-fall.md) -
@@ -135,6 +138,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Scenario and monster hierarchy](actor/scenario-monster-hierarchy.md)
 - [Paired float getters](actor/paired-float-getters.md)
 - [Actor status controllers](actor/status-controllers.md)
+- [Status-id movement flags](actor/status-movement-flags.md) - The bind, stun,
+  sleep, petrification, flee and stealth flags on the actor, why they stay clear
+  in a live session and the movement lock timers.
 - [Lay scheduler member dispatch](actor/lay-scheduler-member-dispatch.md)
 - [Lay scheduler member actor construction](actor/lay-scheduler-member-construction.md)
 - [Lay scheduler member key and publication](actor/lay-scheduler-member-publication.md)
