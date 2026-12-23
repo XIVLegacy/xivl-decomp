@@ -18,7 +18,8 @@ INFERRED or UNKNOWN. No client ran for this page.
 
 `WinMain` is `0x00403640`. The CRT startup calls it at `0x009D4B3C`, and it
 passes its command line argument to the decoder `0x00450CC0`
-(`0x004036F0..0x00403712`). The client starts when all of the following hold.
+(`0x004036F0..0x00403712`). `WinMain` passes its launch check when all of the
+following hold.
 
 1. The command line is longer than 8 bytes (`0x00450D3B..0x00450D41`).
 2. It contains `sqex` (`0x00F676B8`). The first occurrence is used, so other
@@ -193,9 +194,14 @@ dialog call lies on either path.
 The normal path returns 0 (`0x004039BF`). INFERRED: the CRT passes the return
 value to the process exit status.
 
-The decoder reports success whenever rules 1 and 2 hold. A wrong key, a wrong
-mode or a block that is too old produces an unreadable list, and the usual
-result is 11.
+The decoder reports success when rules 1 and 2 hold and at least 4 characters
+follow `sqex`. A wrong key, a wrong mode or a block that is too old produces an
+unreadable list, and the usual result is 11.
+
+With fewer than 4 characters after `sqex`, the payload substring starts past
+the end of the string (`0x00450E1A..0x00450E2E`), and the string assignment
+`0x00404040` takes its range error call `0x009D046D`. INFERRED: this raises a
+C++ exception instead of returning 12. No handler outcome was traced.
 
 Both failure paths return without the calls that the normal path makes to
 restore the `SystemParametersInfoA` screen saver setting (`0x0040396C`).
@@ -226,7 +232,7 @@ at `0x006B25EC`.
 - Command 37 (`0x006B1680`): an empty buffer ends the command. Otherwise it
   dials, then submits the session at `0x006B1771..0x006B17AC`.
 - Command 27 (`0x006B1274`) submits the session at
-  `0x006B12C5..0x006B1300`.
+  `0x006B12C5..0x006B1300`. It does not test the buffer for empty.
 
 Both submissions copy the buffer into a string and pass it to `0x004E0690`.
 That wraps it as `ScalarTypeLoginParam<Sqex::Misc::Utf8String,2>`
@@ -245,9 +251,12 @@ characters made from 28 bytes of the result, and writes a terminator.
 ## The client's own encoder
 
 With an empty buffer, command 28 calls `0x0044CB80` (`0x006B1410`), which
-starts `ffxivlogin.exe` with `CreateProcessA`. The command line is the program
-path, a space and an argument built by `0x004507B0`. It is the inverse of the
-decoder and confirms the grammar:
+starts `ffxivlogin.exe` with `CreateProcessA`. The application name is null.
+The command line is the bare name `ffxivlogin.exe`, a space and an argument
+built by `0x004507B0` (`0x0044D0A2..0x0044D16D`). The routine also joins the
+client's module directory with that name, but it does not pass the joined path
+to the call. The argument builder is the inverse of the decoder and confirms the
+grammar:
 
 - it adds `" T"` with the decimal `GetTickCount` (`0x00450740`)
 - the caller adds `HWND`, `REGION`, `LANG`, and `SERVER` when nonempty
