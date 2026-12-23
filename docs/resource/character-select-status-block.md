@@ -76,6 +76,8 @@ consumers).
   currentJob (105), `0x005A0E20` physicalLevel (106), `0x005A0E40` tribe
   (107), `0x005A0EA0` guardian (110), `0x005A0EC0` birthdayMonth (111),
   `0x005A0EE0` birthdayDay (112) and `0x005A0F40` initialTown (116).
+- The string layout and the source of the `{place}` value are on the
+  [appearance string page](../net/lobby-character-appearance-string.md).
 - The flag test: when `0x006AAF50(index)` on B has any bit of `0x3A` set,
   the branch at `0x00885392` writes Visibility Collapsed to `Border_City`,
   `Grid_BirthDay`, `Grid_Skil`, `Grid_World` and `Grid_Location` and skips
