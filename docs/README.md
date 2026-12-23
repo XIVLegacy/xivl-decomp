@@ -182,6 +182,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Inn position record continuation](event/inn-position-record.md)
 - [JobQuestComplete receiver and staged presentation](event/job-quest-triple-receiver.md)
 - [KickClientOrderEvent receiver](event/kick-order-event-receiver.md)
+- [Login event gate](event/login-event-gate.md)
 - [Notice target staging and widget lifetime](event/notice-widget-lifetime.md)
 - [Order receiver submission and retry queue](event/order-receiver-retry-queue.md)
 - [NpcSay window chain](event/npcsay-window-chain.md)
