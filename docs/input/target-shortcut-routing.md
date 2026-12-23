@@ -86,10 +86,15 @@ ordinary play. Two links are unproved:
   [window shortcut delivery](window-shortcut-routing.md#delivery-with-a-window-focused).
 
 What the script does with each command is in
-`xivl-client-scripts:docs/desktop-target-shortcut-commands.md`.
+`xivl-client-scripts:docs/desktop-target-shortcut-commands.md`. Which player
+inputs send a record is on
+[movement and target input](movement-and-target-input.md).
 
 ## Open items
 
 - A focused text control and these keys.
 - Saved key values and the `key_config2` profile in a live session.
-- The writer of the identity `_getLastAttacker` reads.
+- The writer of the identity `_getLastAttacker` reads. A linear disassembly of
+  the code section lists many stores at displacement `0x134`. None was tied to
+  the world object holding the identity. Not every receiver was traced, and
+  computed addresses and block copies are not covered.

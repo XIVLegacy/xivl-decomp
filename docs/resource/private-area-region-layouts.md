@@ -139,7 +139,10 @@ no zone value. The rooms do not overlap in plan, so the ward street at
 (160, 0, 160) is part of the region whichever room a viewer stands in. Which
 room a viewer is in follows from the actor position inside that one region,
 not from a choice among the children. The same reading holds for regions 204,
-205 and 209.
+205 and 209. A consumed ordinary SetMap for the same region
+[keeps the layout owner](setmap-layout-and-actor-inputs.md#region-request-results)
+when no cut scene mode is involved, unless the previous or incoming zone
+[forces a rebuild](setmap-layout-and-actor-inputs.md#zones-that-force-a-rebuild).
 
 ## Limits
 
@@ -149,7 +152,10 @@ not from a choice among the children. The same reading holds for regions 204,
   order.
 - Extents count collision geometry only. Render-only parts of a layout may
   reach past them.
-- The meaning of the kind dwords `0x2` and `0x102` is not traced.
+- The meaning of the kind dwords `0x2` and `0x102` is not traced. The
+  LayoutInfo constructor stores the dword at `+0x64` (`0x0079A2DE`). A linear
+  disassembly of `0x0079A000..0x0079DFFF` found no read with a `+0x64`
+  displacement. Readers outside that range were not searched.
 
 ## Layout identities
 
