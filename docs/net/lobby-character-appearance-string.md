@@ -27,9 +27,9 @@ retail capture), INFERRED (a stated join) and UNKNOWN.
 
 ## Text decoding
 
-STATIC. `0x005A6A90(string)` takes the string up to its NUL (`0x0045A970`),
-decodes it with `0x0045A590`, and hands the bytes to the object through
-virtual `+0x50`.
+STATIC. `0x005A6A90(string)` takes a client string object. `0x0045A970`
+passes its bytes, without the terminating NUL, to the decoder `0x0045A590`,
+and `0x005A6A90` hands the result to the object through virtual `+0x50`.
 
 - The values are `A-Z` 0 to 25, `a-z` 26 to 51 and `0-9` 52 to 61. `+` and
   `-` are both 62. `/` and `_` are both 63 (`0x00459E50`, tables
@@ -123,7 +123,7 @@ STATIC. These are the reads through the id getters that this page traced.
 | Consumer | Ids |
 | --- | --- |
 | Slot flags `0x006AAF50` | 102 |
-| Status writer `0x00884CB0` | 103 to 107, 110 to 112, 116 |
+| Status writer `0x00884CB0` | 102 to 107, 110 to 112, 116 |
 | Actor builder `0x006ACC10` | 100, 101, 102, 103, 104, 106, 107, 108, 109 |
 | Record to draft copy `0x00861520` | 103, 107, 110, 111, 112, 114, 116 |
 | Roster placement `0x006AD6E0..0x006AD6F2` | 107, to pick the tribe record |
@@ -136,8 +136,8 @@ other rows decode the slot string again.
 - The builder treats a zero `loginFlag` like an empty string. It stores `0xFF`
   at `B+0x3E98+slot` and builds no appearance.
 - The draft copy takes the look fields from the actor dwords, so from id 101,
-  and writes id 103 to draft `+0x78` and id 114 to draft `+0x79`. The builder
-  reaches it at `0x006AD72A` through `0x00862370`.
+  and writes id 103 to draft `+0x78` and id 114 to draft `+0x79`. Roster
+  placement calls it after the builder, at `0x006AD72A` through `0x00862370`.
 - The displayed name, world and location come from the record, not from ids
   100, 108 and 109. The builder copies those three strings into locals. The
   use of the copies was not traced.
@@ -149,7 +149,7 @@ STATIC.
 
 | Input | Behaviour |
 | --- | --- |
-| Empty string | Not decoded. `0x006AAF50` sets `0x80`, and `0x10` when slot `+4` is nonzero. The list consumer `0x0088E870` does not mark `B+0x3DB4+key`, so `0x00884CB0` returns without writing the panel. |
+| Empty string | Not decoded. `0x006AAF50` sets `0x80`, and `0x10` when slot `+4` is nonzero. The list consumer `0x0088E870` does not set `B+0x3DB4+key`, and while that byte is zero `0x00884CB0` returns without writing the panel. |
 | Nonempty, decodes to no bytes | `0x005A6A90` throws a `char*` with the text `error`. |
 | Decodes to fewer bytes than the layout | No length check. The readers continue past the decoded buffer. |
 | Character outside the alphabet | Decoding ends there and the shorter result follows the rows above. |
@@ -159,7 +159,8 @@ The frames of `0x005A6A90`, `0x006AAF50`, `0x00884CB0`, `0x006ACC10`,
 
 A string length below 1 gives an empty string and moves the read position by
 4 plus the signed length. A positive length copies one byte fewer and does not
-check for the NUL. String lengths and array counts have no upper bound.
+check for the NUL. Neither reader compares a string length or an array count
+with the data that is left.
 
 The list parser also has no bound on the append. The slot vector starts at
 slot `+0x2D0`, so text longer than `0x28F` characters overwrites it.
@@ -191,12 +192,14 @@ bytes the read continues into the appearance string.
 STATIC. In the BootupManager update, `0x006B1ECD..0x006B1EE5` registers the
 `_zoneParam` holder `B+0x3CC4` and stores the result at `B+0x3D18`. For slot
 `i`, `0x006B1EF0..0x006B1F7E` reads slot `+0x0C`, passes it to virtual `+0x3C`
-and then `+0x18` of that object, calls virtual `+0x08` of the returned object
-with 0, reads a dword through `0x00C9A480` and stores it at `B+0x3D1C+4*i`.
+and then `+0x18` of that object, calls virtual `+0x08` of the returned object,
+reads column 0 of that result through `0x00C9A480` and stores the dword at
+`B+0x3D1C+4*i`. A false result from `+0x3C` moves on to the next slot. A null
+result from `+0x18` leaves the slot to be tried on a later update.
 The status writer formats it as `@204/i{place}` when it is nonzero.
 
-INFERRED. `+0x3C` tests that the row is ready, `+0x18` returns the row and the
-argument 0 names its first column.
+INFERRED. `+0x3C` tests that the sheet has the row key, and `+0x18` returns
+the row once it is loaded.
 
 ## Retail capture check
 
