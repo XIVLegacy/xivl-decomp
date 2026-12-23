@@ -52,7 +52,7 @@ at `C+0x1E0`.
 | Record | Width | Use | Locator |
 | --- | ---: | --- | --- |
 | `+0x00` | u16 | World id. WorldSelection stores it in the character draft, and the status panel looks the name up by it. | `0x008674E0`, `0x008658F9` |
-| `+0x02` | u8 | Duplicate key, called the list position on other pages. | `0x00DA63BF`, `0x00DA641E` |
+| `+0x02` | u8 | Duplicate key. | `0x00DA63BF`, `0x00DA641E` |
 | `+0x03` | u8 | Bits `0x02`, `0x01` and `0x04` disable the row. | [row gates](../input/sqwt-creation-menu-pointer.md#world-rows) |
 | `+0x04` | u32 | Sort key, and the value that selects the crowding mark. | `0x0088E024`, `0x0086CF81` |
 | `+0x10` | up to `0x40` bytes | World name, NUL terminated. | `0x0086CCD4`, `0x00865946` |
@@ -62,6 +62,10 @@ with length -1 (the dword at `0x00F67298`), and the string constructor
 `0x00447260` then scans for the NUL. A name that fills all `0x40` bytes has no
 terminator inside its record, so the longest contained name is `0x3F` bytes.
 The name encoding is UNKNOWN from these paths.
+
+[World crowding marks](../resource/character-creation-camera-elements.md#world-crowding-marks)
+calls `+0x02..+0x03` the list position word, with `+0x03` as its high byte. The
+parser compares byte `+0x02` alone, and the menu does not order rows by it.
 
 The consumers found for the delivered vector read no byte of `+0x06..+0x0F`.
 They are the callers of the vector accessor `0x006A9F90` (`0x008674E0`,
@@ -127,9 +131,10 @@ less-than on record dword `+0x04`.
 The rows are therefore in ascending order of dword `+0x04`, not of byte
 `+0x02` or of the world id. Up to 32 records the sort takes the insertion sort
 `0x008900B0`, which keeps arrival order between equal values. The order of
-equal values in a longer list is UNKNOWN. A server that wants a fixed order
-cannot change dword `+0x04` without also choosing the crowding mark that value
-selects.
+equal values in a longer list is UNKNOWN. Dword `+0x04` sets both the row
+order and the crowding mark, so different values inside one
+[crowding band](../resource/character-creation-camera-elements.md#world-crowding-marks)
+order rows without changing their mark.
 
 ## World selection skip and error 50003
 
