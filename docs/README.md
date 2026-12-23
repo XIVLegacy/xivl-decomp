@@ -271,6 +271,9 @@ Each finding records its evidence and the limits of what it establishes.
   and malformed input handling for chat, name, group, recruitment, support desk
   and setup strings.
 - [s2c 0x0138, 0x018E and 0x0192 element consumers](net/s2c-0138-018e-0192-element-consumers.md)
+- [Launch argument contract](net/lobby-launch-argument.md) -
+  The `sqex` command line, its key and tick gate, failure results and the path
+  of `SESSION_ID` to lobby `0x0005`.
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
