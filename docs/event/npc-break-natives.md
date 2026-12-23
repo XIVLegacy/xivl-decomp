@@ -83,9 +83,10 @@ the selected thread is INFERRED to be the calling thread.
 
 `0x00CD09A0` then runs on that thread. When `0x00CCD340` finds a nonempty
 vector at thread `+0xDC`, `0x00CCD560` installs a `CancelResumeChecker`
-(vtable `0x0110E504`) through `0x00CCD390`. That routine replaces the resume
-checker at thread `+0xE8` and releases the previous one
-(`0x00CCD444..0x00CCD45F`). With an empty vector nothing happens.
+(vtable `0x0110E504`) as the resume checker at thread `+0xE8`. With an empty
+slot it installs through `0x00CCD390`. Otherwise it releases the previous
+checker and stores the new one itself (`0x00CCD5F5..0x00CCD60B`). With an empty
+vector nothing happens.
 
 The natives resume no waiter and send no packet themselves. They do not read
 the pending record at G+`0xC`, the active record at G+8, or a condition vector
@@ -104,7 +105,7 @@ records. The callback names and the server ordered rule are on the
 | Token | Routine | STATIC effect |
 | --- | --- | --- |
 | `0xC9` | `0x00893B00` | If record `+0x1D` is clear, runs record slot 1 with false. Turns a set G+`0x1C` into G+`0x1D`, deletes the active record and clears G+8. It calls no sender directly. |
-| `0xCA` | `0x00894BC0` | If record `+0x1D` is clear, runs record slot 1 with true. Clears record `+0x20`. With `+0x22` nonzero it sends c2s `0x012E` through `0x00894090` and keeps the record. |
+| `0xCA` | `0x00894BC0` | If record `+0x1D` is clear, runs record slot 1 with true. Clears record `+0x20`. With `+0x22` nonzero it sends c2s `0x012E` through `0x00894090` and keeps the record. With `+0x22` zero it writes 1 there and cancels the `0xC9` thread or runs `0x00893B00`. |
 | `0xCC..0xD3` | `0x00895E60` | If node `+0x25` is not 1, runs record slot 1 with false. Erases the list entry. |
 
 INFERRED from those routines and the record slots:
@@ -116,8 +117,10 @@ INFERRED from those routines and the record slots:
   record `+0x22` at its constructed value 1, the client answers with `0x012E`
   and the server still has to end the event. The reply fields are on the
   [delegate command page](../script/delegate-command-producer.md#completion-reply-serializer).
-- A pending block event latched by G+`0x1C` becomes admissible only through the
-  `0xC9` route.
+- Of these three routines, only `0x00893B00` turns a set G+`0x1C` into
+  G+`0x1D`. The `0xCA` routine reaches it only through its `+0x22` zero arm.
+  Normal completion of the block event makes the same change, as the
+  [admission page](server-order-talk-admission.md#endevent-selector) records.
 
 ## Who calls them
 
@@ -153,5 +156,5 @@ because that path looks the method up by the supplied name. It would run on the
 Check the digest. Disassemble `0x006E12A0..0x006E1395`,
 `0x006E1E30..0x006E1EA9`, `0x00894520`, `0x00CD2820`, `0x00CD2660`,
 `0x00CD09A0`, `0x00CCD340`, `0x00CCD560`, `0x00CCD390`, `0x00896260`,
-`0x00893B00`, `0x00894BC0` and `0x00895E60`. Read the registrars in the
+`0x00893AB0`, `0x00893B00`, `0x00894BC0` and `0x00895E60`. Read the registrars in the
 registration table. Search the hash-matched scripts for `_break`.
