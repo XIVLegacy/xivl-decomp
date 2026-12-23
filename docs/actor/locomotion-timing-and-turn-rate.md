@@ -18,8 +18,7 @@ install of build `2012.09.19.0001`.
 
 `C` is the CharaActor and `H = C+0xBF0` its movement helper. A unit is one
 unit of the slot-142 delta. Seconds use the
-[delta unit](chara-turn-chase.md#delta-unit) of 1/29.97003 s, which is INFERRED
-there.
+[delta unit](chara-turn-chase.md#delta-unit), a nominal 1/30 s.
 
 ## Verdict
 

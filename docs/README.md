@@ -31,6 +31,10 @@ Each finding records its evidence and the limits of what it establishes.
   plate elements show, and the HP, level and enmity sources.
 - [Appearance size preset](actor/appearance-size-preset.md) - Appearance record
   dword 1 as a skeleton size preset applied as uniform scale.
+- [Forced displacement](actor/forced-displacement.md) - Knockback, side step and
+  draw-in from combat result effect ids and other forced moves.
+- [Retail movement attribution](actor/retail-movement-attribution.md) - Retail
+  0x00D0 speed lists and 0x00CF records by actor kind.
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Actor packets before the bind](actor/actor-pre-bind-state.md) - Which server
   packets for an actor are collected, queued or dropped before its 0x00CC binds a
@@ -616,6 +620,8 @@ Each finding records its evidence and the limits of what it establishes.
   states and failed loads.
 - [SetMap layout and actor inputs](resource/setmap-layout-and-actor-inputs.md) -
   Region rebuild results, zones that force a rebuild and the visible character cap.
+- [MTB layer playback](resource/mtb-layer-playback.md) - MTB layer time, looping,
+  mixing order and the budget pass.
 - [Eorzea clock source](resource/eorzea-clock-source.md)
 - [Music levels and weather ambience](resource/music-modes-and-weather-ambience.md) -
   SetMusic level and stringendo modes, the mounted level driver and how layout

@@ -63,7 +63,10 @@ The actor holds the visual at `actor+0x2b5c` (`0x00660514`).
 
 The per-tick apply (`0x006b9600`) does nothing unless bit 1 is set and the
 requested and applied kinds differ. When the owner is a CharaActor and
-`0x00660510` returns false, it re-arms the countdown to 3 and returns. The
+`0x00660510` returns false, it calls `0x0065C470` and `0x0065C360(-1)` on the
+owner (`0x006B9647`, `0x006B9650`), which
+[ends the queued entries](battle-result-visibility.md#what-ends-a-queued-result-or-cast-entry)
+of lanes 6, 8 and 9, re-arms the countdown to 3 and returns. The
 predicate `0x00660510` returns true when the requested kind is not 0, and for
 requested kind 0 only when action-queue lanes 8, 9 and 6 of the actor (at
 `actor+0x2858`) are empty. Otherwise a nonzero countdown is decremented, and a

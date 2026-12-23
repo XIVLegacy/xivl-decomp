@@ -126,9 +126,27 @@ The clip does not multiply colour by intensity. The draw does, see
 The curve argument is the clip local time in ticks divided by the frame length
 global at `0x012ED240`. That global reads 10010 in the image and
 `0x00A20490(fps)` sets it to `(int)(300000 / fps)`. Callers are in
-`0x00A025C0` and `0x00A036E0`. Whether the weather scheduler changes it from
-10010 is U, so the argument at phase 1.0 is 239.76 (10010) or 240 (10000).
-That the clip local time equals the timeline seek position of `0x0083AFF0` is I.
+`0x00A025C0` and `0x00A036E0`. The ordinary scheduler update through
+`0x00A025C0` writes 10000 from the selected 30.0 configuration rate
+([ordinary clip delta](ferry-door-schedulers.md#conditional-ordinary-clip-delta)),
+which gives 240 at phase 1.0. INFERRED: that is the value in effect when weather
+curves are sampled. The order of the two in a frame was not traced.
+
+STATIC. The seek `0x0083AFF0` passes the timeline position to virtual `+0x98`
+of each clip (`0x0083B0AD`). The five `LayRapture*Light*Clip` classes of the RTTI
+namespace `Application::Scene::Cut::Clip` and its `RaptureLightNodeClip` share
+slot 2 `0x00810800`, which calls the update at `0x0081080C`, the only direct call
+of `0x00A0CD00` (relative call and jump scan of `.text`). All six inherit slot
+`+0x98` `0x00A21090`, which stores the position at clip `+0x28`, and slot `+0x24`
+`0x00A210A0`, which returns it for the update (`0x00A0CD1E..0x00A0CD25`).
+
+STATIC. Before that read the update calls `0x00A0E6A0` (`0x00A0CD0C`), which
+calls `0x00A20F90` (`0x00A0E6B5`). Outside clip state 1 that routine adds the
+[ordinary clip delta](ferry-door-schedulers.md#conditional-ordinary-clip-delta),
+the frame length times the scheduler rate, to clip `+0x28`. The sampled local
+time therefore equals the seek position only when that delta is zero. UNPROVED:
+the state and scheduler rate of the weather light clips, and so whether the
+curve argument leads the seek position.
 
 Colour writes are skipped when record byte `+0x19` has bit 7 set. The
 `+0xE0..+0xF0` writes are skipped when record byte `+0x18` has bit 0 set. Every
@@ -210,9 +228,9 @@ cut tree resolves through this layout, see
 
 ## Open
 
-* The scheduler frame rate in effect for the weather timelines, which sets the
-  curve argument scale (10010 or 10000).
-* Whether clip local time tracks the timeline seek position one to one.
+* The frame order of the frame length write against the weather curve sampling.
+* Whether the update's clip delta moves the weather curve argument past the
+  timeline seek position.
 * The fog record field roles against the Fog and Color sections are in
   [Weather fog parameters and fog mix](weather-fog-parameters.md).
 * The meaning of Extra ty tz sx sy sz for point lights beyond the node offsets

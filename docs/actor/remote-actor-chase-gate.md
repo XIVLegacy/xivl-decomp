@@ -25,7 +25,7 @@ unit of the slot-142 timestep, see the
 | A moving actor turns toward its movement heading at 10 degrees per delta unit times the multiplier, or by a timed turn from a start state | STATIC for the walk and run handlers, UNPROVED for battle handlers | [Turning while chasing](#turning-while-chasing) |
 | `0x009DB280` is the CRT power function, so the eased fraction is `pow(i / n, ease)` | STATIC | [Stop profile](#stop-profile) |
 | The stop plays a path of `n` points at one point per delta unit, ending on the target. A default stop ramp gives `n = 30` | STATIC. Which clip metadata a retail actor holds is UNPROVED | [Stop profile](#stop-profile) |
-| Displacement is linear in the timestep, so chase speed does not depend on frame rate. Wire value `v` is `v * 29.97003 / 30` units per second | STATIC for linearity, INFERRED for seconds | [Time step](#time-step) |
+| Displacement is linear in the timestep, so chase speed does not depend on frame rate. Wire value `v` is nominally `v` units per second | STATIC | [Time step](#time-step) |
 
 STATIC means read from instructions or data in `ffxivgame.exe` (retail 1.23b,
 SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`,
@@ -142,11 +142,9 @@ In the hold state, `0x007A47A0` accepts when no cut is begun,
 height difference is above 4.0 (`0x00FC3328`). The mover then takes the target
 height (`0x007B628B`).
 
-`H+0x1EC` selects a forced move. Actor command arm `0x00663256` installs mode 5
-through `0x007AA890`. Mode 5 adds `H+0x1F0 * step` to the position while the
-time `H+0x210` lasts, then writes the end vector `H+0x200` and clears the mode.
-Other nonzero modes approach that vector by a per-call rule that was not
-reduced.
+`H+0x1EC` selects a forced move. The
+[forced displacement page](forced-displacement.md#forced-move) owns its modes,
+step rule and senders, the knockback and draw-in of combat results among them.
 
 ## Turning while chasing
 
@@ -166,8 +164,8 @@ The controller turn `0x007AAEE0` handles both. A timed turn is linear over its
 posture bytes that skip the controller turn. Otherwise, while the applied
 level is nonzero, it turns the shorter way by
 `trunc(H+0xF8 * 10.0 * step * 2^24 / 360)` angle units and snaps within one such
-step (`0x007AB02E` to `0x007AB0DB`). At multiplier 1.0 and 29.97003 units per
-second that is about 299.7 degrees per second (INFERRED, time base below).
+step (`0x007AB02E` to `0x007AB0DB`). At multiplier 1.0 and 30 delta units per
+second that is 300 degrees per second (time base below).
 
 ## Stop profile
 
@@ -218,10 +216,9 @@ tests evaluated once per sub-step (arrival overshoot is at most one sub-step).
 The hold-state approach under `H+4` bit 4 uses a fraction `0.1 * step` per call
 and is not exactly division-independent.
 
-The [delta unit](chara-turn-chase.md#delta-unit) is 1/29.97003 s if the scene
-clock counts 300000 ticks per second (INFERRED there). The stored speed is the
-wire value divided by 30.0, so `v` moves about `0.999 * v` units per second and
-a 30-unit stop lasts about 1.001 s.
+The [delta unit](chara-turn-chase.md#delta-unit) is a nominal 1/30 s. The
+stored speed is the wire value divided by 30.0, so `v` moves `v` units per
+second and a 30-unit stop lasts 1.0 s.
 
 ## Open
 

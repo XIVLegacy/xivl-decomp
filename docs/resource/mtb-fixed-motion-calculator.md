@@ -49,7 +49,8 @@ vtable slots 9, 10 and 11 (`0x00a41ed0`, `0x00a41ee0`, `0x00a41ef0`, see the
 [Joint access finding](skeleton-joint-access.md)).
 
 The frame argument is a float in the same unit as the stored key frames. The
-code that supplies it and its relation to clock time are outside this page.
+walks pass the layer time, which advances at 30 frames per second at rate 1.0
+([layer playback](mtb-layer-playback.md#time-advance)).
 
 ## Blob layout
 
@@ -321,10 +322,10 @@ layer write that clears bit 0. Code outside that range was not searched. Slot
 
 `0x00dfc4a0` runs one of two walks over its layers. It sets its receiver byte
 `+0x30` (`0x00dfc4e6..0x00dfc575`) when there are two or more layers, or when a
-single layer has a unit with a weight below 0.99 (double `0x00fc1048`) or a unit
-that fails virtual `+0x44`. When the byte is nonzero it calls the blend walk
-`0x00e00ed0` (`0x00dfc5a3`), otherwise the single walk `0x00e01530`
-(`0x00dfc5de`). These are the only direct callers of the walks. Both test layer
+single layer has a unit, other than the last unit index, with a virtual `+0x28`
+weight below 0.99 (double `0x00fc1048`) or a failing virtual `+0x44`. When the
+byte is nonzero it calls the blend walk `0x00e00ed0` (`0x00dfc5a3`), otherwise
+the single walk `0x00e01530` (`0x00dfc5de`). These are the only direct callers of the walks. Both test layer
 `+0x90` bit 0 (`0x00e00ef2`, `0x00e01535`). A layer with the bit set is a mode 1
 layer on this page, and a layer with it clear is a mode 0 layer, after the mode
 byte in the table below.
@@ -401,12 +402,9 @@ path. INFERRED (link: the unread helpers around the sample, `0x00e0a000`,
 `0x00e0a130`, `0x00e0a260`, `0x00e0a5e0`, `0x00e0abd0` and `0x00e0b0e0`, write
 no other joint rows): a layer leaves unkeyed rows alone.
 
-UNKNOWN. Budget pass `0x00dfe0c0` hands out up to 1.0 per unit from the lowest
-key, sets a multiplier through virtual `+0x24` and passes a Boolean to layer
-virtual `+0x54`. The blend walk weighs with the weight that layer virtual `+0x6c`
-returns for the unit index and writes 1.0 back to the multiplier. What layer
-virtual `+0x54` does is not known. The unit index to MTB pair map in every layer
-is also not known.
+STATIC. The [budget pass](mtb-layer-playback.md#budget-pass) orders the walk
+list and sets per unit multipliers that the blend walk does not use. The unit
+index to MTB pair map in every layer is UNKNOWN.
 
 [Gesture layering](../actor/chara-scheduler-release.md#joints-a-gesture-clip-does-not-key)
 owns the INFERRED application to actor gestures.
@@ -416,8 +414,7 @@ owns the INFERRED application to actor gestures.
 - Direct cross-references do not exclude indirect calls. No client execution
   was observed, including which motions reach `0x00dfca80`.
 - What the rows hold when a mode 1 layer samples them depends on the
-  [reset arm and the walk order](#motion-controller-reset-and-walk-order). The
-  effect of the budget pass on them was not read.
+  [reset arm and the walk order](#motion-controller-reset-and-walk-order).
 - `0x00e0b7d0` calls `0x00e0b0e0` (`0x00e0b822`) when the weight is below the
   double at `0x00fc1048` (0.9900000095367432) and `0x00e0abd0` (`0x00e0b835`)
   otherwise. The mode 0 entries call other helpers around the sample. None of
@@ -672,8 +669,7 @@ descriptors:
 - Bytes `+0x01` and `+0x03..+0x0f` of the blob, channel bytes `+2` and `+6..+7`
   and the 160-byte tail in containers with a `root` section have no audited
   reader.
-- The producers of the layer weight and frame floats, and the units of the
-  frame argument, are not read.
-- The meaning of an output of Calculate in clock time, and whether retail
-  playback uses the scalar and the quaternion paths at the same frame, are not
-  established.
+- The callers that set the layer weight and rate are not swept. The
+  [layer playback](mtb-layer-playback.md) finding owns time, looping and the
+  weight fields.
+- No client execution was observed.

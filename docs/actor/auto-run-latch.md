@@ -35,9 +35,10 @@ The default key rows of those commands are recorded in
 The tracked
 [auto-run finding](https://github.com/XIVLegacy/xivl-client-structs/blob/79b7404cf5852f7c35fd26ae2b34762089357f7a/docs/client-architecture.md#L701-L728)
 records that `MoveCharacterAutoRun` reaches the input listener `0x00589490`,
-which raises scene operation `0x20` toward the dispatcher below. The
-listener arm of `ChangeMoveCharacterMode` was not read here. That it raises
-command `0x21` is INFERRED by elimination.
+which raises scene operation `0x20` toward the dispatcher below. STATIC.
+The same listener's `ChangeMoveCharacterMode` arm raises command `0x21`, under
+the tests in
+[Walk toggle command](../input/movement-and-target-input.md#walk-toggle-command).
 
 ## Typed auto-run ingress
 
@@ -183,7 +184,9 @@ release cone.
 ## Consumer implications
 
 - Auto-run may start only from a moving state, keep the heading it had and
-  clear on a second key press or on actor command `0x22`.
+  clear on a second key press or on actor command `0x22`. The traced
+  [senders of `0x22`](../input/movement-and-target-input.md#what-stops-auto-run-besides-input)
+  are a player control lock and link loss.
 - The release thresholds 0.8, 0.7 and -0.7 and the latch order are retail
   values. The turn rate of a held key and the direction of the release cone
   are CALIBRATION.

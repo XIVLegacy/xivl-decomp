@@ -25,15 +25,14 @@ scripts hit.
 | In any other state with the dword at `+0xE0` nonzero the chase turns by `trunc(scale * 10.0 * step * 2^24 / 360)` units per call toward `+0x1B4`, the shorter way, and snaps to the target when the remaining distance is below one step | STATIC | [chase](#chase) |
 | For an actor that is not the container's own player actor (`0x0065A500` false), the chase returns before either branch when the actor byte `+0xB3D` is 0 or above 0xD and the byte `+0xB39` or `+0xB38` equals 0x0B | STATIC | [chase](#chase) |
 | The heading apply `0x007A78E0` converts `+0x1AC` to radians (`2 pi / 2^24` per unit, wrapped into -pi to pi) and stores it as the second component of the actor rotation vector through actor virtual `+0x8C`, unless bit 3 of actor byte `+0xB7D` is set on the container's own player actor | STATIC | [heading-apply](#heading-apply) |
-| The frame delta handed to slot 142 is the scene thread elapsed value divided by the integer part of 300000.0 over the float returned by slot 2 of the object at scene thread `+0x20`, whose constructor `0x00A559A0` loads 29.97003 from `0x0109BEE4` | STATIC | [delta-unit](#delta-unit) |
-| The delta of 1.0 is one frame of 1/29.97003 s only if the elapsed value counts 300000 ticks per second | INFERRED | [delta-unit](#delta-unit) |
-| The default duration of a turn is 10.0 delta units, about 0.334 s at 29.97 units a second, when the low 6 bits of the dword at controller `+0x258` are 10 or less | STATIC | [duration-bits](#duration-bits) |
+| The frame delta handed to slot 142 is the scene thread elapsed value divided by the integer part of 300000.0 over the float returned by slot 2 of the object at scene thread `+0x20`. The constructor `0x00A559A0` loads 29.97003, and scene initialization replaces it with 30.0 at `0x004E9F14` | STATIC | [delta-unit](#delta-unit) |
+| The elapsed value counts 300000 units per second, so a delta of 1.0 is a nominal 1/30 s | STATIC | [delta-unit](#delta-unit) |
+| The default duration of a turn is 10.0 delta units, about 0.333 s at 30 units a second, when the low 6 bits of the dword at controller `+0x258` are 10 or less | STATIC | [duration-bits](#duration-bits) |
 | The low 6 bits of `+0x258` come from a named record chosen by the locomotion state, or are 10 when the name has no record | STATIC | [duration-bits](#duration-bits) |
 | Which record an idle NPC holds when a talk turn starts | UNPROVED | [duration-bits](#duration-bits) |
 | `0x007B6C20` copies the ramp value at `+0x1E4` into the scale `+0xF8` each frame. For a chara other than the container's player actor the ramp rises by 0.08 times the step toward 1.2 while the counter at `+0x1E0` is above 0, and falls toward 1.0 otherwise | STATIC | [scale](#scale) |
 | The counter at `+0x1E0` is raised by a far movement target (30), a main state commit (150) and one status controller branch (90), so an idle NPC with none of these recently has scale 1.0 | STATIC for the writers | [scale](#scale) |
 | Whether other controller routines that store `+0x1AC` run during a scripted turn | UNPROVED | [movement-overlap](#movement-overlap) |
-| Callers of the scene frame rate setter, slot 1 of the object at scene thread `+0x20` | NOT FOUND | [delta-unit](#delta-unit) |
 
 STATIC means read from instructions or data in the pinned executable. INFERRED
 means the evidence is consistent with the claim and does not close it. UNPROVED
@@ -168,21 +167,24 @@ thread task `0x004E9700` at `0x004E99DC`. The task is registered as
 for the object at `+0x20` (`0x008DDB90` returns `this + 0x20`) and calls slot 2 of
 that object (`0x00A558C0`, which returns the float at its `+0x04`). It passes
 `e / (float)(int)(300000.0 / frame_rate)` to `0x0060C170`. The double
-`300000.0` is at `0x00F67020`. The constructor `0x00A559A0` of the object
-stores the float at `0x0109BEE4`, which is 29.97003, at `+0x04`, and the float
-at `0x0109BEE0`, 14.985015, at `+0x08`. The divisor is `int(300000 / 29.97003) =
-10010`, so the delta is `e / 10010`.
+`300000.0` is at `0x00F67020`.
 
-The unit of `e` was not read at a producer. The same constant converts between
-seconds and an integer time value at other sites: `0x00B52600` and `0x00B554D0`
-turn an integer `t` into `t / 300000.0 * 1000.0` (the double `1000.0` is at
-`0x00F91C48`) and `0x00442430` and `0x00443A10` build a zero time as
-`300000.0 * 0.0`. That `e` is such a time value, 300000 ticks to the second, is
-INFERRED from the shared constant. Under it one delta unit is `10010 / 300000 =
-0.033367` s, and 1.0 is one frame at 29.97003 Hz. The retail frame pacing that
-produces `e` and the callers of the setter at slot 1 of the object at scene
-thread `+0x20` (`0x00A558B0`, only referenced by its vtable cell `0x0109BEA0`)
-were not searched, so a change of the frame rate value in play is not excluded.
+The constructor `0x00A559A0` of the object stores the float at `0x0109BEE4`,
+which is 29.97003, at `+0x04`, and the float at `0x0109BEE0`, 14.985015, at
+`+0x08`. The scene initializer `0x004E9E60` then calls the setter, slot 1
+(`0x00A558B0`), with the float 30.0 at `0x00F932E4` (`0x004E9F03..0x004E9F14`).
+The divisor at that setting is `int(300000 / 30.0) = 10000`
+([selected scene clock initialization](character-movement-displacement.md#selected-scene-clock-initialization)).
+Calls of the setter through other virtual sites were not searched exhaustively.
+
+`e` is the scheduler's processed count. `0x00A4FDD0` converts the measured
+interval in microseconds to units of 300000 a second
+(`0x00A4FECF..0x00A4FEF4`), and the scheduler quantizes the count before the
+callback walk reads it
+([selected scene clock input](character-movement-displacement.md#selected-scene-clock-input)).
+One delta unit is therefore a nominal `10000 / 300000` s, 1/30 s. The retail
+frame pacing is a separate matter
+([scene frame-rate setting](../resource/scene-frame-rate-setting.md)).
 
 ## Duration bits
 
@@ -348,7 +350,7 @@ What a consumer can implement from this page, with the tier of the claims above:
 
 - Interpolate the controller angle linearly from the start to the unwrapped
   target over the duration in delta units after a turn start, with no delay
-  (STATIC), where one delta unit is 1/29.97003 s (INFERRED for the tick base)
+  (STATIC), where one delta unit is a nominal 1/30 s (STATIC)
 - End the turn wait on event `0x4A` at the timer, as the earlier page states,
   and treat the chase end as a separate moment that equals the timer only when
   the timer is 10.0 and the duration is 10.0 (the chase end posts no event)
@@ -360,11 +362,10 @@ What stays blocked, and why:
 - The duration of an idle NPC turn, which the locomotion record name decides
 - The stores to `+0x1AC` outside the chase and the gate on the object at actor
   `+0x1030`
-- The tick base of the elapsed value and the frame rate setter callers
 
 ## Open questions
 
 - UNPROVED: the locomotion record that an idle NPC holds, and its low 6 bits at record `+0x4C`
 - UNPROVED: which routines that store `+0x1AC` run during a scripted turn
-- INFERRED: 300000 ticks to the second for the scene thread elapsed value
-- NOT FOUND: a caller of the frame rate setter at `0x00A558B0`
+- Not searched exhaustively: calls of the frame rate setter `0x00A558B0` through
+  virtual sites other than `0x004E9F14`

@@ -458,11 +458,14 @@ negative value. The motion wrapper slot `0x00A72490` stores the float at layer
 `0x00A6EF50` advances the time of an eligible layer by its own call delta times
 30 / 300000, times that value (`0x00A6F12A..0x00A6F172`).
 
-So one scheduler clock advance at the image value 10010 is 1.001 times the rate
-in frames at 30, apart from truncation and a pending delta. One layer update is
-its call delta in frames at 30 times the same rate. The running value of
-`0x012ED240` is not established, as the
-[timing page](../resource/cut-scheduler-clip-timing.md#time-unit) records.
+STATIC. The CutScenePlayer update `0x00A025C0` stores the global before its
+skip guards (`0x00A025F8`), and at the selected 30.0 configuration rate it
+replaces the image value 10010 with 10000
+([ordinary clip delta](../resource/ferry-door-schedulers.md#conditional-ordinary-clip-delta)).
+INFERRED: 10000 is in effect when the craft scheduler advances. The order of the
+two in a frame was not traced. One scheduler clock advance is then the rate in frames at 30, apart from
+truncation and a pending delta. One layer update is its call delta in frames at
+30 times the same rate.
 
 INFERRED, with two unproved links: the transition motion is drawn at its last
 frame when the completion runs, so the next craft state starts when the drawn

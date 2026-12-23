@@ -34,7 +34,7 @@ Names used below: `ctx` is the context object, `cam` the `CameraActor`, `C` a
 | The context blend lasts 30 units of `dt`, nominally one second | INFERRED, rests on the update clock | [Time unit](#time-unit) |
 | Key 4 reads both camera words, so a target lock leaves `MoveCamera` in use | STATIC for the reads, INFERRED that no earlier gate drops the input | [Lock and MoveCamera](#lock-and-movecamera) |
 | The lock-on control counter does not stop `MoveCamera` | INFERRED, rests on the absence of a traced reader | [Lock and MoveCamera](#lock-and-movecamera) |
-| Command `0x2E` reports the level eye distance and eye height | STATIC, consumer NOT FOUND | [Command 0x2E](#command-0x2e) |
+| Command `0x2E` reports the level eye distance and eye height to the camera element | STATIC, receiving element INFERRED | [Command 0x2E](#command-0x2e) |
 
 ## Follow while walking
 
@@ -297,13 +297,20 @@ STATIC. For keys 0 and 2 the ordinary update sends command `0x2E` with two
 floats (`0x006199F6..0x00619A26`). `0x00619010` returns the level distance
 between working eye `+0x310` and target `+0x320`. `0x006190E0` returns eye Y
 minus target Y. The `CameraActor` receiver table maps `0x2E` to its epilogue
-`0x0061AE32`. The consumer of the queued record from `0x007CE7B0` was NOT
-FOUND.
+`0x0061AE32`.
+
+STATIC. `0x007CE7B0` queues the record for the element side, which receives the
+same code `0x2E` in element slot 8
+([queue](chara-turn-and-field-consumers.md#turn-completion)). `CameraElement`
+slot 8 `0x0055EFD0` (vtable `0x00FA47A0`) maps `0x2E` to `0x0055F049`, which
+stores the first float at element `+0x128` and the second at `+0x138`
+(`0x0055F049..0x0055F058`). INFERRED: the element that the camera actor's key
+selects is a `CameraElement`. The readers of the two fields were not traced.
 
 ## Open
 
 - Which state each `C+0x1350` value and each `0x007A40A0` value names.
 - The sender of command `0x30` and so the live dead band and height limit.
-- The consumer of command `0x2E`.
+- The readers of `CameraElement` `+0x128` and `+0x138`, which command `0x2E` fills.
 - The screen direction of the key 4 turn.
 - Indirect writers of `H+0x04` bit 3, and live retail behavior.

@@ -189,7 +189,8 @@ The complete outer caller 0x00e01530 has a route selected by clear bit 0
 of byte L+0x90. It iterates component pointers between L+0x24 and L+0x28.
 For an enabled component it loads a float32 coordinate from L+0x14 at
 0x00e0160f, and supplies that coordinate plus dword L+0x98 to
-0x00e0b720 at 0x00e01632. This establishes a concrete coordinate-field
+0x00e0b720 at 0x00e01632. The [layer playback](mtb-layer-playback.md) finding
+identifies that field as the layer time in frames. This establishes a concrete coordinate-field
 caller, conditional on normal iteration and preserved live values. It
 supplies no seconds/frame interpretation, rate, duration or repeat policy.
 Its flag-set alternate route and 0x00e0b7d0 are outside the selected path.
