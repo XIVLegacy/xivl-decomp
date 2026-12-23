@@ -23,6 +23,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor reveal and hide](actor/actor-visibility.md) - The hide reason bits, the
   hidden state at spawn, fade ramps, camera distance and occlusion limits and
   what a hidden actor still does.
+- [Elusive Jump](actor/elusive-jump.md) - The client moves the jumper with a
+  root motion track, and what a server sends and accepts.
+- [Monster movement speeds](actor/monster-movement-speeds.md) - Retail walk and
+  run speeds per monster actor class id, with move states and cadence.
 - [Mounted movement and camera](actor/mounted-movement-and-camera.md) - What
   main state 15 changes for reports, movement, collision, speeds and camera.
 - [Battle result visibility](actor/battle-result-visibility.md) - What delays

@@ -63,6 +63,8 @@ record, and repeated records within a lifetime repeat that list.
 
 Class names are the last element of the script class path. States are the
 `0x00CF` record counts for state 0, 1 and 2. No monster record has state 3.
+[Monster movement speeds](monster-movement-speeds.md) splits the lists by actor
+class id.
 
 | Class | Base model | Lifetimes | List | State 0 / 1 / 2 | Second-vector `y` |
 |---|---:|---:|---|---|---|
