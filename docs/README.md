@@ -370,6 +370,7 @@ Each finding records its evidence and the limits of what it establishes.
   skip.
 - [Lobby game login reply and the world connections](net/lobby-game-login-handoff.md)
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
+- [Character make request blob](net/lobby-chara-make-blob.md)
 - [Named group record routes](net/named-group-record-routes.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
 - [Signed delta helper](net/dispatch-delta-helper.md)
