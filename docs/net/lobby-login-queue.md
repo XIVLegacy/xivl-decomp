@@ -80,9 +80,9 @@ zero. The handler therefore always calls `0x00DA5110`, which calls slots
 `MyGameLoginCallback`, whose slot `+0x2C` forwards to slot `+0x2C` of the
 callback passed to `0x004E0890`
 ([route](lobby-game-login-handoff.md#route-to-the-dial-routine)). Command 38
-passes S `+0x1BA8`, the
-[boot callback](retainer-lobby-record-consumers.md#compatible-downstream-lobby-consumers-conditional-on-callback-identity)
-of vtable `0x01056A4C`. Its slot `+0x2C` is `0x0088E190`, which sets byte B
+passes the dword at S `+0x1BA8`. `0x006B3855..0x006B386C` stores there, as B
+`+0x1BDC`, the boot callback of vtable `0x01056A4C` that `0x0088E0B0`
+constructs. Its slot `+0x2C` is `0x0088E190`, which sets byte B
 `+0x1C27`, which is S `+0x1BF3`. The next pass of a repeated command 38 then
 takes the phase selector `0x39` row above.
 

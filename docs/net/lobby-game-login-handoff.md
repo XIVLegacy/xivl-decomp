@@ -17,7 +17,7 @@ Body offsets count from the application data, `packet+0x10`
 ## Fields
 
 STATIC. The parser `0x00DA64B0` reads five body fields into the lobby client
-context C, which is operation `+0x08`.
+object C that operation `+0x08` points to.
 
 | Body | Width read | Stored at | Store locator | Use on the dial path |
 | ---: | --- | --- | --- | --- |
@@ -38,9 +38,9 @@ for the value. The host and port names come from their use below.
 ## Route to the dial routine
 
 STATIC. The parser returns zero, so the handler `0x00DAA950` always continues
-to `0x00DA5110`. When C `+0x08` is nonzero that function passes the address
-C `+0x224` to slot `+0x30` of the operation's callback, then calls slot `+0x2C`
-with 0.
+to `0x00DA5110`. When the pointer at C `+0x08` and the operation's callback are
+both nonzero, that function passes the address C `+0x224` to the callback's slot
+`+0x30`, then calls its slot `+0x2C` with 0.
 
 The callback of the game login operation is a `MyGameLoginCallback`, vtable
 `0x00F91AB4`:
@@ -48,10 +48,11 @@ The callback of the game login operation is a `MyGameLoginCallback`, vtable
 - `0x004E0890` constructs it through `0x004E39A0` with the NetworkModule N at
   `+0x04`, keeps it at N `+0x248`, and passes it through `0x00DA7190` and
   `0x00DA5D60` to the request.
-- Both paths of `0x00DA5D60` reach `0x00DA5C50`, directly or through
-  `GameLoginOperationStep` (`0x00DA8B30`, `0x00DA70A0`). `0x00DA5C50` hands the
-  callback to the operation constructor `0x00DAD770`, which stores it at
-  operation `+0x34`.
+- `0x00DA5D60` calls `0x00DA5C50` directly, or queues a
+  `GameLoginOperationStep`. The step constructor `0x00DA8B30` keeps the callback,
+  and slot `+0x58` of its table `0x01128144` is `0x00DA70A0`, which passes it to
+  `0x00DA5C50`. That function hands it to the operation constructor
+  `0x00DAD770`, which stores it at operation `+0x34`.
 - `0x004E0890` also stores its own caller's callback at N `+0x300`.
 
 Slot `+0x30` is `0x004E7460`. It calls the dial routine `0x004E1600` on N with
@@ -96,29 +97,31 @@ and its only incoming argument reads are the first three (`[ESP+0x2D8]`,
 
 A displacement scan of `0x004D0000..0x004EA000` and `0x00DA0000..0x00DB0000`
 for register operands at `+0x27C`, `+0x280` and `+0x2D4` found, on C, only the
-parser's accesses above. Within that bound, body `+0x14` and `+0x78` are
-stored and never consumed. Access through computed addresses or from other
-code ranges is not excluded.
+parser's accesses above. The two fields can also be reached from the block base
+C `+0x224`. `0x00DA5110` passes that base to slot `+0x30`, and the constructor
+`0x00DA7510` passes it to the block constructor `0x00DA83F0`. No consumer of
+body `+0x14` or `+0x78` was found. Access through other computed addresses or
+from other code ranges is not excluded.
 
 ## What the first outbound records carry back
 
 STATIC. The setup string becomes a byte vector at settings `+0x60`, including
-its NUL. The zone manager keeps the settings at manager `+0x84`
+its NUL. Each connection manager keeps its settings at manager `+0x84`
 (`0x00DB2858` for chat, constructor `0x00DB7C50` for zone). The zone pump
-passes the vector at manager `+0xE4` to the setup builder
-(`0x00DB7EBE..0x00DB7ECD`), which copies it to subevent `+0x14` of the type 1
-setup record (`0x00DB2A90`). The chat connection builds its type 1 record the
-same way.
+passes the vector at manager `+0xE4` to `0x00DB8430`
+(`0x00DB7EBE..0x00DB7ECD`), and the chat pump passes it to `0x00DB3CB0`
+(`0x00DB2961..0x00DB2976`). Both reach the setup builder `0x00DB2A90`, which
+copies it to subevent `+0x14` of the type 1 setup record.
 
 The text of body `+0x08` is therefore what each connection sends at subevent
-`+0x14` of its setup record, with subevent `+0x10` zero. Record layout and
+`+0x14` of its type 1 setup record, with subevent `+0x10` zero. Record layout and
 resend timing are in
 [chat setup record](chat-connection-lifecycle.md#setup-record-client-to-server)
 and [zone setup resend](zone-link-keepalive.md#setup-resend).
 
-The connection value in the setup reply, used by later transport records, is
-assigned by the zone or chat server. The client does not derive it from body
-`+0x08`. The dial routine reads body `+0x08` only to format the two strings.
+The connection value used by later transport records comes from the setup reply
+of the zone or chat server, not from body `+0x08`. The dial routine reads body
+`+0x08` only to format the two strings.
 
 ## Calls with no lobby value
 
@@ -137,8 +140,9 @@ constructor loads that string from configuration entry `(4, 10)` with default
 - The meaning of body `+0x14` and `+0x78`.
 - Body fields that neither `0x00DA64B0` nor `0x00DAA950` reads.
 - Whether any later game message repeats the setup string.
-- The zone setup form used when the manager holds secure setup data
-  (`0x00DB8430`, subevent type 9).
+- The contents of the setup form used when a manager holds secure setup data at
+  `+0x78` (`0x00DB2BD0`, subevent type 9). Both pumps try it before the type 1
+  record.
 
 ## Reproduction
 
@@ -150,6 +154,9 @@ ghidra decompile 0x004E39A0
 ghidra decompile 0x004E0890
 ghidra disasm 0x004E7460 -n 16
 ghidra decompile 0x004E3A60
+ghidra decompile 0x00DA5D60
+ghidra decompile 0x00DA70A0
+ghidra decompile 0x00DB28E0
 ghidra disasm 0x004E1600 -n 700
 ghidra disasm 0x00DB7E90 -n 30
 ghidra decompile 0x00DB2A90
