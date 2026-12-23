@@ -619,6 +619,9 @@ Each finding records its evidence and the limits of what it establishes.
   UnitTree instances.
 - [Map object state after zone-in](resource/map-object-state-after-zone-in.md) -
   What a late client can recover of door and lift scheduler state.
+- [Map object init natives and the background scheduler
+  wait](resource/map-object-scheduler-wait.md) - `_initAsMapObj`, `_isMapObj`
+  and what completes `_waitForBgSchedulerFinished`.
 - [Map world coordinates and markers](resource/map-world-coordinates-and-markers.md) -
   The world to map transform and the input of each map marker list.
 - [Resource load queue](resource/resource-load-queue.md) - Resource load queue,
