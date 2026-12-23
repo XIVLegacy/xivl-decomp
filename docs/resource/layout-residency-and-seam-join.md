@@ -306,4 +306,6 @@ from SetMap or `0x00CA`.
 - Which arrival type the login sequence uses on a given server stream.
 - Camera state across a seam.
 - The callers of `0x00613AA0` and `0x00613AD0`, and the record values that
-  make a cut clip pass a nonzero mode 5 flag.
+  make a cut clip pass a nonzero mode 5 flag. A scan of the file found no
+  relative call, relative jump or stored dword that targets `0x00613AA0`,
+  `0x00613AD0` or `0x00612D00`, so only computed targets remain.

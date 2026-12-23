@@ -62,7 +62,7 @@ The recovered component map is:
 | DAT path construction          | `FUN_0044b3a0` has numeric and catalog modes. |
 | Pack file readers              | `Sqex::Data::PackRead` / `PackWrite`         |
 | Chunk I/O                      | `Sqex::Data::ChunkRead<u32,u32>` / `ChunkWrite` |
-| Decompression                  | not established; candidate zlib-wrapped chunk          |
+| Decompression                  | `PackRead` inflates chunks, the generic resource read does not |
 | ZiPatch unpacker               | `ffxivupdater.exe` only                       |
 
 ## Class hierarchy (recovered from RTTI)
@@ -182,6 +182,12 @@ A working `python tools/sqpack_cat.py --root <game-root> <resource_id>` that:
    nibble is 0x8 for deflate, header word `% 31 == 0`). End-to-end
    verified against a synthetic chunked DAT with a known
    zlib-compressed payload - round-trips perfectly.
+
+   The [generic resource read](resource-load-queue.md#read) copies file
+   bytes without calling this chain. A scan of `.text` for `E8` and `E9`
+   targets finds four direct calls of `inflate()`. Two are in
+   `PackRead::ProcessNextChunk` (`0x00D42646`, `0x00D426BA`). The other two
+   are at `0x00D40D6B` and `0x00E3FDB3`, whose formats were not traced.
 
    The binary contains the upstream zlib 1.2.3 implementation without an
    observed Square Enix customization. For tools, Python's

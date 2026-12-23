@@ -51,6 +51,24 @@ factory result, packed roots/count and Model slot 1, with its count and
 actual-resource identity limits. Fresh PE corroboration and native string/
 publication checks there support these field and equality observations.
 
+## A new visual for each apply
+
+STATIC, read with `capstone`. The apply routine `0x00665E40` calls the actor
+reset `0x00664460` at `0x00665E68` before it hands the record to
+CharaVisual vtable slot 25. The reset retires the current CharaVisual
+(`0x006647E3` calls `0x0065DCA0`), allocates `0x380` bytes, constructs a new
+one through `0x006B7600` and stores it at `actor+0x2B5C`
+(`0x006647E8..0x00664827`). No branch of the reset skips this sequence.
+
+The banks and row waiters of the new CharaVisual therefore start empty. The
+waiter base constructor `0x00CA7F50` fills the row keys with -1 and the request
+and row arrays with 0. A CharaVisual model bank whose word is zero, or whose
+file lookup fails, receives no request, so nothing carries over in it from the
+previous appearance. Weapon words go to a separate actor component
+(`0x00665E90..0x00665EBB`) and are not covered by this statement. The lookup
+cases are in
+[Invalid ids and fallbacks](appearance-path-decoder.md#invalid-ids-and-fallbacks).
+
 ## Bank numbers
 
 Each row names the call site, the function that contains it, the path shape

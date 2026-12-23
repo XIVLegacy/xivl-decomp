@@ -89,7 +89,8 @@ and formats them with `/client/chara/%s/%s%03d/` (`0x00FBB3F8`)
 | 3 | `bgobj` | `b` | `/client/chara/bgobj/b<NNN>/` |
 
 For a negative number the slot formats `/client/chara/%s/` (`0x00FBB3E4`)
-instead. `0x006B7840` never passes a negative number.
+instead. `0x006B7840` passes one only when record dword 0 has bit 31 set, as
+[Invalid ids and fallbacks](#invalid-ids-and-fallbacks) records.
 
 The block at `0x00FD2CC8` also holds the joined forms `pc/c`, `mon/m`,
 `wep/w` and `bgobj/b`. `0x006B7A40` indexes a four-entry local copy of them
@@ -354,7 +355,11 @@ submitted only when `E > 0`, and kind 4 submits key 0 without reading a word.
 | Category 2, table 2 slot 0 | with `w` = helper `+0x9C`, `E2 = (w >> 10) & 0x3FF`, `G = w & 0x3FF`: `((n + 1000) * 1000 + E2) * 1000 + G`, when `n > 0`, `E2 > 0` and the key is not negative | `0x006B686E..0x006B68E4` |
 
 A gear kind with `E <= 0` skips the call (`0x006B696D..0x006B6971`), so its
-waiter slot keeps the key and row of the previous request. `0x00CA7D70` also
+waiter slot keeps the key and row of any previous request. On the appearance
+apply route there is none, because
+[each apply builds a new CharaVisual](appearance-resource-slots.md#a-new-visual-for-each-apply)
+and its waiters, so the row pointer stays null and the texture pass skips the
+part. `0x00CA7D70` also
 returns without work when the key equals the stored one
 (`0x00CA7D98..0x00CA7D9B`). Slot 19 of the CharaVisual vtable (cell
 `0x00FD3F20`, `0x006B5920`) calls `0x00CA7E60` on the three waiters, which sets
@@ -478,6 +483,70 @@ Every path built by these functions is handed to `0x006320C0` with a bank
 number. The bank numbers are in
 [Appearance resource slots](appearance-resource-slots.md).
 
+## Dyes and variants
+
+STATIC. A gear word carries no separate dye field that the routines on this
+page read. `E` (bits 19:10) selects the model directory. `P` (bits 9:5) and
+`Q` (bits 4:0) enter only the `var_equip` row key. The model path, the key
+builder `0x006B6850` and the mode 3 routine `0x006BB080` extract the lanes
+through `0x006306A0` or the shifts above, and none of them keeps bits 31:20.
+Readers of a gear word outside these routines were not searched.
+
+A variant therefore changes what its row holds: the texture number at column
+`0x6D`, the directory redirect at column `0x6C`, and the material colour and
+`atr_` and `shp_` columns of
+[colour rows](appearance-color-rows.md). The model file stays the same for
+every `P` and `Q` of one `E`. The face and hair words work the same way with
+their `R` and `S` lanes, which only reach the row key. Skin, eye and hair
+colour are record dword 2.
+
+## Invalid ids and fallbacks
+
+STATIC. In the path routines on this page, no id is range checked or clamped
+before a path is formed, and no substitute id is tried after a failed lookup.
+
+| Case | Result | Evidence |
+|---|---|---|
+| Model, texture or accessory lookup `0x00D39290` fails | `0x006320C0` is not called for that bank. The bank is empty, so that resource is absent | `test` or `cmp` and branch on the result, at `0x006B5FED..0x006B5FEF`, `0x006B640C..0x006B640E`, `0x006B662E..0x006B6632`, `0x006B67F2..0x006B67F4`, `0x006B7D37..0x006B7D3C`, `0x006B8106..0x006B8108` |
+| Face, hair or gear `0001` lookup fails | The `9999` and `9998` companions of that part are skipped too | the branch at `0x006B5FEF` targets `0x006B6238` |
+| Face, hair, gear or accessory word is 0 | No model path is formed. The `pch` texture and the category 3 textures do not test the gear word | `0x006B5E88`, `0x006B66D7`, `0x006B7BBE`, `0x006B6280` |
+| Gear word nonzero with `E = 0` | The `e000` model path is looked up. In categories 0 and 1 its word requests no texture row, so only `pch`, which needs none, can still ask for a texture | `0x006B5E88` tests the whole word |
+| Number above 999 | `%03d` prints every digit. The path succeeds only if such a file exists | the format strings above |
+| Dword 0 from `0x80000000` up | Category 0 with a negative number. The signed compares at `0x006B7979..0x006B79C0` all take the low branch. Slot 22 returns `/client/chara/pc/` with no number. `0x006B6850` requests no face, hair or colour key for `n < 0`, but its category 0 gear keys do not use `n` and are still requested | `0x006308A3..0x006308AD`, `0x006B69B7..0x006B69D2`, `0x006B6A14`, `0x006B6A7B`, `0x006B6AE3` |
+| Dword 0 in `0x100..9999` or 10000..19999 | Both ranges give category 1, so two dword values can name one monster directory | `0x006B79AD..0x006B79C7` |
+
+Because every apply starts from empty CharaVisual banks, a failed or zero
+CharaVisual model part never leaves the previous model of that slot in place.
+Weapon words are outside this statement. These observations cover the
+load requests. What an actor with no loaded part, or no skeleton, looks like
+was not traced.
+
+## Wire indices and their consumers
+
+STATIC. The wire index equals the record dword index.
+
+| Index | Consumer of the value |
+|---:|---|
+| 0 | Base model split |
+| 1 | Skeleton [size preset](appearance-size-preset.md), not a path |
+| 2 | Three colour row keys, categories 0 and 1 |
+| 3, 4 | Face and hair paths and row keys |
+| 5 | Voice sound table request `0x27D8FFFF + value`, made when the value is nonzero and the low three bits of CharaVisual `+0x48` are zero (`0x00665F1C..0x00665F3C`). Not a path. See [character table sources](../resource/chara-action-sound-clip.md#character-table-sources) |
+| 6..12 | [Weapon words](weapon-slot-attach-and-sheathe.md#weapon-word-to-slot) |
+| 13..18 | Gear paths and row keys |
+| 19..27 | Accessory paths |
+| 28 and up | Dropped. `0x00586870` does not store the value (`0x00586883..0x00586886`) |
+
+Dword 28, the flag word, is assembled by the client and cannot be set by an
+entry.
+
+The `0x00D6` handler writes only the listed indices and does not clear the
+others first (`0x0058D0EA..0x0058D108`), so an unlisted index keeps its earlier
+value and a removed part needs an entry with value 0. A repeated index keeps
+the last value. The handler loops over the count byte with no upper bound.
+The `0x00D6` count sits after room for 32 entries and the `0x00D7` count after
+room for 16.
+
 ## Related paths
 
 - The `_snd` sibling branch of `0x006B7A40` for the `top` slot, with the format
@@ -495,11 +564,11 @@ number. The bank numbers are in
   `var_equip`, `0xCB` of `var_wep` and the `var_tex_path` columns, is `UNKNOWN`
   beyond the reads recorded above. The sheet column layouts are decoded retail
   data and are not published here.
-- What happens when no row is found for a requested key is `UNKNOWN`. A gear
-  kind with `E = 0` keeps an earlier row in its waiter slot until the slots are
-  released, as
-  [Row keys requested by 0x006B6850](#row-keys-requested-by-0x006b6850)
-  records. What the path builder then does with that row is not traced.
+- What happens when the sheet holds no row for a requested key is `UNKNOWN`.
+  The waiter poll `0x00CA7CD0` counts a slot as done once it has a request
+  object, whatever its row pointer (`0x00CA7D19..0x00CA7D20`). Whether the
+  loader call at `0x00CA7BD4` produces that object for an absent key was not
+  traced.
 - What the engine does with a registered `bgobj` or `wep` model, and what
   happens when its texture directory is missing, is `UNKNOWN`.
 - Whether `.bin` (`0x00FD2C80` and the literals after it) is a file-name suffix.
@@ -508,12 +577,9 @@ number. The bank numbers are in
   category, but their own functions are not traced for it.
 - The role of the companion `9999` and `9998` files is `UNKNOWN`. This page
   makes no skeleton or PWIB claim.
-- Record dwords 1 and 5, the face lane bits 29:14 and 7:0 outside the key
+- The face lane bits 29:14 and 7:0 outside the key
   formulas, the gear lane bits 9:0 outside the key formulas, and the bits 31:30
   lane have no path role established here.
-- The directory prefix is formed before any file lookup. Whether a given
-  directory exists for a given actor, and any substitution when it does not,
-  is `UNKNOWN`.
 - No live retail session was observed. Every path above is derived from static
   evidence.
 

@@ -255,6 +255,9 @@ catalog; static parser success alone does not provide one.
 
 ## Path ownership
 
+[Resource load queue](resource-load-queue.md) owns the queue order, the
+failed-open result and the completion states.
+
 The narrow path wrapper is 0x54 bytes. It holds a data pointer at `+0x00`,
 capacity at `+0x04`, a byte count including the NUL at `+0x08`, and a 64-byte
 inline buffer at `+0x12`. Heap-backed storage is marked by zero at `+0x11`.

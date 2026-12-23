@@ -29,6 +29,8 @@ Each finding records its evidence and the limits of what it establishes.
   damage numbers, what ends queued results and casts and knockout suppression.
 - [Name plate mode selection](actor/nameplate-mode-selection.md) - Which name
   plate elements show, and the HP, level and enmity sources.
+- [Appearance size preset](actor/appearance-size-preset.md) - Appearance record
+  dword 1 as a skeleton size preset applied as uniform scale.
 - [Actor instantiation and the self player](actor/actor-instantiation-and-self-player.md)
 - [Actor packets before the bind](actor/actor-pre-bind-state.md) - Which server
   packets for an actor are collected, queued or dropped before its 0x00CC binds a
@@ -610,6 +612,10 @@ Each finding records its evidence and the limits of what it establishes.
   What a late client can recover of door and lift scheduler state.
 - [Map world coordinates and markers](resource/map-world-coordinates-and-markers.md) -
   The world to map transform and the input of each map marker list.
+- [Resource load queue](resource/resource-load-queue.md) - Resource load queue,
+  states and failed loads.
+- [SetMap layout and actor inputs](resource/setmap-layout-and-actor-inputs.md) -
+  Region rebuild results, zones that force a rebuild and the visible character cap.
 - [Eorzea clock source](resource/eorzea-clock-source.md)
 - [Music levels and weather ambience](resource/music-modes-and-weather-ambience.md) -
   SetMusic level and stringendo modes, the mounted level driver and how layout
@@ -747,6 +753,8 @@ Each finding records its evidence and the limits of what it establishes.
 
 ## Lua and UI
 
+- [Movement and target input](input/movement-and-target-input.md) - Which inputs
+  send a record and what stops auto-run.
 - [Character and retainer name entry](input/character-name-entry.md) -
   Text box filters, length rules, placeholder surname and rename dialogs.
 - [Controller configuration](input/controller-configuration.md)
