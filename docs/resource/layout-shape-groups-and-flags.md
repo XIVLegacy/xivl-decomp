@@ -113,15 +113,83 @@ The Attribute data byte `+0x28` is 1 on 8405 nodes, 16 on 1212 nodes and 2 on
 321 nodes (census in the same world-layout page). Values `1`, `16` and `2`
 are the only values, all below `0x20`.
 
+## Shape type values
+
+STATIC. Each shape constructor stores its kind in record byte `+0x4A`. The
+class names come from the RTTI of the
+`SQEX::CDev::Engine::Phieg::RigidDynamics` vtables. For kinds 0 to 7 the
+constructor writes the vtable. For kind 8, `0x00AFD590` writes the
+`TriangleMeshShape` vtable (store at `0x00AFD5BE`) and calls the record
+constructor `0x00AFDC90`.
+
+| `+0x4A` | Class | Constructor store |
+|---|---|---|
+| 0 | `BoxShape` | `0x00AFD1B7` |
+| 1 | `SphereShape` | `0x00AFCA9A` |
+| 2 | `PlaneShape` | `0x00B04CA7` |
+| 3 | `CapsuleShape` | `0x00AFCE71` |
+| 4 | `CylinderShape` | `0x00AFE8D1` |
+| 5 | `EllipseShape` | `0x00AFE487` |
+| 6 | `HemiSphereShape` | `0x00AFDFA7` |
+| 7 | `ConvexShape` | `0x00B057C5` |
+| 8 | `TriangleMeshShape` | `0x00AFDCB5` |
+
+The CollisionBox kinds therefore give types 0, 1, 3, 0 (thin slab) and 6.
+
+## Non-mesh query leaves
+
+STATIC. Three query kinds dispatch on the candidate's `+0x4A`. Type 8 takes a
+mesh routine in each.
+
+Line query: `0x00B0C970` calls `0x00B09E10` for a non-mesh shape, which jumps
+through the eight entry table at `0x00B0A488`.
+
+| Type | Arm | Leaf calls |
+|---|---|---|
+| 0 box | `0x00B09E59` | `0x00E26100` |
+| 1 sphere | `0x00B09F95` | `0x00E26640` |
+| 2 plane | `0x00B09FD4` | `0x00E26590` |
+| 3 capsule | `0x00B0A070` | `0x00E26EE0` |
+| 4 cylinder | `0x00B0A18A` | `0x00E26740` |
+| 5 ellipse | `0x00B0A29B` | `0x00B0EA70`, `0x00E26A00` |
+| 6 hemisphere | `0x00B0A2D3` | `0x00B0EA70`, `0x00E26BD0` |
+| 7 convex | `0x00B0A30B` | `0x00B04FF0`, `0x00E27010`, `0x00E2EE60`, `0x00B04F70` |
+
+Radius query: the enumerator `0x00B0DD30` calls `0x00B0B040`, which jumps
+through the four entry table at `0x00B0BE7C` for types 0 to 3 and returns with
+its hit byte clear for any higher type (`0x00B0B068..0x00B0B072`). Cylinder,
+ellipse, hemisphere and convex shapes are therefore never hit by this leaf.
+
+Body overlap: `0x00B06240` sends types 4 to 7 to the pair dispatcher
+`0x00B1D3A0` and other non-mesh types to `0x00B13D20`
+(`0x00B063C6..0x00B063F7`). Type 8 goes to `0x00B21C10`. `0x00B13D20` indexes a
+4 by 4 table at `0x010A9F00` by the two shape types. `0x00B1D3A0` switches on
+both types. For a querying capsule the routine per candidate is:
+
+| Candidate | Pair routine |
+|---|---|
+| Box | `0x00B17830` |
+| Sphere | `0x00B181F0` |
+| Plane | `0x00B18420` |
+| Capsule | `0x00B187D0` |
+| Cylinder | `0x00B1B200` |
+| Ellipse | `0x00B1B8D0` |
+| Hemisphere | `0x00B1C030` |
+| Convex | `0x00B1CC10` |
+
+The hit and contact arithmetic inside these leaves was not traced.
+
 ## Remaining conditions
 
 The Attribute enable property can clear the mesh shape flag `0x10` and the
 body bit `0x1000` through the Attribute path. No equivalent forward appears in
 `0x00AAC4B0`, so the CollisionBox shape keeps `0x18` at creation (STATIC).
 Later writers of the flag byte, the scale vector behind instance vtable
-`+0x70`, shape type values `+0x4A` of the primitive shapes and the line-query
-leaf routines for non-mesh shapes are UNKNOWN.
+`+0x70` and the arithmetic of the non-mesh leaves are UNKNOWN.
 
 Reproduce with disassembly of `0x00AAC4B0..0x00AACAE8`, `0x00AA8480..0x00AA85DD`,
 `0x00AB4320`, `0x00AB16F0`, `0x00AFC7B0`, `0x00AFC770`, `0x00AFC7F0` and
-`0x00AFC9E0..0x00AFCA3A`, plus the jump table at `0x00AACAEC`.
+`0x00AFC9E0..0x00AFCA3A`, plus the jump table at `0x00AACAEC`. For the query
+leaves, disassemble `0x00B09E10`, `0x00B0B040`, `0x00B063A6..0x00B063FC`,
+`0x00B13D20` and `0x00B1D3A0`, and read the tables at `0x00B0A488`,
+`0x00B0BE7C`, `0x010A9F00` and `0x00B1D6CC`.
