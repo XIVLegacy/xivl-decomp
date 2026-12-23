@@ -344,6 +344,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Zone link keepalive and failure](net/zone-link-keepalive.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
+- [Lobby character operation request and reply](net/lobby-character-operation.md)
 - [Lobby login queue](net/lobby-login-queue.md)
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Named group record routes](net/named-group-record-routes.md)
