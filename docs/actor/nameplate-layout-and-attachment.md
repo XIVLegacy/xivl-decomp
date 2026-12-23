@@ -382,6 +382,8 @@ around them, among them `0x006A2D50`,
   `0x004B5100..0x004B5360`. Those are config reads, not geometry. The kinds are
   the player, party, other, npc and enemy name and HP settings of the
   [user config store](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/user-config-store-contract.md).
+  The [element selection page](nameplate-mode-selection.md) records which
+  switches each actor takes.
 - Slot 13 compares the owner `CharaElement` pointer with a lookup at
   `0x006A3823..0x006A3830`. The [hover comparison](#pointer-hover-size)
   tests one actor's identity. No method walks a list of plates or actors.

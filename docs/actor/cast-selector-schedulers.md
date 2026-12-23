@@ -303,15 +303,20 @@ chant object and calls `0x0080BCD0` with that value (`0x00845C0A..0x00845C3C`).
 Only one such write happens per bucket pass, and the pending entry that
 supplied it is not activated by that arm. The `CharaActionQue` method behind
 `+0x30` is `0x00843E20`. It returns the dword at `+0x08` of the object that
-visual virtual `+0x4C` returns. Which wire routes store 1 in that dword was
-not traced.
+visual virtual `+0x4C` returns. That object is the staged record copy, and
+`+0x08` is its [route flag](../net/combat-result-element.md#staging). The
+packet wrappers and the `0x0058C690` builder (`0x0058C6EB`) pass 1, and event
+`0x64` passes 0. Virtual `+0x2C` is `0x00846220`, which compares virtual
+`+0x28`, the constant 1 (`0x007254A0`), with its argument, so every
+CharaActionQue entry passes. A second `0x6F` result for a running cast therefore writes 1.
 
 INFERRED. The join is per bucket, and a `0x6F` cast selector classifies as
 [staged type 8](action-queue.md#staged-type-and-packed-selector-domains). The
 combat result builders `0x0058C7D0` and `0x0058C880` pass fallback type 6 to
 `0x00585800`. A spell result that keeps that fallback would not reach a held
-cast begin through this arm. The writer that releases the chant when a cast
-completes was not traced.
+cast begin through this arm. Monster weaponskill banks release the chant by
+their own cancel clips, and the player route is UNPROVED
+([battle result visibility](battle-result-visibility.md#cast-start-completion-and-interrupt)).
 
 ### Installed cancel entries
 
@@ -395,7 +400,7 @@ schedulers that these schedulers start.
 
 - The body of queue virtual `+0x1C`, and which bank answers a cast scheduler
   name at run time.
-- What requests the `2lp` loop motions, what releases the chant on a
+- What requests the `2lp` loop motions, what releases a player chant on a
   completed cast and what ends a cast pose.
 - The routines `0x00798720` and `0x00798780`.
 

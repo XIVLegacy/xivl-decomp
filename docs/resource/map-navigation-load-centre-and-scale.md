@@ -32,6 +32,11 @@ Layout, `+0x478` Rect and `+0x53C` `FocusPointColumn`. STATIC.
 | `FocusPointColumn` at least 0 | `+0x628` | `0x00679E0B..0x00679E15` |
 | otherwise | `+0x620`, the retained map midpoint | `0x00679E18` |
 
+The midpoint is `(f32(col10 / r * 0.5 - col3), f32(col11 / r * 0.5 - col4))`
+with `r` the f32 at `+0x614` (`0x0067833C..0x006783C8`). The update stores
+there the checker resolution truncated to an integer
+(`0x00679DBB..0x00679DC4`).
+
 When `FocusPointColumn` is at least 0 the update first copies the checker
 pair at checker `+0x08` and `+0x0C` into control `+0x628` and `+0x62C`
 (`0x00679DD6..0x00679DEC`). The piece materialisation `0x006780D0` repeats the
@@ -81,6 +86,36 @@ The direct scale update `0x00673640` is the other writer of `0x012BAAF8`
 `+0x1AC` are the arranged width and height of the control. With the
 constructor values `MinScale` 0.5 and `MaxScale` 1 of the minimap page and no
 zoom, a load stores scale 1 whenever `cover` is at most 1.
+
+## Users of the `mapNavi_data` literal
+
+Three routines push or load the sheet name. STATIC. A byte scan of the file
+finds three ASCII copies of `mapNavi_data`, at `0x00F9ACBC`, `0x00FC252C` and
+`0x00FC253C`, and no UTF-16LE copy. Each literal address has one 32-bit
+reference, the first being the name pointer `0x0126ADCC`, which in turn has
+one reference. A name assembled at run time is outside this scan.
+
+| Routine | Reference | Use |
+| --- | --- | --- |
+| Checker `0x00670210` | literal `0x00FC252C`, pushed at `0x0067032E` | columns for the focus pair and the piece key |
+| `SSDReader` callback `0x006765E0` | literal `0x00FC253C`, pushed at `0x00676640` | the map record, see "Native piece producer" of the base tiles page |
+| `MapMenuSelectPiece` slot 3, `0x005279C0` (vtable `0x00F9D5E0`) | name pointer `0x0126ADCC`, loaded at `0x00527AFA` | row selection in the native piece menu |
+
+An index that ends each function at the next known start attributes the first
+two literals to `0x0066FF30` and `0x00675DD0`. Those are wrong. `0x0066FF30`
+is a dword vector append that returns at `0x0066FF96`, and `0x00675DD0` is the
+tile update of the base tiles page.
+
+`0x005279C0` takes a row index. An index equal to the dword at `+0xA3C` clears
+two vectors and switches the menu (`0x005279F0..0x00527AD4`). Another index,
+while the vector at `+0xA28` is empty, queues a `mapNavi_data` row whose ID is
+the u16 at `+4` of an 8-byte entry of the vector at `+0xA54`. The
+dword list at `+0xA64` maps the index to that entry
+(`0x00527AD9..0x00527B9D`). What fills those vectors was not traced, and a
+retail session that reaches this native menu is UNPROVED.
+
+The world to map transform that uses these columns is on
+[Map world coordinates and marker positions](map-world-coordinates-and-markers.md).
 
 ## Boundary
 

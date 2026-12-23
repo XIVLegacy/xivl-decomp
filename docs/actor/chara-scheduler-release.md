@@ -363,8 +363,8 @@ at `0x00845D60`: state 0 to `0x00845B8B`, 1 to `0x00845AA2`, 2 and 3 to
 4. Each bucket runs front to back. State 1 gets slot 3 and the walk continues.
    State 2 or 3 stops the bucket. A state 0 entry with no earlier state 1 entry
    starts (slot 2), takes state 1 and stops the bucket. A state 0 entry behind a
-   state 1 entry gets `0x0080BCD0` (effect UNKNOWN) instead and stops the
-   bucket.
+   state 1 entry supplies the [chant join](cast-selector-schedulers.md#queue-join)
+   write through `0x0080BCD0` instead and stops the bucket.
 
 With limit 1 this gives:
 
@@ -392,8 +392,9 @@ classes 8 and 9 (`0x0065C360(-1)` to `0x0065AF10`). `0x00844C40(lane)` marks a
 lane ending. Its direct callers are `0x0065AF10` (lanes 8 and 9), the thunk at
 `0x0065B030` (lane 6), `0x0065C470` (lane 6), `0x00665140` (lane 6, then
 `0x0065AF10`) and `0x0066302D` (lane 6, then `0x0065AF10(-1)`). None passes
-lane 5 or 12 to 17. The many callers of `0x0065C470` and `0x00665140` were not
-read, `0x00844EF0` signals a lane through `0x0080BCD0`, and indirect writers of
+lane 5 or 12 to 17.
+[Battle result visibility](battle-result-visibility.md#what-ends-a-queued-result-or-cast-entry)
+lists what reaches them, `0x00844EF0` signals a lane through `0x0080BCD0`, and indirect writers of
 the state dword were not searched exhaustively. Whether movement or combat
 cancels a gesture is UNKNOWN. No timeout was found for class 5 or classes 12 to
 17 in the layers that [loads that do not call
