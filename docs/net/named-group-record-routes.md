@@ -43,7 +43,8 @@ u32 [chat tokens](group-store-transaction.md#chat-tokens)
 (`0x006CC4AE..0x006CC4B7`, calls `0x006CC4FD` and `0x006CC035`). The cited
 manifest layout labels `+0x10` as a u16 name text id and reserved bytes, which
 does not match this read. Whether a group built from a record lists the local
-player, as the token lookup requires, was not traced.
+player, as the token lookup requires, is traced on
+[Named group apply and group chat display type](named-group-apply-and-chat-type.md).
 
 ## Reproduction
 
