@@ -199,8 +199,11 @@ The new hour 8 test is at `0x007E1651` and the stored hour test at
 A guard bit at `0x0134E048` makes the routine seed with 0 only once
 (`0x007E1690..0x007E16AF`). The calls reach the C runtime generator at
 `0x009D5761` and `0x009D576E` (multiplier `0x343FD`, increment `0x269EC3`),
-whose state is per thread. The floats are stored only on that transition, so
-they hold until the next one, one Eorzea day later. The check reads the server
+whose state is per thread. The floats are stored only on that transition and hold
+until `0x007E1600` sees the next one. Regular updates reach it one Eorzea day
+later. A clock set can reach it sooner, and updates more than one Eorzea hour
+apart can skip hour 8. The local clock step adds to `+0x108` directly
+(`0x007E0CED..0x007E0CF3`) and does not roll. The check reads the server
 clock, not the alternate clock.
 
 ## Hour 8 tint target
