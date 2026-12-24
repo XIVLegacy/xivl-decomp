@@ -1150,8 +1150,9 @@ picks.
 
 ## Open items
 
-- The non-footer picks of BirthdayPhase and AppearancePhase, the NamePhase
-  validation result, and the BirthdayPhase preview.
+- The non-footer picks of BirthdayPhase, the NamePhase validation result, and
+  the BirthdayPhase preview. The AppearancePhase picks are on
+  [character creation Appearance menu](../resource/character-creation-appearance-menu.md).
 - Subscriptions that these phases or DecisionPhase add outside
   `0x008D6610`.
 - The MouseMove and GotFocus raisers, and what sets the anchor.

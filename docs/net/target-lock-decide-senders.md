@@ -92,7 +92,7 @@ object is that `TargetElement` (`STATIC`). Slot 6 of that vtable is
 | `+0x7C` | Game object G. Its `+0x174EC` is the send gate receiver of `0x004D6D10`. | STATIC |
 | `+0x80` | Pointer to a holder whose first dword is the decided-target bridge. The helpers `0x00574D90`, `0x00574DA0` and `0x00574DB0` load `[[+0x80]]` and call its vtable `+0x64`, `+0x68` and `+0x6C`. | STATIC |
 | `+0x94` | Pick predicate object, called through vtable `+0x04`. | STATIC |
-| `+0x98` | Value stored from `RaptureCommands.ChangeTargetMode`. Nonzero skips the handler's first block. | STATIC |
+| `+0x98` | Value stored from `RaptureCommands.ChangeTargetMode`. Nonzero skips the handler's first block. The [only sender found](target-command-handler.md#changetargetmode-sender) is a hold key on the alternate master. | STATIC |
 | `+0xA0` | Handler enable byte. Zero makes the handler only forward the event. | STATIC |
 | `+0xA1` | Lock event byte. Nonzero makes the lock builder post event kind 1 through `0x004D7980`. | STATIC |
 | `+0xC0` | Locked identity. `0xC0000000` after an unlock. | STATIC |
@@ -535,7 +535,13 @@ The `_aimCameraTutorial` and `_cancelAimCameraTutorial` registrars at
 `0x004DAF00` and `0x00563920` send the unlock before the select. A clear
 through them emits `0xCC` with `0xC0000000` followed by a `0xCD` for the null
 identity when the cursor had a target (`INFERRED` from the call order and the
-select conditions). The selected removal caller is below.
+select conditions). The select sends `0xCD` only when the target changes and
+`0x004D7430` is true, which means `W +0x17838` is nonzero
+(`0x00562E2E..0x00562E35`, `STATIC`). The s2c `0x000E` and `0x0011` arms zero
+that dword before they reach `0x004DAF00`, so on that path the reset sends
+`0xCC` and no `0xCD`, see
+[logout and title return](logout-and-title-return.md#what-the-target-clear-sends-on-this-path).
+The selected removal caller is below.
 
 ### Character removal
 

@@ -413,7 +413,8 @@ in order for the dword it receives:
 3. Load the dword at self `+0xF8` and call `0x00892FE0`, which returns
    whether the dword at that object `+8` is nonzero. When it is nonzero, the
    id is appended to the vector at self `+0x118` through `0x00723C60` and the
-   handler returns, with no Lua call.
+   handler returns, with no Lua call. See [the word that
+   defers](#the-word-that-defers).
 4. Otherwise return when `0x0057CD30` accepts the id.
 5. Otherwise call Lua `_onReceiveAchievementId` on the receiver with two
    arguments: the id through `0x00585020` and one cell built at
@@ -423,14 +424,91 @@ in order for the dword it receives:
    tag 2 reads) through `0x00583E30`. The second argument is therefore
    `false`.
 
-The popup call therefore happens exactly for the ids `0x0057CE20` accepts,
-with `unlockFlag == false`, when step 3 does not defer. Which ids are
-deferred, and the code that drains the vector at self `+0x118`, are not
-traced. `0x00892FE0` is called with the dword at self `+0xF8`, the first
-dword of a 16 byte member initialized at `0x006F36A9` beside members at
-`+0xE8`, `+0x108` and `+0x118`. That this dword's `+8` word reads nonzero
-only while an iterator over that member is live is INFERRED from the shape
-of the member and is not established.
+The popup call therefore happens at once exactly for the ids `0x0057CE20`
+accepts, with `unlockFlag == false`, when step 3 does not defer. Deferred ids
+are drained as described below.
+
+### The word that defers
+
+STATIC. The MyPlayer `+0xF8` dword holds an object pointer. `0x006E34D7` stores
+there the object built by `0x00895F50` and deletes the previous one through its
+virtual destructor. `0x00892FE0` returns whether that object's dword `+8` is
+nonzero. The object is the PlayerManager of
+[command admission state](command-admission-state.md) and the
+[NpcSay window chain](../event/npcsay-window-chain.md),
+and `+8` is its active Block record. The handler `0x00704430` therefore defers
+exactly while a Block record is active.
+
+STATIC. The vector at MyPlayer `+0x118` (begin `+0x11C`, end `+0x120`) is
+zeroed by the MyPlayer constructor at `0x006F91CB..0x006F91D7`, which installs
+vftable `0x00FD785C` at `0x006F9177`.
+
+### The drain
+
+STATIC. `0x00703970` is the cleanup routine already named in
+[notice widget lifetime](../event/notice-widget-lifetime.md). Its tail (`0x00703A91..0x00703F41`)
+drains the MyPlayer vector. The scan finds five rel32 callers. All five sit
+behind a test that Block record byte `+0x21` is nonzero.
+
+| Call site | Function | Record vtable slot |
+| --- | --- | --- |
+| `0x00893CE4` | `0x00893C80` | `ExecutionClientSideBlockEvent` slot 1 |
+| `0x00893D4A` | `0x00893D00` | `ExecutionClientSideBlockEvent` slot 2 |
+| `0x00893E51` | `0x00893DE0` | `ExecutionServerSideBlockEvent` slot 1 |
+| `0x00893EBA` | `0x00893E70` | `ExecutionServerSideBlockEvent` slot 2 |
+| `0x00893C6C` | `0x00893C10` | no reference to this function found |
+
+`+0x21` is set when the record's activation has run (`0x008962C0` client,
+`0x00892F60` server; [command admission state](command-admission-state.md)). A record that
+ends with `+0x21` zero does not drain. The ids then stay in the vector until a
+later drain.
+
+When the vector is not empty:
+
+1. Choose one id (`0x00703AE0..0x00703B95`). The first id in the vector that is
+   one of 100, 200, 400, 500, 600, 700, 900, 1000, 1200, 1300, 1400, 1500 is
+   chosen with a flag byte of 1. When there is none, the first id is chosen with
+   a flag byte of 0. These twelve values are the set of `0x0057CD30`.
+2. Walk the whole vector (`0x00703BC3..0x00703EF4`). For each element equal to
+   the chosen id, call Lua `_onReceiveAchievementId(id, flag)` (name string
+   `0x00FD4B08`, flag cell built by `0x00748BF0` from the flag byte).
+3. In the same walk, for each element that is not one of the twelve ids, call
+   `0x00771F50` with actor id `0x5FF80001`, category `0x20`, row `0xCF1C` (53020)
+   and the id as the argument (`0x00703E2B..0x00703E6A`).
+4. Erase the vector (`0x00703EF9..0x00703F41`).
+
+So the `unlockFlag` argument is `true` only for a deferred master id. At most
+one popup call is made per drain, apart from duplicate entries of the chosen id.
+
+### The immediate path also sends the row
+
+STATIC. `0x00771F50` is the CharaBase log sink of
+[sendLog sink chain](sendlog-sink-chain.md). The arguments here are the MyPlayer
+object, category `0x20`, a handle built from `0x5FF80001`, text row `0xCF1C`
+and a parameter list built from the id. BL-06 of the
+[battle log line path](../resource/battle-log-line-path.md) shows the same handle value used with this sink.
+
+For an accepted id that is not deferred and not one of the twelve,
+`0x00704430` calls `_onReceiveAchievementId(id, false)` and then, at
+`0x007045DC..0x00704625`, makes the same `0x00771F50` call with actor
+`0x5FF80001` and row `0xCF1C`. A master id that is not deferred returns at
+`0x007044C1` with no call and no row.
+
+| Id | Block record active | Lua call | Row 53020 |
+| --- | --- | --- | --- |
+| accept set | no | now, `false` | now |
+| master | no | none | none |
+| accept set | yes | at drain, only if chosen, `false` | at drain |
+| master | yes | at drain, only if chosen (first master), `true` | none |
+
+INFERRED: `0x5FF80001` is the world master actor, so the call adds a
+`worldMaster` row 53020 line with the achievement id to the log. UNKNOWN: the
+text of row 53020 (not read here) and what category `0x20` selects.
+
+UNKNOWN: how often a Block record ends with `+0x21` zero, or is destroyed
+without slot 1 or 2, while ids are waiting.
+
+### The 0x019B vector
 
 STATIC: the actor dispatch for `0x019B` selects byte-map entry 13 at
 `0x0058D994+(0x019B-0x0135)` and jump-table cell `0x0058D964` (table base

@@ -80,11 +80,52 @@ CharaElement listener compares the auto-run command address
 `0x005852C0` at `0x0058966E`, and sends operation `0x20` at
 `0x00589679..0x0058967D` when admitted.
 
-The submit call can reach the native while the editor still holds
-focus. Whether the editor-focused route visits the selected
-CharaElement before an earlier recipient handles or stops delivery
-remains UNKNOWN. The source and opcode do not establish direct
-delivery to the actor.
+### Typed delivery
+
+The submit call reaches command slot 2 with a null target while the chat
+editor still holds focus. The rows below follow the command from there to the
+CharaElement listener. The tools for these rows are llvm-objdump 23, `zword`,
+direct PE byte scans and decoded forms.
+
+| Observation | Locator | Tier |
+| --- | --- | --- |
+| Only one code compare uses the auto-run object `0x013393F8`. A byte scan finds it at `0x00589663` (CharaElement), `0x00F0D615` (initializer) and `0x00F2FC21` (destructor) only | PE byte scan | STATIC |
+| The CharaElement listener skips its command arms when the handled byte (through event `+0x10`, which points at `+0x19`) is already set. It still calls the base handler | `0x00589497..0x005894A0`, `0x00589687..0x0058968A` | STATIC |
+| Base Executed handler calls the element's attached delegate, then sets the handled byte `+0x19` when the command is in the consumed list. Its own body does not write stop byte `+0x17`. The script form handler sets neither for a script delivery ([who handles Cancel](../input/escape-key-routing.md#who-handles-cancel)) | `0x0091D8F0..0x0091D92B`, `0x0091D870` | STATIC |
+| Slot 65 overrides of `TextBox` (`0x0095A980`), `TextBoxBase` (`0x0092D1F0`), `RaptureTextBox` (`0x0066A3C0`) and `Window` (`0x00926320`) write no `+0x17`. Their handled writes sit in command-specific arms, and none can name the auto-run object (byte scan above). Which of these classes the chat editor is was not traced | llvm-objdump, RTTI | STATIC |
+| `widget/LogWidget.form` and `.sd.form` consumed lists: `RaptureCommands.Chat`, `UILuaCommands.PressEnter`, `ShortCutAction`, `OpenUserMacro`, `ShortCutActionCtrl`, `ShortCutActionAlt`. The common script list does not add the auto-run command ([who handles Cancel](../input/escape-key-routing.md#who-handles-cancel)) | decoded forms | MEASURED |
+| Across all decoded sqwt files only two name `RaptureCommands.MoveCharacterAutoRun`, both in a Window `ConsumedCommand`: `widget/EmoteListWidget.sd.form` and `widget/WItemListWidget.sd.form` | decoded forms | MEASURED |
+| Direct calls to the route enroller `0x0091DFB0`: the selection helper `0x004D7660` at `0x004D76CF` (the selected CharaElement, see [enrollment and global selection](../input/chara-selection-producers.md#enrollment-and-global-selection)), and the constructors of MainElement (`0x0056503C`), CutManagerElement (`0x0056530A`), CameraElement (`0x005665CB`) and TargetElement (`0x00566A37`). MainElement and CutManagerElement use the base slot 65 `0x0091D8F0`. CameraElement `0x00566D10` and TargetElement `0x00565E10` do not compare the auto-run object | direct-call scan, RTTI | STATIC (direct calls only) |
+| Unfocused windows contribute an empty chain. The focused pair is walked first | [null target route](../input/escape-key-routing.md#null-target-route) | STATIC |
+
+#### Interpretation (INFERRED)
+
+- With the chat editor focused, the only window chain walked is the LogWidget
+  chain. No traced part of it consumes the command. No traced recipient sets the
+  stop byte. So the command reaches the CharaElement pair with the handled byte
+  clear. The `PreviewExecuted` stage that precedes `Executed` was not traced for
+  this command.
+- The emote list and item list low-resolution forms consume the command when one
+  of them holds focus. They then block the `R` key too. This is not on the typed
+  route.
+- CharaElement admission in a live route vector was not observed. The inference
+  that it is a recipient rests on its enrollment, its interface bit 1
+  ([interface bit 1](../input/escape-key-routing.md#interface-bit-1)) and the `R` key using
+  the same null-target route.
+
+#### The actor gate still applies
+
+The listener raises actor command `0x20` when the element is the selected one
+(`0x005852C0`, `0x00589669..0x0058967D`). It reads no `RaptureUserControl`
+counter. The `0x20` arm (`0x00662D94..0x00662E04`, see [command arms](#command-arms)) stops an
+active auto-run. It starts one only when the applied movement level
+(`0x007A4860`) is not 0, and not in the camera-mode case that [command arms](#command-arms)
+records.
+
+INFERRED: `/automove` typed while standing still does nothing. It stops a
+running auto-run. It starts auto-run only if the character is moving at the
+moment of submit. Whether a held movement key still moves the character while
+the chat editor has focus is UNKNOWN.
 
 ## Flag routines
 

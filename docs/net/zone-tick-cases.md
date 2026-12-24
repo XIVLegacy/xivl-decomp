@@ -62,14 +62,14 @@ Both cases set owner `+0x3B0` to 1, build a record with opcode `4` and size
 `0x18`, store application dword 0 as zero, leave dword 1 unwritten, send it
 through `FUN_00DAE010` and then call `FUN_00DAE3B0` when the connection
 `+0x70` is set. The next pass of the root takes the `+0x3B0 == 1` branch
-(`FUN_004E14B0`, `FUN_004DF4F0`) instead of the receive loop, whose bodies
-were not read.
+(`FUN_004E14B0`, `FUN_004DF4F0`) instead of the receive loop. Both bodies are
+on [logout and title return](logout-and-title-return.md#module-teardown-0x004e14b0-and-0x004df4f0).
 
 ## Limits
 
 `FUN_00DAE3B0` is the channel manager tick. It calls the connection manager
 pump `0x00DB7E50`, which is described in
 [zone link keepalive and failure](zone-link-keepalive.md#ping-and-pong).
-Whether the opcode `4` record leaves the socket during that call, the `+0x3B0`
-teardown bodies remain unestablished.
+Whether the opcode `4` record leaves the socket during that call remains
+unestablished.
 No server policy, countdown or retail timing of the teardown follows.

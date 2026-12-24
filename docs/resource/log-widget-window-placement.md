@@ -159,8 +159,8 @@ loads number in completion order (`INFERRED`).
 `0x0066EFD0` returns at once when `+0x04`, `+0x08` or `+0x0C` is null, when
 `+0x10` is negative, or when byte `+0x14` of the `+0x0C` object is 0
 (`0x0066EFD6` to `0x0066F004`, `STATIC`). A matched window whose numbered name
-is missing from the table therefore gets no placement. What the `+0x0C` byte
-records is `UNKNOWN`.
+is missing from the table therefore gets no placement. The byte is the UI store
+gate, see [window position persistence](window-position-persistence.md#gate-byte).
 
 It then caches the window's startup alignments `+0x3C9` and `+0x3CB`, `Top`
 `+0x384`, `Left` `+0x37C`, `Width` `+0x1C4` and `Height` `+0x1BC`. For a
@@ -198,7 +198,8 @@ and `y` to the `Left` setter, and passes `w` and `h` to `Width` and `Height`,
 with 0 replaced by -2e7 (`0x00FC17A0`) (`0x0066F0BF` to `0x0066F175`,
 `STATIC`). The key letters are swapped against the axes. A later comparison
 (`0x0066F1ED` to `0x0066F225`) can call the apply routine again with the cached
-default (`STATIC`). Its inputs were not traced.
+default (`STATIC`). Its inputs, the writer of the records and the save triggers
+are on [window position persistence](window-position-persistence.md).
 
 ## Startup conversion
 
@@ -353,7 +354,8 @@ Window through its ordinary Left/Top arrange path. This composition
 requires the retained Desktop attachment and completed startup conversion.
 A press on a child is not enough. The exact physical hit, current geometry and scale,
 callback and arrange cadence, edge correction, lost-preference cleanup,
-final pixels and persistence remain UNKNOWN. No fixed scale of 1,
+final pixels remain UNKNOWN. Saving is recorded on
+[window position persistence](window-position-persistence.md). No fixed scale of 1,
 physical title hit or saved-position write is inferred.
 
 ## Collapsed size branch
@@ -405,13 +407,11 @@ values, so it does not support the numbers.
 
 ## Open
 
-- Whether the `+0x0C` byte that `0x0066EFD0` tests is set when the desktop
+- Whether the UI store gate byte that `0x0066EFD0` tests is set when the desktop
   widgets load. If it is not, the second window stays on the first at height
   232.
 - Whether the two loads always complete in creation order, and whether the
   completion handler fires once per load.
-- The inputs of the comparison that can reapply the cached default after a
-  saved position.
 - How later parent resizes or scale changes move the windows.
 - The roles of the cell flag bits that the arrange tests.
 - Whether the desktop arranges a Hidden window on every frame.

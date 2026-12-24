@@ -154,7 +154,9 @@ STATIC. For a delivered result on this BootupManager, `0x006B2710` reads
 the row argument. Rows 15000 through 15002 take
 `0x006B27F7..0x006B2803 -> 0x006B2830`, returning directly. The row alone
 determines this branch. The external continuation after a 15001 result
-remains open, including the title and process lifetime. Other ErrorBase
+remains open, including the title and process lifetime.
+[Logout and title return](logout-and-title-return.md#error-15001) narrows it for
+details 1006 and 1010. Other ErrorBase
 implementations have different virtual recipients. The classification of a
 lobby `s2c 0x0002` failure is in
 [lobby reply errors](lobby-reply-error-classification.md).
@@ -210,7 +212,8 @@ consumer of M `+0x84`, distinct from a BootupManager phase continuation.
 
 UNKNOWN. The request or retained-menu lifecycle that connects dismissal of
 the 15001 dialog to a subsequent title presentation or process end remains
-unjoined. A separate trace is needed for the resulting retained-menu lifetime.
+unjoined at run time, see
+[error 15001](logout-and-title-return.md#error-15001). A separate trace is needed for the resulting retained-menu lifetime.
 
 ## Error text suffix
 

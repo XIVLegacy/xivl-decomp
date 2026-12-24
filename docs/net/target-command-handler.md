@@ -99,7 +99,9 @@ gesture is the text after `=` in strings of the form `[@KeyName$=gesture]` or
 | 250 | `LeftClick` | `RaptureCommands.ChangeTargetMouseCursor` | none |
 | 251 | `LeftClick` | `ApplicationCommands.MoveFocus` | none |
 
-No row of the sheet names `RaptureCommands.ChangeTargetMode` (`STATIC`).
+No row of the sheet names `RaptureCommands.ChangeTargetMode` (`STATIC`). The
+[ChangeTargetMode sender](#changetargetmode-sender) is the key sheet of the
+alternate master.
 Loader table `0x00FA19F4` maps index 0 to 4 onto columns 3, 12, 13, 14 and 15,
 as the
 [movement command origin](../input/player-movement-command-origin.md#parsed-targets-and-installed-groups)
@@ -464,6 +466,151 @@ same actor
 (`xivl-captures:studies/c2s-battle-engage-order/README.md`, section
 "Findings", `MEASURED`).
 
+## ChangeTargetMode sender
+
+Tools for this section are llvm-objdump 23 (instructions), zword (string and
+caller index), Python `struct` (PE bytes, RTTI, byte scans and a direct call
+scan), `xivl-client-scripts:tools/retail_script.py` with unluac 2025-12-23
+(scripts) and `xivl-tools:tools/blowfish.py` (sqwt files). `MEASURED` rows are
+CSV values checked against the install resources.
+
+The only sender found is the key sheet of the alternate master `0x27950000`.
+It is a hold key, default `F11`. It is not the enemy or party target mode
+switch. That switch is script code behind `UILuaCommands.ChangeTargetCircle*`.
+On master `0x01030000`, `key_config` and `key_config3` row 111 give `F11` to
+`UILuaCommands.NearestPC` instead (MEASURED). Its effect was not traced.
+
+### Alternate-master rows (MEASURED)
+
+Source: `key_config(2).csv`, SHA-256
+`a9ee3cca6812c818fe4fb0ab1b46231bab2394a4de31518b0306149fd54f8731`
+(matches `xivl-client-data:manifests/tables.json`). It is the decode of data
+`0x2795008F`, `data/27/95/00/8F.DAT`, SHA-256
+`60a2de8b8212304b3136eac93542c26699c65a64e52ab23cbd620e8e7bdb3999`
+([movement binding rows](https://github.com/XIVLegacy/xivl-client-data/blob/main/docs/movement-binding-rows.md)).
+
+| Row | Column 3 | Column 5 | Column 8 | Column 9 | Column 10 |
+| ---: | --- | ---: | --- | ---: | --- |
+| 51 | `[@KeyCharaLockOn1=F11]` | 0 | `RaptureCommands.ChangeTargetMode` | 1 | `1` |
+| 52 | `[@KeyCharaLockOn1=F11]` | 1 | `RaptureCommands.ChangeTargetMode` | 1 | `0` |
+| 53 | `[@KeyCharaLockOn2=]` | 0 | `RaptureCommands.ChangeTargetMode` | 1 | `1` |
+| 54 | `[@KeyCharaLockOn2=]` | 1 | `RaptureCommands.ChangeTargetMode` | 1 | `0` |
+
+The label cells of rows 51 and 53 read as "target a nearby character"
+(Japanese).
+
+### Column 5 emits `IsUp` (STATIC)
+
+The markup generator `0x0054F340` compares the entry copy of column 5 with 1 at
+`0x0054F469` (`cmp dword ptr [ebp+0xb8], 1`, entry base `ebp+8`, entry field
+`+0xB0`). On equality it appends the literal `IsUp="True" ` (`0x00FA1A78`) at
+`0x0054F472..0x0054F47E`. Parameter kind 1 appends
+`CommandParameter="%d"` (`0x00551CFE..0x00551D32`, format at `0x00FA1D80`).
+
+INFERRED from the attribute name: rows 52 and 54 are the release bindings, so
+the hold sends 1 on press and 0 on release. The key matcher that reads `IsUp`
+was not traced. The join of row to entry field is the one in
+[configuration text and substitutions](../input/player-movement-command-origin.md#configuration-text-and-substitutions).
+
+### No other sender found
+
+| Search | Result | Tier |
+| --- | --- | --- |
+| Little-endian scan of the exe for the command object `0x0133A078` | Three hits: handler compare `0x00565E42`, initializer `0x00F0E015`, exit destructor `0x00F2FD61` | STATIC |
+| Same scan for the two name literals `0x00FA21A8` and `0x00FA817C` | `0x0054E637` (registrar, below) and `0x00F0DFFA` (initializer). A third byte match at `0x007D1B4A` is inside instructions `add eax, 0x7c` / `cmp edx, 0x400`, not a reference | STATIC |
+| `0x0054E636` | Pushes the name into the `RaptureUserControl` group 2 membership list ([s2c 0x0193 native state](s2c-0193-native-state.md)). It does not send | STATIC |
+| 2671 decoded Lua chunks, plain bytes | No chunk holds `ChangeTargetMode` | MEASURED |
+| 1317 decoded `client/sqwt` files | No file holds `ChangeTargetMode` | MEASURED |
+| All install files (ripgrep), plain, UTF-16LE and XOR `0x73` | Only `ffxivgame.exe`, `ffxivboot.exe` (plain) and `data/27/95/00/8F.DAT` (XOR `0x73`) | MEASURED |
+| `key_config`, `key_config2`, `key_config3` of master `0x01030000` | No row | MEASURED |
+
+The install scan does not read compressed or otherwise encoded content. A name built at run time from parts is
+not excluded.
+
+The alternate master is chosen only when the startup configuration value
+`[2,8]` is 4, 5 or 6 ([named source result and row blocks](../input/player-movement-command-origin.md)). Which shipped install holds such a value is
+UNKNOWN. A client on master `0x01030000` has no traced way to send the command
+(INFERRED from the searches above).
+
+### What the hold does
+
+| Observation | Locator | Tier |
+| --- | --- | --- |
+| The handler stores event `+0x7C` at state `+0x98`. The handler `this` is the object plus 8, so the instruction reads `[esi+0x90]`. Offsets here are object offsets | `0x00565E48..0x00565E4B` | STATIC |
+| The handler reaches that store only with the event handled byte clear, a cursor at `+0xB4` and a nonzero byte at `+0xA0` | `0x00565E15..0x00565E39` | STATIC |
+| Release (parameter 0) enters the first block, which stores kind 1 at `+0x9C` and matches no other arm | `0x00565E5F..0x00565F2E` | STATIC |
+| Nonzero `+0x98` skips the first block, so cycle, lock, Escape and click commands do nothing. `MoveFocus` 9 (Enter decide) still runs | `0x00565E51..0x00565E59` | STATIC |
+| Slot 6, the per-frame update, runs when `+0x98` equals 1 and `+0xB8` is not negative. It calls `0x004DA4A0(state+0x94, 0)` and passes the result, null included, to select `0x00562D30` | `0x00563E70..0x00563E9E` | STATIC |
+| Walk mode 0 has no facing cone. The smallest distance wins | [nearest](target-cycle-and-pick.md#nearest) | STATIC |
+| The constructor stores 0 at `+0x98` and `+0x9C` | `0x00566915`, `0x0056691B` | STATIC |
+
+INFERRED: while `F11` is held, the current cursor follows the nearest candidate
+that the predicate accepts, every frame. Release leaves the last selection in
+place, because no traced code restores the earlier target. The predicate sees
+the kind last stored at `+0x9C`.
+
+### The target mode switch that moves the enemy and party rings
+
+This is `work.targetMode` in `DesktopWidget`. It does not use
+`ChangeTargetMode`. The sheet rows are MEASURED (CSV values, checked against
+the install resources). The script arms come from a decompiled chunk, so their
+control flow is INFERRED.
+
+| Sheet | Row | Default gesture | Command (`UILuaCommands.`) |
+| --- | ---: | --- | --- |
+| `key_config` | 85 | `Down` | `ChangeTargetCircleNext` |
+| `key_config` | 87 | `Up` | `ChangeTargetCirclePrev` |
+| `key_config3` | 85 | `NumPad1` | `ChangeTargetCircleNext` |
+| `key_config3` | 87 | `NumPad7` | `ChangeTargetCirclePrev` |
+| `key_config2` | 54, 56 | `Up`, `Down` | `ChangeTargetCirclePrev`, `Next` |
+| `key_config2` | 53, 55 | `LUp`, `LDown` (pad) | `ChangeTargetCirclePrev`, `Next` |
+| `key_config2` | 6 to 9 | `L1+RUp`, `L1+RLeft`, `L1+RRight`, `L1+RDown` (pad) | `ChangeTargetCircleAll`, `Player`, `Party`, `Enemy` |
+| `key_config`, `3` | 223 to 226 | `L1+RUp`, `L1+RDown`, `L1+RRight`, `L1+RLeft` (pad) | `ChangeTargetCircleAll`, `Enemy`, `Party`, `Player` |
+| `key_config`, `3` | 237, 238 | `LUp`, `LDown` (pad) | `ChangeTargetCirclePrev`, `Next` |
+
+CSV SHA-256: `key_config`
+`9e98035b2775a07f17df82ce391e95f89b1d900e993279135ca78f50a6105c1b`,
+`key_config2`
+`f191bc788357696c7dab42011742ee28d396c57ef3d40e9188facb6690816183`,
+`key_config3`
+`70c0b0db86e3ad11abcdc45e301ff601174ffc2b6ea38bca80d9729415419773`.
+
+No keyboard row names `All`, `Enemy`, `Party` or `Player`.
+
+The live sheet is `key_config`, or `key_config2` when `input_mode` is 1. No
+traced path selects `key_config3` as the live sheet; the keyboard Type B reset
+gathers substitution defaults from it
+([sheet selector](../input/escape-key-routing.md#sheet-selector)).
+
+Script (connector chunk SHA-256
+`685a0a6dda2d4ae6fe06a9c684e57efd7e819938e145cb1a4a65df56555bd621`):
+
+- `processUICommandEvent` returns early when `work.mode` is 1 or less, when the
+  sender argument is not `_widget`, when `work.lockUserControl` is set, and, for
+  these commands, when `work.tutorialFlag` is true.
+- `Prev` calls `changeTargetMode(false)`, `Next` calls `changeTargetMode(true)`.
+  These arms precede the sub-target return.
+- `changeTargetMode`: in sub-target selection it changes the party target. With
+  a lock-on target it returns. When work 13 (`target_type`, default 0) is not 1
+  it calls `changeTargetOnlyPartyMember(direction)` and does not change the
+  mode. With work 13 equal to 1 it steps modes 1 to 4 to the next valid one.
+- `All`, `Player`, `Party`, `Enemy` call `targetModeShortCut(1..4)`. It returns
+  unless work 13 is 0, no sub-target selection is active and there is no
+  lock-on target.
+- `isValidTargetMode`: 4 always, 1 when work 13 is not 1, 3 when in a party, 2
+  never. So the `Player` chord changes nothing.
+- `getDefaultTargetMode` returns 2 when work 13 is 1, else 1.
+
+Consequence (INFERRED): at work 13 = 0 (the default), the only one of these
+commands that changes the mode is a pad chord. `Next` and `Prev` cycle party
+members. At work 13 = 1 (operation type B on the target config widget, not the
+keyboard Type B reset), the mode starts at 2 and `Next` and `Prev` move it to
+Enemy (4) or, in a party, Party (3). At work 13 = 2 neither path changes the
+mode.
+
+UNKNOWN: `Up` and `Down` also carry `ApplicationCommands.MoveFocus` and
+`PushSlot*` rows. Which row wins for one key event was not traced.
+
 ## Open
 
 - The native copy of a `key_config` parameter into event `+0x7C`.
@@ -472,7 +619,10 @@ same actor
 - Which of rows 10, 11 and 12 handles an `Enter` event first.
 - The open inputs of the candidate rules and the pick, listed under
   [target cycle and click pick](target-cycle-and-pick.md#open).
-- The sender of `RaptureCommands.ChangeTargetMode`.
+- Which traced route delivers rows 51 to 54 to the handler, whether the key
+  matcher reads `IsUp`, and which shipped install selects the alternate master.
+- Which row wins when `Up` or `Down` also carries `MoveFocus` and `PushSlot`
+  rows.
 
 ## Reproduction
 

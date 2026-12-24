@@ -103,10 +103,27 @@ Then:
 | `0x2C` | `[this+0x420]` nonzero | `0x0055E630` on that object with `[[this+0x17438]+0x30C]` and 1 |
 | `0x81` | `[this+0x420]` nonzero | `0x0055E5D0` on that object |
 
-The element registry table lists the screenshot element at container `+0x4D4`
-(getter `0x004D7360`), not `+0x420`. The object at `+0x420` is called the
-screenshot element below because the three callees use the offsets of
-`0x005614B0` (an INFERRED join, see the list at the end).
+STATIC. `0x00F911BC` is a `RaptureElementContainer` vtable whose
+complete-object locator gives offset `0xB4`. So `this` in `0x004D8600` is
+`container + 0xB4`.
+
+| `this` offset | Container offset | Object |
+| ---: | ---: | --- |
+| `+0x420` | `+0x4D4` | The screenshot element (registry selector `0x0C`, getter `0x004D7360`) |
+| `+0x44C` | `+0x500` | The dword at context `+0x500`, see the [keyboard-only tutorial test](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/talk-native-contract.md#keyboard-only-tutorial-test) |
+| `+0x17438` | `+0x174EC` | The `NetworkModule`, see [cast timing clock](../actor/cast-timing-clock.md) |
+
+The `+0x500` dword is zeroed by the container constructor (`0x004DC031`) and
+written by the setter `0x004D7230`. The cited contract describes its refresh
+from property `0x0007A122`. Its value in ordinary play was not observed, and the
+meaning of the property is UNKNOWN.
+
+STATIC. The key is held, not toggled. Preview key up `0x004D8670` (slot 35 of
+`0x00F911BC`) handles code `0x81` by calling `0x0055E600`, the exit request
+(`0x004D868F..0x004D86A2`), under the same handled byte and `+0x44C` tests as
+key down. Scroll Lock down requests entry and Scroll Lock up requests exit. The
+window procedure posts no second down record while the key is held (state bit 0
+of table `0x01378144`, `0x00D31878..0x00D3188F`).
 
 ## Element request state
 
@@ -123,7 +140,7 @@ STATIC. Bytes of the element, all in the callees named:
 | `+0x1A4`, `+0x1A8` | `0x0055E630` | Remaining count and count, the second argument |
 | `+0x1AC` | `0x005614B0` | Stamp of the last capture sent |
 | `+0x198`, `+0x19C` | `0x0055E630`, `0x005614B0` | Remaining wait as a 64-bit value in milliseconds, 1000 after a counted shot |
-| `+0x190`, `+0x194` | `0x0055E630`, `0x005614B0` | Last tick, `[o+0x30C]*1000+[o+0x310]` of the object at `[container+0x174EC]` |
+| `+0x190`, `+0x194` | `0x0055E630`, `0x005614B0` | Last tick, `[o+0x30C]*1000+[o+0x310]` of the `NetworkModule` at `[container+0x174EC]` |
 
 Both mode methods and the capture request return without effect while `+0x1B4`
 is 1 or `+0x1A4` is nonzero (`0x0055E5D2..0x0055E5E1`, `0x0055E602..0x0055E612`,
@@ -157,8 +174,13 @@ Served requests, in the order of the update:
    pass. A request in which the mode is not active sends nothing and ends the
    same way.
 
-`0x0090ED80` stores its argument in byte `0x012DFA64` and calls `0x0090EBC0` and
-`0x0093C2A0`. Its consumers were not traced.
+`0x0090ED80` stores its argument in byte `0x012DFA64` and hides or shows the
+mouse cursor, see [what the mode hides](#what-the-mode-hides).
+
+A capture also ends the mode. The key passes a count of 1, and the update then
+calls the exit request `0x0055E600` (`0x00561A8B..0x00561ADF`). So one hold of
+Scroll Lock gives at most one picture. The next one needs a new press. The exit
+request is ignored while a capture count is pending (`0x0055E60C`).
 
 The event method `0x00561440` handles only event 2 and sets `+0x1B0` for a true byte or `+0x1B1` for
 a false byte under the same two gates. Its producers are untraced ([async
@@ -179,8 +201,8 @@ order (`0x00561807..0x0056183D`), copied into the payload. The cells of rows
 100109 and 100110 are a copyright sign and a company rights notice in the
 English and Japanese tables. Row 1607 is the chat lead below. The payload
 reaches actor method `0x00610620` (command 0), which stores its flag byte at
-actor `+0x251` and its string at `+0x1E8`. Where the actor draws that string is
-untraced.
+actor `+0x251` and its string at `+0x1E8`. The draw is on
+[the overlay string](#the-overlay-string-in-the-picture).
 
 ## Shot send, chat line and sound
 
@@ -201,6 +223,21 @@ from the getters `0x004B6BE0` and `0x004B6C10` (`0x004B2EAE`, `0x004B300C`,
 records the Screenshot Directory edit and its default
 `<Personal>\My Games\FINAL FANTASY XIV[ LATEST]\screenshots`. The join from that
 edit to these two strings is INFERRED.
+
+## File number
+
+STATIC. `0x004D8600` passes `[[this+0x17438]+0x30C]` as the stamp
+(`0x004D8631..0x004D8640`). `NetworkModule+0x30C` is the low dword of the whole
+seconds of the server synced clock. The shot payload is
+`stamp + (count - remaining)` (`0x005619A9..0x005619BE`). The key passes a count
+of 1, so the number is the stamp. The file is `FFXIV_<seconds>.jpg`.
+
+The element skips a shot whose stamp equals the last sent stamp (`+0x1AC`,
+`0x0056199D..0x005619A3`). A second capture in the same clock second sends no
+shot, plays no sound and writes no chat line. It still ends the mode.
+
+INFERRED. The seconds are Unix seconds, as the
+[cast timing clock](../actor/cast-timing-clock.md) page records.
 
 ## Actor and the file
 
@@ -232,6 +269,75 @@ value is popped (`0x0061CCC4`).
 `D3DXSaveSurfaceToFileW` (`0x009FC768`, whole surface, no palette, no rectangle).
 Its only caller passes 2. The file is a JPEG of the whole back buffer.
 
+## What the mode hides
+
+### The mouse cursor
+
+STATIC. `0x0090ED80(flag)` stores byte `0x012DFA64`, calls `0x0090EBC0` with the
+flag, and sets the visibility of the child at `+0x2A4` of the object at
+`[0x013569C4]` through the Visibility setter `0x0093C2A0` (2 Visible, 0
+Collapsed). The child is Visible only when byte `0x013569C9` and the flag are
+both nonzero. The parent object is built by `0x0090F010` and stored at
+`0x0090F2D5`. Its vtable `0x0106808C` is `Sqwt::Input::MouseElement`. The enter
+path passes 0 (`0x00561756`) and the exit path passes 1 (`0x005616C8`).
+
+With byte `0x013569C9` nonzero (software cursor), `0x0090EBC0` sets the object
+itself Visible or Collapsed from the flag. With the byte zero it collapses the
+object for a zero flag and calls the function pointer at `0x013569CC`. Startup
+`0x0040192D` stores `0x004016D0` there, which calls `SetCursor` with null for a
+zero flag. So the mode hides the cursor in both cursor modes. The camera mouse
+handlers also call `0x0090ED80` (`0x0055CC1A`, `0x0055CC77`, `0x0055CCC2`,
+`0x0055CD5B`).
+
+### The 2D window tree
+
+STATIC. `0x007F8CB0(flag)` stores byte `0x0134E069`. Its readers are two methods
+of `Application::Scene::Actor::Window::WindowActor` (vtable `0x00FF1CC4`):
+
+| Method | Site | With the byte set and bit `0x10` of actor `+0x1BC` clear |
+| --- | --- | --- |
+| Slot 136, thunk `0x007F9D90` to `0x007F9740` | `0x007F9802` | Returns false without the time update `0x008CE7D0` |
+| Slot 139, `0x007F99D0`, profile string `WindowActor::OnDraw` | `0x007F9A29` | Jumps to the end without drawing the trees at `+0x1A4` and `+0x1A8` |
+
+Slot 139 draws only for the instance at `0x0134E06C`, the first `WindowActor`
+constructed (`0x007F96C4`).
+
+The constructor clears the low ten bits of `+0x1BC` (`0x007F9684`). The one
+traced later store is actor command `0x1B` (`0x007FA357..0x007FA368`), which
+replaces those ten bits from the payload. The one located sender of a 4 byte
+command `0x1B` through `0x004D7980` is `0x0055C940`, which has no direct call
+and no dword reference in the image.
+
+INFERRED. In screenshot mode the screen 2D UI is not drawn, so the picture holds
+no HUD. This assumes the first `WindowActor` is the screen UI and that its bit
+`0x10` stays clear. It also assumes that no other path draws it. Slot 138
+(`0x007F99B0`) of the same class reaches `0x008CD700` on `+0x1A4` through
+`0x007F9890` without testing the byte. Whether that call draws is UNKNOWN.
+
+UNKNOWN. Whether nameplates or other plates in the world stay in the picture.
+The effect of the writes to `+0x1F8` and `+0x1FC` of `[[actor+0x118]+0x6C]`,
+which the actor state machine makes beside the flag (bit 0 cleared, bit 1 set,
+byte `+0x1FC` = 0 while the mode is on).
+
+## The overlay string in the picture
+
+STATIC. `Application::Scene::SceneThreadImpl` (vtable `0x00F931D4`) slot 20
+(`0x004E8900`) calls `0x00610510` at `0x004E8944`. Its slot 35 (`0x004E8D40`)
+calls the capture state machine `0x0061C9A0` at `0x004E8FAA`. Both take the
+object pointer from the same `+0x80` field (`0x0060B360` returns `+0x10`). The
+order of the two slots in a frame was not traced.
+
+`0x00610510` acts only in actor states 3, 4 and 5 (`0x00610536..0x00610549`). It
+draws the string at actor `+0x1E8` through the object at `+0x138` with colour
+floats ending in 1.0, at x = 15.0 (`0x00FB7D48`) and y =
+`[[[0x01329428]+0x150]+8]` minus 19.0 (`0x00FB7D40`). The position is computed
+once and cached at `0x0133DE54`. Nothing in it tests byte `0x0134E069`.
+
+INFERRED. The `[...]+8` value is the screen height, so the copyright line sits
+near the lower left corner. It is part of the saved back buffer if slot 20 has
+drawn into that buffer when slot 35 saves it. The two state steps before state 5
+would let frames without UI reach the back buffer first.
+
 ## Unproved links
 
 INFERRED or UNKNOWN. No client ran. A faithful key to file route holds all of
@@ -243,16 +349,12 @@ these.
    ([routed key down and up](keyboard-movement-bindings.md#routed-key-down-and-key-up)).
    The value of that bit on the desktop root is untraced, and with it clear the
    two keys never reach their cases.
-2. UNKNOWN. What `[container+0x44C]` is and its value in ordinary play.
-3. INFERRED. That `[container+0x420]` is the screenshot element and is nonnull in
-   play, since the element registry table gives `+0x4D4` for it.
-4. UNKNOWN. What the object at `[container+0x17438]` is, so what number the
-   file name carries. The element time object at `[container+0x174EC]` is a
-   different pointer, and the overlay year converts its seconds with a local
-   time call.
-5. UNKNOWN. The consumers of byte `0x012DFA64` and byte `0x0134E069` (the flag
-   written by `0x007F8CB0`) and of the object bytes `+0x1F8` and `+0x1FC`, so
-   what the mode hides and where the actor draws its overlay string.
+2. UNKNOWN. The value in ordinary play of the context `+0x500` dword, which
+   `0x004D8600` tests at `this+0x44C`.
+3. INFERRED. That the screenshot element registry slot is nonnull in play.
+4. INFERRED. That the server synced seconds of the file name are Unix seconds.
+5. INFERRED. That screenshot mode leaves no HUD in the picture. UNKNOWN: what
+   the writes to `+0x1F8` and `+0x1FC` do.
 6. INFERRED. That element commands 0 and 1 through `0x004D7980` reach actor slot
    157 as commands 0 and 1.
 7. INFERRED. That `0x0132CCF8` and `0x0132CD50` are the configured screenshot
@@ -260,8 +362,8 @@ these.
 8. UNKNOWN. What opens `ScreenShotWidget` and what answers its Button command,
    since the container handler skips the command object and no other native
    reference exists.
-9. UNKNOWN. What `0x0041BB60` captures on the shipped renderer when the UI is
-   hidden, and whether the back buffer holds the overlay string.
+9. UNKNOWN. What `0x0041BB60` captures on the shipped renderer. No run confirms
+   the picture content.
 
 Nothing records a second key bound to the command, a chat command or a menu row
 for the screenshot. The window menu bar builder `0x004023F0` fills a menu item
@@ -275,6 +377,6 @@ between the item and that value was not traced.
 Verify the pinned executable and read each cited range with LLVM objdump. Read
 the table at `0x0130E1C8` for entries `0x2C` and `0x91`, the literals at
 `0x00FB7148..0x00FB7168` and `0x00FA3468..0x00FA3490`, and the vtable cells
-`0x00FA4C20`, `0x00FB8D80` and `0x00F911BC` slots 35 to 37 and 65. Count the
+`0x00FA4C20`, `0x00FB8D80`, `0x00FF1CC4` and `0x00F911BC` slots 35 to 37 and 65. Count the
 `key_config` rows and search their command cells and gesture cells for the names
 above. The checks are static.

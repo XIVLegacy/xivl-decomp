@@ -153,8 +153,10 @@ sets byte W `+0x504`. That byte makes the
 [container step](rapture-walk-gate-state.md#byte-0x504) return 0.
 
 INFERRED: `0x000E` is logout, which leaves the zone and connects to the lobby
-again. `0x0011` is quit, which leaves the zone and ends the client. Which screen
-mode 1 shows after the connection is UNKNOWN.
+again. `0x0011` is quit, which leaves the zone and ends the client. The teardown
+order and what mode 1 does after the connection are on
+[logout and title return](logout-and-title-return.md). Which screen holds focus
+afterwards is UNKNOWN.
 
 STATIC. The loop arm, shared by both, sends Map serverbound `0x0004` and tears
 the link down on the next pass

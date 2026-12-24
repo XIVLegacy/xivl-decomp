@@ -103,9 +103,11 @@ handler.
   (`0x00921BE0`) and applies `0x0066EA50`, which writes Top to -1.0, the
   startup alignments, Width, Height, Top and Left from the entry's cached
   default values. The saved-position slots are described under
-  [Saved position](log-widget-window-placement.md#saved-position). INFERRED:
-  the registration at `0x004B6C60` returns the saved slots to their default of
-  -1, so a later load uses the cached defaults.
+  [Saved position](log-widget-window-placement.md#saved-position). STATIC: the
+  registrar `0x00443CF0` stores the default argument into the value field
+  `+0x60` (`0x00443D32`), and `0x004B6C60` passes -1, so the saved slots return
+  to -1. A later load then uses the cached defaults, see
+  [window position persistence](window-position-persistence.md#reset).
 - `RaptureCommands.SizeUp` and `RaptureCommands.SizeNormal` are the literals
   at `0x00FCF71C` and `0x00FCF6E4`. Their only reference is the update routine
   `0x006A3560`, a virtual slot of `Application::Main::Element::Chara::NamePlate`

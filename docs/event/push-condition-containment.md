@@ -32,7 +32,7 @@ status apply and reaction matching are on
 | Names beginning `_!` or `_@` start no event. `_@` also moves the player back out | STATIC for the calls, INFERRED that event `0x37` relocates | [Reserved name prefixes](#reserved-name-prefixes) |
 | Trigger box enter and leave come from MapObjectForChara slot 5 | STATIC for the chain, INFERRED that layout trigger volumes feed it | [Trigger box](#trigger-box) |
 | The start request reaches the server as `0x012D` through the Lua push callback | INFERRED, the script step is not native | [What is sent](#what-is-sent) |
-| What posts the map object command with box name and actor key | UNPROVED | [Open](#open) |
+| `MapObjectManager` posts the map object command with box name and actor key | STATIC, INFERRED that it crosses the queue unchanged | [Trigger box producer](trigger-box-volume-and-producer.md#the-listener-that-posts-the-map-command) |
 
 ## Shape slots
 
@@ -196,8 +196,8 @@ MapObjectForChara at element `+0xB2C` (`0x0075C7D0`, `0x0058BF60`,
 [Trigger-box reactions](trigger-box-reactions.md#the-push-condition-behind-the-receivers)
 reads as layout selector and instance (INFERRED there). The vtable is
 `0x00FA7C8C` and its base is `MapObjectListener`. The volume is therefore
-expected to come from that layout instance (INFERRED, the volume data and the
-test were not reached).
+expected to come from that layout instance. The volume and the contact test are
+on [trigger box volume and producer](trigger-box-volume-and-producer.md#volume).
 
 Slot 5 of that vtable, `0x007949D0`, takes a kind, an actor key and a name
 pointer. A map command arm (`0x0059D543..0x0059D559`) supplies them from
@@ -234,8 +234,9 @@ behaviour). That native is `0x006E9660`: it looks the name up in actor
 
 ## Open
 
-- What posts the map command of the trigger box arm, the meaning of kinds 1, 3
-  and 4, and the box volume and its player test.
+- Which actor bodies contact a trigger box. The volume, the meaning of kinds 1
+  to 4 and the sender of the map command are on
+  [trigger box volume and producer](trigger-box-volume-and-producer.md).
 - The path from `_onPushRequest` to a sent message.
 - When the element update is skipped.
 - Whether the holder still has a LuaActorImpl when the destructor edge pass
