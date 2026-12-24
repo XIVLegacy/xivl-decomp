@@ -131,8 +131,10 @@ Consumers are `LobbyLoginOperation::onRecv` at `0x00DA9EC0` for `0x000C` and
 `0x01F5`, `ServiceLoginOperation::onRecv` at `0x00DAA9F0` for `0x000D`,
 `0x0015`, `0x0016` and `0x0017`, `GameLoginOperation::onRecv` at `0x00DAA950`
 for `0x000F`, and `CharaMakeOperation::onRecv` at `0x00DAAC30` for `0x000E`,
-`0x0010` and `0x0017`. Opcode `0x0002` has no consumer found. The lobby error
-consumers are on `0x01F5`: `0x00DA9EC0` (compare at `0x00DA9ED7`) and the
+`0x0010` and `0x0017`. Opcode `0x0002` has no consumer found. The consumers of
+`0x01F5`, whose fields are on
+[Lobby login 0x01F5 fields](resolved-payload-fields.md#lobby-s2c-0x01f5), are
+`0x00DA9EC0` (compare at `0x00DA9ED7`) and the
 global handler `0x004E2850`, whose `cmp word [edi+2],0x1F5` is at `0x004E2BDE`.
 That handler reads the connection queue at `[esi+0x390]`, and the lobby identity
 of that queue is INFERRED from the co-located lobby builders.

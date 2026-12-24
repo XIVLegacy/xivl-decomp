@@ -25,8 +25,7 @@ STATIC.
 | `+0x0C` | NUL terminated string | Host |
 
 Two consumers read it. Their names are from
-[Client opcode handling bounds](opcode-handling-bounds.md#lobby), which groups
-them under lobby errors. The fields read here name a ticket, a port and a host.
+[Client opcode handling bounds](opcode-handling-bounds.md#lobby).
 
 | Consumer | Behavior |
 |---|---|
