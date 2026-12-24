@@ -126,8 +126,6 @@ conditions.
 
 - Whether a retail capture holds a `0x017C` header with a nonzero `+0x38`.
 - The meaning of the kind record values other than 15.
-- When a retail client asks for the `/_init` work of a group it holds, beyond
-  the cases of the [header request page](group-header-request.md).
 
 ## Reproduction
 

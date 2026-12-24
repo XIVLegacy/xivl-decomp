@@ -368,8 +368,9 @@ STATIC. `0x00944D70` returns the inequality of two iterator positions
 (`0x00944D87..0x00944D93`) and `0x007E9730` their equality
 (`0x007E9747..0x007E9753`). The forward in step 3 is the one that
 [Consumed field and forwarding](../net/shadow-flag-state.md#consumed-field-and-forwarding)
-records for `0x017B`. What `0x005761D0` does through `0x006CAFC0` is
-NOT TRACED.
+records for `0x017B`. `0x005761D0` passes the key through `0x006CAFC0` to each
+held group, which can queue a group removal, see
+[Actor sweep](../net/group-store-transaction.md#actor-sweep). STATIC.
 
 The second loop walks the local vector and calls slot 0 of each nonzero
 element with the argument 1 (`0x004DCAC0..0x004DCB0C`, call at
@@ -564,7 +565,6 @@ ahead of a `PrivateAreaMasterBranch` area in the list, the class test at PCs
   element classes other than `CharaElement` that override slot 9.
 - Whether a retail server sends `0x00CD` for an area actor.
 - Whether an area actor has an element in the general map, and its class.
-- The effect of `0x005761D0` and `0x006CAFC0` on a deleted key.
 - Stores to Y `+0x0C` outside the setter `0x00758E40` and the constructor
   `0x00773270`, which stores 0 (`0x00773325`).
 - A count read at `0x007645E3` during a retail zone change. No client code

@@ -17,8 +17,8 @@ classes and addressing are on the
 The executable is FINAL FANTASY XIV 1.23b `ffxivgame.exe`, 15996808 bytes,
 SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`,
 PE32 image base `0x00400000`. Addresses are VAs. Instructions and data were
-read with `ghidra` CLI disassembly and cross references, zword decompilation
-and Python Capstone x86-32 over the PE.
+read with `ghidra` CLI disassembly and cross references, zword decompilation,
+`objdump` and Python Capstone x86-32 over the PE.
 
 - STATIC: read from instructions or data.
 - MEASURED: read from the published samples of
@@ -39,7 +39,7 @@ STATIC, from `0x006CC070`.
 | --- | --- | --- |
 | `+0x00` | u32 | Request key word |
 | `+0x08` | u64 | Request key value |
-| `+0x10` | u32 | Change kind. Label of this page. Selects the request class and the apply rule |
+| `+0x10` | u32 | [Change kind](#change-kind). Label of this page. Selects the request class and the apply rule |
 | `+0x18` | u64 | Reference A, see [apply rule](#apply-rule) |
 | `+0x20` | u64 | Reference B |
 | `+0x28` | u64 | Group id |
@@ -47,7 +47,7 @@ STATIC, from `0x006CC070`.
 | `+0x38` | u64 | [Occupancy pair](group-occupancy-apply.md#the-header-writes-the-same-pair) |
 | `+0x40` | i32 | Group name id |
 | `+0x44` | text | Group name, NUL ended. The copy has no length bound (`[0x00F67298]` is -1) |
-| `+0x64` | 16 bytes | Passed to `0x006D79D0`. Meaning NOT TRACED |
+| `+0x64` | 4 u32 | [Chat tokens](#chat-tokens) |
 | `+0x74` | u16 | Expected member count, zero extended (`0x006CC283`) |
 
 The request key is (`+0x08`, `+0x00`), all 96 bits (`0x006CC2EA..0x006CC306`).
@@ -56,6 +56,42 @@ the pending request under `P+0x30`. The group id plays no part in that match.
 
 MEASURED. `+0x10` is 0 or 3 and `+0x20` is zero. `+0x18` is zero when `+0x10`
 is 0 and equals the group id when it is 3.
+
+### Change kind
+
+STATIC. On the `EntryBuilder` path the kind is stored at request `+0x0C` and is
+not passed to the group record constructor `0x006D6E90`
+(`0x006CC0BD`, `0x006CBF1F`, `0x006D6E59`). Its readers found are `0x006C5F40`
+and `0x006C4AC0`. No callback receives it. INFERRED: there are no other
+readers. They were not searched exhaustively.
+
+### Chat tokens
+
+STATIC. Header `+0x64..+0x73` is copied as four u32 into group record `+0x70`
+(`0x006CC24F..0x006CC25B`, `0x006D79D0`), and a replacing header replaces them
+with the record. A kind 14 header on the
+[status update arm](#status-update-arm) does not copy them. Named group records
+[`0x0188` and `0x0189`](named-group-record-routes.md#chat-tokens) are a second
+source.
+
+The lookup `0x006C7B80` walks the stored groups that list the local player, in
+ascending group id (`0x006C7BD9..0x006C7D3D`). The first group whose tokens
+contain the value supplies a u16 from its type's table (kind node `+0x28`) at
+the token index. The lookup adds the group's rank among the player's groups of
+that type, and 9 when the group id is in the container at context `+0x10`
+(`0x006C7D63..0x006C7EE2`). There is no member count test. A matching type with
+no table or a short one reaches `0x009D22B4`.
+
+- Send: the `_chat` group branch takes token `index - 1` of the supplied group.
+  A zero lookup result skips the c2s `0x00C9` emitter
+  (`0x006E93B4..0x006E93ED`, `0x006C9690`). The shipped script passes index 1.
+- Receive: s2c `0x00C9` application `+0x00` goes through the same lookup, and a
+  zero result drops the message (`0x004D8E7B..0x004D8E90`,
+  `0x005754E0..0x005754FC`). See
+  [wire-protocol.md](wire-protocol.md#world-chat-selected-group-route).
+
+INFERRED: a server should keep tokens distinct across a player's groups,
+because a shared value resolves to the lowest group id.
 
 ## Player member rows 0x017F to 0x0182
 
@@ -84,9 +120,17 @@ including unused ones. No test skips a zero actor id.
 | `+0x00` | u32 | Member actor id |
 | `+0x04` | u32 | Name id. Zero is stored as -1. A result of -1 sets the "name is literal" byte |
 | `+0x08` | u32 | Layout id |
-| `+0x0C` | u8 | Kept with the name. Meaning NOT TRACED |
+| `+0x0C` | u8 | Stored at name descriptor `+0x58`, see below |
 | `+0x0D` | u8 | Only the value 1 is true (`0x006C1B6C`) |
 | `+0x0E` | text | Name, copied to the first NUL with no length bound, so an unterminated name runs into the next row |
+
+The `+0x0C` byte is stored with the name descriptor (`0x006C1AD9..0x006C1B4A`,
+`0x006C0A8F..0x006C0A9E`).
+[`_getMemberDisplayName`](../event/group-member-name-getters.md) returns it as
+the second value when the name id is -1 (`0x0070030F`). Kind 3 entries copy the
+stored descriptor, kind 0 entries read the actor's and kinds 1 and 2 give an
+empty one (`0x006BF545..0x006BF548`), so the row byte is visible only through
+kind 3 entries.
 
 The `+0x0D` flag takes the role of the content row byte in
 [What one row becomes](content-group-member-rows.md#what-one-row-becomes). The
@@ -159,20 +203,37 @@ STATIC.
 | Rows between header and `0x017E` | Appended to the pending request, with or without a `0x017D` |
 | `0x017D`, rows or `0x017E` with no pending key | Invalid parameter routine `0x009D22B4`, then the end node is still dereferenced. Run time outcome NOT TRACED |
 | `0x017E` | Sets request byte `+0x3E` and erases the key from the `P+0x30` lookup (`0x006C39F0`) |
-| `0x017E` omitted | The request can still be applied. The key stays in the lookup until a [`0x0007`](#removal-by-s2c-0x0007) |
+| `0x017E` omitted | The key stays in the lookup, so the [processor tick](#processor-tick-gates) evaluates and stages nothing until a [`0x0007`](#removal-by-s2c-0x0007) |
 | A second header with a new key | A second, independent request on the queue |
 | A second header with the same key | The lookup points to the new request. The old one stays queued and gets no more rows |
 
-`0x017E` does not gate the apply of an `EntryBuilder`. Its readiness test
-`0x006CB5F0` checks the member count, the entries and the group name
+The readiness test of an `EntryBuilder`, `0x006CB5F0`, checks the member count,
+the entries and the group name
 ([content page](content-group-member-rows.md#when-the-group-becomes-usable)),
-not byte `+0x3E`. In the group code range `[0x006BF000,0x006DB000)` the only
-indirect call found through the request slot that reads that byte (`+0x48`) is
-in the status updater. INFERRED: if a request is applied before its `0x017E`,
-the apply frees the builder while the lookup still points to it, so a later row
-or end packet with that key reaches freed memory. Sending a transaction
-contiguously with its `0x017E` avoids the window. Whether a processor tick can
-fall inside one delivery is NOT TRACED.
+not byte `+0x3E`. The wait for `0x017E` comes from the tick gate below, so a
+request is not applied while its key is still in the lookup. An older request
+orphaned by a reused key is the exception, and the lookup no longer points to
+it.
+
+### Processor tick gates
+
+STATIC, from `0x006CDF20`.
+
+- The tick calls the queue evaluation `0x006C5F40` and the stage step
+  `0x006CDD20` only when the lookup count `P+0x38` is zero
+  (`0x006CDFE4..0x006CDFF6`, carrier arm `0x006CDF61..0x006CDF7B`). Headers
+  insert into the lookup, and `0x017E` and `0x0007` remove
+  (`0x006C39CA..0x006C39E1`, `0x006C3A50`). One header without its `0x017E`
+  therefore stalls all new queue work: group applies, removals, updaters and
+  queued `0x017A` work.
+- With a carrier only its processor runs, and only once byte `T+9` is set.
+- Without a carrier, while `C+0x20` is unset the tick returns until the local
+  player's actor exists with byte `+0x5C` set (`0x006CDF93..0x006CDFB8`).
+
+INFERRED: before a drain the stage step requests the script resource at the
+path in the group type's kind record `+0x2C`, and waits for the load callback
+`0x006CDE30` when a load is needed (`0x006CDD58..0x006CDEB2`). The callback's
+origin was not traced.
 
 ### Count mismatch blocks the queue
 
@@ -203,17 +264,22 @@ Each request stores one reference value and one flag (slot 2 and byte `+0x30`).
 | Kind is 0, or A equals the group id, or A and B are both zero | B | 1 |
 | Otherwise | A | 0 |
 
-`0x006C5F40` then treats the ready front request as follows.
+`0x006C5F40` then treats the ready front request as follows. The index table at
+`0x006C6290` holds `0,2,2,0,0,1,0,0,1,1,2,0,0,2,0` for kinds 0 to 14, and jump
+table `0x006C6284` sends the two nonzero indexes to one target.
 
 - Flag 1 and kind 0, 3, 4, 6, 7, 11, 12 or 14: applied alone. The reference is
-  not read (index table `0x006C6290`, jump table `0x006C6284`).
-- Otherwise the reference must be nonzero, or the request never leaves this
-  path on its own.
+  not read (`0x006C6102..0x006C612A`).
+- Otherwise a zero reference never applies the request by itself. It goes to
+  `0x006C4AC0` (`0x006C61A3..0x006C61A9`, `0x006C6213..0x006C621A`). So kind 1,
+  2, 5, 8, 9, 10 or 13 with A and B zero waits for a partner or a fallback, and
+  so does a nonzero kind with A zero and B nonzero.
 - `0x006C3630` looks the reference up as a group id in the store and then in
-  the queue. A kind 5 or 8 condition feeds it: kind 5 or 8, flag 0, the own
-  group exists and lists the local player, and the request's slot `+0x28` does
-  not (`0x006C61AB..0x006C61ED`). A `BreakupBuilder` always answers false in
-  that slot.
+  the pair list at `P+0x1C` (`0x006C05E0..0x006C07B9`). A request waiting on
+  `P+8` does not count. A kind 5 or 8 condition feeds it: kind 5 or 8, flag 0,
+  the own group exists and lists the local player, and the request's slot
+  `+0x28` does not (`0x006C61AB..0x006C61ED`). A `BreakupBuilder` always
+  answers false in that slot.
 - If no referenced group exists, the request is applied alone unless that
   condition holds, in which case it is held. If the group exists, the request
   is held when its type's kind record byte `+0x24` (local player is a member
@@ -231,8 +297,16 @@ Each request stores one reference value and one flag (slot 2 and byte `+0x30`).
 | Same kind, other equal flags | Both applied, each alone |
 | Different kinds | The first later request of the front kind, searched from the third entry, is moved up behind the front one. After more than `0x3C` consecutive evaluations without one, the front request is applied alone. A removal of a type 10001 group is instead noted in the list at `P+0xEC`, which `0x006C5F40` adds to the extra id list of a later front request of type 10001 (`0x006C6024..0x006C60FB`) |
 
+The pair arm does not check that either reference names the other group
+(`0x006C4B24..0x006C4CD4`). The removal that the client queues itself
+(`0x006C5020`) has kind 0, flag 1 and a zero reference
+(`0x006C50D2..0x006C5116`).
+
 INFERRED: the references let a server describe a move between two groups that
-the client applies in one step. The meaning of the individual kind values is
+the client applies in one step, by two ready requests of one kind (1, 2, 5, 8,
+9, 10 or 13) with different group ids and flags. A first request with A and B
+zero and a second whose A is the first group's id do not depend on the kind
+record bytes. This was not run. The meaning of the individual kind values is
 not established.
 
 ### Status update arm
@@ -261,7 +335,10 @@ that identity is destroyed (`0x006CD949..0x006CD9A3`). The store then treats
 the request as having no incoming group, so a held group with that id is
 removed. `+0x25` is `_group` column 7
 ([occupancy page](group-occupancy-apply.md#route-from-0x0187-to-the-group-record)):
-type 10002 holds 15, type 10001 holds 7.
+it holds 15 only for types 10002, 90001, 90003, 90006 and 90007. The member
+test answers false unless the ready latch `+0xF6` is set
+(`0x006C3265`, `0x006CB745`). Nothing is discarded this way while `C+0x20` is
+unset.
 
 **Single current party.** An incoming type 10001 group with a different id than
 the held type 10001 group removes the held one (`0x006DAE90`).
@@ -312,22 +389,47 @@ MEASURED. `+0x00` is 0, 3, 4 or 7. `+0x08` is zero or equals `+0x18`, and
 
 ## Removal by s2c 0x0007
 
-STATIC. `0x00575F60` reaches `0x006C8060`. It first drops the
-[requests still in the lookup](#count-mismatch-blocks-the-queue), then walks the
-held groups.
+STATIC. The `0x0007` element loop first passes each deleted actor key to
+`0x005761D0`, `0x006CAFC0` and `0x006CA590` over the held groups, see
+[actor sweep](#actor-sweep). After the loop `0x00575F60` reaches `0x006C8060`.
+It first drops the [requests still in the lookup](#count-mismatch-blocks-the-queue),
+then walks the held groups.
 
-- A group whose type's kind record byte `+0x26` is nonzero is kept. If its type
-  is 80001, it lists the local player and its context dword `+0x18` is nonzero,
-  the context state is set to 1 and `/_init` is sent again (`0x006C81BF`).
+The kind record byte `+0x26` is `_group` column 1
+(`xivl-client-structs:docs/stub-overload-native-contract.md`). Its value in the
+installed `_group` sheet is true for types 10001, 20001, 20002, 50001, 50005 to
+50009, 80001, 90004, 90005 and 90007, and false for the other rows.
+
+- A group whose type's byte `+0x26` is nonzero is kept. If its type is 80001,
+  it lists the local player and its context dword `+0x18` is nonzero, the
+  context state is set to 1 and `/_init` is sent again (`0x006C81BF`). Other
+  kept types send nothing.
 - Any other group is listed for removal unless the local player is not a member
   and `0x006C07F0` is true. That test is true when some entry is of a kind
-  other than 3, or is kind 3 with record byte `+0x65` set.
+  other than 3, or is kind 3 with record byte `+0x65` set. A non-member group
+  is therefore listed only when it is empty or every entry is kind 3 with
+  `+0x65` clear.
 
 The list goes to `0x006C67E0`. It copies the list, lets `0x006C4F40` add ids
 from queued requests and calls `0x006C5020` for every entry
 (`0x006C69E0..0x006C6A1D`). `0x006C5020` searches the queue and can queue a
 `BreakupBuilder`. The conditions of `0x006C4F40` and of that search were not
-traced in full.
+traced in full. A later header of a removed group inserts it again.
+
+### Actor sweep
+
+STATIC. `0x005761D0` (one direct caller, `0x004DCA8E`) passes the deleted key to
+`0x006CAFC0`, which skips keys whose top two bits are set and otherwise calls
+`0x006CA590` for every held group (`0x006CB044`). For a group whose byte `+0x26`
+is zero and that has no entry other than kind 3 with `+0x65` clear after the
+pass, `0x006CA590` calls `0x006C5020` to queue its removal
+(`0x006CA626..0x006CA62D`, `0x006CA75C..0x006CA781`, `0x006CA87F`).
+
+INFERRED: the call `0x006D8B10` at `0x006CA72A` turns a matching entry into a
+kind 3 entry. The staging record defaults `+0x65` to 0 and the kind 0
+conversion sets it only for name id -1 (`0x006BF5C5`,
+`0x006D7C86..0x006D7C8D`). So a type 10002 group whose named monsters are all
+deleted is removed, and its next header asks again.
 
 ## When 0x0133 is sent
 
@@ -341,9 +443,15 @@ That routine creates the context at group `+0xA0`, builds the control, raises
 | Zero | 2 | None |
 | Nonzero | 1 | `0x006C72E0` with the group id and `/_init` (`0x006C8E1C`) |
 
-INFERRED: `+0x18` is the entry count of the container at context `+0x10`, filled
-while the control is built and initialized. The group id passed is the one of
-the applied request.
+STATIC. `+0x18` counts the container at context `+0x10`, to which the context's
+listener slot `0x006C4200` (vtable `0x00FD4324`) appends. The group id passed is
+the one of the applied request.
+
+INFERRED: the listener runs while the control is built and initialized, so a
+group whose class declares no synced work sends nothing. Its callers were not
+traced. All four sheet counts (`_group` columns 16 to 19) are zero for types
+10101, 50003, 50004, 50007, 90001, 90002, 90003, 90005 and 90006. That such a
+type always ends with `+0x18` zero is not proved.
 
 The other callers of `0x006C72E0` are the `0x0007` route above (`0x006C8060`),
 the work stream request marker (`0x006C84A0`) and `GroupBase._updateWork`
@@ -365,12 +473,9 @@ route sends no request when:
 - its context `+0x18` is zero
 - the header replaces a held group
 
-INFERRED readings of the
-[captured departures](group-header-request.md#departures-from-an-ask-once-rule),
-not checked against the captures: a resent header of a held group takes the
-replace row, so a request after it needs another cause. The late login requests
-fit the carrier holding `P` until the desktop widget is ready, with the type
-10001 request first because `P'` applies that group first.
+A header that replaces a held group is not one of these causes. The
+[captured departures](group-header-request.md#departures-from-an-ask-once-rule)
+are read against these routes on the header request page.
 
 ## Not established
 
@@ -379,9 +484,10 @@ fit the carrier holding `P` until the desktop widget is ready, with the type
 - Run time outcomes of the invalid parameter, null and freed memory paths. No
   client was run.
 - Captured `0x0180`, `0x0181` or `0x0182`. None is in the published samples.
-- The meaning of request key values, of header `+0x64`, and of row `+0x0C`.
-- Which group types hold a nonzero kind record byte `+0x26`, and the `+0x25`
-  value of types other than 10001 and 10002.
+- The meaning of request key values and of row `+0x0C` values.
+- Which triggers reach the other removal routines: `0x006CA270` through
+  `0x006CAF10`, `0x006CB080` and `0x006E1603`, and `0x006CA8B0` through
+  `0x006CAEA0` and the vtable entry at `0x006CB070`.
 - When the processor `P` and its queue are rebuilt.
 
 ## Reproduction
@@ -403,6 +509,10 @@ ghidra disasm 0x006CD7D0 -n 100
 ghidra disasm 0x006C8CF0 -n 110
 ghidra disasm 0x006C8060 -n 200
 ghidra disasm 0x006CDF20 -n 80
+ghidra disasm 0x006CDD20 -n 100
+ghidra disasm 0x006C7B80 -n 280
+ghidra disasm 0x006CAFC0 -n 60
+ghidra disasm 0x006CA590 -n 250
 ghidra x-ref to 0x006C72E0
 ghidra x-ref to 0x006C04E0
 ```
