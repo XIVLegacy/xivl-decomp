@@ -3,7 +3,8 @@
 This page records the payload that the retail client reads from clientbound
 `0x018A` and how it replaces its stored state. The callback that follows is in
 [Group work request and current consumer](group-work-request-and-current-consumer.md#snapshot-consumer-0x006c2200),
-and the receiver objects are in [wire-protocol.md](wire-protocol.md).
+and the receiver objects are in
+[One registry](group-occupancy-apply.md#one-registry).
 
 ## Identity and method
 
@@ -57,10 +58,27 @@ It then replaces the stored map with the snapshot
 A server should send at most eight entries with distinct keys, and send every
 entry that stays current in each message.
 
+## Keys and values
+
+STATIC. The key is the number Lua passes to the
+[current-group getters](group-work-request-and-current-consumer.md#current-group-getters),
+and the two value dwords are one u64 group id, the `0x017C` header field at
+`+0x28`.
+
+For a server:
+
+- The group has to reach the client's
+  [group store](group-store-transaction.md) through a complete transaction. It
+  may arrive after the snapshot. The callback waits 1024 drain passes. After
+  that the getter still resolves the group but no callback fires.
+- Omitting a key clears it and fires `_onUpdateGroupCurrent(key, nil)`. A zero
+  id makes the getter return nil and fires nothing.
+- An identical snapshot fires nothing. A value change is detected by the id
+  alone.
+
 ## Not established
 
-- The meaning of the key and of the two value dwords. The
-  [consumer page](group-work-request-and-current-consumer.md#snapshot-consumer-0x006c2200)
-  records their use.
 - What a retail server sent. The one retained sample has count zero
-  (`xivl-captures:derived/payload_samples.json`, `samples.s2c.0x018a`).
+  (`xivl-captures:derived/payload_samples.json`, `samples.s2c.0x018a`). Only key
+  20002 is seen used by the client.
+- Whether anything other than `0x018A` clears the snapshot.

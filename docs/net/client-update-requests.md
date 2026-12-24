@@ -107,6 +107,9 @@ group id in the drain record at `+0x20` (`0x006C0E90`, call `0x006CDA18`).
   finds no group of type 10001. It removes the old registration before the
   send.
 
+The control dwords are the
+[`0x017C` group id](group-work-request-and-current-consumer.md#control-group-id).
+
 A type with a zero id therefore asks by type alone. That the server resolves it
 to a group is not established by the client.
 
@@ -219,7 +222,7 @@ writes past the block, and one of exactly 32 bytes has no terminator.
 | `0x006DB9A0`, `0x006CBC90`, `0x006C8CF0` | Group drain creates a group whose work context dword `+0x18` is nonzero | `/_init` | Yes |
 | `0x006C8060` | s2c `0x0007` | `/_init` | Yes |
 | `0x006C84A0` | A request marker in a group work stream (s2c `0x017A`) | The marker's decoded target | No |
-| `0x006C7A80` from `0x006E8890` | `GroupBase._updateWork` | Script work name and member, optional range | No |
+| `0x006C7A80` from `0x006E8890` | `GroupBase._updateWork` | Script [work name and member, optional range](group-work-request-and-current-consumer.md#_updatework-arguments-and-target) | No |
 
 The text `/_init` is the empty work name, the separator and the member
 `_init`, built at `0x0134C4B0` by `0x00F195C0`. All 270 captured requests carry
@@ -228,10 +231,9 @@ it. The captures are not joined to one of the first two routes.
 `0x006C8060` runs from `0x00575F60`, which the zone consumer `0x004DC690` calls
 at `0x004DCB2F` in its `0x0007` case (catalog label
 `DeleteAllActorsPacket`). It walks the registered groups and asks again for each
-entry that has a nonzero byte at `+0x36` in its looked-up record, type 80001
-(`0x13881`), a true result from `0x006C3240` and a nonzero work context
-`+0x18`. The meaning of those two tests and of context `+0x18` is not
-established.
+entry that has a nonzero kind record byte `+0x26`, type 80001 (`0x13881`), the
+local player as a member (`0x006C3240`) and a nonzero work context `+0x18`, see
+[Removal by s2c 0x0007](group-store-transaction.md#removal-by-s2c-0x0007).
 
 The marker route is INFERRED to be server driven paging. Stream tags
 `0x60..0x81` and `0xA4` and above request their target back, see

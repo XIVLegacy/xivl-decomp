@@ -444,6 +444,9 @@ which dereferences that field. The script connects player-linkshell selection
 to chat, and the native call sites establish supplied-Group token lookup and
 `0x00c9` emission. The callback's actual invocation frame remains unbound.
 
+The tokens come from the `0x017C` header or a named-group record, see
+[Chat tokens](group-store-transaction.md#chat-tokens).
+
 The `+0x70` token vector remains shared rather than linkshell-exclusive. The
 constructor at `0x006cbdd0` copy-constructs it for the ordinary EntryBuilder at
 `0x006cbee0` and the linkshell-specific EntryLinkShellBuilder at `0x006cbfb0`.
@@ -459,14 +462,14 @@ the current type-20002 object directly.
 The inbound `0x018a` route is separate. `0x00576380` passes its receiver's
 `+0x18` object to `0x006c82a0`. That handler lazily owns a `0x18`-byte state at
 `+0x10`; `0x006c6a70` reads a signed count at payload `+0x60`, pairs keys from
-payload `+0x40` with eight-byte records from payload `+0x00`, and merges them
-through `0x006c58c0`. The existing
+payload `+0x40` with eight-byte records from payload `+0x00`, and replaces the
+stored map with them through `0x006c58c0`. The existing
 `xivl-opcodes:data/client_opcode_semantics.json`, `s2c-018a`, at revision
 `72f541d4d22b11c9596215f63f6ff23da22f9cba` additionally binds its frame
 consumer `0x006c2200` to `_onUpdateGroupCurrent`. A changed snapshot key becomes
-the callback's numeric argument; its paired opaque u64 participates in a
-GroupBase-reference lookup. Neither component has an independently established
-actor, group-type, slot, generation or pointer meaning.
+the callback's numeric argument; its paired u64 is looked up as a group id. The
+[consumer page](group-work-request-and-current-consumer.md#current-group-getters)
+records the key and value contract.
 
 The current getter wrapper `0x006c20c0` loads its lookup receiver from the
 incoming receiver's first dword at `0x006c20c4`, forwards its supplied output
@@ -487,9 +490,8 @@ as the snapshot receiver at `0x006cdffb`. The pushes at
 second, and third explicit arguments of `0x006c2200`. Its lookup owner is
 therefore C, and its snapshot state is C's +0x10 child.
 
-The current getter caller `0x00701710` supplies a different unresolved
-expression. It passes the pointer H from its parameter block's +0x04 field
-to `0x00cc7510`. The preceding thunk `0x00706a40` leaves that parameter
+The current getter caller `0x00701710` supplies a different expression. It
+passes the pointer H from its parameter block's +0x04 field to `0x00cc7510`. The preceding thunk `0x00706a40` leaves that parameter
 block argument in place while setting ECX to entry ESP+0x08 and tail-calling
 `0x00701710`. The accessor dereferences H and tail-calls `0x00cd7910`,
 which returns the address `[H]+0x220`. The caller reads that address's first
@@ -497,10 +499,12 @@ dword, then its +0x04 pointer to obtain owner A, and passes `[A+0xe4]` to
 `0x006c20c0` at `0x00701790`. The getter thus looks up through
 `[[A+0xe4]]`. The snapshot caller also uses the same accessor, but that shared
 mechanism does not equate its input C with H or prove
-`[[A+0xe4]] == [U+0x528]`. That receiver equality remains unbound; the two
-origins do not prove unequal objects. Actual current type-20002 allocation,
-token allocation, wrapper-source and secondary-u16 writer/display-domain
-identities remain unresolved.
+`[[A+0xe4]] == [U+0x528]`. The construction chain in
+[One registry](group-occupancy-apply.md#one-registry) supplies that edge:
+`[[A+0xe4]]` is C. INFERRED: the session object passed at construction is the
+one on the tick path. Actual current type-20002 allocation, server token
+allocation, wrapper-source and secondary-u16 writer/display-domain identities
+remain unresolved.
 
 The registrar `0x0072f460` passes callback address `0x0071e000` to
 `0x00726460` at `0x0072f4da`. Through `0x007244c0`, this reaches
@@ -515,8 +519,8 @@ The callback prefix loads vtable slot 38 from its incoming receiver Q,
 forwards its incoming first explicit argument B, and supplies selector 1 before
 the indirect call at `0x0071e00f`. ECX remains Q. This directly establishes
 the slot and argument preparation, but does not identify Q's actual vtable or
-the producer of B. It therefore does not bind the getter's H to the snapshot's
-C or establish the remaining owner equality.
+the producer of B. These instructions therefore do not bind the getter's H to
+the snapshot's C.
 
 The owner comparison used retail 1.23b `ffxivgame.exe`, 15,996,808 bytes,
 PE32 i386, image base `0x00400000`, SHA-256
