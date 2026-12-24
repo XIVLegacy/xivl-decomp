@@ -32,7 +32,8 @@ for measure, 1 for fit and 2 for draw
 | --- | --- |
 | `D+0x68`, `D+0x6C` | Line advance and font height |
 | `D+0x70`, `D+0x74` | Pen |
-| `D+0x9C`, `D+0xA0` | Width and height caps |
+| `D+0x9C` | Width cap in fit and draw, accumulated width in measure |
+| `D+0xA0` | Height cap in fit and draw |
 | `D+0xA4`, `D+0xA8` | Largest x and extent |
 | `D+0xB0`, `D+0xB4` | Page count and character count |
 

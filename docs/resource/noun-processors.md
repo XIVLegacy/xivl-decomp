@@ -31,9 +31,9 @@ metadata. `attr[r][c]` is column `c` of attributive row `r`.
 
 ## NP-01: Operands and the 0x34 language rule
 
-`0x00CA1020` decodes `S`, `A`, `B`, `C`, then `D` for token
-`0x32` only, then `E`. It subtracts 1 from `D` and `E`
-(`0x00CA1083..0x00CA1154`). STATIC.
+The operand order of tokens `0x30` to `0x33`, including the decrement of `D`
+and `E`, is in
+[BL-08](battle-log-line-path.md#bl-08-token-0x31-the-english-actor-noun).
 
 Handler `0x00CA1400` (token `0x34`) passes the current language as the token
 language when it is 4 or 5 and passes 4 otherwise. It decodes no `D`
@@ -41,11 +41,9 @@ language when it is 4 or 5 and passes 4 otherwise. It decodes no `D`
 
 ## NP-02: Noun metadata
 
-Each processor reads the `NOUN` parameter of the sheet definition. The parser
-`0x00CC6930` and the key list are in BL-08. A second part that starts with
-`=` is a constant: the parser stores `-1-N` and `0x00CC6910` returns `N`.
-Otherwise the value is a logical column, and the flag is that cell of row `B`
-read as a signed byte. STATIC.
+Each processor reads the `NOUN` parameter of the sheet definition. The parser,
+the key list and the two value forms, a constant or a column of row `B`, are in
+BL-08.
 
 Installed data observation: the definitions of the two sheets the noun tokens
 mostly name give these columns.
@@ -134,10 +132,10 @@ Installed data observation: many German noun cells of `xtx/displayName` and
 
 Installed data observation from one scan of the decoded CSV corpus. Every
 decoded `0x31`, `0x32` and `0x33` token has `E` equal to 1 before the
-decrement and names `xtx/displayName` or `xtx/itemName`. Token `0x31` also
-names `xtx/placeName`. No `0x30` or `0x34` token was found. A few German
-`0x32` tokens give a `D` past the four cases, which selects columns beyond
-the German range.
+decrement. Tokens `0x32` and `0x33` name only `xtx/displayName` or
+`xtx/itemName`, and token `0x31` may also name `xtx/placeName`. No `0x30` or
+`0x34` token was found. A few German `0x32` tokens give a `D` past the four
+cases, which selects columns beyond the German range.
 
 ## Reproduction bounds
 

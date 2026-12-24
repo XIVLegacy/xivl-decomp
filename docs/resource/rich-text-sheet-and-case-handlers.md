@@ -485,27 +485,20 @@ of a `0x09` switch prints as the decimal digits of its value, which is what the
 ## RT-09: Expression operand rules
 
 These rules apply to every operand that `FUN_00CB2D50` and `FUN_00CB2AE0`
-decode. STATIC unless labelled.
+decode. STATIC.
+[SQTP-04](sqwt-plain-text-reference-lookup.md#sqtp-04-supplied-argument-selectors-and-output-handlers)
+covers the supplied-vector leads `0xE8` and `0xEA`, their typed accessors and
+the decoder vector that `0xE9` and `0xEB` read
+([Rich-text global parameter vector](rich-text-global-parameters.md)).
+[SQTP-05](sqwt-plain-text-reference-lookup.md#sqtp-05-bounded-framing-and-reference-encoding)
+covers the literal and packed integers, the declared token length and the
+unchecked closing byte. Two further rules apply:
 
-| Lead | Integer result |
-| --- | --- |
-| `0x01` to `0xD7` | Lead minus 1. The literal test is below `0xD8` (`0x00CB30A4`), so `0xD0` to `0xD7` are the literals 207 to 214 |
-| `0xD8` to `0xDF` | Time operands (RT-06) |
-| `0xE8`, `0xE9` | Element of the supplied vector or of the global vector, one based. Index 0 or past the end gives 0 (`0x00CB2E0F..0x00CB2E81`) |
-| `0xEC` | 0, one byte wide (`0x00CB2DF0..0x00CB2DF8`) |
-| `0xF0` to `0xFE` | Packed integer ([SQTP-05](sqwt-plain-text-reference-lookup.md#sqtp-05-bounded-framing-and-reference-encoding)) |
-
-In a string operand, `0xEA` reads the same supplied vector as `0xE8` and `0xEB`
-reads the same vector as `0xE9`. The latter is a member at decoder `+0x14`
-([Rich-text global parameter vector](rich-text-global-parameters.md)). Out of
-range gives an empty string (`0x00CB2BCE..0x00CB2C00`, `0x00CB2C2F..0x00CB2C72`).
-A vector element of the wrong type goes to the typed accessor of
-[SQTP-04](sqwt-plain-text-reference-lookup.md#sqtp-04-supplied-argument-selectors-and-output-handlers).
-
-The token length is itself an integer operand decoded in mode 1
-(`0x00CB27FD..0x00CB2813`, `0x00CB291B..0x00CB294C`). Every literal and packed
-form is accepted, packed zero bytes included, and the closing `0x03` is skipped
-without a check.
+- Out of range, `0xE9` gives 0 as `0xE8` does (`0x00CB2E0F..0x00CB2E81`) and
+  `0xEB` gives an empty string as `0xEA` does (`0x00CB2BCE..0x00CB2C00`,
+  `0x00CB2C2F..0x00CB2C72`).
+- The integer lead `0xEC` gives 0 and is one byte wide
+  (`0x00CB2DF0..0x00CB2DF8`).
 
 ### Expression skipper
 
