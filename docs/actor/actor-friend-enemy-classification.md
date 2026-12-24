@@ -157,7 +157,9 @@ constants and jumps. The cases are tested in order and each returns.
 
 For other players, `alpha` is 1 when accessible in server and 0.3 otherwise.
 
-The two battle selectors read the actor's `getHateType()`. For a value other
+The two battle selectors read the actor's `getHateType()`, which `NpcBaseClass`
+returns from the synced integer8 `npcWork.hateType`. It is not a numeric hate
+amount. For a value other
 than 1 and 2 they take `actor:getParty()`, its `_getOccupancyGroup()` and test
 whether that group holds the viewer (PCs 448-462 and 521-535).
 

@@ -1,8 +1,9 @@
 # Group member demotion and presence updates
 
-A held group keeps one entry per member row. This page records the three native
+A held group keeps one entry per member row. This page records the native
 routines that rewrite entries in place, what calls them, what a rewritten entry
-no longer does and which group types pass the type byte gates.
+no longer does, how it is bound to an actor again and which group types pass the
+type byte gates.
 
 The entry kinds and readiness are on the
 [content group member rows page](content-group-member-rows.md). The apply,
@@ -27,7 +28,7 @@ class names from RTTI.
 an entry is to replace it with a kind 3 entry that carries the layout id, actor
 id and name of the old one.
 
-## Who calls the three routines
+## Who calls the demotion and status routines
 
 STATIC.
 
@@ -59,9 +60,10 @@ STATIC. The chain above `0x006E1603` is:
 `Y+0x10` is the key of the current player, stored beside the player control by
 `0x00758E40`. So the current player is never demoted this way.
 
-INFERRED: every other actor's entries are demoted when its script instance is
-finalized, in the current player's party as much as in a monster party. The
-routes that run control slot 5 are not listed here
+INFERRED: another actor's entries are demoted when its script instance is
+finalized with the two tests of the first step passing, in the current player's
+party as much as in a monster party. The routes that run control slot 5 are not
+listed here
 ([`_delete` and finalize](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/talk-native-contract.md)).
 
 ## What a demotion does
@@ -80,23 +82,53 @@ STATIC, from `0x006CA270`. `0x006CA590` runs the same steps.
    than kind 3 with `+0x65` clear, is queued for removal through `0x006C5020`.
 
 So a group of players is kept when its members leave view, and a monster party
-of named monsters is removed when the last one is finalized.
+whose monsters are named by name ids is removed when the last one is
+finalized.
 
-### A demoted entry stays demoted
+### A kind 3 entry answers as absent
 
-STATIC. Kind 3 turns back into kind 2, then kind 0, only inside the readiness
-test `0x006CB5F0` (its calls to `0x006D9570` and `0x006D8F30`). That test
-returns at once when the latch byte `+0xF6` is set, and the only other store to
-the latch is the record constructor (`0x006CBEAD`).
+STATIC. A kind 3 entry answers false to `_isExistInClientMember`
+(`0x006D1C10`), so `_getMember` based scripts see no actor. Its actor id is
+unchanged, so `_isMember` still finds it.
 
-A kind 3 entry answers false to `_isExistInClientMember` (`0x006D1C10`), so
-`_getMember` based scripts see no actor. Its actor id is unchanged, so
-`_isMember` still finds it.
+## Binding an entry to an actor again
 
-INFERRED: after a member of a ready group has been finalized, the client treats
-it as absent until a new `0x017C` transaction replaces the group, even when the
-actor is in view again. A server should resend a player party when a member
-comes back into range or changes zone to join the viewer.
+STATIC. Held groups are revisited when a script control initializes. The routine
+`0x00766F00` walks the pending controls, and for one that passes `0x00CC72A0` it
+sets control byte `+0x5C` (`0x00767028`) and calls `0x006C96A0` with its key
+(`0x007670A7`). That reaches `0x006C7FC0`, which calls `0x006C75B0` for every
+held group. A key whose top two bits are set is skipped.
+
+`0x006C75B0` looks only at kind 3 entries. The record byte `+0x64` is the
+presence flag and `+0x65` marks an entry that may be bound.
+
+| Entry and key | Effect |
+| --- | --- |
+| Same actor id | Goes to the flag test |
+| Other actor id, `+0x64` zero, group type 10001, the control casts to `PlayerBase` and its name equals the entry's | The entry takes the new actor id and `+0x64` 1, then the flag test |
+| Anything else | Unchanged |
+
+The flag test needs both `+0x64` and `+0x65` nonzero, a control that is the
+local player's or has `+0x5C` set, and a cast to `CharaBase` (the entry becomes
+kind 0) or else to `DirectorBase` (kind 1). The member callback is then called
+through `0x006C33F0` under the [type byte gate](#type-bytes-by-group-type). The
+walk of a group ends at the first entry bound.
+
+A demotion through `0x006CA270` or `0x006CA590` builds the kind 3 record with
+`+0x64` 1 (`0x006BF570`) and sets `+0x65` only for a kind 0 entry whose name id
+is -1. So:
+
+- A demoted member with a literal name, which includes a player, is bound again
+  when its actor's script initializes. No new group is needed.
+- A demoted member named by a name id, or one demoted from kind 1 or 2, is not
+  bound by this route.
+- A member taken offline by the status apply below has `+0x64` 0. The same actor
+  id is not bound until a later status sets the flag. In a player party a
+  different actor id with the same name is bound.
+
+Two other routes turn kind 3 entries into bound ones: the readiness test
+`0x006CB5F0`, which returns early once its latch `+0xF6` is set, and the
+[layout id apply](group-layout-apply.md#pending-entries-and-party-promotion).
 
 ## Online status apply, `0x006CA8B0`
 
@@ -116,14 +148,17 @@ When the row id differs from the entry's, the value held for the old id in the
 map at group record `+0xA4` is moved to the row id first
 (`0x006CA9A5..0x006CAA35`). What that map holds is NOT TRACED. After the rows,
 each noted index goes to `0x006C33F0`, which raises
-`_onUpdateMemberInformation` under the gate above. No entry is added or
-removed by this route, and member order does not change.
+`_onUpdateMemberInformation` under the gate above. The apply itself adds and
+removes no entry and keeps member order. The demotion it calls can still queue a
+group whose type has column 1 false for removal.
 
 The `+0x64` byte of a kind 3 entry is what `_isExistInWorldMember` returns
 (`xivl-client-structs:docs/binding-map-native-contract.md`). Other kinds always
 answer true. INFERRED: the flag is the member's presence in the world, so kind
-14 is how a server takes a member offline without resending the group. To bring
-a member back to a visible actor it still has to resend the group.
+14 is how a server takes a member offline without resending the group. A status
+row with a nonzero flag sets `+0x64` again, and the
+[binding route](#binding-an-entry-to-an-actor-again) applies at the next script
+initialization of that actor.
 
 ## Type bytes by group type
 
@@ -154,14 +189,15 @@ otherwise. The values are from the `_group` sheet of an installed 1.23b client.
 
 | Gate | Test |
 | --- | --- |
-| `_onUpdateMemberInformation` after a demotion or status apply (`0x006C3466`, `0x006C347B`) | Byte equals 15 |
+| `_onUpdateMemberInformation` after a demotion, status apply or binding (`0x006C3466`, `0x006C347B`) | Byte equals 15 |
 | Occupancy apply (`0x006C3608`, `0x006C360E`) | Byte equals 15 |
 | Holding a request for its referenced group (`0x006C36FE`, `0x006C370F`) | Byte equals 15 |
 | Discarding a group the player is not in (`0x006CD955`, `0x006CD989`) | Column 7 equals 15 keeps it |
 | `0x006C5C45` | Column 6 equals 11 |
 
-A content group of type 30002, 30011 or 30016 therefore never raises the member
-callback from these routes. The routine around `0x006C5C45` is entered through
+A group whose byte for the viewer is not 15, such as a member of type 30002,
+30007, 30011 or 30016, therefore never raises the member callback from these
+routes. The routine around `0x006C5C45` is entered through
 `0x006C7AA0`, for which no direct call or stored address was found.
 
 ## Not established
@@ -170,11 +206,12 @@ callback from these routes. The routine around `0x006C5C45` is entered through
 - What the map at group record `+0xA4` holds.
 - Whether a retail server resent groups on reappearance. No capture was read
   and no client was run.
+- What `0x00CC72A0` tests.
 - What the column bits mean. Every traced gate compares the whole byte.
 
 ## Reproduction
 
 Disassemble each entry to its return with any x86-32 disassembler:
 `0x006CA270`, `0x006CA590`, `0x006CA8B0`, `0x006CAEA0`, `0x006CAF10`,
-`0x006CB070`, `0x006E1580`, `0x00759600`, `0x00574AB0`, `0x006F6900` and
-`0x006C33F0`.
+`0x006CB070`, `0x006E1580`, `0x00759600`, `0x00574AB0`, `0x006F6900`,
+`0x006C33F0`, `0x00766F00`, `0x006C7FC0` and `0x006C75B0`.

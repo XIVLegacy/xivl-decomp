@@ -394,7 +394,8 @@ MEASURED. `+0x00` is 0, 3, 4 or 7. `+0x08` is zero or equals `+0x18`, and
 ## Other entry rewrites
 
 The routines `0x006CA270`, `0x006CA8B0` and `0x006CB080` rewrite entries when an
-actor's script is finalized or an online status update applies, see
+actor's script is finalized or an online status update applies, and
+`0x006C75B0` binds them again when a script initializes, see
 [member demotion and presence](group-member-demotion.md).
 
 ## Removal by s2c 0x0007

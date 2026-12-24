@@ -67,8 +67,9 @@ reaches the row through the actor's `stateAtQuicklyForAll` update
 INFERRED. A server must send each nearby member's actor and its
 `parameterSave` and `parameterTemp.tp` work to every party member. Sending group
 data alone leaves the gauges unknown. A member whose entry was
-[demoted](../net/group-member-demotion.md#a-demoted-entry-stays-demoted) stays
-unknown until the group is replaced.
+[demoted](../net/group-member-demotion.md#what-a-demotion-does) stays unknown
+until the entry is
+[bound again](../net/group-member-demotion.md#binding-an-entry-to-an-actor-again).
 
 ## Not established
 
