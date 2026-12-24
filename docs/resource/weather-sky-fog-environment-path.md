@@ -44,8 +44,11 @@ that path. These points add to it:
   Two roots have a first type 0 child with id 0.
 - Queue bound (V, `0x007E80F0`). When two weather entries are already queued
   the register helper erases one before appending, so the queue holds two. An
-  assertion `size <= 2` in `WeatherManagerLayout.cpp` guards the result. The
-  runtime page documents the 12-byte entries and the elapsed reset.
+  assertion `size <= 2` in `WeatherManagerLayout.cpp` guards the result. It
+  erases the older entry, except while WeatherManager `+0x68` still names that
+  entry's object, when it erases the newer one. The runtime page documents the
+  [erase rule](../net/weather-transition-runtime.md#which-entry-a-full-queue-erases),
+  the 12-byte entries and the elapsed reset.
 - Region set callers (V, cross-references to `0x00624180`): `0x0062AB54` (region
   manager build path), `0x00626E1E`, `0x008182FC` and the dispatcher arm at
   `0x0062944A`. A zone-in with no SetWeather yet therefore reaches the first

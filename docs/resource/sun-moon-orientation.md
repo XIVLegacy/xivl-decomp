@@ -89,8 +89,16 @@ index = (day >> 2) & 7
 The index changes at Eorzea 12:00 and advances every fourth Eorzea day, so the
 eight values repeat every 32 Eorzea days. Scene message 116 reaches the override
 setter `0x007E06D0` through the switch at `0x0062CDA0` (byte table entry `0x14`,
-jump entry `0x0062CF56`). The sender of that message and the values it uses are
-not traced.
+jump entry `0x0062CF56`). The arm passes the first payload dword to the setter,
+and `0x0062CF63` is the setter's only direct caller.
+
+STATIC. The sender is `0x0059D2C0`. It stores its dword argument at receiver
+`+0xC8` and calls `0x004D7980` with selector `0x74` (116) and length 4. The
+file holds no direct `call` or `jmp` to `0x0059D2C0` and no stored copy of its
+address. No other call of `0x004D7980` with a constant selector uses `0x74`.
+INFERRED: no path in this build sets the override, so the sky moon follows the
+clock. A computed call target would not appear in these searches. The values
+a sender would have used are unknown.
 
 | T (Eorzea seconds) | Index |
 | ---: | ---: |
@@ -228,7 +236,8 @@ position toward the orbit centre with no camera term. Rows 0 and 1 follow the
 - Whether any other writer selects a moon texture region.
 - The instance accessor behind the mode overwrite of the enter and the
   composition of the angle setter at target vtable `+0x3C`.
-- The sender of scene message 116 and its value range.
+- Whether a computed call reaches the message 116 sender `0x0059D2C0`, and the
+  value range it was written for.
 
 ## Reproduction
 
