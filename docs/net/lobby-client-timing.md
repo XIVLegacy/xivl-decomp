@@ -73,14 +73,22 @@ no type 8 answer is pending and more than half of `+0x34` has passed since the
 stamp at `+0x30` (`0x00DB3063..0x00DB306F`). More than 60 seconds therefore
 separate the client's own type 7 from the preceding type 7 or type 8.
 
+## Socket timers
+
 The same constructor registers callback `0x00DA0FC0` with the values `0x78`
 and `0x708` through `0x00D363E0` and `0x00D36440`
 (`0x00DA1157..0x00DA1171`). These are the registrars of the
-[connection manager state word](zone-link-loss-error.md#connection-manager-state-word).
+[zone socket timers](zone-link-keepalive.md#socket-timers), so on the TCP
+socket they are a 120 s limit on a pending connect and a 1800 s limit without
+a send or receive. `0x00DA0FC0` is a single `RET`. The evaluator `0x00D43980`
+reports expiry whatever the callback does, and the socket closes. The effect is
+in [lobby connection loss](lobby-connection-loss.md).
+
+INFERRED. The lobby socket is TCP and arms the callback argument that the
+evaluator requires.
 
 ## Not established
 
-- The unit and effect of `0x78` and `0x708` on the lobby connection.
 - Whether any caller sends a timed out request again. None was found, and the
   search was not exhaustive.
 - Retail timing.
