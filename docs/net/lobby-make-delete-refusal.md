@@ -60,8 +60,9 @@ a later reply does not reach this operation through that handler.
 For delete, the pending command belongs to `CharacterDeletingPhase`. Its slot 6
 `0x00888360` queues a dialog with no buttons, row 100228 `Deleting...`, and
 then command 8. The dialog is hidden by `0x008881A0`, which returns early until
-the byte at phase `+0x371` is set. Only the success callback `0x00888350` sets
-that byte. INFERRED: `Deleting...` stays drawn with no control.
+the byte at phase `+0x371` is set. The success callback `0x00888350` sets that
+byte. `0x00888280` also sets it, but no direct call or stored pointer to that
+routine was found. INFERRED: `Deleting...` stays drawn with no control.
 
 For make, the accept handler `0x00865980` sets the DecisionPhase latch at
 `+0x218`, hides the phase and then queues command `0x0C` (`0x00865A91`).
@@ -115,8 +116,13 @@ success byte described above. See
 - Whether any global input leaves either stuck screen.
 - What a closed lobby connection raises when no operation is pending.
 - Every writer of B `+0x78`. Those traced are the command arms, the phase
-  command preemption above, the dialog result handler and the reset
-  `0x006ACBE0` reached from command `0x27`.
+  command preemption above, the dialog result handler, `0x006AD530` at
+  `0x006AE409` from command `0x27`, `0x006ACFE0` from command `0x29` and
+  `0x006A8D70`, for which no direct call or stored pointer was found.
+- Whether a `textId` with no `xtx/_text_error` row draws a dialog that can be
+  closed. Without a result, `0x006B2710` does not run. The
+  [dialog queue](lobby-dial-refusal-and-error-text-suffix.md) has a fallback
+  for unavailable rows that was not traced to the screen.
 - What NamePhase shows when a delete refusal leads to it.
 - What is drawn on a retail client.
 
@@ -134,7 +140,9 @@ ghidra decompile 0x008881A0
 llvm-objdump -d --start-address=0x888350 --stop-address=0x888360 ffxivgame.exe
 llvm-objdump -d --start-address=0x865980 --stop-address=0x865B9A ffxivgame.exe
 llvm-objdump -d --start-address=0x6AF82D --stop-address=0x6AF970 ffxivgame.exe
-ghidra x-ref to 0x006ACBE0
+llvm-objdump -d --start-address=0x6AE3A2 --stop-address=0x6AE418 ffxivgame.exe
+llvm-objdump -d --start-address=0x6B18A9 --stop-address=0x6B18FB ffxivgame.exe
+llvm-objdump -d --start-address=0x6A8D70 --stop-address=0x6A8D82 ffxivgame.exe
 ghidra x-ref to 0x006AD530
 ```
 
