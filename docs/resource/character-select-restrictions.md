@@ -107,8 +107,10 @@ first button row 100213 `Delete`, second button row 100212 `Cancel`. The answer
 callback `0x00888DA0` queues bootup command `0x1E` with value 9 for result 0
 and with value 8 for any other result. INFERRED: result 0 is the first button,
 as in the rename Yes or No dialog. Neither function asks for the name to be
-typed again. `CharacterDeleteEndPhase` slot 6 `0x00887F80` then shows row
-100229, the name followed by `has been deleted.`
+typed again. Value 9 selects CharacterDeleteConfirmPhase, not the end phase
+([selector table](../net/lobby-make-delete-refusal.md#the-deleteend-message)).
+After a successful delete, `CharacterDeleteEndPhase` slot 6 `0x00887F80` shows
+row 100229, the name followed by `has been deleted.`
 
 ## Nameday and guardian gate
 
