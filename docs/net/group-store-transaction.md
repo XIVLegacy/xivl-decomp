@@ -81,9 +81,10 @@ The lookup `0x006C7B80` walks the stored groups that list the local player, in
 ascending group id (`0x006C7BD9..0x006C7D3D`). The first group whose tokens
 contain the value supplies a u16 from its type's table (kind node `+0x28`) at
 the token index. The lookup adds the group's rank among the player's groups of
-that type, and 9 when the group id is in the container at context `+0x10`
-(`0x006C7D63..0x006C7EE2`). There is no member count test. A matching type with
-no table or a short one reaches `0x009D22B4`.
+that type, and 9 when the group id is a value in the
+[`0x018A` current-group snapshot](s2c-018a-current-snapshot.md) under any key
+(`[C+0x10]`, `0x006C7D63..0x006C7EE2`, `0x006C0E00`). There is no member count
+test. A matching type with no table or a short one reaches `0x009D22B4`.
 
 - Send: the `_chat` group branch takes token `index - 1` of the supplied group.
   A zero lookup result skips the c2s `0x00C9` emitter

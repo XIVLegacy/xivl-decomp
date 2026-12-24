@@ -65,6 +65,10 @@ STATIC. The key is the number Lua passes to the
 and the two value dwords are one u64 group id, the `0x017C` header field at
 `+0x28`.
 
+The `0x00C9` [chat token lookup](group-store-transaction.md#chat-tokens) also
+reads the values: it adds 9 to its u16 result for a group that is a value under
+any key.
+
 For a server:
 
 - The group has to reach the client's
