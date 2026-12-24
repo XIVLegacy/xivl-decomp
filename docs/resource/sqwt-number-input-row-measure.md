@@ -102,6 +102,8 @@ from byte 3. The latter sets the child rectangle dimension to the
 available arranged size, with zero offset on that axis. This explains
 the NumberLabel's content alignment assignment without assuming the
 glyph itself is centered by that assignment.
+The [presenter arrange rule](sqwt-arrange-slot-clamp.md#contentpresenter-content-arrange)
+gives the full size and offset order.
 
 The `+0xC8` virtual of the NumberInputBox, NumberLabel, Grid, StackPanel
 and ScrollContentPresenter follows logical parent `+0x240` via

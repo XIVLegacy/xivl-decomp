@@ -11,8 +11,8 @@ depends on both rules.
 Target is FINAL FANTASY XIV 1.23b build 2012.09.19.0001, `ffxivgame.exe`,
 PE32 i386, base `0x00400000`, 15996808 bytes, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`.
-Addresses are VAs. Evidence IDs SAC-ARRANGE, SAC-ROWS, SAC-CTOR and SAC-DISPATCH
-are STATIC. SAC-FORM is decoded client data. The `ghidra` CLI on Ghidra
+Addresses are VAs. Evidence IDs SAC-ARRANGE, SAC-ROWS, SAC-CTOR, SAC-DISPATCH and
+SAC-PRESENTER are STATIC. SAC-FORM is decoded client data. The `ghidra` CLI on Ghidra
 12.1.4 supplied the decompilation and instruction listings. The installed
 `widget/EquipWidget.form` was extracted with `xivl extract-resource --as
 sqwt`. The executable was not run.
@@ -59,6 +59,53 @@ Consequence: a child with an unset height and a Bottom alignment in a slot
 shorter than its desired height is arranged at the slot height, so its top
 edge is the slot top. A child with an explicit height or width keeps it and
 overflows the slot.
+
+## ContentPresenter content arrange
+
+STATIC, SAC-PRESENTER. `0x0099CA00` is the arrange override at `+0xD8` of
+`Sqwt::Controls::ContentPresenter` (table `0x0107A9B4`) and of
+`Sqwt::Controls::TabItemBorder` (table `0x01080C24`). The
+ScrollContentPresenter override `0x009C2EC0` also calls it. RTTI type
+descriptor names identify the classes.
+
+The function builds one rectangle per child. A child other than the content
+child at `+0x2B4` gets offset 0,0 and the whole slot size. For the content
+child, the width is computed in this order.
+
+1. Start with the child desired width at `+0x128`.
+2. If the child Width at `+0x1C4` equals `-10000000.0` (`0x0107A678`) and
+   the child byte `+0x24C` is 3, use the slot width.
+3. If Width is set, use Width times the presenter's scale from virtual
+   `+0xC4`.
+4. Take the smaller of that and the maximum. The maximum is `+0x1D4` times
+   the child's `+0xC4` scale, or `10000000.0` (`0x0107A67C`) when `+0x1D4`
+   holds that value. If the width before this step is below the minimum,
+   `+0x1E4` times the child scale, use the minimum instead. A minimum above
+   the maximum therefore wins.
+5. If presenter byte `+0x2C0` is 3, replace the result with the slot width.
+   This also overrides a set Width and the maximum.
+
+The function itself subtracts no margin and applies no slot clamp. Height
+follows the same steps with `+0x12C`, `+0x1BC`, `+0x24E`, `+0x1CC` and
+`+0x1DC`. Byte `+0x2C2` takes the place of `+0x2C0`.
+
+The x offset depends on `+0x2C0`. Value 0 gives 0. Value 1 gives
+`(slot - width) * 0.5 + 0.0`, with the factor and addend read as binary64
+from `0x00F59898` and `0x00F62F70`. Value 2 gives `slot + 0.0 - width`.
+Value 3 and values above 3 give 0. No lower bound applies, so values 1 and 2
+give a negative offset when the width exceeds the slot. The y offset follows
+the same cases on `+0x2C2`.
+
+Each rectangle goes to presenter virtual `+0x104`. In the ContentPresenter
+and TabItemBorder tables this is `0x0099C850`, which calls Element Arrange
+`0x0093A870`. The rectangle is therefore the slot offered to the child. The
+size and position rules above still apply within it.
+
+INFERRED: `+0x1E4` and `+0x1DC` are MinWidth and MinHeight, and `+0x2C0` and
+`+0x2C2` are the presenter's horizontal and vertical content alignment.
+
+Not traced: the writers of `+0x2C0` and `+0x2C2`, including whether a
+Label's `HorizontalContentAlignment` reaches its template's presenter.
 
 ## Grid row sizing
 
@@ -129,3 +176,5 @@ paper doll.
 3. Decompile `0x00975EB0` and `0x00978640` for the row sizing and the arrange
    rectangles. Read `0x009750D0` for the `+0x39C` initial value and `0x0099BA00`
    for the row definition defaults.
+4. Disassemble `0x0099CA00..0x0099CD54` and read its jump tables at
+   `0x0099CD58` and `0x0099CD68` for the presenter rectangle.
