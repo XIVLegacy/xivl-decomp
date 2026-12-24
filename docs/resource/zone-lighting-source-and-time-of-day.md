@@ -65,9 +65,11 @@ layouts also carry their own lights, see
 
 ## Time of day
 
-- The server-synced timestamp object (`+0x308` seconds, `+0x310` ms) is scaled by
-  the double `20.571428` at `0x00FAADC0` (3600/175) in `0x0059EBA0`, split to
-  whole seconds plus a ms remainder, and published as world message 100.
+- The server-synced timestamp object (`+0x30C` seconds, `+0x310` ms) is scaled by
+  the double `20.571428298950195` at `0x00FAADC0` in `0x0059EBA0`, split to
+  whole seconds plus a ms remainder, and published as world message 100. That
+  constant is `3600/175 = 144/7` rounded to single precision, so it is slightly
+  below the exact ratio, see [conversion](eorzea-clock-source.md#conversion).
   Handler `0x007E1600` stores it at `WeatherManager+0x108` and `+0xF8`.
   Alternate clock: message 102 to `0x007E1820` writes `+0x120`, mode message 98
   (`0x007E0410`) writes `+0xF4`, nonzero selects `+0x120`. The mode selects
@@ -427,8 +429,12 @@ pair in its lanes `10` to `22`, `13` and `14`.
 
 The record fields, Move and the matrix rows are in the
 [SunMoon clip](sky-celestial-layout-census.md#sunmoon-clip-v-0x01060f4c-vtable-enter-0x008d2a40-update-0x008d3990)
-section, and the word `+0x28` = 1 makes `0x008D3400` rotate the node on
-every update ([Gates](sun-moon-orientation.md#gates)).
+section. STATIC: in clip mode 4, `0x008D3170` orients the node from its orbit
+position and the orientation function `0x008D3400` returns early, so the camera
+and the moon phase roll do not reach it, see the
+[mode 4 light path](sun-moon-orientation.md#mode-4-light-path). INFERRED: a clip
+bound to a light instance runs in mode 4
+([clip mode](sun-moon-orientation.md#clip-mode)).
 
 I (arithmetic over those records). With `t = 2 pi k + pi / 2` for offset 0
 and `k` the day phase, the orbit point is
@@ -436,15 +442,10 @@ and `k` the day phase, the orbit point is
 phase 0, at `(R, 0, 0)` at 0.25, 45 degrees above the +Z horizon at 0.5 and
 at `(-R, 0, 0)` at 0.75. The sub light with offset 180 is opposite.
 
-U. A directional light shines along `(0, 0, -1)` through its node world
-matrix ([Light record](#light-record)). After `0x008D3400` that matrix
-holds the look-at basis toward the camera, whose axis roles and handedness
-are open on the [orientation page](sun-moon-orientation.md#look-at-basis).
-So whether a lane light shines from its orbit point toward the orbit
-centre or the other way is not established, and one ruling on that basis
-covers both the moon facing and the lane light direction. The mode 4 path
-(clip `+0x40`) and the moon phase roll on a light record are also not
-traced for the lane lights.
+INFERRED. A directional light shines along `(0, 0, -1)` through its node world
+matrix ([Light record](#light-record)). The mode 4 basis makes that direction
+minus the unit orbit position, so a lane light shines from its orbit point
+toward the orbit centre.
 
 ## DrawEnv cubes
 
