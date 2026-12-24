@@ -113,7 +113,8 @@ goes to `0x007030D0` and does not call `0x006EE550`. Key `0xFC` (dword
 `0x006EE550` calls item virtual `+0x14` for the item in each changed slot.
 
 A second caller of `0x00765CF0`, `0x0089B9E0`, is a command virtual (vtable cell
-`0x0105725C`). The message that builds that command is not identified here.
+`0x0105725C`). It belongs to
+[s2c `0x0190`](../net/resolved-payload-fields.md#map-s2c-0x0190-work-block).
 
 ## Order of construction and destruction
 
@@ -202,8 +203,7 @@ The members and the reserve total 64 bytes, the size of the block.
 ## Limits
 
 These ranges do not establish what a server puts in the block, whether any path
-installs a storage provider on an item Operator, the message that
-reaches `0x0089B9E0`, the time between a record and the construction of its item
+installs a storage provider on an item Operator, the time between a record and the construction of its item
 object, whether a later update can reach `0x006F7880` while requests of an
 earlier one are pending, what a held control reads after the last item of its id
 is destroyed, or how any widget draws a member.
