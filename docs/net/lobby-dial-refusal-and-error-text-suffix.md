@@ -62,7 +62,8 @@ the code and then `0x004D9560(code, receiver+8, detail)`. The code `0x3A99`
 `0x006A4340` at `0x006B1448`.
 
 INFERRED. Row 15001 is a request refusal row with one detail per call site.
-The classification of an asynchronous lobby loss was not traced. No call site
+A close of an idle lobby connection raises no row by
+itself, see [lobby connection loss](lobby-connection-loss.md). No call site
 pushes a 13000 row (`0x32C8` through `0x32D2`) as an immediate.
 
 ## ErrorDialogManager form and Button result
@@ -262,7 +263,8 @@ the registry the getter walks are in the
 
 ## Open
 
-- The classification of an asynchronous lobby loss.
+- The classification of an asynchronous lobby loss other than the
+  [idle close](lobby-connection-loss.md).
 - Writers of `[this+0x24]` and `this+0x20` of the NetworkModule other than the
   constructor.
 - The current text provider, receiver lifetime and physical Button admission

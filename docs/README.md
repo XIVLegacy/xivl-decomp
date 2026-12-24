@@ -420,6 +420,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby service account list](net/lobby-service-account-list.md) - `0x000C`
   fields, the region byte, account choice and the `0x0005` and `0x0003` fields.
 - [Lobby login queue](net/lobby-login-queue.md)
+- [Lobby connection loss](net/lobby-connection-loss.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
   `0x0015` and `0x0016` layout, accumulation, row order and the world selection

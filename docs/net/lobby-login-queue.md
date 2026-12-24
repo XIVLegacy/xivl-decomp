@@ -71,6 +71,23 @@ and queues command 38 again through `0x006AE530` with 8 bytes of command data
 INFERRED. The timer value is milliseconds, so the countdown is in seconds.
 Each further queue reply runs `0x0088D220` again and restarts the countdown.
 
+## Before the first queue reply
+
+`Waiting.form` is loaded by slot `+0x24` (`0x0088D0D0`) of the waiting dialog,
+which the command 1 initialization arm calls (`0x006B077B..0x006B078A`). Load
+completion shows a form only when a Show is pending in its byte `+0x35`
+(`0x006A508A..0x006A50A8`). The Show found for this object is in `0x0088D220`,
+whose one caller is command 38 with a nonzero queue status (`0x006B1864`).
+
+INFERRED. The form is not shown before the first queue reply with a nonzero
+`status`. A Show through a pointer kept elsewhere is not excluded.
+
+## A closed connection
+
+INFERRED. A close raises nothing by itself, and the next repeat ends in error
+13001 unless it dials again. See
+[lobby connection loss](lobby-connection-loss.md).
+
 ## Admission
 
 A normal game login reply admits the client. The `s2c 0x000F` handler
@@ -115,8 +132,6 @@ expiry.
 
 - The meaning of the config value `(2, 9)` and of commands `0x2F` and `0x14`.
 - The meaning of the u16 and u32 passed to the game login.
-- What a client shows when the lobby connection closes while it waits.
-- Whether `Waiting.form` is shown before the first queue reply.
 - Retail delivery and timing.
 
 ## Reproduction
@@ -127,6 +142,9 @@ ghidra disasm 0x006B1819 -n 40
 ghidra disasm 0x0088D150 -n 60
 ghidra disasm 0x0088D220 -n 90
 ghidra disasm 0x0088D420 -n 90
+ghidra decompile 0x0088D0D0
+ghidra disasm 0x006A508A -n 10
+ghidra x-ref to 0x0088d220
 ghidra disasm 0x0088E190 -n 4
 ghidra disasm 0x00DAA950 -n 45
 ghidra disasm 0x00DA64B0 -n 140
