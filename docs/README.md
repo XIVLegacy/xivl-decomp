@@ -866,6 +866,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [SendLog sink chain](script/sendlog-sink-chain.md)
 - [ActorBase text-source initialization](script/actor-base-text-source.md)
 - [Bazaar client refusals and input limits](script/bazaar-client-refusals.md)
+- [Player trade refusal texts and client gates](script/player-trade-refusals-and-gates.md) -
+  WorldMaster trade rows, offer and cancel gates and unchecked item states.
+- [Retainer menus, hire dialog and transfer gates](script/retainer-menus-hire-and-transfer-gates.md) -
+  Menu choices and return codes, hire prompts, name box limits and the transfer
+  predicate.
 - [Direct purchase widget helper contract](script/direct-purchase-widget-contract.md)
 - [Virtual-item creation completion](script/virtual-item-creation.md)
 - [Item modifier block and normalItemWork](script/item-modifier-work.md)
