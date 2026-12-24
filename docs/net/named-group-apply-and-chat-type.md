@@ -39,7 +39,7 @@ STATIC.
 | Step | Sites |
 | --- | --- |
 | Readiness, slot `+0x20` (`0x006CD690`): appends the local player as a member entry once (byte `+0x3C`), then runs the ordinary readiness test `0x006CB5F0`. With no local player it answers false | `0x006CD6B9..0x006CD775` |
-| Stage and apply: `0x006CDA80` calls slot `+0x30` first | `0x006CDAE6..0x006CDB00` |
+| Stage and apply: for a staged entry with no second builder (`[entry+4]` zero), `0x006CDA80` calls slot `+0x30` first | `0x006CDAE6..0x006CDB00` |
 | Slot `+0x30` (`0x006C5750`), group id already stored: builds a `PropertyUpdater` from the record's name and the zero pair, calls `0x006C0080`, answers true. The builder is then deleted | `0x006C579F..0x006C57EA`, `0x006CDB02..0x006CDB0F` |
 | Slot `+0x30`, group id not stored: answers false, and the request goes through the ordinary [store apply](group-store-transaction.md#what-the-apply-does-to-the-store) | `0x006C57A8`, `0x006CDB45` |
 
@@ -50,7 +50,9 @@ So the two cases differ.
   flags (`0x006C00A6..0x006C00F7`). It writes no member, member count, group
   type or chat token. The record's type and tokens have no effect, and a name
   id change with unchanged text is not taken. A stored occupancy pair is set to
-  zero.
+  zero. If the pair or the name changed and the work context state `+0x4C` is 2,
+  the same routine raises `_onUpdateGroupInformation` through `0x00709CA0`
+  (`0x006C00F9..0x006C012E`).
 - **Unknown group.** The record inserts a group whose only member is the local
   player, with the record's type, name and tokens. INFERRED: a later `0x017C`
   transaction for the id replaces it whole.
@@ -110,7 +112,8 @@ current forms. The log categories behind the values were not traced here.
 
 STATIC. `CharaBaseClass.getCommunityGroup(type, n)` returns element `n` of
 `_getAllExtendedTemporaryGroup(type)` (shipped `chara/charabaseclass`). That
-native walks the same group store map from its lowest key (`0x006C47B0`,
+native (callback `0x00708450`, body `0x00701250`, call `0x0070132B` through
+`0x006C5850`) walks the same group store map from its lowest key (`0x006C47B0`,
 `0x006C47C6..0x006C487C`), keeping the groups of the type that list the given
 identity. For the local player, linkshell `n` of the Lua list therefore has
 rank `n - 1` in the chat lookup. Neither order depends on the order in which the
@@ -122,7 +125,6 @@ allocate ids so that the order is stable across sessions.
 
 ## Not traced
 
-- The callbacks a `0x006C0080` name change raises.
 - Whether any retail server sent `0x0188` or `0x0189` for a group it had not
   published with `0x017C`.
 
@@ -132,6 +134,9 @@ allocate ids so that the order is stable across sessions.
 objdump -d -M intel --start-address=0x006CC390 --stop-address=0x006CC5B0 ffxivgame.exe
 objdump -d -M intel --start-address=0x006CD690 --stop-address=0x006CD790 ffxivgame.exe
 objdump -d -M intel --start-address=0x006C5750 --stop-address=0x006C5830 ffxivgame.exe
+objdump -d -M intel --start-address=0x006C0080 --stop-address=0x006C0140 ffxivgame.exe
+objdump -d -M intel --start-address=0x006C47B0 --stop-address=0x006C4890 ffxivgame.exe
+objdump -d -M intel --start-address=0x00701250 --stop-address=0x00701340 ffxivgame.exe
 objdump -d -M intel --start-address=0x006C7B80 --stop-address=0x006C7F40 ffxivgame.exe
 objdump -d -M intel --start-address=0x006C9CF0 --stop-address=0x006CA1C0 ffxivgame.exe
 ```
