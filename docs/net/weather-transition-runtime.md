@@ -100,6 +100,14 @@ queue resource through `0x007e80f0` resets the elapsed counter at `0x007e81fa`.
 `0x007e78d0` blends the oldest and newest DrawEnv resources and retires the
 oldest after the weather fraction reaches 1.
 
+This ordering means a duplicate weather packet can change the duration of an
+active same-resource blend without restarting its elapsed clock. For example,
+30 seconds elapsed against a 180-second target becomes complete if a duplicate
+sets the target to 20 seconds. Conversely, 10 seconds elapsed against a
+20-second target moves from 0.5 to about 0.056 if the target becomes 180.
+These values are deterministic applications of the native formula, not a
+claim about a particular captured crossing.
+
 ### Which entry a full queue erases
 
 STATIC. `0x007E80F0` erases one record before an append only when the queue
@@ -117,11 +125,16 @@ blend. The append then zeroes the elapsed counter (`0x007E81FA`). The new pair
 therefore starts at fraction zero unless the target duration is zero.
 
 The duplicate search in `0x007E87F0` runs first and compares record `+0`, the
-resource key, over the whole queue. INFERRED from that order: with A and B
-queued, a request for A inserts nothing, so B stays the newest record. The ID
-setter `0x00624180` stores the requested ID at actor `+0x19C` before the
-manager call, so the actor's current ID can name A while the queue still blends
-toward B. No live client was observed in this state.
+resource key, over the whole queue. The ID setter `0x00624180` stores the
+normalized ID from `0x0079B190` at actor `+0x19C` before the manager call. With
+actor `+0x17C` nonnull it calls `0x007E8DB0`. With `+0x17C` zero it calls
+`0x007E8DF0`, which first empties a nonempty queue through `0x007E82E0(1)`
+(`0x007E8E1A..0x007E8E1E`). The request then appends to an empty queue.
+
+INFERRED for the `0x007E8DB0` path: with A and B queued, a request for A inserts
+nothing, so B stays the newest record. The actor's current ID can then name A
+while the queue still blends toward B. No live client was observed in this
+state.
 
 ### Meaning of WeatherManager `+0x68`
 
@@ -150,7 +163,9 @@ rebuild ran. The reading rests on these STATIC writers and readers:
 `+0x68` is zero and byte `+0x3B0` of the newer record's object is nonzero
 (`0x007E0BD1..0x007E0C57`).
 
-Two consequences follow. A third weather that arrives while record 0 is still
+Two consequences follow for requests that keep the queue, which excludes the
+`0x007E8DF0` path, and whose resource key is not already queued. A third weather
+that arrives while record 0 is still
 pending replaces the second one and keeps record 0. While `+0x68` is zero, a
 third weather drops record 0, and the blend restarts from the former target.
 INFERRED: a crossing interrupted then jumps from the partial mix to the former
@@ -166,14 +181,6 @@ Reproduce with LLVM or GNU objdump x86-32 listings of
 `0x007E0BC0..0x007E0C60`, `0x007E7770..0x007E7830`,
 `0x007E80F0..0x007E8235`, `0x007E90F0..0x007E9335` and
 `0x007E9400..0x007E948D`.
-
-This ordering means a duplicate weather packet can change the duration of an
-active same-resource blend without restarting its elapsed clock. For example,
-30 seconds elapsed against a 180-second target becomes complete if a duplicate
-sets the target to 20 seconds. Conversely, 10 seconds elapsed against a
-20-second target moves from 0.5 to about 0.056 if the target becomes 180.
-These values are deterministic applications of the native formula, not a
-claim about a particular captured crossing.
 
 ## Limsa rain selection
 
