@@ -147,9 +147,27 @@ header on the same connection. None lies between two successive headers of the
 id it carries there, so no repeat request has such a message for its id between
 the two headers. This page does not establish what `0x0143` does.
 
-NOT TRACED. What makes the client send a request again. The captures do not
-show whether a group left the client's store before a repeat request, and no
-native removal is traced here.
+The captures do not show which native route sent a repeat request or whether a
+group left the client's store before it. The routes are on the
+[group store transaction page](group-store-transaction.md#when-0x0133-is-sent).
+
+INFERRED readings, not checked against the captures:
+
+- A resent header of a held group replaces it and sends nothing, so a request
+  after it has another cause.
+- The repeat type 80001 requests most likely come from the
+  [`0x0007` route](group-store-transaction.md#removal-by-s2c-0x0007). A work
+  stream marker naming `/_init` is not excluded.
+- A type 10002 group removed by the actor sweep of `0x0007` is inserted and
+  asked again by its next header. Which captured repeats this covers is
+  unknown.
+- The late login requests fit the
+  [tick gates](group-store-transaction.md#processor-tick-gates). The type 10001
+  group is applied on the carrier's processor first, and its apply releases the
+  processor that holds type 80001.
+- Candidates for the unrequested type 30006 group are the non-member discard
+  and a group with no synced work. No cause is established for it or for the
+  unrequested type 10002 id.
 
 ## Native builder
 
@@ -176,11 +194,8 @@ join above.
 
 ## Open items
 
-- NOT TRACED. Which client store holds the referenced bytes, and which of the
-  callers of `0x006C72E0` sends each captured request.
-- NOT TRACED. What makes the client request a group again, and why the login
-  requests follow their headers later than the other requests do.
-- NOT TRACED. Why the client does not request some groups.
+- NOT TRACED. Which of the callers of `0x006C72E0` sends each captured request.
+- NOT TRACED. Which gate accounts for the login delay.
 - NOT TRACED. The server's reply to a request, and the meaning of `/_init` and
   of the reference's high byte.
 

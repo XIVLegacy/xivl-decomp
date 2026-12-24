@@ -36,6 +36,15 @@ count byte at `+0x200`. The record layout is in
 `xivl-client-structs:manifests/unmapped_payload_decoding.json`, entry
 `s2c_0x0189`.
 
+## Chat tokens
+
+STATIC. `0x006CC390` passes record `+0x10..+0x1F` to the group record as four
+u32 [chat tokens](group-store-transaction.md#chat-tokens)
+(`0x006CC4AE..0x006CC4B7`, calls `0x006CC4FD` and `0x006CC035`). The cited
+manifest layout labels `+0x10` as a u16 name text id and reserved bytes, which
+does not match this read. Whether a group built from a record lists the local
+player, as the token lookup requires, was not traced.
+
 ## Reproduction
 
 ```text

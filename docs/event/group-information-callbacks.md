@@ -50,7 +50,8 @@ routines are not decoded here. The change and sync state guards of
 The walk of `0x006C2200` and the
 identity that receives `_onUpdateGroupCurrent` are in
 [group-work-request-and-current-consumer.md](../net/group-work-request-and-current-consumer.md).
-Which packet reaches `0x006C2200` is not established by this page.
+No packet handler calls `0x006C2200`. It runs on the processor tick and reads
+the state that s2c `0x018A` fills.
 
 ## Reproduction
 
