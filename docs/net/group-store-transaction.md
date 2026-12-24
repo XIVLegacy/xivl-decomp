@@ -20,6 +20,9 @@ PE32 image base `0x00400000`. Addresses are VAs. Instructions and data were
 read with `ghidra` CLI disassembly and cross references, zword decompilation,
 `objdump` and Python Capstone x86-32 over the PE.
 
+The `_group` values are sheet values of an installed 1.23b client, as on the
+[occupancy page](group-occupancy-apply.md#binary-and-method).
+
 - STATIC: read from instructions or data.
 - MEASURED: read from the published samples of
   `xivl-captures:derived/payload_samples.json`, `samples.s2c`. These are

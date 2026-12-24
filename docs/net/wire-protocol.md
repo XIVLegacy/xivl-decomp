@@ -491,7 +491,8 @@ second, and third explicit arguments of `0x006c2200`. Its lookup owner is
 therefore C, and its snapshot state is C's +0x10 child.
 
 The current getter caller `0x00701710` supplies a different expression. It
-passes the pointer H from its parameter block's +0x04 field to `0x00cc7510`. The preceding thunk `0x00706a40` leaves that parameter
+passes the pointer H from its parameter block's +0x04 field to `0x00cc7510`.
+The preceding thunk `0x00706a40` leaves that parameter
 block argument in place while setting ECX to entry ESP+0x08 and tail-calling
 `0x00701710`. The accessor dereferences H and tail-calls `0x00cd7910`,
 which returns the address `[H]+0x220`. The caller reads that address's first

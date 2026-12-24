@@ -107,7 +107,7 @@ group id in the drain record at `+0x20` (`0x006C0E90`, call `0x006CDA18`).
   finds no group of type 10001. It removes the old registration before the
   send.
 
-The control dwords are the
+The control dwords that `_updateMemberAndInformation` sends are the
 [`0x017C` group id](group-work-request-and-current-consumer.md#control-group-id).
 
 A type with a zero id therefore asks by type alone. That the server resolves it
