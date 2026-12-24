@@ -261,6 +261,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group layout id apply](net/group-layout-apply.md) -
   s2c `0x018B` route, the member entry it rewrites and the member information
   callback.
+- [Group member demotion and presence](net/group-member-demotion.md) - the
+  routines that rewrite held member entries, their triggers, the online status
+  apply and the `_group` type bytes.
+- [Party roster order, visibility and HP source](script/party-roster-presentation.md)
 - [Content group member rows](net/content-group-member-rows.md) -
   s2c `0x0183` to `0x0186` row fields, drop conditions, member entry kinds,
   group readiness and the readers of the entries.
