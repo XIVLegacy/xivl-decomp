@@ -394,6 +394,13 @@ sends c2s `0x0130` (`0x006DACD0`, see
 MEASURED. `+0x00` is 0, 3, 4 or 7. `+0x08` is zero or equals `+0x18`, and
 `+0x10` is zero.
 
+## Other entry rewrites
+
+The routines `0x006CA270`, `0x006CA8B0` and `0x006CB080` rewrite entries when an
+actor's script is finalized or an online status update applies, and
+`0x006C75B0` binds them again when a script initializes, see
+[member demotion and presence](group-member-demotion.md).
+
 ## Removal by s2c 0x0007
 
 STATIC. The `0x0007` element loop first passes each deleted actor key to
@@ -492,9 +499,6 @@ are read against these routes on the header request page.
   client was run.
 - Captured `0x0180`, `0x0181` or `0x0182`. None is in the published samples.
 - The meaning of request key values and of row `+0x0C` values.
-- Which triggers reach the other removal routines: `0x006CA270` through
-  `0x006CAF10`, `0x006CB080` and `0x006E1603`, and `0x006CA8B0` through
-  `0x006CAEA0` and the vtable entry at `0x006CB070`.
 - When the processor `P` and its queue are rebuilt.
 
 ## Reproduction

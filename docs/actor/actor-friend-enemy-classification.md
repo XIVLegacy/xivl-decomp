@@ -42,8 +42,7 @@ archive members. The archive need not be extracted to inspect them.
 
 Fresh original bytecode was not available for these selected predicates.
 Simple method bodies and comparisons below have recovered-script confidence.
-The complex player-fallback and content/occupancy fallthrough rendering remains
-qualified below.
+The name color selector was read from bytecode as stated in its section.
 The independently promoted depiction-judge bytecode identity and ordinary
 hate/occupancy conjunction are retained in
 [work-field inventory](../net/work-field-inventory.md#npcworkhatetype-is-a-single-field-client-should-populate).
@@ -135,48 +134,50 @@ not establish the current value of those inputs.
 
 ## Name color is a separate selector
 
-`judge/depictionjudge.lua:343-804`, `judgeNameplate`, uses slot 1 color calls.
-The table preserves the recovered color sites and their tests. Qualified
-fallthrough edges do not constitute a complete verified color algorithm.
+`judge/depictionjudge.lua`, `judgeNameplate`, uses slot 1 color calls. The table
+is read from the Lua 5.1 bytecode of the decoded chunk, SHA-256
+`756fa626bf9703afb5f97a36eb5bc3643eaf216cc602137dde5f034f678b9f19` (resource
+`client/script/0p635/65u17q1vw0p635.le.lpb`), by reading its instructions,
+constants and jumps. The cases are tested in order and each returns.
 
-| Earlier matching case | RGBA after the slot argument | Source lines |
+| Earlier matching case | RGBA after the slot argument | PCs |
 | --- | --- | --- |
-| Dead mode | `(0.6,0.6,0.6,1)` | 343-363 |
-| Self player | `(1,1,1,1)` | 365-377 |
-| Other player in viewer's player party | `(0.5,1,1,alpha)` | 379-413 |
-| White call in the player branch; exact non-self fallthrough unestablished | `(1,1,1,alpha)` | 416-445 |
-| Non-player in viewer's player party | `(0.5,1,1,1)` | 449-466 |
-| Other non-player, Lua property 3 true, battalion 1 | `(0.5,1,0.5,1)` | 468-500 |
-| Other battle non-player | Hate/occupancy selector below | 501-681 |
-| Non-battle retainer | Owner-member `(0.7,0.5,1,1)`, other `(0.5,0.5,1,1)` | 684-740 |
-| Other non-battle talkable actor | `(0.5,1,0.5,1)` | 742-770 |
-| Remaining actor with map-marker range | `(0,0,0,0)` | 773-791 |
-| Fallback | `(0.5,0.5,0.5,1)` | 792-804 |
+| Dead mode | `(0.6,0.6,0.6,1)` | 274-292 |
+| Self player | `(1,1,1,1)` | 293-306 |
+| Other player in the viewer's player party | `(0.5,1,1,alpha)` | 307-339 |
+| Any other player | `(1,1,1,alpha)` | 340-365 |
+| Non-player in the viewer's player party | `(0.5,1,1,1)` | 366-381 |
+| Lua property 3 true and battalion 1 | `(0.5,1,0.5,1)` | 382-410 |
+| Lua property 3 true, viewer's content group of kind 30001 or 30006 holds the actor | Content selector below | 411-481 |
+| Lua property 3 true otherwise | Ordinary selector below | 482-580 |
+| Non-battle retainer | Member of the viewer's 80001 group `(0.7,0.5,1,1)`, else `(0.5,0.5,1,1)` | 581-630 |
+| Other non-battle talkable actor | `(0.5,1,0.5,1)` | 631-655 |
+| Remaining actor with a map-marker range | `(0,0,0,0)` | 656-672 |
+| Fallback | `(0.5,0.5,0.5,1)` | 673-682 |
 
 For other players, `alpha` is 1 when accessible in server and 0.3 otherwise.
-The judge obtains the viewer, viewer player party and current content group
-at lines 11-25. Party cyan precedes allied green. A talkable non-battle actor
-can receive the same green as an allied battle actor by a different branch.
-There is no one-to-one name-color-to-enemy-mode mapping.
-The player branch at lines 379-416 renders a nested `else` against the
-self-comparison. Original bytecode is needed before assigning the white
-fallback to every non-self, non-party player.
 
-The ordinary battle-NPC selector uses `getHateType()`: value 1 gives
-`(1,1,0.5,1)` and 2 gives `(1,0.7,0.2,1)`. For another value, the actor's
-party occupancy group including the viewer gives `(1,0.38,0.44,1)` and the
-non-member case gives `(0.6,0.45,0.94,1)`. These conjunctions and their source
-identity are owned by the work-field inventory linked above. `NpcBaseClass`
-declares synced integer8 `npcWork.hateType` at lines 170-215 and returns it
-from `getHateType` at lines 349-356. This is not a numeric hate-amount test.
+The two battle selectors read the actor's `getHateType()`, which `NpcBaseClass`
+returns from the synced integer8 `npcWork.hateType`. It is not a numeric hate
+amount. For a value other
+than 1 and 2 they take `actor:getParty()`, its `_getOccupancyGroup()` and test
+whether that group holds the viewer (PCs 448-462 and 521-535).
 
-The recovered content-group branch at judge lines 501-580 tests group kinds
-30001/30006 and membership. It retains the same colors for hate types 1/2,
-but renders `(1,0.5,0.7,1)` and `(0.6,0.6,0.9,1)` for its occupancy cases.
-Its nested goto/else rendering has not been freshly checked against original
-bytecode. Exact fallthrough through that branch remains unestablished.
-No implementation should present this recovered rendering as a fully
-verified universal color algorithm.
+| `getHateType()` and occupancy | Ordinary selector | Content selector |
+| --- | --- | --- |
+| 1 | `(1,1,0.5,1)` | `(1,1,0.5,1)` |
+| 2 | `(1,0.7,0.2,1)` | `(1,0.7,0.2,1)` |
+| Other, viewer in the occupancy group | `(1,0.38,0.44,1)` | `(1,0.5,0.7,1)` |
+| Other, no party, no occupancy group or viewer not in it | `(0.6,0.45,0.94,1)` | `(0.6,0.6,0.9,1)` |
+
+So an actor with another hate type and no monster party takes the second,
+not-yours color. The claimed color needs both a
+monster party (the 10002 fallback of `getParty()`) that holds the actor
+and an [occupancy pair](../net/group-occupancy-apply.md) on that party that
+names a group holding the viewer. There is no one-to-one name-color-to-enemy-mode
+mapping. The viewer, viewer player party and current content group are read at
+PCs 1-9. Party cyan precedes allied green, and a talkable non-battle actor can
+receive the same green as an allied battle actor by a different branch.
 
 `getPlayerParty()` requests group 10001; `getParty()` falls back to 10002
 when 10001 is absent (`chara/charabaseclass.lua:52-79`). Both the name judge
@@ -296,8 +297,7 @@ Target-mode reconstruction for a supplied initialized actor is supported by
 the recovered scripts and the native index conversion. Complete incoming-wire
 reproduction across creation, ID reuse, reset/rebind and class changes is not
 established. The owning wire contract lists those exact identity/context and
-initial-state gaps. Player-fallback and content/occupancy fallthrough still need original
-bytecode. The occupancy packet to group record association is in the
+initial-state gaps. The occupancy packet to group record association is in the
 [group occupancy apply page](../net/group-occupancy-apply.md).
 None of the open joins is resolved by a class-name substring, an actor-ID kind, HP presence,
 the initial hate type, a Grand Company allegiance byte or the nameplate cache.

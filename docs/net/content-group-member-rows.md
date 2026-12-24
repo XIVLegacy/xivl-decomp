@@ -166,11 +166,12 @@ alone.
 ## Not established
 
 - What a retail server puts in unused rows of `0x0184` to `0x0186`.
-- What sets `CharaBase` or `ActorBase` byte `+0x5C` and the byte `+0x59` of the
-  object at `+0x60`.
+- What sets the byte `+0x59` of the object at `+0x60`, and what besides script
+  initialization (`0x00767028`) sets `CharaBase` or `ActorBase` byte `+0x5C`.
 - What reads the row byte kept at kind 3 record `+0x64`.
-- The other callers of `0x006D3FE0` (`0x006C8AC0`, `0x006C8E40`, `0x006CA8B0`,
-  `0x006CCD00`, `0x006CD160`) and of the index lookup `0x006C3320`
+- The other callers of `0x006D3FE0` (`0x006C8AC0`, `0x006C8E40`,
+  `0x006CCD00`, `0x006CD160`; `0x006CA8B0` is on the
+  [demotion page](group-member-demotion.md)) and of the index lookup `0x006C3320`
   (`0x006C3720`, and `0x005774F0` through `0x006C3560`).
 
 ## Reproduction
