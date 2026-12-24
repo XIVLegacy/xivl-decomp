@@ -134,14 +134,15 @@ rebuild ran. The reading rests on these STATIC writers and readers:
 | Constructor, `0x007E8BA2` | Zero |
 | Append, `0x007E8231` | The new object, when the queue holds exactly one record after the append |
 | `0x007E9484`, in `0x007E9400` | The first record's object, when the queue is nonempty after the mode-one object at `+0x7C` was released |
-| `0x007E91B8`, in `0x007E9160` | Zero, after the rebuild below |
-| `0x007E9324`, in update `0x007E91D0` | Zero, after the same rebuild |
+| `0x007E91B8`, in `0x007E9160` | Zero, after the `0x007E9160` sequence in the readers table |
+| `0x007E9324`, in update `0x007E91D0` | Zero, after the update sequence in the readers table |
 | Retirement, `0x007E7820` in `0x007E7770` | Zero, when the last record was removed and the caller's flag is nonzero |
 
 | Reader | Use |
 |---|---|
 | `0x007E8192` | The erase choice above |
-| `0x007E9163..0x007E91B1` and `0x007E9290..0x007E92E1` | Require a nonnull pointer and a true virtual `+0x48` result, then call `0x007E90F0`, `0x007E8910` and `0x007E0D20` |
+| `0x007E9163..0x007E91B3`, in `0x007E9160` | Requires a nonnull pointer and a true virtual `+0x48` result, then calls `0x007E90F0`, `0x007E8910` and `0x007E0D20` |
+| `0x007E9290..0x007E931D`, in update `0x007E91D0` | Same two tests, then calls `0x007E90F0`, `0x007E8910` and `0x00623C60`. When manager `+0x158` is 1..3 it calls `0x00627A30` and `0x00627CA0`; when it is zero, `0x00627AF0` and `0x00627D60`. It then sets manager byte `+0x1A6` to 1. It does not call `0x007E0D20` |
 | `0x007E90F3..0x007E9146` | `0x007E90F0` takes five name sources from the object and passes them to the builders of the manager trees |
 | `0x007E0BF6`, in `0x007E0BC0` | A nonzero value stops the elapsed counter from advancing |
 
