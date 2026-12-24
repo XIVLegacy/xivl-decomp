@@ -184,8 +184,9 @@ Consequences:
   byte `+8` usable by later requests.
 - For delete, the matching screen entry is replaced by the reply record, so
   the reply supplies the content of the emptied slot. This reply path leaves the
-  old entry in the lobby roster. INFERRED: a later rebuild from that roster
-  shows it again.
+  old entry in the lobby roster. The delete route then requests a new list,
+  which replaces that roster
+  ([character list after a delete](lobby-delete-list-refresh.md)).
 - For actions 1 to 4, a zero count leaves the result list empty. Each callback
   then takes its range failure call `0x009D22B4` before reading the first
   record. INFERRED: a success reply for these actions needs a nonzero count.
@@ -200,7 +201,8 @@ Consequences:
 - The meaning of app `+0x0C` in the request, and of app `+0x08` in the reply.
 - What a retail server placed in any reply field, and the length it sent.
 - The meaning of the `pid` and `tkt` labels beyond the uses above.
-- Screen actions taken by the command completion callbacks after success.
+- Screen actions taken by the make completion after success. Delete and rename
+  are on [character list after a delete or rename](lobby-delete-list-refresh.md).
 - Whether the sequence is filtered before the operation receives a reply.
 
 ## Reproduction
