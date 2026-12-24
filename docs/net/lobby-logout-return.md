@@ -57,8 +57,8 @@ STATIC.
 | Second | language code from `0x004BAF70` | N `+0x2F4` |
 | Third | B `+0x1BDC`, the `RaptureLobbyCallback` object (table `0x01056A4C`) | N `+0x2F8` |
 
-The options object is the one at W `+0x4F4`, reached through `0x004D73B0`. The
-region is described in
+`0x004D73B0` returns the options object from `+0x4F4` of the object at B
+`+0x04`. The region is described in
 [region byte](lobby-service-account-list.md#region-byte).
 
 `0x004BAF70` maps the language dword at options `+0x20`:
@@ -88,9 +88,11 @@ dial that is older than 70 seconds reports the
 ## Connection and session submission
 
 STATIC. When the lobby channel reaches state 3, 4 or 5, the client calls
-callback slot `+0x0C`, `0x0088E1B0`, once. It sets byte B `+0x1BE0`. While byte
-B `+0x1C25` is clear it queues command `0x19` and then, through `0x0088E120`,
-commands `0x1B`, `0x35`, `0x2B`, `0x2C`, `0x2D`, 3, 4, 2, 6 and `0x1D`.
+callback slot `+0x0C`, `0x0088E1B0`, and then clears the stored callback pointer
+(`0x00DA6E81..0x00DA6ECE`), so the call happens once. The slot sets byte B
+`+0x1BE0`. While byte B `+0x1C25` is clear it queues command `0x19` and then,
+through `0x0088E120`, commands `0x1B`, `0x35`, `0x2B`, `0x2C`, `0x2D`, 3, 4, 2,
+6 and `0x1D`.
 
 STATIC. Command `0x1B` (`0x006B1274..0x006B1341`) submits lobby serverbound
 `0x0005` through `0x004E0690` when byte B `+0x1BE0` is set. The session text is
@@ -143,7 +145,7 @@ The selector 1 (TitlePhase) arm clears it (`0x006AF34C..0x006AF35B`).
 | Chosen account id missing from the stored list | 15001 with 1005 (`0x006AC670`) |
 | Server rejects the session | the [error reply](lobby-reply-error-classification.md) decides the row and the destination |
 
-STATIC. The client holds no session lifetime of its own on this path.
+STATIC. No check of a session lifetime was found on this path.
 
 ## Not established
 
@@ -168,5 +170,6 @@ llvm-objdump -d --start-address=0x6B3AE0 --stop-address=0x6B3B50 ffxivgame.exe
 llvm-objdump -d --start-address=0x88E120 --stop-address=0x88E1F0 ffxivgame.exe
 llvm-objdump -d --start-address=0x6B1274 --stop-address=0x6B1345 ffxivgame.exe
 llvm-objdump -d --start-address=0x6B1680 --stop-address=0x6B17D0 ffxivgame.exe
+llvm-objdump -d --start-address=0xDA6E70 --stop-address=0xDA6EE0 ffxivgame.exe
 llvm-objdump -d --start-address=0x88EAD0 --stop-address=0x88ED75 ffxivgame.exe
 ```

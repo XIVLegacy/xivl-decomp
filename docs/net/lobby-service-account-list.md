@@ -62,14 +62,17 @@ At startup `0x00402B30` sets the same field from `0x00405870`
   folder and takes the last byte when it is below 6. Otherwise it reads the
   registry value `Region` under
   `HKEY_LOCAL_MACHINE\SOFTWARE\SquareEnix\FINAL FANTASY XIV`, or the `LATEST`
-  product name.
+  product name. When that read fails, `0x00404F10` derives a value from 1 to 4
+  from a Win32 locale identifier.
 - `0x00405B10` writes `config.rgn` again: a zero byte, then a dword with the
   value in its high byte.
 
 So the byte at `+0x0A` of every `0x000C` replaces the client's region and is
 saved for later runs. The same field is the
 [first dial argument](lobby-logout-return.md#dial-arguments), and the value 3
-changes the language code that is sent for English.
+changes the language code that is sent for
+[language dword 1](../resource/sqwt-form-locale-resolution.md#the-language-token),
+`en`.
 
 INFERRED: the field is a region number. The meaning of each value is UNKNOWN.
 
@@ -96,7 +99,8 @@ STATIC. Phase selector 4 builds it (arm `0x006AF4EB`, constructor `0x0088C810`,
 form `\system\bootup\AccountSelectionPhase.form`). `0x0088CC50` binds eight
 entries, `ListBox_Account1` to `ListBox_Account8`, each with `Button_List` and
 `TextBlock_List_Account`. `0x0088CAA0` shows one entry per record, with the
-string at record `+0x08`, and hides the rest.
+string at record `+0x08`, and hides the rest. Its loop stops after eight
+entries (`0x0088CBD3`), so records past the eighth are not shown.
 
 The click handler `0x0088C9F0` takes the record at the button's index. When the
 configuration value at section 2, key 9 is nonzero it queues command `0x23`
@@ -152,7 +156,7 @@ STATIC. Command `0x23` looks up the chosen id in the stored list (`0x006AC670`,
 - The maximum length the client accepts for the account name and its encoding.
 - Whether a second `0x000C` page reaches the same login operation. The handler
   delivers the callbacks after each page it parses.
-- The behavior with more than eight records.
+- How a player reaches a record past the eighth.
 - The meaning of commands `0x16` and `0x2F`.
 
 ## Reproduction
