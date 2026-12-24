@@ -280,8 +280,8 @@ DirectorBase extending ActorBase here.
 | 3 | Lifecycle | `_onInit` | Medium (lifecycle position + sub-handler size) |
 | 5 | Lifecycle | `_onActivate` / `_onSetup` | Medium (super-call + tail pattern) |
 | 6 | Lifecycle | `_onSetupEvents` | Medium-high (3-listener-registration body) |
-| 11 | Director-only | `playScene` / `playCutscene` | Low-medium (size + template) |
-| 12 | Director-only | `setSceneEnd` / `endScene` | Low-medium (paired with slot 11) |
+| 11 | Director-only | Actor work activation (native body, not a Lua name) | STATIC for the callee |
+| 12 | Director-only | `setSceneEnd` / `endScene` | Low (rested on the slot 11 candidate) |
 | 29 | Actor-shared | `getActor` / `getOwnerActor` | Low-medium (sibling-shared pattern) |
 
 The other 26 slots inherited from LuaControl and the

@@ -67,7 +67,8 @@ byte 0 (`0x00775321..0x00775343`). Every other completion record has both set
 ordinary completion: it commits and calls `_onUpdateWork("", "_init")`.
 INFERRED: this is how the `_init` arm of a script's `_onUpdateWork` is reached,
 since the first `/_init` of an actor with registered work calls no Lua work
-callback.
+callback. An actor with an empty property map is in state 2 from activation, so
+its first `/_init` is already an ordinary completion.
 
 ## Activation
 
@@ -77,7 +78,7 @@ STATIC. `0x00775890` activates a context. Control slot 11 calls it, from
 
 1. A key with both top bits set returns at once (`0x0077589C..0x007758A8`).
 2. It stores 1 at C `+0x28`. With property map size C `+0x14` zero it stores
-   state 2 and returns.
+   state 2 and returns, so steps 3 and 4 do not run for it.
 3. Otherwise it calls `0x00CC72C0` with argument 0 (`0x0077591E`), which
    clears the instance ready byte `+0x7D`
    ([ready byte writers](../actor/run-event-gate-candidates.md)), and stores
@@ -99,7 +100,7 @@ STATIC. Three stores keep early `0x0137` data.
 
 | Store | Used when | Replayed |
 |---|---|---|
-| Manager `+0x0C`, one list of streams per key | `0x00775A30` finds no context, or a context in state 0 | At activation, one parser call per stream |
+| Manager `+0x0C`, one list of streams per key | `0x00775A30` finds no context, or a context in state 0 | At activation of a context with registered properties, one parser call per stream |
 | NullActorImpl `+0x20`, receiver clones | See below | At bind, before the Lua implementation exists ([receiver dispatch](actorimpl-receiver-dispatch.md#retention-after-actor-lookup)) |
 | Updater map of C (`+0x18`), by target | A record with completion byte 0 in state 2 | When a completion record takes it |
 
@@ -122,7 +123,8 @@ the target of known properties left after the last target record
   target (`0x00774465..0x00774482`).
 - A record first looks its own target up. When that misses and the target is
   unindexed, it takes the `/__continue` updater (`0x007742F4..0x007743A7`). An
-  indexed target does not fall back.
+  indexed target does not fall back. This holds for both completion bytes, so a
+  request-band record can take the updater and park it under its own target.
 - Properties join the updater once each (`0x00768310`).
 
 This is the rule that
@@ -135,8 +137,8 @@ STATIC. `0x00774220` runs a completed updater at once through `0x00773F10`
 (`0x007744AE`), without looking at the queue. When the status is not the
 success byte it appends the updater to the queue at H `+0xF0`
 (`0x007744EF`). The consumer of that queue is `0x00583440`
-([retry cadence](../event/order-receiver-retry-queue.md#retry-cadence) places
-it in the update). It works from the front:
+([queue identity](../event/order-receiver-retry-queue.md#queue-identity) names
+its caller). It works from the front:
 
 | Status byte | Effect |
 |---|---|
@@ -171,8 +173,9 @@ nonzero, else status 1.
 
 STATIC. The array apply `0x00D30640` compares the declared size with the dword
 94 at `0x0110E1A4` (`0x00D30646`). This is the apply of SyncWriterArray. The
-ArrayPartial apply `0x00D30A70` was not followed, and which writer takes an
-indexed bit window was not traced.
+ArrayPartial apply `0x00D30A70` makes the marker step below at every declared
+size. Which property hashes reach the ArrayPartial writer, and its handling of
+an indexed bit window, were not traced.
 
 - Below 94 it replaces the buffer with the record value.
 - From 94 up, the last value byte is a page marker. `0x00758B60` (slot 1 of the
