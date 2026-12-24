@@ -280,7 +280,10 @@ indexes address the [list of all clips](#clip-index-word) of the scheduler.
 ## Skip state
 
 STATIC. `S+0xc8` is the skip mode. Four setters store it only when it is 0, so
-the first request wins until the scheduler end clears it (`0x00a1e9c9`).
+the first request wins until the value is cleared. The scheduler end clears it
+(`0x00a1e9c9`), and so does a
+[StopSkipClip](cut-actor-utility-clips.md#stopskipclip) that begins during a
+skip (`0x00df26bc`).
 
 | Value | Setter | CutSceneObject caller |
 | ---: | --- | --- |
@@ -346,7 +349,8 @@ the scheduler, or in `rad0w502` moves to a block with no Ask record. A
 register that a skipped prompt would have written can keep its setup value.
 
 Mode 2 does not satisfy the mode 1 test. INFERRED: after a clip sets mode 2, a
-later skip request through these setters is ignored until the scheduler ends.
+later skip request through these setters is ignored until the scheduler ends or
+a StopSkipClip clears the mode.
 
 UNKNOWN: which input calls slots 45 and 49, and the meaning of S+0xc4.
 

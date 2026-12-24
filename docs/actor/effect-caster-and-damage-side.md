@@ -329,8 +329,8 @@ INFERRED: the dwords at `S+0x30`
 and `S+0x90` are the state numbers of the
 [state machine](locomotion-selection.md#state-machine) (idle 0 and 1, turns
 2 to 5, walk starts 6 and 7 among the first eight), so a walk or run loop and
-a stop are outside the field machine's true set. The battle machine's state
-numbering was not traced.
+a stop are outside the field machine's true set. The battle numbering is on
+[battle motion states](battle-motion-states.md#full-body-gate).
 
 ### Installed additive damage names
 

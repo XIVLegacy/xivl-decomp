@@ -160,9 +160,12 @@ offset `0x28` in a per-thread object found through the TLS slot index at
 `0x01363F38`. Its seeding and the stream it produces are not traced, so a
 draw is an input.
 
-OBSERVED with a local walk, not a tracked tool: the install holds 18
+OBSERVED with a local walk, not a tracked tool: the `client/cut` tree holds 18
 RandomClip records. Each has one row. Seventeen have bounds 1 and 6 and one
-has bounds 0 and 4, all with threshold 1.0.
+has bounds 0 and 4, all with threshold 1.0. Character banks under
+`client/chara/pc` hold many more, some with several rows and thresholds below
+1.0, as [idle fidgets](../actor/idle-fidgets.md#selection-and-timing)
+shows.
 
 ## Register clips
 

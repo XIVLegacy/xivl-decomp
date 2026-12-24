@@ -101,7 +101,9 @@ nonnull ground object. Before the visual call, C virtual +0xAC must return
 exactly 1 or the caller substitutes foot 9. The CharaActor table selects
 `0x0061FF40` for that getter, which tests C+0xE8 equal to zero.
 These are native predicates, without assigning additional meanings to the
-untraced owner field and byte.
+untraced owner field. A cut writer of the byte is
+[RaptureFootstepOnOffClip](cut-actor-utility-clips.md#rapturefootsteponoffclip),
+under the link stated there.
 
 STATIC. For an admitted ordinary foot i in 0..8, `0x007D07F0` also
 requires positive material M at ground+0x9C and maps M=102 to 101.
