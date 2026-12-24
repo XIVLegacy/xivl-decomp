@@ -100,6 +100,72 @@ queue resource through `0x007e80f0` resets the elapsed counter at `0x007e81fa`.
 `0x007e78d0` blends the oldest and newest DrawEnv resources and retires the
 oldest after the weather fraction reaches 1.
 
+### Which entry a full queue erases
+
+STATIC. `0x007E80F0` erases one record before an append only when the queue
+holds two (`0x007E8156..0x007E81AD`). The choice reads WeatherManager
+`+0x68` (`0x007E8192`):
+
+| WeatherManager `+0x68` | Record erased | Queue after the append |
+|---|---|---|
+| Equals the object of record 0 (record `+8`) | Record 1, the newer one | Record 0, then the new record |
+| Any other value, including zero | Record 0, the older one | Record 1, then the new record |
+
+The erase goes through `0x007E7770`, the same
+[retirement helper](#queue-retirement-and-weather-cleanup) as a finished
+blend. The append then zeroes the elapsed counter (`0x007E81FA`). The new pair
+therefore starts at fraction zero unless the target duration is zero.
+
+The duplicate search in `0x007E87F0` runs first and compares record `+0`, the
+resource key, over the whole queue. INFERRED from that order: with A and B
+queued, a request for A inserts nothing, so B stays the newest record. The ID
+setter `0x00624180` stores the requested ID at actor `+0x19C` before the
+manager call, so the actor's current ID can name A while the queue still blends
+toward B. No live client was observed in this state.
+
+### Meaning of WeatherManager `+0x68`
+
+INFERRED: `+0x68` holds a queued weather object that still has to serve as the
+source for a rebuild of the manager's name-keyed trees, and is zero once that
+rebuild ran. The reading rests on these STATIC writers and readers:
+
+| Writer | Value and condition |
+|---|---|
+| Constructor, `0x007E8BA2` | Zero |
+| Append, `0x007E8231` | The new object, when the queue holds exactly one record after the append |
+| `0x007E9484`, in `0x007E9400` | The first record's object, when the queue is nonempty after the mode-one object at `+0x7C` was released |
+| `0x007E91B8`, in `0x007E9160` | Zero, after the rebuild below |
+| `0x007E9324`, in update `0x007E91D0` | Zero, after the same rebuild |
+| Retirement, `0x007E7820` in `0x007E7770` | Zero, when the last record was removed and the caller's flag is nonzero |
+
+| Reader | Use |
+|---|---|
+| `0x007E8192` | The erase choice above |
+| `0x007E9163..0x007E91B1` and `0x007E9290..0x007E92E1` | Require a nonnull pointer and a true virtual `+0x48` result, then call `0x007E90F0`, `0x007E8910` and `0x007E0D20` |
+| `0x007E90F3..0x007E9146` | `0x007E90F0` takes five name sources from the object and passes them to the builders of the manager trees |
+| `0x007E0BF6`, in `0x007E0BC0` | A nonzero value stops the elapsed counter from advancing |
+
+`0x007E0BC0` advances elapsed only when the queue holds exactly two records,
+`+0x68` is zero and byte `+0x3B0` of the newer record's object is nonzero
+(`0x007E0BD1..0x007E0C57`).
+
+Two consequences follow. A third weather that arrives while record 0 is still
+pending replaces the second one and keeps record 0. While `+0x68` is zero, a
+third weather drops record 0, and the blend restarts from the former target.
+INFERRED: a crossing interrupted then jumps from the partial mix to the former
+target's state. No capture shows the visual result.
+
+`0x007E7770` does not compare `+0x68` with the record it removes, so a removal
+that leaves the queue nonempty keeps the old pointer. Whether normal play
+reaches that with the pointer still set was not traced. The search for readers
+and writers covered `0x007E0000..0x007EAFFF`. Access from code outside that
+range was not searched.
+
+Reproduce with LLVM or GNU objdump x86-32 listings of
+`0x007E0BC0..0x007E0C60`, `0x007E7770..0x007E7830`,
+`0x007E80F0..0x007E8235`, `0x007E90F0..0x007E9335` and
+`0x007E9400..0x007E948D`.
+
 This ordering means a duplicate weather packet can change the duration of an
 active same-resource blend without restarting its elapsed clock. For example,
 30 seconds elapsed against a 180-second target becomes complete if a duplicate
@@ -674,7 +740,8 @@ not a retail boundary table.
 
 The binary proves field widths, counter math, queue behavior, and the separate
 spatial fraction. It does not prove which visible components a particular
-layout binds to either transition, or reconstruct every rapid A-to-B-to-A
-visual outcome. No live-client observation is required for the native claims,
-and those historical visual outcomes remain unresolved where no capture
-exists.
+layout binds to either transition. The queue contents for rapid changes follow
+from the [erase rule](#which-entry-a-full-queue-erases), but their visual
+results were not observed. No live-client observation is required for the
+native claims, and those historical visual outcomes remain unresolved where no
+capture exists.
