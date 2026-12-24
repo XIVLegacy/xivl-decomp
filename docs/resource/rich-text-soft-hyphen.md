@@ -7,8 +7,8 @@ third processor pass. This page records the dispatch, the three pass values,
 the handler body, the run scan and the delimiter pointer that gates the
 handler.
 
-This page does not establish which caller supplies the delimiter bytes, whether
-a given widget reaches this handler, or any rendered line. The formatter side
+This page does not establish whether a given widget reaches this handler, or
+any rendered line. The formatter side
 of the code is in
 [Rich-text sheet and case handlers](rich-text-sheet-and-case-handlers.md),
 RT-01, and the processor handler vector is in
@@ -184,8 +184,11 @@ Two sweeps looked for a later store.
   `0x00CC2354`.
 
 Both sweeps match register-plus-displacement `MOV` forms. They exclude code
-outside the ranges, block copies and computed addresses. The caller that
-supplies the delimiter string is UNKNOWN.
+outside the ranges, block copies and computed addresses. A font setter outside
+the first sweep range, `0x00C96FA0` with its copy at
+`0x00C97296..0x00C972A8`, supplies the pointer. The language selection of the
+string is in
+[Line-break delimiters](text-processor-tokens.md#tp-05-line-break-delimiters).
 
 The ordinary text branch passes the pointer without a test, and
 `FUN_00CB23D0` reads through it for every byte other than `0x00`, `0x02`,

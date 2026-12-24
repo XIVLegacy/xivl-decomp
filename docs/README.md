@@ -483,6 +483,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Rich-text global parameter vector](resource/rich-text-global-parameters.md)
 - [Rich-text soft hyphen](resource/rich-text-soft-hyphen.md)
 - [Battle log line path](resource/battle-log-line-path.md)
+- [Noun processors](resource/noun-processors.md) - Japanese, German, French
+  and Chinese counted nouns, their metadata columns and token 0x34.
+- [Sheet cache load modes and eviction](resource/sheet-cache-load-modes.md) -
+  Cache and type attributes, eviction, offset counts and repeated sheet names.
+- [Text processor tokens and line breaks](resource/text-processor-tokens.md) -
+  Icon tokens, page break, non-breaking substitutes and line-break delimiters.
 - [LogWidget window placement](resource/log-widget-window-placement.md) -
   Native numbering and stacking of the second log window.
 - [Window position persistence](resource/window-position-persistence.md) - The

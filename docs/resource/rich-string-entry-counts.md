@@ -75,6 +75,9 @@ the declared payload length through `NEG/SBB/AND` at
 selected expression to end at the payload boundary or validate all later
 alternatives. Only positive selectors 4 and 8 are applied below; the decrement
 and signed tests do not prove a one-based validity guard for arbitrary inputs.
+The outputs for selectors outside the case list, and two operand forms that the
+skipper measures wrongly, are in
+[RT-09](rich-text-sheet-and-case-handlers.md#rt-09-expression-operand-rules).
 
 For an `FF` expression, the original skipper byte table at `0x00CB338C` maps
 index 15 to case 4. The dword at `0x00CB3388` selects `0x00CB32E7`, which

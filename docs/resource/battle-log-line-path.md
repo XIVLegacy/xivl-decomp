@@ -2,7 +2,7 @@
 
 A combat result row reaches the chat log through the behavior logger `0x005759A0`. This page records which rows the logger drops, the twelve integers it supplies to the text row, how it picks the log category, the global text context the row reads its actor names from, the rich-text handlers `0x31` and `0x22` that the battle rows use, and the shape of the resulting log line. The row pass that calls the logger and its fourteen arguments are in [Combat result element path](../net/combat-result-element.md#row-processing). The sink, the record and its publication are in [SendLog sink chain](../script/sendlog-sink-chain.md) and [LogControl and pool feed static contract](logcontrol-pool-feed.md). The text formatter is in [Rich-text sheet and case handlers](rich-text-sheet-and-case-handlers.md) and the global vector in [Rich-text global parameter vector](rich-text-global-parameters.md).
 
-This page does not establish the installed values of `_worldMasterLogCategory`, the text of any `worldMaster`, `xtx/displayName` or `xtx/attributive` row, the column names of the `xtx/displayName` noun metadata, the colour a category draws in, whether a LogControl admits a battle category, or any rendered line.
+This page does not establish the installed values of `_worldMasterLogCategory`, the text of any `worldMaster`, `xtx/displayName` or `xtx/attributive` row, the colour a category draws in, whether a LogControl admits a battle category, or any rendered line.
 
 ## Input and method
 
@@ -270,7 +270,10 @@ The `NounEn` constructor calls virtual `+0x24` of the sheet S with the string `N
 5. Otherwise it is row A field `VOW*3 + 5` followed by the noun cell of entry `+4`.
 6. It formats C as `%d` with `0x00454ED0` and passes the result and the string `[n]` to `0x00447ED0` on the output. The string at `0x01377E00` is initialised from `0x0110DD44` by `0x00F2CE40`. `0x00447ED0` loops a search, erase and insert until the search returns `-1`, so every `[n]` becomes C. INFERRED for the replace reading.
 
-OBSERVED. In the cited study the battle rows hold `0x31` tokens with the payload `FF 10 "xtx/displayName" 03 E9 08 02 02` or `... E9 09 02 02`. That decodes to S = `xtx/displayName`, A = 2, B = element 6 or 7, C = 1, no D and E = 0, with no remaining arguments. For an English client the token therefore yields, assuming the VOW cell holds 0 or 1, `xtx/attributive` row 2 field 4 or 7 followed by the singular noun cell of group 0 of the `xtx/displayName` row that equals the actor's display-name id, or the singular cell alone when DEF is set. Any `[n]` becomes `1`, and the result is formatted again with an empty argument vector. INFERRED from the STATIC contract above. The `NOUN` metadata string of `xtx/displayName` and the text of `xtx/attributive` row 2 were not read, so which columns these are is UNKNOWN.
+OBSERVED. In the cited study the battle rows hold `0x31` tokens with the payload `FF 10 "xtx/displayName" 03 E9 08 02 02` or `... E9 09 02 02`. That decodes to S = `xtx/displayName`, A = 2, B = element 6 or 7, C = 1, no D and E = 0, with no remaining arguments. For an English client the token therefore yields, assuming the VOW cell holds 0 or 1, `xtx/attributive` row 2 field 4 or 7 followed by the singular noun cell of group 0 of the `xtx/displayName` row that equals the actor's display-name id, or the singular cell alone when DEF is set. Any `[n]` becomes `1`, and the result is formatted again with an empty argument vector. INFERRED from the STATIC contract above. The `NOUN` metadata string of `xtx/displayName` and the text of `xtx/attributive` row 2 were not read, so which columns these are was not established from the battle rows. The
+installed column map is in
+[Noun processors](noun-processors.md#np-02-noun-metadata), which also records
+the `=` constant form and the other language processors.
 
 ## BL-09: Token 0x22, grouped digits
 
@@ -297,7 +300,7 @@ The LogControl builder sends a line whose formatted sender is empty down the unn
 - The installed `_worldMasterLogCategory` field 4 values, and so the category base of each battle text id.
 - The meaning of group context `+0x20` in BL-04 and of the `0x0195` indicator values.
 - The readers of `[H+4]+0x134` in BL-05.
-- The `NOUN` metadata of `xtx/displayName`, the column it names for each key, and the `xtx/attributive` row text.
+- The `xtx/attributive` row text.
 - When `MyPlayer` slot 30 runs, and so when element 0 is first written.
 - Whether a LogControl admits the battle categories, the sheet the LogControl lookup reads (LF-04), and the colour of rows 2600 and above (LF-05, LF-06).
 - The cadence of `0x00578970` and so of the category loader and the pending-list walk.
@@ -315,7 +318,7 @@ A client that expands battle rows may use these contracts.
 - Implement `0x31` for English as the BL-08 noun rule, and `0x22` as the BL-09 grouping.
 - Store the line with no sender and format it with row `LogFormat2 + category` of the LogControl lookup sheet.
 
-These stay CALIBRATION: the column of each `NOUN` key in `xtx/displayName`, the `xtx/attributive` row 2 strings, the category of a text id whose installed row was not read, and any colour.
+These stay CALIBRATION: the `xtx/attributive` row 2 strings, the category of a text id whose installed row was not read, and any colour.
 
 ## Reproduction bounds
 
