@@ -23,6 +23,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor reveal and hide](actor/actor-visibility.md) - The hide reason bits, the
   hidden state at spawn, fade ramps, camera distance and occlusion limits and
   what a hidden actor still does.
+- [Action motion movement hold, approach and return](actor/action-motion-movement.md) -
+  The movement step an action motion skips, the two root motion legs and what
+  a server may send meanwhile.
 - [Elusive Jump](actor/elusive-jump.md) - The client moves the jumper with a
   root motion track, and what a server sends and accepts.
 - [Monster movement speeds](actor/monster-movement-speeds.md) - Retail walk and
@@ -274,6 +277,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [SetEventStatus and event condition status](net/set-event-status.md)
 - [Item search request and reply layouts](net/item-search-exchange.md)
 - [Item search districts, kinds and purchase checks](net/item-search-market-districts.md)
+- [Item search price and history request kind code](net/item-search-selected-item-kind.md) -
+  The source of `P+0x04` in c2s `0x01D9` and `0x01DA`.
 - [Player search request lifetime and comment admission](net/player-search-request-lifetime.md)
 - [Recruitment requests and replies](net/recruitment-request-reply-contract.md)
 - [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -
@@ -283,7 +288,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Session control opcodes](net/session-control-opcodes.md): s2c 0x0002,
   0x0004, 0x000E and 0x0011 (no application byte read), the client language
   dword in c2s 0x0006, and the c2s 0x0002 resend after a 0x0004 pair.
-- [Logout teardown and return to the lobby or title](net/logout-and-title-return.md)
+- [Logout teardown and return to the title](net/logout-and-title-return.md)
+- [Reload handshake on the zone link](net/session-reload-handshake.md) -
+  NetworkModule states, what leaves state 5 and what a rebuild needs.
 - [Actor add and remove records 0x00CA and 0x00CB](net/actor-add-and-remove.md)
   - The element type dword, the factory table, the null fault on a failed
   create and the remove arm.
@@ -399,6 +406,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [In-game patch phase and version check](net/ingame-patch-version-check.md) -
   The `gamemode` entry condition, the ver01 request, the accepted answers and
   the failure dialogs.
+- [Return to the lobby after logout](net/lobby-logout-return.md) - The stored
+  lobby address, dial arguments, session resubmission and the screen reached.
+- [Lobby service account list](net/lobby-service-account-list.md) - `0x000C`
+  fields, the region byte, account choice and the `0x0005` and `0x0003` fields.
 - [Lobby login queue](net/lobby-login-queue.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
@@ -564,6 +575,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Model LightSet construction and draw lists](resource/model-lightset-source.md)
 - [ModelResourceNode LTCD light sources](resource/model-resource-light-source.md)
 - [LogControl line format and category filter](resource/logcontrol-line-format.md)
+- [Chat display types and the spam categories](resource/chat-display-types.md) -
+  Log filter category names of the chat display types.
 - [LogControl key wait, Wait0 and page advance](resource/logcontrol-key-wait.md)
 - [LogControl Talker and the speaker display name](resource/logcontrol-talker-name.md)
 - [NpcSay backdrop draw](resource/npcsay-backdrop-draw.md)
@@ -845,6 +858,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt RaptureMouseDevice report provider](input/sqwt-rapture-mouse-device.md)
 - [Sqex mouse numeric callback and repeat state](input/sqex-mouse-numeric-callback.md)
 - [Text command parser core](input/text-command-parser.md)
+- [Chat send gates and refusals](input/chat-send-gates.md) -
+  Inn areas keep say, shout and emote local, script refusals and command words.
 - [Popup help show and close call sites](input/popup-help-call-sites.md)
 - [Popup help type 2](input/popup-help-type-2.md)
 - [Config utility settings and controls](input/config-utility-settings.md)
@@ -872,6 +887,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [SendLog sink chain](script/sendlog-sink-chain.md)
 - [ActorBase text-source initialization](script/actor-base-text-source.md)
 - [Bazaar client refusals and input limits](script/bazaar-client-refusals.md)
+- [Player trade refusal texts and client gates](script/player-trade-refusals-and-gates.md) -
+  WorldMaster trade rows, offer and cancel gates and unchecked item states.
+- [Retainer menus, hire dialog and transfer gates](script/retainer-menus-hire-and-transfer-gates.md) -
+  Menu choices and return codes, hire prompts, name box limits and the transfer
+  predicate.
 - [Direct purchase widget helper contract](script/direct-purchase-widget-contract.md)
 - [Virtual-item creation completion](script/virtual-item-creation.md)
 - [Item modifier block and normalItemWork](script/item-modifier-work.md)

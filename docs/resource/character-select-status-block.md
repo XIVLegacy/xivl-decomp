@@ -768,10 +768,10 @@ page.
 - INFERRED: its city art is visible only after `BG_FadeIn`, which only
   LocationPhase sends. Whether the form draws anything else was not read here.
   So the visible effect on character selection is not established.
-- UNKNOWN: which lobby event calls callback slot 3, and the order of that call
-  against the CharacterSelection build. INFERRED: the slot reports the lobby
-  connection, see
-  [logout and title return](../net/logout-and-title-return.md#return-to-the-lobby-bootupmanager-mode-1).
+- STATIC: the client calls callback slot 3 when the lobby channel connects,
+  see
+  [connection and session submission](../net/lobby-logout-return.md#connection-and-session-submission).
+  UNKNOWN: the order of that call against the CharacterSelection build.
 
 Reproduce the creation sections with `ghidra x-ref to 0x006aac60`,
 `ghidra disasm 0x0061a6c0 -n 12`, `ghidra memory read 0x0061ae48 160`,
@@ -798,7 +798,7 @@ the binary64 values `0x01052110` and `0x01052118`, the strings at
 - The `boot_skillequip` reader and the vector `0x00867040` indexes by dword 1
   of the window table. Id 16 serves the
   [characteristics checkboxes](character-creation-appearance-menu.md#characteristics-checkboxes-window-16).
-- The raiser of lobby callback slot 3, the meaning of B `+0x1C25`, any show of
+- The meaning of B `+0x1C25`, any show of
   BootupBg when that byte is set and the static content of `BootupBg.form`.
 - A post of BootupManager command 34 with the value 4, which sends view
   state 4.

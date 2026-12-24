@@ -1,8 +1,9 @@
-# Logout teardown, return to the lobby and return to the title
+# Logout teardown and return to the title
 
-This page records what the client does after s2c `0x000E` or `0x0011`, how
-BootupManager mode 1 returns to the lobby, and when a lobby error returns to
-the title screen.
+This page records what the client tears down after s2c `0x000E` or `0x0011`,
+and when a lobby error returns to the title screen.
+[Return to the lobby after logout](lobby-logout-return.md) owns the dial,
+session submission and destination of BootupManager mode 1.
 [Session control opcodes](session-control-opcodes.md) owns the two receive
 arms and [zone tick cases](zone-tick-cases.md) owns the loop arm.
 
@@ -121,46 +122,14 @@ relative to step 5.
 
 ## Return to the lobby: BootupManager mode 1
 
-STATIC. The constructor `0x006B3210` in mode 1 does, in order: requests music
-`0x07FE001C` with 1.0 and 2000, queues `0x15`, calls `0x004D6F00(0)`, queues
-`0x01`, calls the dial `0x004E1EB0` (`0x006B3A96..0x006B3B34`). Command `0x01`
-in mode 1 does not request the TitlePhase (`0x006B0952`).
-
-STATIC. Slot `+0x0C` of `RaptureLobbyCallback`, `0x0088E1B0`, sets byte B
-`+0x1BE0`. When byte B `+0x1C25` is zero it queues `0x19` and calls
-`0x0088E120`, which queues `0x1B, 0x35, 0x2B, 0x2C, 0x2D, 0x03, 0x04, 0x02,
-0x06, 0x1D`. INFERRED: the slot reports the lobby connection.
-
-STATIC. B `+0x1C25` is S `+0x1BF1`. The constructor clears it (`0x006B344A`).
-Command `0x25`, the title route, sets it (`0x006B16B4`). Mode 1 queues no
-`0x25` in its constructor. So in mode 1 the callback queues command `0x1B`,
-which submits the session string at `0x0132CE84` without a test for empty
-([lobby launch argument](lobby-launch-argument.md#session-id)).
-
-STATIC. Slot `+0x14`, `0x0088E250`, receives a list of `0x48` byte records,
-stores it and sets byte B `+0x1C24`. INFERRED: it is the service account list.
-The stride and the leading u32 id match, and command `0x23` reaches the service
-login request `0x00DA5A00`. With B `+0x1C25` zero:
-
-| Condition | Queued |
-| --- | --- |
-| mode 1, A `+0x20/+0x24` nonzero and equal to a record id | `0x16`, `0x23` with that id, `0x2F` |
-| exactly one record | `0x23` with its id, `0x2F`. `0x16` first only when A `+0x20/+0x24` is nonzero |
-| several records and A `+0x20/+0x24` zero | `0x16`, `0x1E` with 4 and 0 |
-
-When several records exist and a nonzero stored pair matches none, the match
-index stays 0 and the first record is taken (`0x0088E2A4..0x0088E40C`).
-
-STATIC. Command `0x23` stores the selected id at A `+0x20` and 0 at `+0x24`
-(`0x006B166B..0x006B1678`). The TitlePhase arm of `0x006AF200` zeroes both
-(`0x006AF354..0x006AF35B`).
-
-INFERRED. A logout returns to the lobby without a title screen, submits the
-same session string again and reselects the last service account without a
-prompt. A server must accept the same session string a second time. Which
-screen holds focus afterwards, and which character, is UNKNOWN. The answer
-text for logout in [logout command contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/logout-command-contract.md) is
-"Return to character screen."
+The [logout return](lobby-logout-return.md) records that mode 1 dials again,
+resubmits the session string and lands on character selection, and the
+[account choice](lobby-service-account-list.md#account-choice) records how the
+remembered service account is selected. STATIC: the mode 1 constructor
+`0x006B3210` also requests music `0x07FE001C` with 1.0 and 2000 and calls
+`0x004D6F00(0)` (`0x006B3A96..0x006B3B34`). The answer text for logout in
+[logout command contract](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/logout-command-contract.md)
+is "Return to character screen."
 
 ## The server countdown
 
@@ -199,7 +168,10 @@ which:
 - calls `0x00886290(1)` (`0x008867F5`), which passes 1 to setter
   `0x0093C480` on the title Buttons. INFERRED: it enables them
 
-STATIC. Command `0x25` does not always dial (`0x006B1688..0x006B16A1`):
+STATIC. B `+0x1C24` is set by the account list consumer, and B `+0x1C25`
+(S `+0x1BF1`) is cleared by the constructor (`0x006B344A`) and set by command
+`0x25` (`0x006B16B4`). Command `0x25` does not always dial
+(`0x006B1688..0x006B16A1`):
 
 - When byte B `+0x1C24` is set (an account list was received), it clears B
   `+0x1C25` and ends. No dial and no session submit follow from it.
@@ -243,11 +215,9 @@ for a server reply.
 
 - The retail countdown call order and condition.
 - The frame order of the phase change against the module teardown.
-- What the client shows after the account is selected in mode 1, and the
-  character focus.
+- Which character has focus on the selection screen after a logout.
 - A runtime check of the 1010 state and of a title return after the account
   list.
-- The lobby operation that calls callback slot `+0x0C`.
 
 ## Reproduction
 
@@ -259,12 +229,11 @@ llvm-objdump -d -M intel --start-address=0x562E2B --stop-address=0x562E72 ffxivg
 llvm-objdump -d -M intel --start-address=0x4E14B0 --stop-address=0x4E15F2 ffxivgame.exe
 llvm-objdump -d -M intel --start-address=0x4DF4F0 --stop-address=0x4DF54B ffxivgame.exe
 llvm-objdump -d -M intel --start-address=0x6B3A89 --stop-address=0x6B3B6F ffxivgame.exe
-llvm-objdump -d -M intel --start-address=0x88E120 --stop-address=0x88E440 ffxivgame.exe
 llvm-objdump -d -M intel --start-address=0x6AF34C --stop-address=0x6AF4EB ffxivgame.exe
-llvm-objdump -d -M intel --start-address=0x6B161A --stop-address=0x6B171F ffxivgame.exe
+llvm-objdump -d -M intel --start-address=0x6B1680 --stop-address=0x6B171F ffxivgame.exe
 llvm-objdump -d -M intel --start-address=0x886760 --stop-address=0x886800 ffxivgame.exe
 llvm-objdump -d -M intel --start-address=0x6B2793 --stop-address=0x6B2838 ffxivgame.exe
 ```
 
-Read the command table at `0x006B25EC`, the selector table at `0x006B0098`,
-the callback table at `0x01056A4C` and the TitlePhase table at `0x010533AC`.
+Read the command table at `0x006B25EC`, the selector table at `0x006B0098` and
+the TitlePhase table at `0x010533AC`.

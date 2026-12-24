@@ -125,8 +125,7 @@ normalizer).
 Every move arm also requires bit 0 of copy byte `+0x08`. The record constructor
 `0x0080C550` sets it. The multi pass builder of the
 [auto attack schedulers](attack-scheduler-selection.md) sets it on the last pass
-only, so a multi hit attack moves once. `0x007ABB72` clears it in `0x007AB470`,
-whose role was not traced.
+only, so a multi hit attack moves once.
 
 The kind 6 arms with a move play `cbbm_dmgm_f`, `cbbm_dmgm_r` for mode 3 or
 `cbbm_dmgm_l` for mode 2, or the `cbnm` form. Kinds 1 and 2 use the
@@ -246,7 +245,8 @@ and its limits are on the
 [Elusive Jump page](elusive-jump.md#root-motion-start). The handle of that
 motion is at `C+0x103C`: the movement update skips input, chase and path
 movement while it is held, `0x007AA890` releases it, and `0x007AB470` starts no
-new one while `H+0x1EC` is nonzero.
+new one while `H+0x1EC` is nonzero. The hold and the approach and return legs
+are on the [action motion page](action-motion-movement.md).
 
 The interpolation at `0x008AC53D..0x008AC86A` is a separate mover. It is ticked
 by `0x007A7090` only when the selected or committed main state is `0x0B` during
@@ -261,7 +261,6 @@ described here
 
 - Retail position reports after a move row, which would give a live check of
   the distances.
-- The role of `0x007AB470`, which clears the move bit.
 - Effect id kinds 1, 2 and 6 codes outside the move table change motions and
   plates. Their meaning was not mapped here.
 - What a mounted target or a mount carrier shows when a move row arrives.
