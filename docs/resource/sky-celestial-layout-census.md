@@ -229,7 +229,8 @@ and the sun disc is not rotated by this path.
 
 The same clip class drives the directional lights `main_lght_sky` and
 `sub_lght_sky` (a small radius and an offset of 0 or 180) and `sky0_meteor120`.
-`SunMoonChild` drives `sky0_moonchild` and `sky0_meteor118`. Two clip sets
+[`SunMoonChild`](sky-lesser-moon-and-meteors.md) drives `sky0_moonchild` and
+`sky0_meteor118`. Two clip sets
 target the two sky light actors by name: the sky layout timeline `time_dwev_sky`
 (constant colour containers, `main_lght_sky` offset 0 and `sub_lght_sky` offset
 180) and the weather layout `time_sky_00` (curve containers, `main_lght_sky`
@@ -325,7 +326,8 @@ the 10010 frame length) and at 120.0 gives the same result:
   clip and always draw. The meteor groups are shown or hidden by `0x0062AEB0`
   from three bit masks at scene `+0x358`, `+0x35C` and `+0x360` (all three must
   hold the bit, or only `+0x35C` when scene `+0x1F0` is 3), for the eight group
-  names listed at `0x012B82BC`. The default of the masks is U.
+  names listed at `0x012B82BC`. Mask defaults, writers and the weather gate are
+  on [meteor group visibility](sky-lesser-moon-and-meteors.md#visibility).
 * V: the sun and moon clips need no further curves. Positions follow the SunMoon
   formula above. The directional light colours come from the main and sub sky light
   containers (FCurve entries 1 and 0 of the `time_sky_00` SCB: Color six curves,
@@ -346,7 +348,6 @@ the 10010 frame length) and at 120.0 gives the same result:
   the roll are decoded in the [sun and moon orientation](sun-moon-orientation.md)
   page.
 * The writer of the eight-stop block and the star `mtb` (`SpuBinary`).
-* The default state of the meteor masks.
 * The frame order of the
   [frame length write](weather-light-curve-container-shape.md#light-clip-colour-and-intensity-v)
   against weather curve sampling.
