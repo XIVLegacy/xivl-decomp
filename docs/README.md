@@ -316,6 +316,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Network dispatch paths](net/network-dispatch-paths.md)
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
 - [Client opcode handling bounds](net/opcode-handling-bounds.md)
+- [Unchecked limits on clientbound messages](net/client-message-limits.md) -
+  text that must be terminated, group work stream, group type and record count
+  limits that a sender must respect.
+- [Lobby login 0x01F5 fields and the 0x0190 work block](net/resolved-payload-fields.md)
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
 - [Chat clientbound records](net/chat-clientbound-records.md)
 - [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
