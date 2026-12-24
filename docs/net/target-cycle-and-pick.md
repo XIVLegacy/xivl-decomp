@@ -567,10 +567,10 @@ whatever the predicate says (`INFERRED` from the paths above).
 When state `+0x98` is 1 and the current index `+0xB8` is not negative,
 `TargetElement` slot 6 `0x00563E60` calls `0x004DA4A0(state +0x94, 0)` and
 selects the result, null included, without the exclusion vector and without a
-kind store (`0x00563E70` to `0x00563E9E`, `STATIC`). Which code sets `+0x98` to
-1 is `UNKNOWN`, as the
-[handler page](target-command-handler.md#key-bindings) records for
-`ChangeTargetMode`.
+kind store (`0x00563E70` to `0x00563E9E`, `STATIC`). The handler sets `+0x98`
+from `ChangeTargetMode`. The only sender found is a hold key on the alternate
+master, see
+[ChangeTargetMode sender](target-command-handler.md#changetargetmode-sender).
 
 ## Click pick
 
@@ -914,7 +914,6 @@ software or hardware cursor writes are admitted remain live conditions.
 - The meanings of `DesktopWidget +0x78` and control byte `+0x5C`.
 - The sources of the script inputs: `getHateType`, config flags 34, 42 and 43,
   config work 13 and `work.targetMode`.
-- The writer that sets state `+0x98` to 1.
 - Whether a left click on the 3D view reaches handler slot 65 unconsumed.
 - The callers and purposes of the other `NamePlate +0x190` writers,
   and the partner link at `CharaActor +0x2B94` and `+0x2B98`.

@@ -3,8 +3,9 @@
 This page records how a `_setReactionTriggerBox` registration reaches the
 `_onReaction` callback: the reaction record, the matching rule, the enter and
 leave receivers, the callback arguments, the trigger-box push condition that feeds them and the
-gate byte that must be set first. It does not settle the box geometry or what
-produces an inside or outside decision. Those are listed under Unknowns. No
+gate byte that must be set first. The box volume and the contact that produces
+an inside or outside decision are on
+[trigger box volume and producer](trigger-box-volume-and-producer.md). No
 client ran.
 
 ## Input and method
@@ -132,7 +133,7 @@ STATIC. The Push condition class (vtable `0x01056EA8`, base constructor
 | ---: | --- | --- |
 | `+0x58` | status byte, initial `byte[0x0134C3FD]` | `0x00891FF3`. The matchers read it against `byte[0x012C3F77]`, image value 1. |
 | `+0x5C` | tag dword | `0x008928C8`. Circle and fan conditions store `0xFFFFFFFF` (`0x00892980`, `0x00892B40`). |
-| `+0x60` | byte constructor argument, compared with the passed flag by the matchers `0x00892900` and `0x00892930` | `0x008928CF` |
+| `+0x60` | byte constructor argument, compared with the passed flag by the matchers `0x00892900` and `0x00892930`. For a trigger box it is receiver `+0x67`, bit 4 of payload `+0x14` (outwards) | `0x008928CF` |
 | `+0x61` | byte, 1 for a trigger-box condition and 0 for circle and fan | `0x008928D2` |
 | `+0x62` | gate byte, initial 0 | `0x008928D5` |
 
@@ -144,7 +145,11 @@ the block leaf when receiver `+0x59` equals `byte[0x0134C3FE]` (`0x006F2D2D`),
 appends the object to the vector at actor `+0x108` through `0x00725ED0`
 (`0x006F2DF0`), and then runs the same attachment test and creation pair
 `0x0075C800` and `0x0075C7D0` as `_setReactionTriggerBox` (`0x006F2E44`,
-`0x006F2E5E`). It passes the receiver word `+0x6C` and the receiver dword
+`0x006F2E5E`). `0x0089DE20` passes 13 arguments to `0x006F2D00`. Both leaf
+branches pass the address of receiver `+0x70` (`mov ecx,[esp+0x58]`,
+`0x006F2D51` and `0x006F2DB4`) as the tag argument and receiver `+0x67` as the
+flag argument. `0x00892880` stores the dword at the first to condition `+0x5C`
+and the second to `+0x60`. It passes the receiver word `+0x6C` and the receiver dword
 `+0x68` to `0x0075C7D0` as its last two stack values (`0x006F2E4D`..`0x006F2E5E`).
 
 [Push condition receivers](push-condition-receivers.md) reads `+0x68` as a
@@ -169,27 +174,31 @@ caller is `0x007621A0` at `0x00762270`, which is the NullActorImpl cell
 | ---: | --- | --- |
 | `+0x04` condition name | string at `P+0x17` | first ctor argument, `0x0076226D` |
 | `+0x58` status byte | byte `P+0x15`, zero replaced by `byte[0x01355296]` | `0x007621CB`, `0x0075AEE0` |
-| `+0x5C` tag dword | dword `P+0x08` | `0x00762259` |
+| `+0x5C` dword, not read by the handler | dword `P+0x08` | `0x00762259` |
 | `+0x60` float | float `P+0x0C` | `0x00762232` |
 | `+0x64` byte | byte `P+0x14` masked with 3 | `0x0076224C`, `0x00762251` |
 | `+0x68` dword | dword `P+0x00` | `0x0076223A` |
 | `+0x6C` word | word `P+0x04` | `0x0076222E` |
-| `+0x70` dword | dword `P+0x38` | `0x007621DD` |
+| `+0x70` condition tag, four bytes | dword `P+0x38` | `0x007621DD` |
 
 `+0x59` is a byte filled from the helper `0x0078DDE0` applied to byte `P+0x16`.
-`+0x65`, `+0x66` and `+0x67` are bytes made from bits 2, 3 and 4 of byte
-`P+0x14` (which bit feeds which offset is not traced). The constructor stores
-`+0x64`..`+0x67` at `0x0089DD71`..`0x0089DD87`.
-The block flag the handler tests (`0x006F2D2D`) is the byte at `+0x59`.
+`0x007621A0` places bit 4 of byte `P+0x14` in receiver `+0x67`, bit 3 in
+`+0x66` and bit 2 in `+0x65`. The constructor stores `+0x64`..`+0x67` at
+`0x0089DD71`..`0x0089DD87`. The block flag the handler tests (`0x006F2D2D`) is
+the byte at `+0x59`. The handler reads none of receiver `+0x5C`, `+0x60`,
+`+0x64`, `+0x65` and `+0x66`.
+
+STATIC. The matcher `0x00892930` compares the tag dwords for equality with the
+tag of the enter and leave receivers, which is the first dword of the box name.
+INFERRED, one link: payload `+0x38` therefore carries the first four characters
+of the box name. No non-zero retail sample was found.
 
 RETAIL: the one tracked sample (below) decodes to `P+0x00` = 3322, `P+0x04`
 word = 321, `P+0x08` = 4, `P+0x0C` float 0, `P+0x14` = 0, `P+0x15` = 3,
-`P+0x16` = 0 and the name `in`. Its tag dword is 4. The tag the
-`_setReactionTriggerBox` record stores is the first four characters of the box
-string argument (see Reaction record). A tag of 4 cannot equal the dword of any
-four character ASCII text (`door` is `0x726F6F64`), so this sample's condition
-would not match a `door` or `tb01` record through the status apply route. Whether the sample
-belongs to a `DoorStandard` actor is not established.
+`P+0x16` = 0 and the name `in`. Its `P+0x38` dword, the condition tag, is zero,
+so the sample carries an empty box name. A tag of 0 matches no four character
+name. Whether that object's box is unnamed was not established. The handler
+does not read `P+0x08`.
 
 RETAIL: the one tracked s2c `0x0175` sample
 (`xivl-captures:derived/payload_samples.json`, `samples.s2c.0x0175`, capture
@@ -255,8 +264,9 @@ cells `0x00FE02F8` and `0x00FE02FC` (slots 19 and 20) point at the factories
 needs a call through slot 19 or 20 of an actor implementation.
 `0x00574C98..0x00574CA3` calls slot 19 (`[vtbl+0x4C]`) and `0x00574D18..0x00574D23` calls slot 20
 (`[vtbl+0x50]`), reached from MapObjectForChara slot 5 (`0x007949D0`) through
-`0x00588AC0` and `0x00588AE0`, see [Trigger box](push-condition-containment.md#trigger-box). What posts
-the map command stays unproved.
+`0x00588AC0` and `0x00588AE0`, see [Trigger box](push-condition-containment.md#trigger-box).
+`MapObjectManager` posts the map command, see
+[trigger box volume and producer](trigger-box-volume-and-producer.md#the-listener-that-posts-the-map-command).
 
 STATIC, start request. `0x006ED200` also looks up the trigger-box condition by
 tag (`0x0071D7B0`, matcher `0x00892930`, which requires status 1, `+0x61` equal
@@ -267,8 +277,9 @@ The c2s frame of that request is not traced on this page.
 
 ## Layout trigger-box classes
 
-STATIC, inventory only. The image carries these RTTI names and constructors,
-none joined to `_onReaction` by anything traced here.
+STATIC. The image carries these RTTI names and constructors. The contact
+route through them is on
+[trigger box volume and producer](trigger-box-volume-and-producer.md).
 
 | Class (namespace `Application::Scene::Actor::Map`) | Evidence |
 | --- | --- |
@@ -280,13 +291,14 @@ none joined to `_onReaction` by anything traced here.
 
 The config table builder `0x004B8640` registers the key
 `enable_create_bg_triggerbox` (string `0x00F9050C`, `0x004BA5A6`) in group 7
-next to `enable_create_field_layout` and the other layout creation keys. The
-listener's slot 1 (`0x008C80D0`) only forwards through its own slot 3, which
-returns a value from the object behind `0x00624430`. No code in the listener
-or the manager was found that reaches an actor implementation. The listener
-cells are `0x008C82D0` (first cell), `0x008C80D0`, `0x008C80F0`, `0x008C8100` and
-`0x008C8130`. Cell 2 `0x008C80F0` is an empty function, so the listener carries
-no enter or leave hook, and cells 3 and 4 return object fields.
+next to `enable_create_field_layout` and the other layout creation keys.
+`Instance::MapObjectManager` (vtable `0x00FF3B7C`) derives from the listener.
+Its slot 1 `0x00802CD0` and slot 2 `0x00802D50` post the map command that
+reaches the actor implementation. The vtable `0x0105BA1C` is the base only. Its
+slot 1 (`0x008C80D0`) forwards through its own slot 3, which returns a value
+from the object behind `0x00624430`. The base cells are `0x008C82D0` (first
+cell), `0x008C80D0`, `0x008C80F0`, `0x008C8100` and `0x008C8130`. Cell 2
+`0x008C80F0` is an empty function, and cells 3 and 4 return object fields.
 
 ## Circle gate shape
 
@@ -305,32 +317,21 @@ slots 17 and 18, which reach `0x0071D840` through `0x006ED2D0` and
 
 ## Unknowns
 
-- UNKNOWN: any client-side inside or outside test for a trigger box. The only
-  traced producer of a Push status is the s2c `0x0136` route. The scan that
-  looked for others covered `.text` (VA `0x00401000`, raw size `11780096`).
-  The direct form `call [reg+0x24]` (`FF /2` with a disp8 of `0x24`) has no hit
-  there. The load form is `8B` with a disp8 of `0x24` loading a register,
-  then `FF D0+reg` (call through that register) within 16 bytes. It has 1081
-  hits, 9 of them in the event area `0x006E0000..0x00780000` and
-  `0x00880000..0x008A5000`. Those 9 sit in `0x006E67C0` (the Push route
-  above), `0x0075B360` and `0x0075B3D0` (calls on a singleton manager),
-  `0x0075CD00` (same), `0x0088C960` (a call on its own `this` with arguments
-  1 and 1, a widget), `0x00893410` and `0x0089BBA0` (calls on other classes
-  with two arguments, not traced further) and one hit at `0x0088C93E` where
-  Ghidra has no function. Calls through other encodings were not scanned, and
-  the load form needs a register to be loaded before the call, so the absence
-  of a collision driven caller is not proved.
-- UNKNOWN: the geometry. Neither `0x006F23F0` nor `0x006F2D00` reads a box
-  extent. Both pass layout and instance values to `0x0075C7D0` and
-  `0x0058BF60`, and the door contract's `door` and `tb01` strings are only the
-  tag. Where a box size, position or the player test would come from is not
-  found.
-- UNKNOWN: what posts the map object command whose arm reaches slots 19 and 20,
-  and so writes the gate byte `+0x62` of a trigger-box condition first (see gate
-  reachability). The client also carries a layout trigger-box subsystem (see
-  Layout trigger-box classes), so a client side box test is not excluded, but
-  nothing traced joins it to that command. `0x006E9A90` has no reference at
-  all.
+- UNKNOWN: which actors' bodies contact a box. The contact route, the volume
+  and the map command are on
+  [trigger box volume and producer](trigger-box-volume-and-producer.md), which
+  lists what remains open.
+- UNKNOWN: any other client producer of a Push status. A scan of `.text` (VA
+  `0x00401000`, raw size `11780096`) for virtual calls through slot offset
+  `0x24` found no collision driven caller of the status apply. The direct form
+  `call [reg+0x24]` (`FF /2` with a disp8 of `0x24`) has no hit. The load form
+  (`8B` with a disp8 of `0x24`, then `FF D0+reg` within 16 bytes) has 1081
+  hits, 9 of them in `0x006E0000..0x00780000` and `0x00880000..0x008A5000`.
+  Those 9 sit in `0x006E67C0` (the s2c `0x0136` route), `0x0075B360`,
+  `0x0075B3D0`, `0x0075CD00`, `0x0088C960`, `0x00893410`, `0x0089BBA0` and one
+  site at `0x0088C93E` with no function. Calls through other encodings were not
+  scanned.
+- UNKNOWN: whether `0x006E9A90`, which has no reference, is ever reached.
 - UNKNOWN: whether a status of 0 or 1 means inside. The code treats 1 as the
   state a transition into fires the enter receiver for. The 46 tracked s2c
   `0x0136` samples split into 30 (status 1, type 1), 15 (status 1, type 2) and

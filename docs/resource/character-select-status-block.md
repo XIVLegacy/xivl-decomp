@@ -698,6 +698,81 @@ STATIC. The callers of `0x006A9C60` are `0x00860110` (`0x00860153`,
 INFERRED. The city backgrounds fade in and out only on the location step,
 in the city order Limsa Lominsa, Gridania, Ul'dah.
 
+STATIC. Instructions for the next three subsections were read with GNU objdump.
+B is the BootupManager.
+
+### How it is built
+
+B `+0x1BA8` holds BootupBg. The phase factory `0x006AF200` builds it in two
+arms. Neither arm shows it.
+
+| Selector | Arm | BootupBg | Phases built |
+| ---: | --- | --- | --- |
+| 1 | `0x006AF34C` | Hides every form first (`0x006AA250`, which includes BootupBg), builds BootupBg only when the pointer is null | TitlePhase |
+| 3 | `0x006AF255` | Deletes any old object and builds a new one | TitlePhase, AccountSelectionPhase |
+
+A new form object has Show-request byte `+0x35` clear (`0x006A527F`). Load
+completion shows a form only when that byte is set (`0x006A508A..0x006A50B8`).
+The BootupBg constructor and its slot 4 call no Show. A newly built BootupBg
+is therefore loaded and not shown.
+
+### The one Show
+
+Boot command `0x35` (cell `0x006B26BC`, handler `0x006B23BA`) builds BootupBg
+when null, queues command `0x17` with the address of B `+0x1BA8`, and calls
+the Show helper `0x006A4D60` when the form is loaded
+(`0x006B2414..0x006B2425`). Command `0x17` (`0x006B11D3`) shows the form once
+loaded. The other reads of B `+0x1BA8` are the Label command wrapper
+`0x006A9C60`, the hide-all `0x006AA250`, the two factory arms and
+construction and teardown. In command handlers the base register is B
+`+0x34`, so B `+0x1BA8` reads there as `+0x1B74`.
+
+`0x006AE490(command)` queues a command with no data. It inserts through the
+same `0x006B43D0` as `0x006AE530`. Command `0x35` has one producer,
+`0x0088E132`, in `0x0088E120`. Its only caller is `0x0088E1E6`, in
+`0x0088E1B0`, slot 3 of
+`Application::Main::Menu::Bootup::RaptureLobbyCallback` (table `0x01056A4C`).
+
+`0x0088E1B0` sets B `+0x1BE0` to 1. When byte B `+0x1C25` is nonzero it
+returns there (`0x0088E1C1..0x0088E1C8`). When the byte is zero it queues
+command `0x19` for the TitlePhase pointer at B `+0x1C30` (a Hide,
+`0x006B1224`) and calls `0x0088E120`, which queues, in order, commands `0x1B`,
+`0x35`, `0x2B`, `0x2C`, `0x2D`, `3`, `4`, `2`, `6` and `0x1D`. So both the
+title Hide and the BootupBg Show depend on that byte.
+
+The byte is written by command `0x25`, which TitlePhase slot 6 (`0x00886760`)
+queues at `0x0088676E`. Its arm `0x006B1680` stores 0 when byte B `+0x1C24` is
+nonzero. Otherwise it can store 1 (`0x006B16B4`) when byte `0x0132CE84` is
+nonzero and the command substate at B `+0x1BAC` is zero. Another command path also clears it
+(`0x006B180E`). Its meaning is UNKNOWN.
+
+### When it is shown
+
+- STATIC: BootupBg is not shown by the arm that builds the title, and arm 1
+  hides it.
+- STATIC: its Show is queued after the TitlePhase Hide, by lobby callback
+  slot 3, only when byte B `+0x1C25` is zero.
+- STATIC: the phases for selectors 5 (CharacterSelection) onward do not call
+  `0x006AA250`, so they leave a shown BootupBg shown. Other `0x006AA250`
+  callers are `0x006AA463` (a thunk) and `0x006B27AB`, `0x006B27DD` and
+  `0x006B2825`, which hide all and then call the factory. The `0x006B27C5`
+  arm is on the
+[lobby reply errors](../net/lobby-reply-error-classification.md#what-a-rejection-leaves-drawn)
+page.
+- INFERRED: BootupBg does not show behind the title. It is shown, under the
+  forms, from the step after the title through character selection and
+  creation, until a return to title or another `0x006AA250` call. This holds
+  for the path where byte B `+0x1C25` is zero. This agrees
+  with the recomp observation on that page, where leaving to the
+  title and entering again drew the background again.
+- INFERRED: its city art is visible only after `BG_FadeIn`, which only
+  LocationPhase sends. Whether the form draws anything else was not read here.
+  So the visible effect on character selection is not established.
+- STATIC: the client calls callback slot 3 when the lobby channel connects,
+  see
+  [connection and session submission](../net/lobby-logout-return.md#connection-and-session-submission).
+  UNKNOWN: the order of that call against the CharacterSelection build.
+
 Reproduce the creation sections with `ghidra x-ref to 0x006aac60`,
 `ghidra disasm 0x0061a6c0 -n 12`, `ghidra memory read 0x0061ae48 160`,
 `ghidra disasm 0x0061aadc -n 14`, `ghidra disasm 0x007f2700 -n 30`,
@@ -720,8 +795,11 @@ the binary64 values `0x01052110` and `0x01052118`, the strings at
 - The actor builder that takes the roster appearance, the meaning of actor
   message `0x25`, and the select update slots of the CharaCreate and
   CharaFocus camera contexts.
-- The `boot_skillequip` reader, the vector `0x00867040` indexes by dword 1
-  of the window table, and the window that id 16 serves.
+- The `boot_skillequip` reader and the vector `0x00867040` indexes by dword 1
+  of the window table. Id 16 serves the
+  [characteristics checkboxes](character-creation-appearance-menu.md#characteristics-checkboxes-window-16).
+- The meaning of B `+0x1C25`, any show of
+  BootupBg when that byte is set and the static content of `BootupBg.form`.
 - A post of BootupManager command 34 with the value 4, which sends view
   state 4.
 - The consumer of the BootupBg Label commands and the sizes its init

@@ -265,8 +265,9 @@ and updates exactly one byte:
 An `off` match sets bit 0; another token 2 clears it. The old byte's bits
 1..7 are preserved. Only input bit 0 is consumed; other input bits are
 ignored. The setter makes no
-other state write or call. A reader and the bit's movement/checking effect
-remain unestablished.
+other state write or call. `0x007AB470` reads and clears the bit
+(`0x007ABB3E..0x007ABB7A`) and then uses fixed
+[approach distances](../actor/action-motion-movement.md#approach-leg).
 
 For `cancelchantsyncclip`, token 2 must equal `lib` (`0x00FC0324`),
 ignoring case. Only that match calls `0x00844EF0` at `0x0066162B`,
@@ -287,9 +288,9 @@ assigned to that bit pattern.
 The selected constructor body has no local conditional branch, direct S+8
 store or vtable installation. Its same-S initializer is described below.
 A direct vtable-store absence does not establish a non-polymorphic concrete
-type or exclude helper-installed state. The actor+`0x1038` bit's semantic
-reader and effect remain UNESTABLISHED; this constructor is not an
-encounter-reset witness. The [header](../../include/actor/chara_actor.h)
+type or exclude helper-installed state. The actor+`0x1038` bit's reader is the
+[approach leg](../actor/action-motion-movement.md#approach-leg). This
+constructor is not an encounter-reset witness. The [header](../../include/actor/chara_actor.h)
 retains the inline-member and adjacency-based size qualifications.
 
 ### Component initialization writes
@@ -383,8 +384,7 @@ No command ID, packed playback selector or model-qualified WSS/BID bank
 can be assigned from these fields. Model substates, actor main states,
 status effects and server encounter phases remain distinct domains.
 
-The closest specific joins are the movement-bit reader,
-the identity of P_L with the scene mask owner,
+The closest specific joins are the identity of P_L with the scene mask owner,
 the runtime virtual types and callback effects, and the asynchronous
 `0x0D` consumer. These contracts
 establish no collision polarity, activation/cancellation, defeat/wipe/retry/

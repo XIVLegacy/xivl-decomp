@@ -50,6 +50,13 @@ file. WorldMaster has **45+ such bindings**.
 | `_getServerTime` | Real server clock (UNIX timestamp) |
 | `_getHydaelynDay` / `_getHydaelynHour` / `_getHydaelynMoon` / `_getHydaelynTime` | Hydaelyn calendar accessors (in-game time) |
 
+STATIC. `_getHydaelynDay` is the callback `0x00707A80`, installed by
+`0x00752C90` (the literal `_getHydaelynDay` is at `0x00FD8294`). It reads its
+first argument as an unsigned dword `t` (`0x00707AB0..0x00707ABC`) and returns
+`((t / 4200) & 31) + 1` (`0x00707AB7..0x00707AD8`): the day 1 to 32 of the
+[tray date](../resource/system-tray-clock-and-date.md#date-text) formula. It
+reads no clock. The caller supplies `t`.
+
 ### Player / actor
 
 | Method | Role |

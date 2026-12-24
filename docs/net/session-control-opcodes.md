@@ -124,11 +124,14 @@ STATIC. State 4 of the module tick `0x004E30A0` sends Map serverbound `0x0002`
 `0x004E11F0` returns nonzero, and the send call succeeds. It then writes state 5.
 Application `+0x00` is zero, `+0x04..+0x13` are 16 bytes from the string buffer,
 and `+0x14..+0x17` are not written by the builder. The one captured serverbound `0x0002`, at login,
-holds zero in `+0x04..+0x13`. Why the name is empty there is not established.
+holds zero in `+0x04..+0x13`. The string is still empty at login because only
+the `0x0004` path writes it
+([initial login](session-reload-handshake.md#initial-login)).
 
 INFERRED: the second record makes the client announce itself on the zone link
 again, so a sender can expect serverbound `0x0002` after the pair when the
-pointer condition holds.
+pointer condition holds. The [reload handshake](session-reload-handshake.md)
+follows the state after that send.
 
 ## Clientbound 0x000E and 0x0011
 
@@ -153,8 +156,10 @@ sets byte W `+0x504`. That byte makes the
 [container step](rapture-walk-gate-state.md#byte-0x504) return 0.
 
 INFERRED: `0x000E` is logout, which leaves the zone and connects to the lobby
-again. `0x0011` is quit, which leaves the zone and ends the client. Which screen
-mode 1 shows after the connection is UNKNOWN.
+again. `0x0011` is quit, which leaves the zone and ends the client. The teardown
+order is on [logout and title return](logout-and-title-return.md). The
+[logout return](lobby-logout-return.md#where-the-return-lands) traces mode 1 to
+character selection.
 
 STATIC. The loop arm, shared by both, sends Map serverbound `0x0004` and tears
 the link down on the next pass

@@ -1685,8 +1685,9 @@ The area-list manager is `T=S+0x18`, constructed at
 argument at `0x0075884F`. AreaBase slot3 `0x006E1670` supplies the area
 entry and same context to `0x00768390` at `0x006E1672..0x006E1689`.
 That function inserts the entry, copies pending `T+0xBA` to entry `+0xBA`
-at `0x0076841D`, then clears `T+0xBA` at `0x00768449`. STATIC. The
-meaning and runtime first-entry selector remain UNKNOWN.
+at `0x0076841D`, then clears `T+0xBA` at `0x00768449`. STATIC. The byte is
+the [`_isInn` value of the area](../input/chat-send-gates.md#inn-areas-say-shout-and-emote-stay-local).
+The runtime first-entry selector remains UNKNOWN.
 
 These joins do not establish a live ordinary widget construction-to-close
 sequence or a general alive predicate. The matching context, MyPlayer,
@@ -2051,7 +2052,7 @@ Do not assume:
   bodies, and the event that runs the form function `0x005387F0`.
 - The runtime context, MyPlayer, key-0 descriptor and first area entry at the
   selected callback. The meanings of MyPlayer fields `+0x128`, `+0x161` and
-  `+0x162`, and first-entry byte `+0xBA`, individual main-key removal and the
+  `+0x162`, individual main-key removal and the
   full ordinary widget construction-to-close ordering remain UNKNOWN.
 - The purpose of the flag byte at `0x01356E14`, beyond its stores and reads.
 - The [debounce stamp](#blocking-window) cadence, the callers of `0x005480C0`

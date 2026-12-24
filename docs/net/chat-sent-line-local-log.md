@@ -183,7 +183,9 @@ joins the third argument with the string at T `+0x177B0`
 So with a nonzero control byte the wrapper stores the same local line and
 calls no emitter. The control byte is the one
 [map-0003-emitter.md](map-0003-emitter.md#conditional-upstream-selector-one-route)
-traces to `[Z+0xBA]`. Its meaning is NOT TRACED.
+traces to `[Z+0xBA]`. It is the
+[`_isInn` value of the current area](../input/chat-send-gates.md#inn-areas-say-shout-and-emote-stay-local).
+STATIC.
 
 ## SL-04: Sent tell
 
@@ -340,7 +342,6 @@ shows the tell address and not the local player's name.
   [LF-05](../resource/logcontrol-line-format.md#lf-05-installed-logwidget-values)
   records the fixed categories of the first tab, which hold none of them.
 - The field at `[C+0x60]+4` that supplies L.
-- The meaning of the control byte that selects the store-only branch of SL-03.
 - What the two helpers `0x00445EE0` and `0x00445220` do to the tell name copy
   before the send, and the value compared with 4 and 5 (SL-04).
 - The values of the group presentation word (SL-05).

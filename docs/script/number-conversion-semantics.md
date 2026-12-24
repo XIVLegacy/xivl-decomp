@@ -151,11 +151,15 @@ STATIC. The call path from the startup thread is:
 | Slot 1 (`0x004B3C50`) calls `0x004DAA10`, which jumps to `0x004DA680` | `0x004B3DD4`, `0x004DAB41` |
 | `0x004DA680` calls `0x00578970` under a byte test | `0x004DA93B..0x004DA948` |
 | `0x00578970` calls `0x00CC98A0` | `0x005789D3` |
-| `0x00CC98A0` calls `0x00CDA330`, which calls the timer scheduler `0x00CEF510` | `0x00CC98A6`, `0x00CDA5C8` |
+| `0x00CC98A0` calls `0x00CDA330`, which calls the `_onLoop` scheduler `0x00CEF510` | `0x00CC98A6`, `0x00CDA5C8` |
+| `0x00CC98A0` calls the wait update loop `0x00CF1B50` | `0x00CC98B5` |
 
-The timer scheduler is the resume side of the script waits described in
-`xivl-client-structs:docs/client-architecture.md`. That page describes the tick
-as dispatched from the scene thread's packet queue. The only stored reference
+`0x00CEF510` fires the
+[`_onLoop` interval scheduler](loop-interval-scheduler.md). Script waits are
+resumed by the update loop `0x00CF1B50`, see
+`xivl-client-structs:docs/scheduler-item-native-contract.md`.
+`xivl-client-structs:docs/client-architecture.md` describes the tick as
+dispatched from the scene thread's packet queue. The only stored reference
 to `0x004B3C50` found in the image is slot 1 of the `Application::Rapture`
 vftable (`0x00F8CC20`), and the path above reaches it from the startup thread.
 The further gates inside `0x00578970` are recorded in

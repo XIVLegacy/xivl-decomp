@@ -259,6 +259,13 @@ second activates or clears that behavior. Source:
 `sha256=6226B3FA15DFDBAD279B7DBA453F8A3B76FCB8B68BAD6E14F5403D52987F76E4`;
 `lines=1502-1595`; `extraction=2012.09.19.0001`.
 
+The native caller of `_onTouch`, and the ground material that produces each
+selector, are on [contextual touch attributes](contextual-touch-attributes.md).
+STATIC there: the second argument is true on the begin edge and false on the
+end edge. Selector `1` comes from a material 1 surface ahead, `2` from a
+material 2 surface near the feet and `5` from material 102 underfoot. Selector
+`4` is produced but this handler has no branch for it.
+
 | Selector | Direct handler behavior | Hash-pinned evidence |
 |---:|---|---|
 | `1` | On activation, probes command `22004`; when that command exists and can fire, sets variation `30003` with priority value `5`. On clearing, resets the same variation and priority value. | `xivl-client-scripts:manifests/scripts.json#lua/scripts/chara/player/playerbaseclass.lua`; `sha256=6226B3FA15DFDBAD279B7DBA453F8A3B76FCB8B68BAD6E14F5403D52987F76E4`; `lines=1541-1578`; `extraction=2012.09.19.0001` |

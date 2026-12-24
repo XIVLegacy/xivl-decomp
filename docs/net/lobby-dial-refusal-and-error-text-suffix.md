@@ -37,8 +37,9 @@ is called at `0x006B3B34` with the three arguments built from `0x004D73B0`,
   `+0x2F0`, `+0x2F4` and `+0x2F8`, sets `+0x2D0` to 1, calls `0x004D0760` on
   `+0x2D8` and returns 1 (`0x004E1F2C..0x004E1F5F`).
 
-INFERRED. The pointer at `+0x24` is the host text and `+0x20` its length.
-The writers of both fields were not traced.
+STATIC. The pointer at `+0x24` is the lobby host text and the dword at `+0x20`
+is the port. The [logout return](lobby-logout-return.md#stored-address) records
+their constructor writes.
 
 ## Error 15001 call sites
 
@@ -154,7 +155,9 @@ STATIC. For a delivered result on this BootupManager, `0x006B2710` reads
 the row argument. Rows 15000 through 15002 take
 `0x006B27F7..0x006B2803 -> 0x006B2830`, returning directly. The row alone
 determines this branch. The external continuation after a 15001 result
-remains open, including the title and process lifetime. Other ErrorBase
+remains open, including the title and process lifetime.
+[Logout and title return](logout-and-title-return.md#error-15001) narrows it for
+details 1006 and 1010. Other ErrorBase
 implementations have different virtual recipients. The classification of a
 lobby `s2c 0x0002` failure is in
 [lobby reply errors](lobby-reply-error-classification.md).
@@ -210,7 +213,8 @@ consumer of M `+0x84`, distinct from a BootupManager phase continuation.
 
 UNKNOWN. The request or retained-menu lifecycle that connects dismissal of
 the 15001 dialog to a subsequent title presentation or process end remains
-unjoined. A separate trace is needed for the resulting retained-menu lifetime.
+unjoined at run time, see
+[error 15001](logout-and-title-return.md#error-15001). A separate trace is needed for the resulting retained-menu lifetime.
 
 ## Error text suffix
 
@@ -259,7 +263,8 @@ the registry the getter walks are in the
 ## Open
 
 - The classification of an asynchronous lobby loss.
-- The writers of `[this+0x24]` and `this+0x20` of the NetworkModule.
+- Writers of `[this+0x24]` and `this+0x20` of the NetworkModule other than the
+  constructor.
 - The current text provider, receiver lifetime and physical Button admission
   for a presented ErrorDialogManager request.
 - The external continuation after a BootupManager 15001 Button result. The

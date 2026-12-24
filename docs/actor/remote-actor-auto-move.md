@@ -195,7 +195,9 @@ With `C+0x2B78` bit 0 clear it shifts the target history and stores the new
 target. `H+0xA0` takes `H+0x90`, `H+0x90` takes `H+0x50`, and `H+0x50` takes
 the new vector with 1.0 in the fourth lane. `H+0xB4` takes `H+0xB0` and
 `H+0xB0` is zeroed. The history has no reader among the traced code. Every
-`0x00CF` therefore replaces the target, including records with state 0.
+`0x00CF` therefore replaces the target, including records with state 0. The
+chase does not run while an
+[action motion](action-motion-movement.md#targets-during-the-hold) is held.
 
 It then measures the flat distance, over x and z only, from `H+0x10` to the new
 target. When that distance exceeds the double 30.0, `C+0xE0` is not

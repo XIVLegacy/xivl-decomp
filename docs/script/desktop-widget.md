@@ -109,7 +109,9 @@ The main file's overrides + Lua-defined methods include:
 
 - `_onInit(self)` - calls `_callSuperClassFunc("_onInit")`, sets up
   the work table
-- `_onLoop(self)` - per-frame tick (UI update loop)
+- `_onLoop(self)` - interval tick. The class sets an interval of 1 second, so
+  it is not per frame, see the
+  [interval scheduler](loop-interval-scheduler.md)
 - `_onPreWarp(self)` / `_onPostWarp(self)` - fired before / after a
   zone change
 - `_onPreCutSceneCancel(self)` / `_onPostCutSceneCancel(self)` -

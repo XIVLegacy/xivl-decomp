@@ -188,7 +188,9 @@ black background. Leaving to the title screen and entering again drew it.
 
 - Delivery and timing on a retail client, including what is drawn behind a
   requested error dialog on a retail client.
-- Whether a later Show of BootupBg exists outside the traced NamePhase arm.
+- Whether a later Show of BootupBg runs on this route. The one Show found is
+  [boot command 0x35](../resource/character-select-status-block.md#the-one-show),
+  queued by lobby callback slot 3.
 - Whether another writer of B `+0x1BB0` can run while the name command is
   pending.
 - The handling of the parsed fields by callbacks other than
