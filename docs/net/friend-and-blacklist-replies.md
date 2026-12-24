@@ -92,10 +92,7 @@ login capture holds one s2c `0x01CB` with 648 application bytes, all zero
 (`xivl-captures:derived/payload_samples.json`, sample `s2c` `0x01cb`, 664 bytes
 after the 16-byte IPC header and 680 with the subpacket header). 648 is 8 plus
 20 entries of 32 bytes. The one sample is the only measured extent, and the
-body does not clamp the count to it. The bahamut builder sends up to `0x32`
-names in a `0x666` byte payload (`bahamut:src/common/protocol/game/s2c/`
-`0x01cb_send_blacklist.h`, `kSendBlacklistMaxNames`), more than the 20 of the
-sample.
+body does not clamp the count to it.
 
 The chat sink compares each stored name with the sender bytewise up to the NUL
 and drops the line on a match
