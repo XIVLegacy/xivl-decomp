@@ -94,6 +94,9 @@ test. A matching type with no table or a short one reaches `0x009D22B4`.
   `0x005754E0..0x005754FC`). See
   [wire-protocol.md](wire-protocol.md#world-chat-selected-group-route).
 
+The table values, the display types they give and the linkshell list order
+are on [Named group apply and group chat display type](named-group-apply-and-chat-type.md#chat-display-type).
+
 INFERRED: a server should keep tokens distinct across a player's groups,
 because a shared value resolves to the lowest group id.
 

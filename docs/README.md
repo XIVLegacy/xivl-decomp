@@ -419,6 +419,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby client timeouts and keepalive](net/lobby-client-timing.md)
 - [Character make request blob](net/lobby-chara-make-blob.md)
 - [Named group record routes](net/named-group-record-routes.md)
+- [Named group apply and group chat display type](net/named-group-apply-and-chat-type.md)
 - [Stream receive entry path](net/stream-receive-entry.md)
 - [Signed delta helper](net/dispatch-delta-helper.md)
 - [Local pair constructor variants](net/local-pair-constructors.md)
