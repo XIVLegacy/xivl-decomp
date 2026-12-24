@@ -209,8 +209,9 @@ it at once. The byte values for a standing player are not read.
 INFERRED. The rotation the heading apply stores is the rotation the next c2s
 `0x00CA` carries for the local player.
 
-UNKNOWN. Whether the object at `+0x2C0` and the global at `0x00F62F80` change
-the outcome for mode 2.
+STATIC. Neither changes a mode 2 turn. Mode 2 skips the `+0x2C0` call
+(`0x007B1575..0x007B157D`), and `0x00F62F80` is the `.rdata` float -1.0 that is
+stored after the turn start has succeeded.
 
 ## Turn completion
 

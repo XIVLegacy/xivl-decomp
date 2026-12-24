@@ -208,7 +208,8 @@ setters of this page and its neighbors.
 | `RaptureSetPosClip` | Position and rotation setters `0x0065E660` and `0x0065E690` ([SetPosClip](../resource/cut-scheduler-clip-payloads.md#setposclip)). The position setter resets the movement helper and path mover (`0x0065CB80`) |
 | `RaptureAutoMoveClip` | The [path mover](remote-actor-chase-gate.md#path-mover-state) and the position setter |
 | `RaptureClientMoveStopClip`, `RaptureServerMoveStopClip` | The lock timers. No position write |
-| `RaptureMovePosClip`, `RaptureTransformClip` | Virtual setters of their target object, for example `0x0082B48F..0x0082B4DB`. Whether a CharaActor is a target was not traced |
+| `RaptureMovePosClip` | The bound CharaActor's position, rotation and scale virtuals, not `0x0065E660` ([MovePosClip](../resource/cut-actor-utility-clips.md#rapturemoveposclip)) |
+| `RaptureTransformClip` | Virtual setters of its target object. Whether a CharaActor is a target was not traced |
 
 Indirect calls were not followed, so other clips are not excluded by this walk.
 

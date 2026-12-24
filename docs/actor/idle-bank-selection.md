@@ -98,8 +98,9 @@ reads the state byte `param_1[0x16a]`, which is `state_object+0x5a8`:
 
 `0x007bd660` repeats the kind 2 and 3 rows. The remaining call sites pass kind
 0, kind 7 for state 0x0f or kind 9 for state 0x5c. The meaning of the state
-bytes was not traced. No caller of slot 26 was identified, so the writers of the
-common bank number other than the reset and the setter are UNKNOWN.
+bytes was not traced. The appearance apply method calls slot 26 with the
+`0x0144` motion pack, as
+[idle fidgets](idle-fidgets.md#bank-number-writer) records.
 
 ## Bank slots and paths
 
@@ -225,8 +226,6 @@ edge from an idle scheduler through a `MotionClip` to an MTB name was found.
 
 ## Open
 
-- Callers of vtable slot 26 (`0x006be5c0`) and so the writers of the common bank
-  number were not found.
 - The actor dword `+0xe0` sentinel's meaning remains unresolved. The
   [posture producer](locomotion-selection.md#posture-inputs-and-selected-machine)
   identifies the selected-state byte separately.

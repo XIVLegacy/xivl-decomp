@@ -167,6 +167,10 @@ and sets `0x1010` (`0x008466FB..0x0084670F`). It has two direct callers:
   Slot 5 holds `0x0065E190`, which forwards six arguments to `0x0065BC40`,
   the only caller of the explicit attach writer `0x00846630`.
 
+`0x00846630` writes bit 13 too. On the path from
+`RaptureEquipConstrainClip` the value is the inverse of a record byte
+([cut equipment and weapon clips](../resource/cut-scheduler-equip-and-weapon-clips.md#constrain-record)).
+
 The clip that reaches slot 4 is `RaptureWeaponAutoConstClip`. Slot 1 of its
 vtable at `0x010267E4` is `0x008277E0`. With `R = [clip+0x14]`, the record
 pointer, it resolves a RaptureActor and, when the pointer at `actor + 0x9C`

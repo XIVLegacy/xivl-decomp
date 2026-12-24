@@ -439,9 +439,11 @@ STATIC.
   its target byte (`0x00A27C93..0x00A27C9B`, `0x00A27D70`). The iterator step
   `0x00A27DE0` moves 4 bytes past a transition with a condition count of 0
   (`0x00A27E01..0x00A27E0D`, `0x00A27E77..0x00A27E7B`). With conditions it walks
-  them from `+0x04` with a second iterator that was not read, so the size of a
-  condition record is UNKNOWN. The `@CBIS` chunk size counts 16 byte units and
-  does not show the transition stride.
+  them from `+0x04` with `0x00A2AA50` (`0x00A27E34`), the
+  [IfClip condition](../event/grand-company-mission-bytecode.md#ifclip-record)
+  iterator, so a condition is 8 bytes, or 20 for a string condition. The
+  `@CBIS` chunk size counts 16 byte units and does not show the transition
+  stride.
 - The scheduler constructor `0x00A1EBE0` writes 0 to the mode dword
   (`0x00A1ED2A`). `0x00A1B77D`, `0x00A1C5E9`, `0x00A1C613` and `0x00A1C629`
   write other values, and their callers were not traced. That a queue run

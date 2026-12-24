@@ -88,10 +88,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor appearance resource slots](actor/appearance-resource-slots.md)
 - [Appearance colour rows and material parameter apply](actor/appearance-color-rows.md)
 - [Idle animation bank selection](actor/idle-bank-selection.md)
+- [Idle fidgets and the motion pack bank number](actor/idle-fidgets.md)
 - [Locomotion animation selection](actor/locomotion-selection.md)
 - [Locomotion timing, turn rate and Cibm rows](actor/locomotion-timing-and-turn-rate.md) -
   Walk debounce, auto-run turn rate, locked-on facing, the level change ramp,
   the stop window and clip fallback.
+- [Battle motion states, stance speed factor and stop foot](actor/battle-motion-states.md)
 - [Battle posture state setter and end-of-clip callback](actor/battle-state-machine.md)
 - [Auto-run flag and latch](actor/auto-run-latch.md)
 - [Locomotion motion bank census](actor/locomotion-bank-census.md)
@@ -674,6 +676,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler clip payloads, ranks 7 to 13](resource/cut-scheduler-clip-payloads-ranks-7-13.md)
 - [Cut scheduler clip payloads, ranks 14 to 22](resource/cut-scheduler-clip-payloads-ranks-14-22.md)
 - [Cut scheduler clip timing](resource/cut-scheduler-clip-timing.md)
+- [Cut scheduler actor and utility clips](resource/cut-actor-utility-clips.md)
+- [Cut scheduler light and shadow clips](resource/cut-scheduler-light-shadow-clips.md) -
+  LightAddClip, the three shadow clips and RaptureLightActorClip.
+- [Cut scheduler equipment and weapon clips](resource/cut-scheduler-equip-and-weapon-clips.md)
 - [Cut begin viewport flag and time-of-day switch](resource/cut-begin-viewport-and-clock.md)
 - [Cut clip alternate clock writes](resource/cut-clip-clock-writes.md)
 - [Cut camera CCB container and rig evaluation](resource/cut-camera-ccb.md)
