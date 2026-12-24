@@ -71,7 +71,8 @@ Slot 142 of CharaActor (`0x006679C0`, the only data reference is vtable cell
 `0x00FC0F6C`) runs `0x007A5E70` and then `0x007B6C20` for each sub-step. It
 returns early when virtual `+0x268` is nonzero, or when `C+0xE0` is
 `0x7FFFFFFF` and virtual `+0x270` returns zero (`0x00667A5F` to `0x00667A81`).
-It skips the sub-step loop when `u32(C+0x103C)` is not -1 (`0x00667F9A`).
+It skips the sub-step loop when `u32(C+0x103C)` is not -1 (`0x00667F9A`), the
+held [action motion](action-motion-movement.md#hold).
 
 `0x007B6C20` then selects in this order:
 
@@ -224,7 +225,6 @@ second and a 30-unit stop lasts 1.0 s.
 
 - The meaning of the `MapLayoutActor` value behind `0x006245D0`.
 - What calls the three senders of command `0x46` with 1.
-- The object whose handle `C+0x103C` suppresses the sub-step loop.
 - Which `H+0x254` metadata and `H+0x1A8` value a retail actor holds at a stop.
 - The turn requests of the battle motion handlers.
 - No live retail session was observed.

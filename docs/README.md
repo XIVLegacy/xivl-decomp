@@ -23,6 +23,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor reveal and hide](actor/actor-visibility.md) - The hide reason bits, the
   hidden state at spawn, fade ramps, camera distance and occlusion limits and
   what a hidden actor still does.
+- [Action motion movement hold, approach and return](actor/action-motion-movement.md) -
+  The movement step an action motion skips, the two root motion legs and what
+  a server may send meanwhile.
 - [Elusive Jump](actor/elusive-jump.md) - The client moves the jumper with a
   root motion track, and what a server sends and accepts.
 - [Monster movement speeds](actor/monster-movement-speeds.md) - Retail walk and
