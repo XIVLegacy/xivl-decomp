@@ -269,6 +269,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [SetEventStatus and event condition status](net/set-event-status.md)
 - [Item search request and reply layouts](net/item-search-exchange.md)
 - [Item search districts, kinds and purchase checks](net/item-search-market-districts.md)
+- [Item search price and history request kind code](net/item-search-selected-item-kind.md) -
+  The source of `P+0x04` in c2s `0x01D9` and `0x01DA`.
 - [Player search request lifetime and comment admission](net/player-search-request-lifetime.md)
 - [Recruitment requests and replies](net/recruitment-request-reply-contract.md)
 - [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -

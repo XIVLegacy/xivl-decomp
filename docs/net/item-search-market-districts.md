@@ -98,8 +98,8 @@ widget's owner (`0x004D73B0`, `0x004B68A0`). INFERRED: it is the
   text ID `0xDDF` when the value is greater than 1 (signed, `0x0051CCAC`).
 - Element `+0x8` and `+0xC` are written by that callback from its loaded record
   (`+0x0C` and `+0x08` of the record). They do not come from the reply. Element
-  `+0xC` is `P+0x04` of the `0x01D9` and `0x01DA` requests. The sheet column
-  behind it was not traced.
+  `+0xC` is `P+0x04` of the `0x01D9` and `0x01DA` requests. It is the
+  [item kind code](item-search-selected-item-kind.md), `itemData` column 40.
 - The `StreetName` index at row `+0x0C` of a `0x01DB` price row indexes the
   table at `W+0x378`, which holds the 19 district name keys of the selected
   city. INFERRED: a server sends the seller's district index 0..18. The index
@@ -160,7 +160,6 @@ no computed fee or total.
 
 - What a server charged, or how it filtered and ordered results.
 - A reply to `0x01D7` or `0x01DE`.
-- The sheet column behind element `+0xC`.
 - The source object of the city selector input.
 - A length limit of the search text imposed by the form. The `0x01DF` sender
   applies none against its 256-byte field.
