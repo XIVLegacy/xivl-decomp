@@ -88,10 +88,13 @@ When known properties remain after the last record, which includes a stream
 with no target, the parser builds one more record from the target global at
 `0x0134BB08` with both record flags zero and processes it
 (`0x0077572A..0x0077578B`). With no applied property left over, no extra record
-is built. The runtime strings at that global were not read.
+is built. The global is built from
+[`/__continue`](actor-work-apply-order.md#continuation-key-of-an-actor).
 
 All property values are applied during the loop, before any record is
-processed.
+processed. That apply stages the value in the writer.
+[Apply order and readiness](actor-work-apply-order.md) records when it reaches
+the work storage.
 
 The record flags are completion byte `+0xB4` and callback byte `+0xB5`. Bands
 `0x60..0x81` and `0xA4..0xFF` set both to 0 and call the request sender
@@ -143,7 +146,9 @@ The copy is `0x009D4600(writer+0x10, value, width)`.
 - A String width of 0 reaches the empty-vector call to `0x009D22B4`
   ([String value apply](sync-writer.md#string-value-apply-and-lua-read)).
 
-A server must send each property with the width of its registered type.
+A server must send each property with the width of its registered type. Arrays
+of 94 bytes or more are the exception and arrive in
+[pages](actor-work-apply-order.md#paged-arrays).
 
 ## Retail observations
 
@@ -164,7 +169,6 @@ record.
 - What sets the writer byte at `+0x0E`.
 - The slot-6 bodies of the Array, ActorArray, ArrayPartial, Actor,
   endian-adjusting array and SharedWork writers.
-- The strings held by the target global at `0x0134BB08`.
 - Whether a retail server sent a property hash that the client did not
   register.
 

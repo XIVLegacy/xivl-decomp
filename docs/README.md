@@ -435,6 +435,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [SyncWriter wire format](net/sync-writer.md)
 - [Actor work completion targets](net/actor-work-completion-targets.md)
 - [Actor work request queue and early update caching](net/work-request-queue.md)
+- [Actor work apply order and readiness](net/actor-work-apply-order.md) - Writer
+  staging, work state, early-stream replay, the deferred updater queue and paged
+  arrays
 - [Weather transition runtime](net/weather-transition-runtime.md)
 - [Three-city weather resource selection](net/city-weather-selection.md)
 - [Music packet control](net/music-control-runtime.md)

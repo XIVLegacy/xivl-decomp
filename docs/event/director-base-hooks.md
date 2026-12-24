@@ -201,6 +201,10 @@ standard Director-only Lua method that schedules a cutscene
 clip (RaptureActionDamageCallClip family) for the
 director's owning actor.
 
+That candidate is not supported by the callee. `0x00775890` is the actor work
+[activation](../net/actor-work-apply-order.md#activation): it sets the work
+state and replays early `0x0137` streams. STATIC.
+
 ### Slot 12 - Director-only Lua hook B (`FUN_006e1ee0`, 136 B)
 
 Same template as slot 11 but with different inner-call target:

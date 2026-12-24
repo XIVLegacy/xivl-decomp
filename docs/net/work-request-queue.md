@@ -50,14 +50,15 @@ STATIC. The queue advances in `0x00773F10`, which calls `0x00768190` at
 not empty, compares the two strings of the front entry (`+0x0`, `+0x54`)
 against the updater target through `0x00445D20`. When both match it pops the
 front through `0x007796B0` and, while the deque is not empty, sends the new
-front through `0x00767C00` at `0x00768242`. What sets the byte `+0xC5` was not
-traced.
+front through `0x00767C00` at `0x00768242`. The byte `+0xC5` is
+[copied from context `+0x29`](actor-work-completion-targets.md#new-updater-key-construction)
+when the updater is built.
 
 STATIC. `0x00767E90` is a third sender (`0x00767F45`). Its only caller is
 `0x007680D0` (`0x0076812A`). It walks a list at `this+0x1C` and sends each
 entry whose strings differ from two global pairs, `0x0134C400` with
-`0x0134C454` and `0x0134BB08` with `0x0134BB5C`. The trigger of `0x007680D0` was
-not traced.
+`0x0134C454` and `0x0134BB08` with `0x0134BB5C`. `0x007680D0` is called from
+the [`0x0007` arm](../actor/current-area-master-list.md#trim-on-0x0007).
 
 ## Re-request by the parser
 
@@ -78,6 +79,12 @@ The call at `0x00775531` is a direct call of the sender and does not go through
 the deque. The first and third bands therefore ask the server again for the
 paged target they name.
 
+STATIC. The sender `0x00767C00` returns without sending when the first target
+string is empty and the second is `_init` (`0x00767C33..0x00767C52`). So a
+`/_init` target in either band asks for nothing. It only parks its records
+under that key until a
+[completion takes them](actor-work-apply-order.md#continuation-key-of-an-actor).
+
 ## Update before the actor
 
 STATIC. `0x00775A30` looks the actor up through `0x0071D420`. A missing actor,
@@ -90,15 +97,15 @@ appends the stream through `0x00787ED0`, stores the key through `0x007894D0`,
 inserts it through `0x00786FA0` and calls `0x00780BD0`. For an existing key it
 appends the stream through `0x00787ED0` (`0x00775BAF`).
 
-INFERRED. The cached stream is replayed when the context is created. The
-replay point was not traced.
+STATIC. The cached streams are replayed at context
+[activation](actor-work-apply-order.md#activation).
 
 ## Open
 
-- What sets the updater byte `+0xC5` and the trigger of `0x007680D0`.
+- The role of `0x007680D0` in the `0x0007` arm that
+  [calls it](../actor/current-area-master-list.md#trim-on-0x0007).
 - The registered buffer writer of a bound array, map node `+0x10` slot 1 at
   `0x00775652`.
-- The replay of a cached stream.
 
 ## Reproduction
 
