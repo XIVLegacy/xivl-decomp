@@ -743,7 +743,7 @@ title Hide and the BootupBg Show depend on that byte.
 The byte is written by command `0x25`, which TitlePhase slot 6 (`0x00886760`)
 queues at `0x0088676E`. Its arm `0x006B1680` stores 0 when byte B `+0x1C24` is
 nonzero. Otherwise it can store 1 (`0x006B16B4`) when byte `0x0132CE84` is
-nonzero and dword B `+0x1BAC` is zero. Another command path also clears it
+nonzero and the command substate at B `+0x1BAC` is zero. Another command path also clears it
 (`0x006B180E`). Its meaning is UNKNOWN.
 
 ### When it is shown

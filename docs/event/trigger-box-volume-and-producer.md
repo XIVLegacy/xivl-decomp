@@ -15,7 +15,7 @@ Retail `ffxivgame.exe` 1.23b, SHA-256
 `0x00400000`. Addresses are VA. Instructions are from GNU `objdump -d -M intel`.
 Vtable cells and constants were read from the PE file bytes. RTTI names are from
 `config/ffxivgame.rtti.json`. Layout counts come from the `parse_lyb` parser of the
-[`bhc-formats` crate](https://github.com/BahamutXIV/bahamut-client), run over every `SEDBlyb` container under the
+[`bhc-formats` crate](https://github.com/BahamutXIV/bahamut-client/blob/b05e0017aa89aba69d60e02297395297fc8daead/crates/bhc-formats/src/layout/lyb.rs), run over every `SEDBlyb` container under the
 retail install `data` directory (287 containers, no parse failures). No client
 ran.
 
