@@ -155,7 +155,7 @@ increments `0x013302C8`.
 | Offset | Width | Source |
 | --- | --- | --- |
 | `P+0x00` | u32 | list widget `+0x1220`, city selector |
-| `P+0x04` | u32 | selected list element `+0xC`, see above |
+| `P+0x04` | u32 | selected list element `+0xC`, the [item kind code](item-search-selected-item-kind.md) |
 | `P+0x08` | u32 | `V+0xC48`, item ID taken from the selected element |
 | `P+0x0C` | 4 bytes | unwritten |
 
@@ -276,8 +276,7 @@ reader of the copied bytes was not traced, so that role is not established.
 ## Not established
 
 - Server rules, packet lengths on the wire and live behavior.
-- The sheet column behind element `+0xC`. The `0x01D8` request dwords and the
-  list reply's second value are on
+- The `0x01D8` request dwords and the list reply's second value are on
   [item search districts and kinds](item-search-market-districts.md).
 - A reply to `0x01D7` or `0x01DE`.
 - Units of the history time value and names of the unnamed row bytes.
