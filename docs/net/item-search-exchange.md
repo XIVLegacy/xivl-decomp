@@ -51,7 +51,7 @@ The list widget dispatches on dword `W+0x1214` in vtable slot 5
 
 | Value | Observed action |
 | ---: | --- |
-| 0 | `0x0051A530` reads the category selector into `W+0x1220`, then writes 1 |
+| 0 | `0x0051A530` reads the [city selector](item-search-market-districts.md#city-selector) into `W+0x1220`, then writes 1 |
 | 1, 3 | `0x0051B730`, `0x0051B8F0` build a list, then write 2 or 4 |
 | 2, 4 | wait for a list selection (`0x0052C5E0`), stored at `W+0x1224` or `W+0x1228`, then pass 3 or 5 to `0x00519330`, which writes the state |
 | 5 | `0x0051A690` writes 6 when the string at `W+0x1348` is empty, else 10 |
@@ -60,7 +60,7 @@ The list widget dispatches on dword `W+0x1214` in vtable slot 5
 | 7, 9 | `0x0051BA90`. In state 7 a selection (`0x0052C5E0`) stores `W+0x122C` and writes 8 |
 | 8 | `0x0051ABB0` writes 9 once the global string at `0x01335C50` is nonempty |
 
-`0x0051A530` maps category values `0x65` and `0xCA` to `0xCA`, `0x68` and
+`0x0051A530` maps input values `0x65` and `0xCA` to `0xCA`, `0x68` and
 `0xCD` to `0xCD`, and `0x67` and `0xCC` to `0xCC`. Other values are unchanged.
 
 Both senders require dword `W+0x123C` (requests sent) to equal `W+0x1240`
@@ -71,22 +71,23 @@ outstanding at a time.
 
 | Offset | Width | Source |
 | --- | --- | --- |
-| `P+0x00` | u32 | `W+0x1220`, category selector |
+| `P+0x00` | u32 | `W+0x1220`, city selector |
 | `P+0x04` | u32 | `W+0x1224` |
 | `P+0x08` | u32 | `W+0xE28 + 4 * [W+0x1228]` |
 | `P+0x0C` | u32 | `W+0x1238` |
 | `P+0x10` | u32 | `W+0x1234` |
 | `P+0x14` | 4 bytes | unwritten |
 
-The constructor zeroes `W+0x1234` and `W+0x1238`. No other direct-displacement
-write to them was found in the widget code. The writer of the array at
-`W+0xE28` was not located.
+The constructor zeroes `W+0x1234` and `W+0x1238`. The sheet-load callback later
+writes them, and the array at `W+0xE28`, through a pointer adjusted by
+`0x230`. Their meanings are on
+[item search districts and kinds](item-search-market-districts.md#district-and-kind-lists).
 
 ### `0x01DF` payload
 
 The field list is in the
 [search and recruitment wire contract](https://github.com/XIVLegacy/xivl-client-structs/blob/d56c320b7eafb6347cc24070d747122260def59a/manifests/search_recruitment_wire_contract.json).
-`P+0x00` is the same category selector. The 256-byte text buffer at `P+0x18` is
+`P+0x00` is the same city selector. The 256-byte text buffer at `P+0x18` is
 zeroed, then `memcpy` receives the string length from `0x004451F0`
 (`[string+8] - 1`). The sender applies no bound against 256.
 
@@ -114,8 +115,9 @@ read from the second array.
 
 Each row becomes a 16-byte element in the vector at `W+0xE18`: item ID at
 `+0x0`, second value at `+0x4`, zero at `+0x8`. The handler stores nothing in
-element `+0xC` before the 16-byte copy (`0x006CE8E0`). No reader of the second
-value was located.
+element `+0xC` before the 16-byte copy (`0x006CE8E0`). Readers of the second
+value are on
+[item search districts and kinds](item-search-market-districts.md#values-the-client-takes-from-replies).
 
 `0x01D9` behaves as follows.
 
@@ -152,7 +154,7 @@ increments `0x013302C8`.
 
 | Offset | Width | Source |
 | --- | --- | --- |
-| `P+0x00` | u32 | list widget `+0x1220`, category selector |
+| `P+0x00` | u32 | list widget `+0x1220`, city selector |
 | `P+0x04` | u32 | selected list element `+0xC`, see above |
 | `P+0x08` | u32 | `V+0xC48`, item ID taken from the selected element |
 | `P+0x0C` | 4 bytes | unwritten |
@@ -274,7 +276,8 @@ reader of the copied bytes was not traced, so that role is not established.
 ## Not established
 
 - Server rules, packet lengths on the wire and live behavior.
-- The meaning of the `0x01D8` request dwords after the category selector, of
-  the list reply's second value, and of element `+0xC`.
+- The sheet column behind element `+0xC`. The `0x01D8` request dwords and the
+  list reply's second value are on
+  [item search districts and kinds](item-search-market-districts.md).
 - A reply to `0x01D7` or `0x01DE`.
 - Units of the history time value and names of the unnamed row bytes.

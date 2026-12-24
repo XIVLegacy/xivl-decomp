@@ -266,6 +266,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Ferry scene notice constructors](net/ferry-scene-notice-producer.md)
 - [SetEventStatus and event condition status](net/set-event-status.md)
 - [Item search request and reply layouts](net/item-search-exchange.md)
+- [Item search districts, kinds and purchase checks](net/item-search-market-districts.md)
+- [Player search request lifetime and comment admission](net/player-search-request-lifetime.md)
 - [Recruitment requests and replies](net/recruitment-request-reply-contract.md)
 - [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -
   group, item package, item work and group work request fields, their senders
@@ -313,6 +315,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
 - [Client opcode handling bounds](net/opcode-handling-bounds.md)
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
+- [Chat clientbound records](net/chat-clientbound-records.md)
 - [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
 - [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
@@ -345,6 +348,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Friend list and blacklist requests and replies](net/friend-and-blacklist-replies.md)
 - [Friend list and ignore list window rows](net/friend-and-ignore-list-rows.md)
 - [Friend list and blacklist add and remove](net/friend-and-blacklist-edits.md)
+- [Friend list and blacklist text rows](net/friend-and-blacklist-text-rows.md)
 - [Rapture container walk gates](net/rapture-walk-gate-state.md)
 - [Map 0x00E2 selector and state writes](net/e2-selector-state.md)
 - [Map 0x00E3 state index](net/e3-state-index.md)
@@ -845,6 +849,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [WorldMaster message-pool text lookup](script/worldmaster-message-pool.md)
 - [SendLog sink chain](script/sendlog-sink-chain.md)
 - [ActorBase text-source initialization](script/actor-base-text-source.md)
+- [Bazaar client refusals and input limits](script/bazaar-client-refusals.md)
 - [Direct purchase widget helper contract](script/direct-purchase-widget-contract.md)
 - [Virtual-item creation completion](script/virtual-item-creation.md)
 - [Item modifier block and normalItemWork](script/item-modifier-work.md)
