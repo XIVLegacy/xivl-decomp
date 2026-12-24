@@ -69,12 +69,12 @@ resolves to an installed resource. Most are 32 by 32, and the sizes range from
 ## TP-02: Icon token 0x1E
 
 The cell at byte offset `0x1C` is `0x00CC11B0`. It decodes an id and a width
-in percent. The width is `h * percent * 0.01 + 0.5` with a single precision
-`0.01` (`0x00FBF9D0`), the pen advances by its truncation and the height is
-`h`. The fit and draw rules match `0x12`, and the draw pass draws the
-untruncated width (`0x00CC1319..0x00CC13B6`). STATIC. No installed sheet holds
-`0x1E`. The marker use of the token is in
-[LogControl line format](logcontrol-line-format.md).
+in percent. The width is `h * percent * 0.01 + 0.5`, where `0.01` is the
+single precision value of 0.01 stored as a double (`0x00FBF9D0`). The pen
+advances by its truncation and the height is `h`. The fit and draw rules match
+`0x12`, and the draw pass draws the untruncated width
+(`0x00CC1319..0x00CC13B6`). STATIC. No installed sheet holds `0x1E`. The marker
+use of the token is in [LogControl line format](logcontrol-line-format.md).
 
 ### Formatter re-emit of 0x1E
 

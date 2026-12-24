@@ -76,10 +76,23 @@ count, the file object replaces both the count and the end row
 cache value to 0. STATIC. No monotonic check of the offsets and no cross check
 against the enable file was seen.
 
-A preloaded file takes its rows from the offset slots with a nonzero span and
-does not consult the enable ranges for selection (`0x00CC30C0`). A per row
-file keeps offsets for enabled rows only and reads exactly the span of the
-requested row (`0x00CC2790`, `0x00CC3730`). STATIC.
+Preload `0x00CC30C0` does not consult the enable ranges to select rows. A
+file with an offset table takes its rows from the slots with a nonzero span. A
+file without one and with a positive row size (sheet `+0x18`) builds every row
+at that fixed stride (`0x00CC31A8..0x00CC320A`). STATIC.
+
+A per row read (`0x00CC2790`, `0x00CC3730`) refuses a row outside the enable
+ranges. An offset table keeps one entry for each enabled row, in one of two
+forms (`0x00CC38B9..0x00CC390A`).
+
+| Row size | Entry | Bytes read |
+| --- | --- | --- |
+| Positive | Offset value divided by the row size, u8 or u16 | One row, from the previous entry times the row size |
+| Otherwise | Offset value, u8, u16 or u32 | From the previous entry to this one |
+
+The first entry has a start of 0. A file with no offset table and a positive
+row size reads one row at `(row - first) * size`
+(`0x00CC28E5..0x00CC290D`). STATIC.
 
 ## SC-04: Default column
 
@@ -115,5 +128,5 @@ so they do not collide. INFERRED from the master selection that page records.
 | --- | --- |
 | Mode selection | `0x00CB05BF..0x00CB062E`, `0x00CB0140..0x00CB02F0` |
 | Caches | vtables `0x0110C638`, `0x0110C670`, `0x0110C698`, `0x00CB1270`, `0x00CB15C0`, `0x00CB1C90..0x00CB1F40`, `0x00CA29B0` |
-| Files | `0x00CC3330`, `0x00CC3850..0x00CC388C`, `0x00CC30C0`, `0x00CC2790`, `0x00CC3730` |
+| Files | `0x00CC3330`, `0x00CC3850..0x00CC390A`, `0x00CC2930..0x00CC2D21`, `0x00CC30C0..0x00CC320A`, `0x00CC2790..0x00CC290D`, `0x00CC3730` |
 | Registration | `0x00C98721..0x00C98782`, `0x00C983E0` |

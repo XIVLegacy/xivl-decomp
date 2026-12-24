@@ -56,8 +56,12 @@ mostly name give these columns.
 Other `xtx` sheets carry `NOUN` parameters too, and some of their values are
 symbolic names. How those names resolve is UNKNOWN.
 
-The group entries are laid out per class. Unset fields hold `0x0FFFFFFF`.
-There is no bounds check on `E`. STATIC.
+The group entries are laid out per class. `NounCh`, `NounFr` and `NounDe`
+fill new entries with `0x0FFFFFFF`. `NounJa` writes no fill value to the
+entries it allocates for the parameter. It stores only `SGL`
+(`0x00CC44D2..0x00CC4525`), so an entry without that key is left unwritten.
+Whether the allocator zeroes it was not checked. There is no bounds check on
+`E`. STATIC.
 
 | Class | Entry bytes | Fields by offset |
 | --- | ---: | --- |
@@ -70,8 +74,9 @@ There is no bounds check on `E`. STATIC.
 
 Each processor is virtual `+4` of its class. It fails with no output when the
 noun row or the needed attributive row is null. None changes letter case or
-elides an article. The French `VOW` column selects the elided form. Count
-tests are signed. STATIC.
+elides an article. Count tests are signed. STATIC. That the French `VOW`
+column selects elided forms is INFERRED from its name and its use in the
+column base.
 
 ### NounJa, `0x00CC41F0`
 
