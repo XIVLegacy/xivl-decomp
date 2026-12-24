@@ -283,6 +283,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Session control opcodes](net/session-control-opcodes.md): s2c 0x0002,
   0x0004, 0x000E and 0x0011 (no application byte read), the client language
   dword in c2s 0x0006, and the c2s 0x0002 resend after a 0x0004 pair.
+- [Reload handshake on the zone link](net/session-reload-handshake.md) -
+  NetworkModule states, what leaves state 5 and what a rebuild needs.
 - [Actor add and remove records 0x00CA and 0x00CB](net/actor-add-and-remove.md)
   - The element type dword, the factory table, the null fault on a failed
   create and the remove arm.
@@ -398,6 +400,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [In-game patch phase and version check](net/ingame-patch-version-check.md) -
   The `gamemode` entry condition, the ver01 request, the accepted answers and
   the failure dialogs.
+- [Return to the lobby after logout](net/lobby-logout-return.md) - The stored
+  lobby address, dial arguments, session resubmission and the screen reached.
+- [Lobby service account list](net/lobby-service-account-list.md) - `0x000C`
+  fields, the region byte, account choice and the `0x0005` and `0x0003` fields.
 - [Lobby login queue](net/lobby-login-queue.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
