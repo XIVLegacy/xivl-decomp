@@ -636,6 +636,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
 - [Sky layout census and celestial sphere constants](resource/sky-celestial-layout-census.md)
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
+- [Lesser moon orbit and meteor group visibility](resource/sky-lesser-moon-and-meteors.md)
 - [Rotation basis, Euler order and camera clips](resource/rotation-basis-and-camera-quake.md) -
   The Rx Ry Rz helper order, the look-at basis and its vertical cases, moon node
   composition, cut camera roll and the quake, near/far and offset clips.
