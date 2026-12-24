@@ -219,7 +219,8 @@ this query does not collide actors with each other. Mounting is covered on the
 ## Contact resolver
 
 STATIC, `0x007D70D0`. Each contact record holds a point at `+0x00`, a normal at
-`+0x10` and a penetration depth at `+0x20`. `v` is the working displacement,
+`+0x10` and a penetration depth at `+0x20`. The depth is signed, see
+[handoff to the resolver](capsule-contact-generators.md#handoff-to-the-resolver-0x00b05fc0). `v` is the working displacement,
 `m` the normalized displacement at entry, `up = (0, 1, 0)`, `h` the height of
 the contact point above the current position, and `s` the float at rigid body
 record `+0x60`. Proxy `+0x38 = c` and `+0x3C = radius * c`.
@@ -347,7 +348,8 @@ built by the gravity step does not change this.
 ## Slopes near the limit
 
 INFERRED, by arithmetic on the resolver rules above. No slope was observed in a
-client.
+client. A model with the mesh contacts is on
+[capsule contact generators](capsule-contact-generators.md#behaviour-near-the-limits).
 
 - A surface within 70 degrees of level (`n.y >= c`) has direction `up`. A level
   segment has `dot(m, up) = 0`, so it ignores the contact and moves into the
@@ -426,11 +428,14 @@ other actor to actor positional rule was traced for the selected actor.
 - UNPROVED: how retail behaves on slopes near the 70 degree limit or where the
   rise rule refuses the placement. [Slopes near the limit](#slopes-near-the-limit)
   is arithmetic only and no client run was observed.
-- UNPROVED: the contact arithmetic of the capsule pair routines listed in
+- UNPROVED: the contact arithmetic of the cylinder, ellipse, hemisphere,
+  convex, plane and capsule to capsule routines listed in
   [query leaves](../resource/layout-shape-groups-and-flags.md#non-mesh-query-leaves).
-  `0x00B13D20` and `0x00B1D3A0` are their dispatchers. The line leaves
-  `0x00B0C970` and `0x00B0B040` belong to the ray and radius queries, not to
-  the overlap route above.
+  Mesh, box and sphere contacts are on
+  [capsule contact generators](capsule-contact-generators.md). `0x00B13D20`
+  and `0x00B1D3A0` are dispatchers. The line leaves `0x00B0C970` and
+  `0x00B0B040` belong to the ray and radius queries, not to the overlap route
+  above.
 
 ## Reproduction
 

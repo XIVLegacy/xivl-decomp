@@ -110,7 +110,8 @@ still accept that session id after the whole world session.
 STATIC. Command `0x25` (`0x006B1680`) is a second path that dials and submits
 the session. It sets byte B `+0x1C25`, so the connect callback and the account
 list consumer do not advance on their own. Its dial and submission refusals are
-15001 with 1006 and 1007. Its caller was not traced.
+15001 with 1006 and 1007. TitlePhase queues it, see
+[lobby reply errors on logout and title return](logout-and-title-return.md#lobby-reply-errors).
 
 ## Where the return lands
 

@@ -156,7 +156,8 @@ sets byte W `+0x504`. That byte makes the
 [container step](rapture-walk-gate-state.md#byte-0x504) return 0.
 
 INFERRED: `0x000E` is logout, which leaves the zone and connects to the lobby
-again. `0x0011` is quit, which leaves the zone and ends the client. The
+again. `0x0011` is quit, which leaves the zone and ends the client. The teardown
+order is on [logout and title return](logout-and-title-return.md). The
 [logout return](lobby-logout-return.md#where-the-return-lands) traces mode 1 to
 character selection.
 

@@ -51,6 +51,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Local actor wall collision and falling](actor/local-actor-collision-and-fall.md) -
   The character proxy sweep, capsule, segment budget, shape admission, contact
   response, ground settle and what lowers the local actor.
+- [Capsule contact generators](actor/capsule-contact-generators.md) - Mesh, box
+  and sphere contacts for the local capsule and what the resolver receives.
 - [CharaActor ground placement acceptance](actor/ground-placement-acceptance.md)
 - [Chara look-at records and their consumers](actor/chara-look-at-consumers.md)
 - [LookAtIKObject record, goal and step](actor/look-at-ik-record-and-solver.md)
@@ -153,6 +155,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [MyPlayer vtable slot 3 callers](actor/myplayer-slot3-callers.md)
 - [MyPlayer control bootstrap boundary](actor/myplayer-control-bootstrap.md)
 - [PlayerBaseClass](actor/player-base-class.md)
+- [Contextual touch attributes](actor/contextual-touch-attributes.md) - The
+  ground probes that set the touch byte and the edges that call `_onTouch`.
 - [Active job and soul-stone state](actor/job-soulstone-state.md)
 - [Peer PlayerBase job initialization from s2c 0x01A4](actor/peer-player-job-initialization.md)
 - [Job-change presentation and effect banks](actor/job-change-effect.md)
@@ -219,6 +223,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Push-event condition receivers](event/push-condition-receivers.md)
 - [Push condition containment and enter and leave edges](event/push-condition-containment.md)
 - [Trigger-box reactions and `_onReaction`](event/trigger-box-reactions.md)
+- [Trigger box volume, contact producer and condition tag](event/trigger-box-volume-and-producer.md)
 - [Quest dispatch](event/quest-dispatch.md)
 - [Seasonal event work control plane](event/seasonal-control-plane.md)
 - [Player profile work accessors](event/player-profile-work-accessors.md)
@@ -283,6 +288,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Session control opcodes](net/session-control-opcodes.md): s2c 0x0002,
   0x0004, 0x000E and 0x0011 (no application byte read), the client language
   dword in c2s 0x0006, and the c2s 0x0002 resend after a 0x0004 pair.
+- [Logout teardown and return to the title](net/logout-and-title-return.md)
 - [Reload handshake on the zone link](net/session-reload-handshake.md) -
   NetworkModule states, what leaves state 5 and what a rebuild needs.
 - [Actor add and remove records 0x00CA and 0x00CB](net/actor-add-and-remove.md)
@@ -479,6 +485,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Battle log line path](resource/battle-log-line-path.md)
 - [LogWidget window placement](resource/log-widget-window-placement.md) -
   Native numbering and stacking of the second log window.
+- [Window position persistence](resource/window-position-persistence.md) - The
+  writer, save triggers, gate byte and off-screen reset of saved positions.
 - [Sqwt form and template path resolution](resource/sqwt-form-locale-resolution.md)
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)
 - [Sqwt binding source arms](resource/sqwt-binding-source-arms.md)
@@ -752,6 +760,9 @@ Each finding records its evidence and the limits of what it establishes.
   Phase factory, logo and rating end conditions, and the title version text.
 - [Character creation field values](resource/character-creation-field-values.md)
 - [Character select status block](resource/character-select-status-block.md)
+- [Character creation Appearance menu](resource/character-creation-appearance-menu.md) -
+  Window picks, draft commits, sub menu Accept and Cancel and the description
+  panel.
 - [Character select restrictions](resource/character-select-restrictions.md) -
   Slot flags, status and world pick messages, rename and delete gates.
 - [Title version labels](resource/title-version-labels.md)
@@ -869,6 +880,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Widget work members](script/widget-work-members.md)
 - [StatusEffectWidget lifecycle](script/status-effect-widget-lifecycle.md)
 - [DesktopWidget](script/desktop-widget.md)
+- [`_onLoop` interval scheduler](script/loop-interval-scheduler.md)
 - [Target selection receivers and player work](script/target-selection-receivers.md)
 - [Target caption text](script/target-caption-text.md)
 - [Player LogControl producers and English row availability](script/logcontrol-player-producer.md)
