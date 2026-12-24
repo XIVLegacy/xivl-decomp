@@ -70,7 +70,8 @@ actor `+0xBF0` the frame otherwise runs, in this order:
    second component of the vector that actor virtual `+0x94` returns. The units
    are `trunc(rotation * 2^24 / 2 pi) & 0xFFFFFF`.
 3. `0x007A50E0` on the object at actor `+0x1030` returns whether its dword at
-   `+0x0C` differs from -1. A true result jumps to step 5 (`0x00668046`).
+   `+0x0C` differs from -1. A true result jumps to step 5 (`0x00668046`). That
+   dword is the held [action motion](action-motion-movement.md#hold).
 4. When `d` is above 0 (`0x00667FA7` to `0x00667FB9`) a loop takes
    `step = min(remaining, 1.0)` (`0x00667FE0` to `0x00667FF6`), calls `0x007A5E70`
    on the object at actor `+0x1070`, calls `0x007B6C20` on `C` with `step` and

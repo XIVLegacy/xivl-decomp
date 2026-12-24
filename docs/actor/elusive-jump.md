@@ -105,7 +105,8 @@ A partner name ending `1` that does not take this route is scaled by the
 distance to its target (`0x007ABB0A..0x007ABC2C`). Bank `0804`, which the
 workbook gives for Jump, holds `cbbr_ws04_1` with `tz` from 0 to 1 and
 `cbbr_ws04_2` with `tz` from 0 to -1. INFERRED: those are the approach and the
-return of Jump.
+return of Jump. The name test and the two legs are on the
+[action motion page](action-motion-movement.md#motion-start).
 
 ## Applying the track
 
