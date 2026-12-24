@@ -159,8 +159,9 @@ that routine asks the sheet object for the row (virtual slot `+0x18`), reads the
 row text and writes one local chat log line through `0x004D6D90` with category
 argument `0x20`, then erases the id from the vector
 ([log line helper](chat-sent-line-local-log.md)). INFERRED: the line text is the
-sheet row for the id. UNKNOWN: the English row text of `0x0E91..0x0E9F`, which no
-tracked artifact holds, and which rows need format arguments.
+sheet row for the id. The meaning of each row of `0x0E91..0x0E9F` is in
+[Friend list and blacklist text rows](friend-and-blacklist-text-rows.md). None
+of them takes a format argument.
 
 | Id | Source |
 | --- | --- |

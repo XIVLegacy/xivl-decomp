@@ -88,10 +88,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor appearance resource slots](actor/appearance-resource-slots.md)
 - [Appearance colour rows and material parameter apply](actor/appearance-color-rows.md)
 - [Idle animation bank selection](actor/idle-bank-selection.md)
+- [Idle fidgets and the motion pack bank number](actor/idle-fidgets.md)
 - [Locomotion animation selection](actor/locomotion-selection.md)
 - [Locomotion timing, turn rate and Cibm rows](actor/locomotion-timing-and-turn-rate.md) -
   Walk debounce, auto-run turn rate, locked-on facing, the level change ramp,
   the stop window and clip fallback.
+- [Battle motion states, stance speed factor and stop foot](actor/battle-motion-states.md)
 - [Battle posture state setter and end-of-clip callback](actor/battle-state-machine.md)
 - [Auto-run flag and latch](actor/auto-run-latch.md)
 - [Locomotion motion bank census](actor/locomotion-bank-census.md)
@@ -266,6 +268,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Ferry scene notice constructors](net/ferry-scene-notice-producer.md)
 - [SetEventStatus and event condition status](net/set-event-status.md)
 - [Item search request and reply layouts](net/item-search-exchange.md)
+- [Item search districts, kinds and purchase checks](net/item-search-market-districts.md)
+- [Player search request lifetime and comment admission](net/player-search-request-lifetime.md)
 - [Recruitment requests and replies](net/recruitment-request-reply-contract.md)
 - [Client update requests c2s 0x0130 to 0x0133](net/client-update-requests.md) -
   group, item package, item work and group work request fields, their senders
@@ -312,7 +316,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Network dispatch paths](net/network-dispatch-paths.md)
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
 - [Client opcode handling bounds](net/opcode-handling-bounds.md)
+- [Unchecked limits on clientbound messages](net/client-message-limits.md) -
+  text that must be terminated, group work stream, group type and record count
+  limits that a sender must respect.
+- [Lobby login 0x01F5 fields and the 0x0190 work block](net/resolved-payload-fields.md)
 - [Chat clientbound opcodes](net/chat-clientbound-opcodes.md)
+- [Chat clientbound records](net/chat-clientbound-records.md)
 - [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
 - [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
@@ -345,6 +354,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Friend list and blacklist requests and replies](net/friend-and-blacklist-replies.md)
 - [Friend list and ignore list window rows](net/friend-and-ignore-list-rows.md)
 - [Friend list and blacklist add and remove](net/friend-and-blacklist-edits.md)
+- [Friend list and blacklist text rows](net/friend-and-blacklist-text-rows.md)
 - [Rapture container walk gates](net/rapture-walk-gate-state.md)
 - [Map 0x00E2 selector and state writes](net/e2-selector-state.md)
 - [Map 0x00E3 state index](net/e3-state-index.md)
@@ -676,6 +686,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler clip payloads, ranks 7 to 13](resource/cut-scheduler-clip-payloads-ranks-7-13.md)
 - [Cut scheduler clip payloads, ranks 14 to 22](resource/cut-scheduler-clip-payloads-ranks-14-22.md)
 - [Cut scheduler clip timing](resource/cut-scheduler-clip-timing.md)
+- [Cut scheduler actor and utility clips](resource/cut-actor-utility-clips.md)
+- [Cut scheduler light and shadow clips](resource/cut-scheduler-light-shadow-clips.md) -
+  LightAddClip, the three shadow clips and RaptureLightActorClip.
+- [Cut scheduler equipment and weapon clips](resource/cut-scheduler-equip-and-weapon-clips.md)
 - [Cut begin viewport flag and time-of-day switch](resource/cut-begin-viewport-and-clock.md)
 - [Cut clip alternate clock writes](resource/cut-clip-clock-writes.md)
 - [Cut camera CCB container and rig evaluation](resource/cut-camera-ccb.md)
@@ -851,6 +865,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [WorldMaster message-pool text lookup](script/worldmaster-message-pool.md)
 - [SendLog sink chain](script/sendlog-sink-chain.md)
 - [ActorBase text-source initialization](script/actor-base-text-source.md)
+- [Bazaar client refusals and input limits](script/bazaar-client-refusals.md)
 - [Direct purchase widget helper contract](script/direct-purchase-widget-contract.md)
 - [Virtual-item creation completion](script/virtual-item-creation.md)
 - [Item modifier block and normalItemWork](script/item-modifier-work.md)

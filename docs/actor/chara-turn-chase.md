@@ -252,9 +252,8 @@ class 0:
 The motion of each state is the one in the
 [motion state tables](locomotion-selection.md#motion-state-tables).
 
-UNKNOWN. The listeners that the other callers of the setter supply, at
-`0x008C04C2` (in the battle machine installer `0x008C03C0`), `0x008C0739`,
-`0x008C0BA9` and `0x008C0DA9`.
+The listeners that the other callers of the setter supply are on
+[battle motion states](battle-motion-states.md#turn-listener).
 
 ## Heading target writers
 

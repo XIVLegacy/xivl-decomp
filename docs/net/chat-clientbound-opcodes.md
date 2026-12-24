@@ -43,8 +43,7 @@ record at these offsets and call these helpers.
 | `0x00CB` | Word at `+0x10`, addresses `+0x14` and `+0x34` | `0x00447260` twice, `0x004D8560`, `0x004D6B40` |
 
 These are the offsets and callees visible in the case bodies. The field
-semantics, including which of them is a name, a message or a channel id, are
-INFERRED at best and the bodies of the callees were not read.
+semantics are in [Chat clientbound records](chat-clientbound-records.md).
 
 ## Namespace
 

@@ -94,14 +94,14 @@ blend 10.
 The stop handler `0x008B2970` branches on `0x007A4A10` at `0x008B29D5`. That
 function calls `0x007D0B70` on the object at `[owner+0xBF0]+0x2130` and
 returns 1 when the result is not negative. `0x007D0B70` returns 1 when byte
-`+0x68` of that object has bit 2 set and -1 otherwise. STATIC. The writer of
-that bit is not traced.
+`+0x68` of that object has bit 1 (mask `0x02`) set and -1 otherwise. STATIC.
+The writer is on [battle motion states](battle-motion-states.md#stop-foot-flag).
 
 ## Boundary
 
 The unit of the blend count, the weight law and whether the outgoing clip keeps
-advancing are not read here. The upper layer behind owner flag `0x40`, the
-names inside the `0x008A8DD0` table and the writer of the foot bit are open.
+advancing are not read here. The upper layer behind owner flag `0x40` is open.
+The state names are on [battle motion states](battle-motion-states.md#state-numbers).
 No live retail session was observed.
 
 ## Reproduction

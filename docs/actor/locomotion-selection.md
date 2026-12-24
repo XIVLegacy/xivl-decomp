@@ -1233,8 +1233,8 @@ owns the blends of scheduler motion clips and hit reactions.
 3. On level 0 to 1 or 2 it picks a start state from `p3` and plays it. On its
    end it plays the loop (12 or 21). Loops restart on a level change or a back
    class.
-4. On level back to 0 it plays `stp_ls` or `stp_rs` (alternating foot) of the
-   current speed, then `cbnm_id0`.
+4. On level back to 0 it plays `stp_ls` or `stp_rs` (by the
+   [foot flag](battle-motion-states.md#stop-foot-flag)) of the current speed, then `cbnm_id0`.
 5. The c2s report carries the applied level. The s2c `0x00CF` state reaches
    `H+0x80` only when nonzero, and arrival ends the auto-move. The second
    vector of the same record is a ground height, see the
@@ -1251,6 +1251,5 @@ owns the blends of scheduler motion clips and hit reactions.
 - The role of the 100-scaled float argument of `0x007B9030`.
 - What sets bit `0x80` of scheduler byte `+0x90`.
 - Record bytes `+0x28` and `+0x2C` (the other fields are on the
-  [timing page](locomotion-timing-and-turn-rate.md#cibm-row)), and the foot
-  parity object at `C+0x2130`.
+  [timing page](locomotion-timing-and-turn-rate.md#cibm-row)).
 - No live retail session was observed.
