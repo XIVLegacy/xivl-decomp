@@ -25,6 +25,8 @@ The connection constructor `0x00DA1060` registers `0x00DA0FD0` as the close
 callback (`0x00DA114B..0x00DA1155`). The callback clears the socket pointer at
 connection `+0x80` and returns zero. It writes nothing else.
 
+The `SocketImpl` constructor `0x00D43FF0` stores zero in socket dword `+0x08`.
+
 INFERRED. The lobby socket is the TCP `SocketImpl` of
 [zone link keepalive](zone-link-keepalive.md#objects). These paths reach its
 close `0x00D44140`, which calls that callback.
@@ -100,7 +102,7 @@ the title screen, except on the redial route above.
 - Delivery, timing and the drawn screen on a retail client.
 - A close while an operation is pending, other than by the path above.
 - The route of a Cancel Login pressed after the close and before the repeat.
-- The meaning of socket dword `+0x08`, and the socket kind if a configured
+- Writers of socket dword `+0x08` after construction, and the socket kind if a configured
   string overrides it.
 
 ## Reproduction
@@ -108,6 +110,7 @@ the title screen, except on the redial route above.
 ```text
 ghidra decompile 0x00DA1060
 ghidra disasm 0x00DA0FD0 -n 4
+ghidra decompile 0x00D43FF0
 ghidra decompile 0x00D447E0
 ghidra decompile 0x00DA1480
 ghidra decompile 0x00DA0C90

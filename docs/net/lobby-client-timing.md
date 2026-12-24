@@ -85,7 +85,8 @@ reports expiry whatever the callback does, and the socket closes. The effect is
 in [lobby connection loss](lobby-connection-loss.md).
 
 INFERRED. The lobby socket is TCP and arms the callback argument that the
-evaluator requires.
+evaluator requires. Where the 60 s [connect limit](#connect-limit) applies, it
+expires before the 120 s socket limit.
 
 ## Not established
 

@@ -84,8 +84,8 @@ INFERRED. The form is not shown before the first queue reply with a nonzero
 
 ## A closed connection
 
-A close raises nothing by itself, and the next repeat ends in error 13001
-unless it dials again. See
+INFERRED. A close raises nothing by itself, and the next repeat ends in error
+13001 unless it dials again. See
 [lobby connection loss](lobby-connection-loss.md).
 
 ## Admission

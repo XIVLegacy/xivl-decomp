@@ -62,8 +62,8 @@ the code and then `0x004D9560(code, receiver+8, detail)`. The code `0x3A99`
 `0x006A4340` at `0x006B1448`.
 
 INFERRED. Row 15001 is a request refusal row with one detail per call site.
-A close of an idle lobby connection raises no row, see
-[lobby connection loss](lobby-connection-loss.md). No call site
+A close of an idle lobby connection raises no row by
+itself, see [lobby connection loss](lobby-connection-loss.md). No call site
 pushes a 13000 row (`0x32C8` through `0x32D2`) as an immediate.
 
 ## ErrorDialogManager form and Button result
