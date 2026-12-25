@@ -221,8 +221,11 @@ whose element 50 is seeded to 0, because the holder shape and the accessor
 
 Second, `0x00CC7780` looks for `_onReceiveLimitAddicted` on `PlayerBaseClass`.
 When it is found, `0x00CC7A90` raises it on the cast result with the integer
-kind + 1. The tier write comes first and does not depend on this lookup. The
-behavior when the cast returned null was not traced.
+kind + 1. The tier write comes first and does not depend on this lookup.
+STATIC: a null receiver makes the dispatcher read address `0x7F` when the
+error handler byte is clear
+([The wrapper](../script/lua-callback-dispatcher.md#the-wrapper)). Whether
+this caller tests the cast result before the call was not traced.
 
 ### Script effect
 

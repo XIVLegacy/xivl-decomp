@@ -152,8 +152,8 @@ UNKNOWN:
 - The language the client selects at run time, so the physical column behind the default logical column.
 - Whether every lead dword a server sends resolves to a control that has loaded its sheet before the packet arrives. An unresolved owner or an empty owner string gives empty, suppressed text (SL-05).
 - The meaning of the category values on the wire, and of the `0x40..0x4F` pairing beyond the sender test of SL-02.
-- The identity of the tag 11 value and of the manager at CoreWork `+0xE4`, so the content of global element 48 (SL-06).
-- The meaning of the tag 10 byte, and the byte widths of tags 7, 8 and 9 (SL-06).
+- The identity of the manager at CoreWork `+0xE4` (SL-06). INFERRED: the tag 11 value is a 64-bit group handle id and global element 48 receives that group's name ([Tag 0x0B](../net/tagged-parameter-tags-07-0c.md#tag-0x0b)).
+- The meaning of the tag 10 fields beyond three integers in global elements 45, 46 and 47 (SL-06).
 - The identity of the apply context, the dword at the slot 63 owner `+8` (SL-07), and the purpose of the text id `0xCF1C` drop on the WithoutActor arm (SL-07).
 - The wire use of the CustomSender family and of `0x0158`, `0x0162..0x0165` and `0x016A`, which have no tracked capture sample (SL-07).
 
@@ -217,15 +217,15 @@ Decoding, STATIC. When the vector is nonempty (`0x0089FC63..0x0089FC73`), apply 
 | 3, 4 | 0, the value is whether the tag is 3 | `0x0079072F..0x00790749` | `+0x04`, `0x00776340` | none |
 | 5 | 0 | `0x0079081E..0x0079083B` | `+0x2C`, `0x006CE2E0` | none |
 | 6 | 4, integer | `0x00791CF0` | `+0x14`, `0x008A2B70` | stores the handle at visitor `+0x18` |
-| 7 | not traced | `0x00791D60` | `+0x18`, `0x00776340` | none |
-| 8 | not traced | `0x00793290` | `+0x20`, `0x00776340` | none |
-| 9 | not traced | `0x00791E00` | `+0x1C`, `0x00776340` | none |
+| 7 | 7, an integer, a 16-bit integer and a byte | `0x00791D60` | `+0x18`, `0x00776340` | none |
+| 8 | `3*N + 6`, where N is the count byte at tag offset 8 | `0x00793290` | `+0x20`, `0x00776340` | none |
+| 9 | 16, two 64-bit integers | `0x00791E00` | `+0x1C`, `0x00776340` | none |
 | 10 | 9, an integer, an integer and a byte | `0x00791F10` | `+0x24`, `0x008A2BE0` | stores visitor `+0x28`, `+0x2C` and `+0x30` |
 | 11 | 8, a 64-bit integer | `0x00791FC0` | `+0x28`, `0x008A2C00` | stores visitor `+0x20` and `+0x24` |
 | 12 | 1 | `0x0079098E..0x007909A5` | `+0x30`, `0x00776340` | none |
 | 13 to 15 | none | `0x007909B6` | none | ends the decode |
 
-`0x00776340` is `RET 4` and `0x006CE2E0` is `RET`. So tags 1, 3, 4, 5, 7, 8, 9 and 12 consume bytes and leave no value. Tags 6, 10 and 11 fill fixed slots, so a later value of the same tag replaces an earlier one. STATIC.
+`0x00776340` is `RET 4` and `0x006CE2E0` is `RET`. The fields and widths of tags 7, 8 and 9 are STATIC in [reader output by tag](../net/tagged-parameter-tags-07-0c.md#reader-output-by-tag). So tags 1, 3, 4, 5, 7, 8, 9 and 12 consume bytes and leave no value. Tags 6, 10 and 11 fill fixed slots, so a later value of the same tag replaces an earlier one. STATIC.
 
 The supplied vector, STATIC. The parameter record of `0x00771C20` begins with a copy of the variant deque (BL-06). The formatter operands `0xE8 k` and `0xEA k` index that deque one-based and require an integer or a string variant ([SQTP-04](../resource/sqwt-plain-text-reference-lookup.md#sqtp-04-supplied-argument-selectors-and-output-handlers)). So tag 0 integers and tag 2 strings share one index sequence in body order, and tag 6, 10 and 11 values take no index.
 

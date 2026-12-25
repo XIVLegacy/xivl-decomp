@@ -450,8 +450,11 @@ OBSERVED consequences:
   when the records do not fit. The string case overruns by up to three bytes.
   The remaining-count field can go negative. INFERRED: only the first `0x40`
   bytes reach the wire, because the builder copies exactly 16 dwords, so an
-  over-window stream is cut mid-record with no terminator. UNKNOWN: whether any
-  caller bounds the list length before this point.
+  over-window stream is cut mid-record with no terminator. STATIC: neither
+  list packer compares the element count with a limit. INFERRED: a stream that
+  does not fit its stack buffer fails the cookie check at the routine exit
+  ([Limits and overflow](../net/lua-parameter-packers.md#limits-and-overflow)). UNKNOWN: whether any
+  caller bounds the list length before the packers run.
 
 ### Item control runs
 
@@ -469,12 +472,14 @@ owner selects the single-item writer at `0x00790C88`. Values omitted by the
 serializer leave the preceding encoded record in place.
 
 On the big-endian branch, a single item is `07 R:u32 S1:u16 P1:u8`.
-For a matching run of two through eight items the bytes are
+For a matching run of two or more items the bytes are
 `08 R:u32 S1:u16 P1:u8 N:u8 [S:u16 P:u8]^(N-1) L:u8`.
 The initial rewrite sets count 2 and length 13 at `0x00791A44` and
 `0x00791A86`. Each extension increments the count at `0x00791AC2`,
 overwrites the old length with the next slot and package, and places the
-length plus three at `0x00791B0C`. Thus `L = 3*N+7` for this range.
+length plus three at `0x00791B0C`. Thus `L = 3*N+7`. STATIC: no instruction
+in the extension routine `0x00791AA0` compares the count or the length byte
+with a limit ([Item records](../net/lua-parameter-packers.md#item-records)).
 Repeated slots preserve their occurrences.
 
 OBSERVED. After the serializer returns, the completion route proceeds from

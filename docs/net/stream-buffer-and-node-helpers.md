@@ -256,8 +256,10 @@ this finding assigns no output units.
 
 At `0x0053CB60`, the body calls `0x009D22B4` when `[ESI]` is zero, then
 compares `[ESI+4]` with `[EAX+4]` and calls `0x009D22B4` again when they are
-equal. It returns `[ESI+4]+8` in `EAX` (`0x0053CB63`-`0x0053CB81`). The
-callee contract and field meanings are unresolved.
+equal. It returns `[ESI+4]+8` in `EAX` (`0x0053CB63`-`0x0053CB81`). INFERRED:
+the callee ends the process and does not return
+([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). The field meanings are
+unresolved.
 
 At `0x008EA4E0`, the body pushes literal `0x0C` and calls `0x009D1B35`.
 When the return is nonzero, it writes a stack-derived value at the returned

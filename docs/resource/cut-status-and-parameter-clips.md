@@ -252,8 +252,8 @@ case-insensitively with `rmovecheck` (`0x00FC0300`), then on mismatch
 `cancelchantsyncclip` (`0x00FC0310`). Both successful operation branches
 require unsigned n>2 before reading token 2. Extra tokens after index 2 are
 not read. Repeated fallback begin/count failures call `0x009D22B4` at
-`0x006615D8`; no uniform termination behavior is inferred if that untraced
-helper returns. The caller does not consume a uniform success Boolean.
+`0x006615D8`. INFERRED: that helper ends the process and does not return
+([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). The caller does not consume a uniform success Boolean.
 
 For `rmovecheck`, token-2 equality with `off` (`0x00FC030C`), ignoring
 case, supplies a flag to `0x007A5220` at `0x006615AB`, ECX=A+`0x1030`.
@@ -355,8 +355,9 @@ For H=S+`0x50`, `0x0080BB80` captures E=u32(H+`0x10`) and starts cursor
 at u32(H+`0x0C`). Valid execution requires the initial begin/end unsigned
 range guards. Cursor equality with captured E ends the loop; otherwise the
 current cursor must be unsigned-below the live u32(H+`0x10`) before and
-after each callback. Diagnostics use untraced `0x009D22B4`; their no-return
-or failure behavior is not assumed. The cursor advances by four bytes.
+after each callback. Diagnostics use `0x009D22B4`. INFERRED: it ends the
+process and does not return ([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). The
+cursor advances by four bytes.
 
 At `0x0080BBC5`, each reached P=u32(cursor) receives virtual byte offset
 4 with `[u32(H+4)]`, freshly read for that callback. There is no local P,
