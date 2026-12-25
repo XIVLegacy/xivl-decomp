@@ -92,12 +92,23 @@ The five leaf paths above read the GBD pair at `G+0x68` and `G+0x6A`:
 The TBD pair is at TBD `+0x40` and `+0x42`. These paths do not read the TBC
 word at `+0x3C`.
 
-Inference: the helper fits a low half that is the bitwise AND of the group's
-surface words and a high half that is their bitwise OR. The bit tests for
-relations 0 and 1 are not valid range tests on a minimum and maximum. The
-[PHB collision census](https://github.com/XIVLegacy/xivl-tools/blob/main/docs/formats/phb-collision.md#install-census)
-reports 190 GBD pairs wider than the exact minimum and maximum. AND and OR can
-give wider pairs, but those files were not tested here.
+The low half is the bitwise AND of the group's surface words and the high half
+is their bitwise OR. The helper's bit tests for relations 0 and 1 need that
+form and are not valid range tests on a minimum and maximum. File data agrees.
+All 5,203 top-level `SEDBPHB` files of a retail 1.23b install were read, and
+each stored pair was compared with the surface words of the triangles that the
+group references:
+
+| Aggregate | Pairs with members | Equal to AND/OR | Equal to minimum/maximum |
+|---|---:|---:|---:|
+| GBD | 5,203 | 5,203 | 5,013 |
+| TBC `+0x3C` | 236,758 | 236,758 | 232,002 |
+| TBD | 236,758 | 236,758 | 232,002 |
+
+The remainders, 190 GBD pairs and 4,756 TBC and TBD pairs each, are the pairs
+that the
+[PHB collision census](https://github.com/XIVLegacy/xivl-tools/blob/133cc5d5bf274788a7d0cd1c86a370a9d4c618f5/docs/formats/phb-collision.md)
+counts as wider than the exact minimum and maximum.
 
 ## Masks passed by client queries
 
@@ -238,14 +249,16 @@ that follows the rules above gave these results:
 | Attribute | `RaptureAttribute`, `0x10CA` bytes, two per triangle |
 | Shared edges | 3,002 vertex-position edges used once in each direction, none repeated in one direction |
 
-The exemplar agrees with the reader rules. It cannot separate AND/OR from
-minimum/maximum, because its only surface words are 0 and 2. The value at the
+The exemplar agrees with the reader rules. Its only surface words are 0 and 2,
+so the install read above is what separates AND/OR from minimum/maximum. The
+value at the
 unread `G+0x74` table is `0x1150`, which equals the block size. Its meaning as
 a size is an inference.
 
 ## Limits
 
-- One PHB resource was checked. Mixed surface words need another file.
+- Only the aggregates were checked on every installed PHB. The other file checks
+  cover the one exemplar.
 - The filters of the solver line queries at `0x00B229BC` and `0x00B28B0A` are
   unknown.
 - `0x00AD54A0` and `0x00AD3FA0` pass optional stored filters. Their values are

@@ -53,6 +53,11 @@ the metadata rows, where kind is 0. Between consecutive SEDB children, the gap
 is exactly the smallest padding that reaches that multiple. The exemplars
 contain the values 0, 2 and 4. They do not contain 1.
 
+All 9,970 top-level `SEDBRES` files of a retail 1.23b install agree. Their
+66,317 directory rows hold kind 0 in 19,938 rows, 1 in 5, 2 in 36,405 and 4 in
+9,969. Every payload offset is a multiple of `1 << kind`, both relative to `D`
+and from the start of the file.
+
 ## Child names
 
 The initializer builds one pointer per name in table order. The walk at
@@ -144,9 +149,9 @@ byte `+0x0D` read at `0x00C1F115` is relative to the payload at container
 `+0x30`. It is a different byte.
 
 Inference. Byte `+0x0D` records the same alignment exponent as the fourth
-directory dword. In the exemplars all 21 SEDB children carry a value equal to
-their directory row. This rests on file data only. The equality is not
-universal, because the [RES census](https://github.com/XIVLegacy/xivl-tools/blob/133cc5d5bf274788a7d0cd1c86a370a9d4c618f5/docs/formats/sedb-res.md#complete-header-and-directory-census)
+directory dword. In the 9,970 files above, all 46,374 `shd`, `wrb` and `SKL `
+children carry a value equal to their directory row. This rests on file data
+only. The equality is not universal, because the [RES census](https://github.com/XIVLegacy/xivl-tools/blob/133cc5d5bf274788a7d0cd1c86a370a9d4c618f5/docs/formats/sedb-res.md#complete-header-and-directory-census)
 records nested RES rows with kind 1 while every RES header there has a high
 byte of 2 or 4.
 
@@ -274,7 +279,8 @@ endian byte and no kind 1. They do not test those parts of this page.
 
 ## Limits
 
-- The meaning of kind and byte `+0x0D` is an inference from two files.
+- The meaning of kind and byte `+0x0D` is an inference from file data. No client
+  read supports it. Nested containers were not opened for the install count.
 - No `SEDBdepb` payload was inspected. Its layout comes from code only, and
   `P+0x34..+0x37` has no observed reader here.
 - Handlers of other child types were not searched for directory access.
