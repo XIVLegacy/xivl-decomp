@@ -6,10 +6,10 @@
 clears it, and the cross-reference query lists no other write, so the dword
 reads as that one object or zero (INFERRED, see "What follows").
 
-This page records the writers of that dword and what they establish. It does not
-establish how a binding with a nonzero slot and no element name attaches, what
-an `ExecuteCommandAction` does with the desktop as its command target, or which
-of the dword's readers matter to a form.
+This page records the writers of that dword, what they establish and how a
+binding with that source attaches. It does not establish what an
+`ExecuteCommandAction` does with the desktop as its command target, or which of
+the dword's readers matter to a form.
 
 ## Input and method
 
@@ -77,11 +77,16 @@ object or zero. An indirect write through a computed pointer is not excluded by
 the query. A binding that names it is not an element of the form that holds it, so it
 cannot resolve by an element name or a template part.
 
+STATIC. While the dword is nonzero, a `Desktop` binding with no `Path` resolves
+at construction, at `0x009127EC`. A binding with neither `Path` nor `XPath` has
+no source property. When it is activated in any mode but `OneWayToSource`, it
+writes the handle text of the desktop object to its target, at
+`0x00999A23..0x00999A67`. The general rules are in
+[attachment](sqwt-binding-core.md#attachment-and-first-transfer) and
+[missing path](sqwt-binding-core.md#missing-source-and-missing-path).
+
 ## Surviving gaps
 
-- The attach step for a binding whose slot is nonzero and which has no
-  `ElementName`, which the pathless `CommandTarget` of an `ExecuteCommandAction`
-  would need.
 - The route of a concrete `ExecuteCommandAction` target attribute into the
   generic setter `0x00912850` (the same gap as the binding source arms page).
 - What a command raised on the desktop reaches: the `common/Desktop.tpl`

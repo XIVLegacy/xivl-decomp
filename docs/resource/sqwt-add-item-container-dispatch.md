@@ -59,6 +59,13 @@ cast that is not null:
 STATIC. A container name that resolves to no element, and a container of none of
 the three classes, add nothing and raise no error.
 
+The 1 means that a class matched, not that the item was added. Each arm sets it
+after its call without reading the result (`0x005390A0`, `0x005390CE`,
+`0x005390FC`). The ItemsControl arm therefore returns 1 even when `0x009606C0`
+refuses the item with -1 (`0x009606F1`). STATIC. The refusals, a set
+`ItemsSource` among them, are in
+[items without a source](sqwt-virtualizing-items.md#items-without-a-source).
+
 ## Panel add
 
 `0x00530FA0` runs `0x0052E2B0` with the item, then `0x00813050`, then a

@@ -201,10 +201,11 @@ logic at the end of `0x006986B0`). `Row` of `0-33` therefore names 34 rows.
 
 The binding object `B` is the `Sqwt::Data::Binding` object of the
 [converter parameter page](sqwt-binding-converter-parameter.md). The binding
-markup extension parser `0x00912340` reads the keys `Converter`,
-`ConverterParameter`, `BackConverterParameter`, `ElementName`, `Path`, `XPath`,
-`Source`, `Name` and `Mode` (STATIC for the key literals that carry a store).
-It stores the values in the binding object `B`.
+markup extension parser `0x00912340` reads the keys `ConverterParameter`,
+`BackConverterParameter`, `ElementName`, `Path`, `XPath`, `Source`, `Name` and
+`Mode` (STATIC for the key literals that carry a store). It stores the values in
+the binding object `B`. It does not read a `Converter` key, and the routes that
+fill `B+0x4C` are in [Sqwt binding core](sqwt-binding-core.md#converters).
 
 | Field | Name |
 |---|---|
@@ -387,20 +388,28 @@ A handle that resolves to nothing clears the items
 
 The refresh `0x00964580` walks the children of the node from `SourceFirstIndex`
 over `SourceCount` rows, clamped to the child count. The three forms set
-neither property (MEASURED). For each row, `0x009620C0` does the following.
+neither property (MEASURED). It sizes the rows and creates no row container. Its
+one call to `0x009620C0`, at `0x00964796`, measures a row on panel child 0 as a
+probe, and runs only while the current extent is 0 or mask `0x10` of control
+`+0x47C` is set (STATIC, `0x0096477C..0x00964790`). The pass `0x00964940` makes
+or reuses the row containers, for the rows its range test admits.
+[Sqwt virtualizing items](sqwt-virtualizing-items.md) owns the extents, the
+probe, the pool and the rebind rules. The row rules are as follows.
 
-1. A row whose `visibility` attribute is exactly `False` gets zero height and
-   no item content (STATIC, `0x00962162`).
-2. Any other row gets a container in the items panel. The container's
-   `DataContext` is cleared and then set to the row object (STATIC, the
-   property setter `0x0092F310` with info object `0x0135885C`).
+1. A row whose `visibility` attribute is exactly `False` keeps extent 0
+   (STATIC, `0x0096474C..0x00964758`). It is left out of the row list and gets
+   no container.
+2. When a container is bound to a row, its `DataContext` is cleared and then set
+   to the row object (STATIC, `0x00964E91` and `0x00964E9D`, the property setter
+   `0x0092F310` with info object `0x0135885C`).
 3. `0x00960570` applies the template. When `ItemTemplateSelector` is nonempty,
    `0x009601D0` takes the `template` attribute of the row as the template
    name, falls back to `ItemTemplate` when the attribute is empty, and sets
    the container `ContentTemplate` (STATIC). When the selector is empty, the
    `ItemTemplate` name applies to every row.
-4. The same routine copies a nonempty `visibility` value of the row to the
-   container visibility property (INFERRED).
+4. On the selector path only, `0x009601D0` first writes a nonempty `visibility`
+   value of the row to the container's `visibility` property (STATIC,
+   `0x00960267..0x009602AC`). With an empty selector nothing copies it.
 
 The child list that the control walks is the element's own list, or a second
 list at element `+0xE0` when that pointer is set (STATIC, `0x0099AE00`). The
@@ -987,7 +996,8 @@ the three forms. No form uses a `position()` predicate, `text()`,
 The client facts behind the reference model follow. Its `node` in the
 ItemsSource rule already denotes the row scope. The external SML path
 first resolves the handle to a selected element, then uses its parent
-as that scope.
+as that scope. In this section an item is an entry of the row list. Which
+entries have a container is a [separate rule](sqwt-virtualizing-items.md#realisation-pass).
 
 - A data source is a ResourceDictionary entry declared by a SqwtXmlDataMaker or RaptureSsdDataReader element and keyed by its x:Key.
 - A binding with an XPath reads the XPathNode property of its source when the XPath starts with a slash and the DataContext property of its source otherwise.
