@@ -131,7 +131,10 @@ Consumers are `LobbyLoginOperation::onRecv` at `0x00DA9EC0` for `0x000C` and
 `0x01F5`, `ServiceLoginOperation::onRecv` at `0x00DAA9F0` for `0x000D`,
 `0x0015`, `0x0016` and `0x0017`, `GameLoginOperation::onRecv` at `0x00DAA950`
 for `0x000F`, and `CharaMakeOperation::onRecv` at `0x00DAAC30` for `0x000E`,
-`0x0010` and `0x0017`. Opcode `0x0002` has no consumer found. The consumers of
+`0x0010` and `0x0017`. Opcode `0x0002` has no consumer found in the
+dispatcher or the reply map. Its consumer on the map-miss path, and the effect
+of `0x0001` and `0x01F4` there, are on
+[Lobby and chat slot-only opcodes](lobby-chat-slot-only-opcodes.md). The consumers of
 `0x01F5`, whose fields are on
 [Lobby login 0x01F5 fields](resolved-payload-fields.md#lobby-s2c-0x01f5), are
 `0x00DA9EC0` (compare at `0x00DA9ED7`) and the
@@ -212,6 +215,9 @@ covers `0x0157..0x016A`, and its default is `0x0089FAC9`. The callers are
 `0x0075A00F` and `0x007624AC`. zword does not index it. Its channel, its
 role and any overlap with the shared receiver opcodes `0x0157..0x016C` are
 unresolved.
+
+[Zone Down callback implementers](zone-down-callback-implementers.md) traces
+this function's callers and the twelve slot-only Zone Down opcodes.
 
 ## The 0x01FD finding
 
