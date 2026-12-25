@@ -321,11 +321,13 @@ no HUD. This assumes the first `WindowActor` is the screen UI and that its bit
 `+0x1A4` through `0x007F9890` without testing the byte, but `0x008CD700` is the
 [update pass](../resource/sqwt-draw-commands.md#update-pass) and does not draw.
 
-UNKNOWN. Whether nameplates or other plates in the world stay in the picture.
-Slot 136 skips each one whose own bit `0x10` is clear. The stock NamePlate
-request linked above carries the mask `0x51` (`0x006A28F6`), which has that bit
-set. INFERRED: a nameplate that received it is still drawn. The bit that each
-plate holds in play was not observed.
+STATIC. Slot 136 skips each attached window whose own bit `0x10` is clear. The
+stock NamePlate request linked above carries the mask `0x51` (`0x006A28F6`),
+which has that bit, so name plates pass this
+[draw gate](../actor/nameplate-range-and-overlap.md#draw-gates-of-the-plate).
+INFERRED: they stay in the picture.
+
+UNKNOWN. Whether other plates in the world stay in the picture.
 
 UNKNOWN. The effect of the writes to `+0x1F8` and `+0x1FC` of
 `[[actor+0x118]+0x6C]`, which the actor state machine makes beside the flag

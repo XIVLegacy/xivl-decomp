@@ -79,8 +79,8 @@ The request routine builds a path with `0x00533B90` for mode 0, 1 and 2 and
 passes it to the opener `0x0096BA70` on the new request object. The first mode
 whose opener returns true ends the loop. The result is the counter at `+0x94`
 before it is incremented, which becomes the id at `+0x98`. After the third miss
-the routine calls `0x0053EE00` with the request and returns `-1`. The call to
-`0x0053EE00` is not traced. STATIC.
+the routine deletes the request object (`0x005378FE..0x0053790B`), erases its
+map record through `0x0053EE00` (`0x00537918`) and returns `-1`. STATIC.
 
 ## Directory modes
 
@@ -123,9 +123,9 @@ does not define general Unicode filename behavior or establish a live lookup.
 7. Otherwise store the kept path at `+0xEC`, construct the load object and
    return true.
 
-The steps are at `0x0096BAD2..0x0096BC77`. STATIC. The branch of `0x00452D50`
-for the character `0x2F` is not decoded, and the opener never passes it.
-UNKNOWN.
+The steps are at `0x0096BAD2..0x0096BC77`. STATIC. `0x00452D50` also has an
+arm for the character `0x2F`, which the opener never passes. The
+[path join](sqwt-form-file-loader.md#path-join) section describes it.
 
 `0x0096A3B0` returns the path unchanged when it is shorter than 6 characters.
 Otherwise it tests whether the string ends in `.tpl` (`0x0107122C`) and then
@@ -141,8 +141,9 @@ backslash or slash (`0x0090F9DE..0x0090F9F8`) is joined as the root wrapper
 at `0x0132CB98`, then the sqwt root at `0x01356AE0`, then the path
 (`0x0090FB27..0x0090FB51`). `0x004531C0` then calls `GetFileAttributesW`
 and accepts a result that is not `-1` and has the directory attribute clear.
-Only the file system is consulted. The join for a path without a leading
-separator is not used by form paths and is not traced. STATIC.
+Only the file system is consulted. STATIC. Form paths do not use the join for a
+path without a leading separator, which is in the
+[path join](sqwt-form-file-loader.md#path-join) table.
 
 The opener has three callers. `0x005377C0` serves the Lua natives. `0x006A52D0`
 is the shared load routine of C++ owner classes that pass one literal form
@@ -263,28 +264,37 @@ The root read therefore addresses the `SystemConfig` store. INFERRED.
 
 The token has two more consumers that do not share the opener:
 
-- `0x008E2F40` builds texture names. Its token call is at `0x008E310A`. The
-  routine joins the stem and the token and passes the `.gtex` literal
-  (`0x0106682C`) to the file probe `0x00D39290`. It also holds `.win32`
-  (`0x01066834`) and `.gtex` (`0x0106683C`) pieces. STATIC for the call and
-  the literals.
-- `0x009A1DB0` is a generic file reader. Its token call is at `0x009A1F68`.
-  STATIC for the call.
+- `0x008E2F40` loads a SparkleControl. Its token call is at `0x008E310A`. After
+  the package it searches for `stem.token.*.gtex` through `0x00D39290`
+  (`0x008E3174`) and falls back to `stem.win32.gtex`
+  (`0x008E31A7..0x008E31E5`). A null package ends the load before that search.
+  See [SparkleControl texture](sqwt-form-file-loader.md#sparklecontrol-texture).
+- `0x009A1DB0` is the SPK package reader. Its only direct caller is
+  `0x009A2302` in the SPK map lookup `0x009A2270`, and its token call is at
+  `0x009A1F68`. It searches for `stem.token.*ext` (`0x009A1FE1`) and falls back
+  to the path as written (`0x009A2012`). See
+  [SPK packages](sqwt-form-file-loader.md#spk-packages).
 
-The order and fallback of both routines is not decoded. UNKNOWN. The install
-holds 140 `le.spk` and 140 `win32.gtex` files with a language token, all below
-`common`, as 35 stems in `ja`, `en`, `de` and `fr` for each kind. INFERRED.
+Both orders are STATIC. The install holds 140 `le.spk` and 140 `win32.gtex`
+files with a language token, all below `common`, as 35 stems in `ja`, `en`,
+`de` and `fr` for each kind. INFERRED.
 
 A `Source` reference inside a form, for example a template or style
-dictionary, is read by `0x00983BE0` through the raw reader `0x00910190`. A
-walk of the direct calls from `0x00983BE0` reaches `0x0090FBC0` and does not
-reach the opener, the insertion or the token getter. A reference is therefore
-read as written. Virtual calls are not followed. INFERRED.
+dictionary, reaches `0x00983BE0`. That routine calls `0x00983290`
+(`0x00983C35`), which looks in a shared container first and uses the raw reader
+`0x00910190` only on a miss (`0x009834FC`). A walk of the direct calls from
+`0x00983BE0` reaches `0x0090FBC0` and does not reach the opener, the insertion
+or the token getter. A reference therefore gets no token. Virtual calls are not
+followed. INFERRED. The path handed over is the value with a leading backslash,
+or the bare value when the alternate root is nonempty. That string is also the
+cache key. STATIC. See
+[shared dictionaries](sqwt-form-file-loader.md#shared-dictionaries).
 
 No caller that supplies a `.tpl` path to the opener is identified. The
-insertion handles `.tpl` all the same. Whether the localized forms name their
-localized templates is not read here, because form bodies are encrypted
-containers. UNKNOWN.
+insertion handles `.tpl` all the same. The localized forms of the install name
+their localized templates in full. For example,
+`widget/ChainBonusEffectWidget.fr.form` names
+`widget/ChainBonusEffectWidget.fr.tpl`. INFERRED from the decoded files.
 
 The `.sd.form` and `.sd.tpl` files have no loader in the pinned executable.
 The strings with an `sd` token are the `debug_sd_config` option name,
@@ -355,7 +365,7 @@ manifest examples pin its output.
 8. A literal form path of a C++ owner gets the same `/` to `\` rewrite and is
    tested with the insertion and the plain path only. A template path that
    reaches the same opener is handled the same way. A `Source` reference inside
-   a form is read as written.
+   a form gets no token and names its file as written.
 9. The `.sd` files are not addressed by this rule.
 
 Matching follows the Windows file system, so a loader on a case-sensitive
@@ -374,7 +384,5 @@ a Windows LANGID is a CALIBRATION question.
 |---|---|
 | INFERRED | The `Source` reader `0x00983BE0` does not reach the token. The reading follows direct calls only. |
 | UNKNOWN | No loader of the `.sd.form` and `.sd.tpl` files is found. |
-| UNKNOWN | The `0x2F` branch of `0x00452D50` at `0x00452E7A` is not decoded. The opener passes only `0x5C`. |
-| UNKNOWN | The order and fallback of `0x008E2F40` and `0x009A1DB0` are not decoded. |
 | UNKNOWN | The use that `0x00405870` makes of the `latest.txt` test `0x00405080` is not read. |
 | CALIBRATION | The language index a loader uses when no `config.lng` or registry value exists is an owner choice. |

@@ -36,15 +36,18 @@ methods organize into clear domains:
 
 ### Widget container ops (8)
 
+There is one container. `slot` is a one-based integer. The
+[container page](desktop-widget-container-natives.md) owns the rules.
+
 | Method | Role |
 |---|---|
-| `_createWidgetInWidgetContainer(self, ...)` | Spawn a widget into a named container |
-| `_deleteCreatingWidgetInWidgetContainer(self, ...)` | Cancel an in-progress widget creation |
-| `_isCreatingWidgetInWidgetContainer(self, name)` | Predicate: creation in flight? |
-| `_isExistWidgetInWidgetContainer(self, name)` | Predicate: widget present? |
-| `_getWidgetFromWidgetContainer(self, name)` | Lookup by name |
-| `_getWidgetContainerSize(self, ...)` | Container item count |
-| `_reserveWidgetContainer(self, ...)` | Pre-allocate slots |
+| `_createWidgetInWidgetContainer(self, slot, name, ...)` | Request a widget by name for a slot |
+| `_deleteCreatingWidgetInWidgetContainer(self, slot)` | Cancel an in-progress widget creation |
+| `_isCreatingWidgetInWidgetContainer(self, slot)` | Predicate: creation in flight? |
+| `_isExistWidgetInWidgetContainer(self, slot)` | Predicate: widget present? |
+| `_getWidgetFromWidgetContainer(self, slot)` | Widget in the slot |
+| `_getWidgetContainerSize(self)` | Slot count, empty slots included |
+| `_reserveWidgetContainer(self, count)` | Resize the slots in both directions. A smaller count erases the tail |
 | `_setKeyboardFocusedWidget(self, w)` / `_getKeyboardFocusedWidget(self)` | Keyboard-focus management |
 
 ### Target cursor / lock-on (12)
@@ -54,7 +57,7 @@ methods organize into clear domains:
 | `_getTargetCharacter(self)` | Current target |
 | `_setTargetCharacter(self, char)` | Set hard target |
 | `_setTargetCharacterByDisplayName(self, name)` | Set target by name |
-| `_getCharacterByDisplayNameForTextCommand(self, name)` | Resolve name -> char (for `/target Name`) |
+| `_getCharacterByDisplayNameForTextCommand(self, name)` | [Nearest exact name match](desktop-widget-container-natives.md#_getcharacterbydisplaynamefortextcommand) inside the targetable distance, else nil (for `/target Name`) |
 | `_getCurrentTargetCursor(self)` / `_setCurrentTargetCursor(self, c)` | Active cursor slot |
 | `_initTargetCursors(self)` | Reset all cursors |
 | `_setTargetCursorImage(self, ...)` | Cursor sprite |

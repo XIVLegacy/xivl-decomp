@@ -6,31 +6,30 @@ Battle Regimen chain link and traces the skill-selection UI to Lua and Sqwt.
 ## The Battle Regimen "chain link" popup family
 
 The full `App::Main::Element::Chara::*` per-character HUD popup
-inventory (extending the 72-slot `CharaElement` base class, each
-overriding only their destructor):
+inventory. Each popup is an object embedded in the `CharaElement`, not a
+subclass of it. RTTI gives each class no base class and one slot, the
+destructor (`config/ffxivgame.rtti.json`).
 
-| Popup | Vtable RVA | Slots | Triggered by |
-|---|---|---:|---|
-| `DamagePlate` | `0xbe1e34` | 1 | Incoming damage / heal event |
-| `LevelupPlate` | `0xbe22c8` | 1 | Class / job level-up |
-| **`LinkPopup`** | `0xbe280c` | 1 | **Battle Regimen chain link succeeds** |
-| `ExpPopup` | `0xbe2c78` | 1 | XP gain |
-| `CountdownPopup` | `0xbe3100` | 1 | Countdown timer (e.g. cast time, leve start) |
+| Popup | Vtable RVA | Slots | Element offset | Constructor call | Triggered by |
+|---|---|---:|---:|---|---|
+| `DamagePlate` | `0xbe1e34` | 1 | `+0xD3C` | `0x0058B768` | Incoming damage / heal event |
+| `LevelupPlate` | `0xbe22c8` | 1 | `+0xE0C` | `0x0058B77F` | Class / job level-up |
+| **`LinkPopup`** | `0xbe280c` | 1 | `+0xE24` | `0x0058B796` | **Battle Regimen chain link succeeds** |
+| `ExpPopup` | `0xbe2c78` | 1 | `+0xE4C` | `0x0058B7AD` | XP gain |
+| `CountdownPopup` | `0xbe3100` | 1 | `+0xE60` | `0x0058B7C4` | Countdown timer (e.g. cast time, leve start) |
 
 **`LinkPopup`** is the Battle Regimen visual indicator. In FFXIV 1.x
 combat, when a player executes a skill that completes a chain link
 (extending an active Battle Regimen), this popup floats above the
-character with a "Link!" notification. The rendering is identical in
-shape to DamagePlate / LevelupPlate / ExpPopup - fly-up, alpha fade,
-optional colour tint - because they all share the same
-`CharaElement` parent (72 slots of common popup behaviour).
+character with a "Link!" notification. The popup classes inherit no
+shared behaviour. Each loads its own installed forms, and the
+[popup entry gate](../script/popup-entry-gate.md) records the admission
+and attachment steps that their routines have in common.
 
 `LinkPopup`'s scalar destructor (slot 0) is at `FUN_007973f0`
-(file `0x3973f0`); its first call goes to `FUN_00796ce0` - the
-shared `CharaElement` popup base destructor for the LinkPopup
-sub-family. The base class structure is the same as documented in
-`docs/actor/damage-display.md`: 1-slot leaf overriding only `dtor`,
-inheriting all rendering + animation behaviour from the popup base.
+(file `0x3973f0`). Its first call goes to `FUN_00796ce0`, the
+`LinkPopup` destructor body, which installs the class's own vtable
+`0x00FE280C`.
 
 ## What's NOT a hardcoded C++ class
 
@@ -73,7 +72,7 @@ Client receives packet
         |       -> RaptureActionDamageCallClip -> DamagePlate
         |
         +--> Chain link popup (THIS item)
-        |       -> LinkPopup created via CharaElement factory
+        |       -> LinkPopup object embedded in the CharaElement
         |       -> fly-up + fade-out animation
         |
         +--> Lua-side chain prompt update
@@ -113,5 +112,5 @@ Related client findings:
 
 - `docs/actor/architecture.md` - actor and battle architecture
 - `docs/actor/damage-display.md` - DamagePlate / cutscene-clip family
-  (LinkPopup is a sibling popup, same parent class structure)
+  (LinkPopup is a separate popup class in the same element)
 - `docs/actor/status-effects.md` - bounded status-related UI RTTI search
