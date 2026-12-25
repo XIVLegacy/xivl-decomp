@@ -575,7 +575,9 @@ shader number or a bytecode hash. The builder calls `0x00419590` at
 allocation through `0x00419C40` at `0x004195D6`. That helper calls the
 allocator at `0x00419C9D -> 0x0040E110`. The factory initializes the
 wrapper and supplies its +0x04 device-object destination to `0x0041B210`
-at `0x00419612`. No content interning occurs in this inspected chain.
+at `0x00419612`. The wrapper is not interned. The device shader object inside
+it can be shared through the
+[device shader cache](shader-container-program-selection.md#device-shader-cache).
 
 V. The stage chooser calls normal material selection at
 `0x00C419CD -> 0x00C3D790`, whose call at `0x00C3D853` uses
