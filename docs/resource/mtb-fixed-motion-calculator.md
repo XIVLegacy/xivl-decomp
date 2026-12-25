@@ -254,8 +254,9 @@ are `32*group + field`.
 `0x00a35180` flips the first quaternion when the dot product of its inputs is
 negative, and weights its inputs with a spherical form when the absolute dot
 product is below the float at `0x01099800` (0.9990000128746033) and with linear
-weights `1-t` and `t` otherwise. Its sine and arccosine approximations
-(`0x00a34260`, `0x00a34340`) were not matched numerically.
+weights `1-t` and `t` otherwise. Its arccosine and sine approximations
+(`0x00a34260`, `0x00a34340`) and their error bounds are on
+[Quaternion interpolation](mtb-compressed-curve-codecs.md#quaternion-interpolation).
 
 The write is selected by the mode byte (`0x00a394db`). Mode 0 stores
 `0x00a35180(row quaternion, q, w)`, interpolating from the current row value.
@@ -661,11 +662,13 @@ descriptors:
 
 - The name provider behind virtual slot `+0x20` of the row-list builder, and so
   the base node of each pair, is not resolved.
-- Numerical equality of the paired SSE decoder `0x00a38770` with the scalar
-  decoder, and the arithmetic of `0x00a35180`, `0x00a34260` and `0x00a34340`,
-  are not matched.
-- Kinds 1 and 17 to 19 do not occur in the census. Their code was read, not
-  exercised.
+- The paired SSE decoder `0x00a38770` matches the scalar decoder at formula
+  level, except that it ignores the bit 7 flag. See
+  [Paired key decoder](mtb-compressed-curve-codecs.md#paired-key-decoder). The
+  client's own results were not compared.
+- Kinds 1 and 17 to 19 do not occur in the census. Kinds 17 to 19 occur in three
+  cutscene files, see
+  [Installed file check](mtb-compressed-curve-codecs.md#installed-file-check).
 - Bytes `+0x01` and `+0x03..+0x0f` of the blob, channel bytes `+2` and `+6..+7`
   and the 160-byte tail in containers with a `root` section have no audited
   reader.
