@@ -211,7 +211,8 @@ The `_getExtendedTemporaryGroup` registration at `0x007554B9` binds
 `0x00708410`, which supplies mode 1 at `0x00708414` and calls `0x00701140`.
 The getter reads the first kind argument and uses world-side `+0xE4` and the
 receiver key at call-context `+0x0C` (`0x0070116D..0x007011C4`). An empty
-argument vector reaches `0x009D22B4` at `0x00701184`. Its effects are open.
+argument vector reaches `0x009D22B4` at `0x00701184`. INFERRED: that call
+ends the process and does not return ([`0x009D22B4`](native-argument-failure-routes.md#0x009d22b4)).
 
 The registry walk at `0x006C3E50` checks payload kind at `0x006C3EA2..0x006C3EA7`
 and calls the membership test at `0x006C3EBC`. That test scans bounds

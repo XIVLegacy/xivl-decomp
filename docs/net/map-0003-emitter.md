@@ -284,8 +284,9 @@ u32 directly. R's selection algorithm and identity remain unresolved.
 
 The control helper 0x00763030 receives D. Ordinary non-error paths return
 AL=0 when dword [D+0x20] is zero. Otherwise they form H=dword [D+0x1C],
-N=dword [H] and Z=dword [N+8]. A consistency case N==H calls unexpanded
-0x009D22B4, whose behavior is unknown. With valid ordinary state, a null Z
+N=dword [H] and Z=dword [N+8]. A consistency case N==H calls 0x009D22B4.
+INFERRED: that call ends the process and does not return
+([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). With valid ordinary state, a null Z
 returns zero AL and otherwise AL receives byte [Z+0xBA]. STATIC: that byte is
 the [`_isInn` value of the current area](../input/chat-send-gates.md#inn-areas-say-shout-and-emote-stay-local),
 so the nonzero-control branch is the inn case. Its runtime values are

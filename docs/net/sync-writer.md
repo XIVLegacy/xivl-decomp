@@ -47,9 +47,13 @@ writers support this common prefix:
 +0x04  callback handler object
 +0x08  callback context
 +0x0C  16-bit counter
-+0x0E  byte-swap flag for multibyte scalar apply; its writer is unresolved
++0x0E  byte-swap flag for multibyte scalar apply
 +0x10  typed storage begins
 ```
+
+STATIC: inside the writer code, byte `+0x0E` is stored only by the writer
+constructors, as whether the dword at `0x0134B368` is above zero. INFERRED: it
+is 0 in every writer ([Writer byte +0x0E](sync-writer-classes.md#writer-byte-0x0e)).
 
 Boolean uses bytes at `+0x10` and `+0x11`. Other concrete writers have
 type-specific storage beyond the common prefix. String, actor, array, and
