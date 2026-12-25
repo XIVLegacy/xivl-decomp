@@ -30,6 +30,7 @@ Each finding records its evidence and the limits of what it establishes.
   root motion track, and what a server sends and accepts.
 - [Monster movement speeds](actor/monster-movement-speeds.md) - Retail walk and
   run speeds per monster actor class id, with move states and cadence.
+- [Mount rider attachment, reveal and release](actor/mount-rider-attachment.md)
 - [Mounted movement and camera](actor/mounted-movement-and-camera.md) - What
   main state 15 changes for reports, movement, collision, speeds and camera.
 - [Battle result visibility](actor/battle-result-visibility.md) - What delays
@@ -559,6 +560,7 @@ Each finding records its evidence and the limits of what it establishes.
   step sizes, scroll bar join, offset animation and the reveal rule.
 - [Sqwt script property bridge](resource/sqwt-script-property-bridge.md) - How widget
   scripts set and get properties and send storyboard commands.
+- [World draw lists and scene commands](resource/world-draw-lists-and-scene-commands.md)
 - [Sqwt draw command list](resource/sqwt-draw-commands.md) - Record layouts, hand-off to the
   scene thread, clip, colour and matrix rules, paint order and batching.
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)

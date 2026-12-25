@@ -48,7 +48,8 @@ STATIC. `NamePlate` slot 11 (`0x006A28F0`) creates the plate window through
 `0x12` with the actor key (`0x0054AFED`).
 
 The container handles commands `0x0E` to `0x14` through the table at
-`0x007C9720`. The three that matter here:
+`0x007C9720`, listed in full under
+[scene commands](../resource/world-draw-lists-and-scene-commands.md#scene-commands-0x0e-to-0x14). The three that matter here:
 
 | Command | Arm | Effect |
 | --- | --- | --- |
@@ -355,16 +356,12 @@ mounted. No producer that makes a live character use 91 was identified.
 - Whether a running client shows the stale order described above, and how often
   a new scene actor refreshes it. It rests on the one setter found for the sort
   byte.
-- The second caller of the walk. `0x004E8960` draws the same lists with
-  alternate vertex and pixel programs (`0x00CA3554`, `0x00CA35E2`), and is slot
-  40 of `SceneThreadImpl` (vtable `0x00F931D4`). A function that carries the
-  string `DrawDepthTexture` (`0x00A520C0`) calls slot 40 of a global object.
-  When that pass runs and what the depth image is used for were not traced. If
-  it runs, it enters the same slot 136, so it would lower the activation counter
-  too.
+- How often a running client meets the conditions of the
+  [second draw walk](../resource/world-draw-lists-and-scene-commands.md#the-second-world-draw-walk).
+  It enters the same slot 136, so it would lower the activation counter too.
 - Who would send scene command `0x13`, and who would set byte `0x0134E068`.
-- What produces state 91 for a character, and how the second posture table
-  (`0x007C1E70`, 91 at `0x007C155D`) leaves it.
+- What produces state 91 for a character. The table `0x007C1E70` does not leave
+  it, see [posture tables](mount-rider-attachment.md#posture-tables).
 - The unit of one activation counter pass in time.
 - Whether an engine culling pass drops a character, and so its plate, in cases
   that the hide bits do not cover.
