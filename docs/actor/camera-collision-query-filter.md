@@ -124,5 +124,6 @@ The
 identify the routines per shape type. The radius leaf `0x00B0B040` skips types
 above 3, which includes the hemisphere CollisionBox kind. The hit arithmetic
 inside the leaves is not traced, so hit points against boxes, spheres, capsules
-and hemispheres are UNKNOWN. Two-sided versus one-sided
-triangle hits are UNKNOWN. No live camera position or hit was observed.
+and hemispheres are UNKNOWN. Line and radius queries hit both faces of a mesh
+triangle, as [PHB winding and normals](../resource/phb-surface-and-query-fields.md#winding-and-normals)
+records. No live camera position or hit was observed.
