@@ -26,6 +26,8 @@ resolves the rest with subtract chains and the byte table at `0x00E40734`.
 | `0x0190` | 9 | Byte table index 3 | None found, slot only |
 
 Every other opcode takes the default case at `0x00E4071C`, which does nothing.
+The receive path of the three slot-only opcodes is followed to its end on
+[Lobby and chat slot-only opcodes](lobby-chat-slot-only-opcodes.md).
 
 ## Router
 
