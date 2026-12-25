@@ -70,7 +70,7 @@ paths below use the numeric form `data/BB/BB/BB/BB.DAT`.
 | A later cached play can end an earlier sound through a nonzero rule record of the new sound or past the input limit of its bus | STATIC | [Overlapping plays](#overlapping-plays) |
 | Another route from a later cached play to the end of an earlier sound | NOT FOUND | [Overlapping plays](#overlapping-plays) |
 | The three location containers are on bus 4 and their rule records are zero at `+2` | OBSERVED | [Overlapping plays](#overlapping-plays) |
-| Which sound a bus past its input limit ends | UNPROVED | [Overlapping plays](#overlapping-plays) |
+| A bus past its input limit ends its oldest sound of the lowest priority | STATIC | [Voice limits](sound-playback-rules.md#voice-limits) |
 
 STATIC means read from instructions or data in the pinned executable.
 OBSERVED means measured on the retained installation. INFERRED means the
@@ -545,8 +545,9 @@ record per line (`0x00B67EC3..0x00B67F49`). The bus setup builds bus N from
 record N counted from 1 (`0x00B58033..0x00B58106`), and the bus constructor
 `0x00B62CC0` stores the record at bus `+0x08`. The start routine reads that byte
 next to the assert text `0 < busCtrl.GetMaxInputs()`
-(`0x00B706BE..0x00B706ED`), so the number is the input limit of the bus. The
-effect of the SCD priority switch was not traced.
+(`0x00B706BE..0x00B706ED`), so the number is the input limit of the bus.
+[ENABLE_SCD_PRIORITY](sound-playback-rules.md#enable_scd_priority) records the
+effect of the SCD priority switch.
 
 ### Bus of a container
 
@@ -609,8 +610,9 @@ ascending values `0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.16, 0.25,
 0.40, 0.64, 1`. The path at `0x00B92030..0x00B92066` scales
 by double 10 from `0x00F67848`, truncates with `0x009D6600`,
 interpolates and stores a float32 result. The mode 3 global default
-and this explicit voice gain use different branches. A complete route
-from a configured bus or resource to an output voice remains open.
+and this explicit voice gain use different branches. The
+[sound configuration container](sound-configuration-container.md) page records
+how a bus reaches its output voice.
 
 ## Configured bus gains
 
@@ -866,8 +868,7 @@ each, at file offset `0x160`, has 1 at `+0` and 0 at `+2`.
 A location sound therefore ends no earlier sound while the `System` bus, bus 4
 with an input limit of 8, holds at most eight sounds with the new one.
 
-UNPROVED: which sound a bus past its limit ends, and which other sounds the
-`System` bus holds during a location pick.
+UNPROVED: which other sounds the `System` bus holds during a location pick.
 
 ## Server-driven sound
 
@@ -1287,8 +1288,8 @@ A reimplementation of the UI sound path may rely on the following.
 
 - Markup event-to-action joins beyond the selected declarations above.
 - The client unit of `Volume` 100 on two markup actions.
-- 3D placement, the SCD priority switch and the sound a bus past its input
-  limit ends.
+- The speaker matrix of 3D placement, after the angles on
+  [Panning](sound-playback-rules.md#panning).
 - Resource ID sources of the action table play and the clip play.
 - The footstep argument roles and the writers of the gate flag.
 - The meaning of the creation keys of slot 22 and any in-world voice rule.

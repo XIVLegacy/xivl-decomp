@@ -312,6 +312,9 @@ stack argument of constructor `0x00773A30`, stored at `0x00773AD4`. Its only
 rel32 caller `0x0057A5CF` pushes 0 (`0x0057A5C6`). A scan of `.text` for byte
 stores at displacement `+0x175` also found `0x00B68154` and `0x00B6836A`, whose
 objects were not identified. That the field stays 0 is INFERRED.
+[Queue flag and CoreWork](../net/actor-work-apply-gate.md#queue-flag-and-corework)
+records the routines that hold those two stores and the constructed value of
+`CoreWork+0x0C`.
 
 ### Owner readiness
 

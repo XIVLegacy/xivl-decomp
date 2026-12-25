@@ -170,8 +170,11 @@ SetActorProperty / SetGroupSync packets:
   `<256,64>`, `<384,64>`, `<1408,2>`, `<20480,8>`, `<1024,8>`,
   `<1280,8>`, `<512,8>`, `<64,800>`. The huge `<20480,8>` is for
   the largest Work tables (probably PlayerBase's full work block).
-- `LuaManyTentativeControlCreator` - factory for batches of
-  tentative controls (used during script init).
+- `LuaManyTentativeControlCreator` - creator behind the list userdata
+  that a native returns for many controls. The only concrete creator
+  class found is built by the `Debug` native `_getAllItem` (STATIC for
+  the scans, INFERRED for exhaustiveness, see
+  [LuaControl list userdata](../script/luacontrol-list-userdata.md#creator-class)).
 - `LpbLoader` - `.lpb` resource loader (compiled Lua bytecode).
 - `Functor::MemberFunctionHolder<...>` - 50+ visible instances
   binding individual `*Base::method()` C++ methods into Lua.

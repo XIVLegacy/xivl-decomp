@@ -15,7 +15,8 @@ An arbiter picks the record with the highest priority in each bank and posts
 one scene record that names the bank, the target and a float. The CharaActor
 writes those into a slot of a constraint controller. The float is the weight of
 an IK object. The solver that turns target and weight into head and eye
-rotation was not traced.
+rotation is on
+[LookAtIKObject record, goal and step](look-at-ik-record-and-solver.md).
 
 ## Verdict
 
@@ -61,7 +62,7 @@ rotation was not traced.
 | The IK object type code is 2 for LookAtIKObject, 3 for ConstraintDirectionIKObject and 8 for TwoJointIKObject, and LookAtIKObject slot 12 is 0x00AEAB00 | STATIC | [ik-constraints](#ik-constraints) |
 | LookAtIKObject slot 2, 0x00AED860, installs the step 0x00AED730, which runs the solve step 0x00AEA570 only while the float at +0xD4 is at least 0.00001 and otherwise clears the state at +0x60, +0xCC and +0xD0 and the active byte at +0x31 | STATIC | [ik-constraints](#ik-constraints) |
 | The record float is a blend weight of the IK objects, from the setter pair that writes it to one float of two member types and from the step gate that switches a LookAtIKObject off when the float is nearly 0 | INFERRED | [ik-constraints](#ik-constraints) |
-| The solver 0x00AEAB00 of LookAtIKObject, its angle limits, rotation order and blend speed, was not traced | UNPROVED | [ik-constraints](#ik-constraints) |
+| The solver of LookAtIKObject is the step 0x00AED610 with 0x00AEA570, and slot 12 is its debug draw | STATIC | [ik-constraints](#ik-constraints) |
 
 STATIC means read from instructions or data in the pinned executable. INFERRED
 means the evidence is consistent with the claim and does not close it. UNPROVED
@@ -355,8 +356,8 @@ others.
 
 A slot with a zero weight carries bit 0 of byte `+0x08`. The state machine
 answers it by calling `0x0065BB50` with 1 on the object at actor `+0x2830` and
-clearing the bit. That call changes a mode field of that object and its effect
-was not traced.
+clearing the bit. That call requests a
+[secondary-motion reset](../resource/cloth-chain-dynamics.md#reset).
 
 The target resolver `0x00853720` returns a world position. With flag `0x200` it
 looks the target identity up in the registry reached through actor `+0x118`,
@@ -413,7 +414,8 @@ float. That reading is INFERRED. The zero weight flag of the controller slot is
 the controller side of the same case.
 
 Slot 12 of `LookAtIKObject` is `0x00AEAB00`, a routine of 8,364 bytes that
-draws the object for debugging. The goal angles, the step and the weights are
+draws the object for debugging. The solver is the step `0x00AED610` with
+`0x00AEA570`. The goal angles, the step and the weights are
 in [LookAtIKObject record, goal and step](look-at-ik-record-and-solver.md).
 
 ### ConstraintDirectionIKObject loading
@@ -500,8 +502,8 @@ definition record that the loader `0x00AED060` reads, described in
 
 ## Open questions
 
-- CALIBRATION: the head and eye rotation limits, rotation order and blend speed of the LookAtIKObject solver
-- UNPROVED: the role of the group 1 slots, which only kind 4 reaches, and of the call 0x0065BB50 for a zero weight
+- UNPROVED: the Euler order of the final joint rotation of the LookAtIKObject solver
+- UNPROVED: the role of the group 1 slots, which only kind 4 reaches
 - UNPROVED: the Lua natives that reach the angle worker through 0x0075C630
 - UNPROVED: the target resolver branch for the setter flag 0x400 and the EID_LOOK_AT1 use that follows 0x0085388D
 
@@ -519,8 +521,8 @@ tier of the underlying claims above:
 
 What stays blocked, and why:
 
-- The LookAtIKObject solver 0x00AEAB00, so the head and eye rotation, its angle limits and its blend speed are a host choice (CALIBRATION)
-- The effect of the zero weight flag call 0x0065BB50 and of the group 1 slots that only kind 4 reaches
+- The Euler order of the final joint rotation, see [LookAtIKObject record, goal and step](look-at-ik-record-and-solver.md)
+- The effect of the group 1 slots that only kind 4 reaches
 - Which Lua natives reach the angle and position workers beyond the contract rows
 
 ## Reproduction

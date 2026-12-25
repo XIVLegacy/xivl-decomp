@@ -315,8 +315,12 @@ widget scripts run.
   tag. The conditional Boolean and array readers in the
   [storage contract](status-effect-widget-lifecycle.md#local-player-flag-and-array-capacity)
   keep factory selection, storage installation and stored values separate.
-- The meaning of `_assignForChild` and of the `nesting` operand `72` and the
-  `string` operand `64`, including whether they count bytes or bits.
+- The meaning of the `string` operand `64`, including whether it counts bytes
+  or bits. STATIC: the `_assignForChild` operand is a byte count that reserves
+  space and holds no value
+  ([_assignForChild](work-type-descriptors.md#_assignforchild)), and the
+  top-level `nesting` operand is a byte capacity
+  ([reserve and nesting](work-type-descriptors.md#reserve-and-nesting)).
   [Work arrays of nesting members](work-nesting-arrays.md#operand) reads the
   operand of a `nesting` array element as bytes. The factory of the scalar
   `common` entry was not traced.

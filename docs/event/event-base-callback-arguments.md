@@ -256,8 +256,10 @@ receiver, the listener a1 and V from the wrapper. The call context comes from
 a3). The Pre, Post, Cancel and Command-family functions build V themselves and
 call `0x00CC7A90`. Notice has no callback literal in the executable. Its
 slot10 and, for NonBlock, slot11 are `RET` stubs (`0x008927E0`, `0x00892850`,
-`0x00892860`). The `_onTouch` literals at `0x01056C40` and `0x01056C4C` were
-not traced.
+`0x00892860`). STATIC: the `_onTouch` literal at `0x01056C40` is the name at
+the `0x00CC7A90` call site `0x00898E6E`
+([Callers](../script/lua-callback-dispatcher.md#callers)). The literal at
+`0x01056C4C` was not traced.
 
 Sources of the values:
 

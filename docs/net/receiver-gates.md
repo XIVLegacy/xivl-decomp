@@ -134,11 +134,11 @@ actor-bound - these are "global" or "session-level" updates.
 
 | Receiver | Size | Pattern |
 |---|---:|---|
-| `ExecuteDebugCommandReceiver` | 1136 B | Heavy Utf8String construction (`FUN_00447260` x N, `FUN_00046fb0` x N) - parses a GM/dev command string and dispatches via inline lookup |
+| `ExecuteDebugCommandReceiver` | 1136 B | Heavy Utf8String construction (`FUN_00447260` x N, `FUN_00046fb0` x N) - erases the first two characters of the command string, splits the rest into tokens and raises `_onDebugInput` on the object named `debug` (STATIC for the branches, INFERRED for the split, see [_onDebugInput](../script/state-callback-fire-contracts.md#_ondebuginput)) |
 
-This is the GM-only debug-command path; ordinary game opcodes don't go
-through it. Probably runs only in dev/test builds OR when an authorized
-client sends a debug payload.
+The caller of `CharaElement` slot 7, and so the s2c opcode or local event
+behind this receiver, is UNPROVED
+([Route into the receiver](../script/state-callback-fire-contracts.md#route-into-the-receiver)).
 
 ## Practical gate reference
 
@@ -163,7 +163,7 @@ opcode -> LuaActorImpl::slot (via docs/net/actorimpl-receiver-dispatch.md)
 
 - **A2.2 (3 receivers)**: the receiver navigates the engine root. A silent drop can reflect uninitialized downstream engine-root state.
 
-- **A2.3 (1 receiver - ExecuteDebugCommandReceiver)**: probably authentication-gated. Client won't run debug commands unless authorised. This path is not relevant for normal gameplay.
+- **A2.3 (1 receiver - ExecuteDebugCommandReceiver)**: a command that is empty after the prefix drop and the left trim returns with no script call (STATIC). What invokes the receiver is UNPROVED ([_onDebugInput](../script/state-callback-fire-contracts.md#_ondebuginput)).
 
 ## Application to SEQ_005
 

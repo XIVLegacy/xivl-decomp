@@ -35,8 +35,13 @@ STATIC for every address above. The caller of `0x006C2200` is `0x006CDF20` at
 first two through `0x006E23B0` (`0x0070079B..0x007007A0`) and builds an operand
 list whose single entry is the third argument plus one (`0x00700802..0x0070081F`,
 `ADD EAX,1` at `0x00700807`). It then dispatches through `0x00CC7A90` with the
-literal at `0x00FD48DC`, the group object as the receiver `ECX` (`0x00700855`)
-and that operand list. So the slot number that a script receives for
+literal at `0x00FD48DC` and that operand list. The receiver is the pushed
+result of `0x00CD2980` on the holder that `0x006E23B0` filled
+(`0x0070084B..0x00700854`).
+`ECX` is the first stack argument of `0x00700760`, held in `ESI` since
+`0x00700792` (`0x00700855`), which the
+[dispatcher](../script/lua-callback-dispatcher.md#the-wrapper) reads as the
+call context and not as the receiver. So the slot number that a script receives for
 `_onUpdateMemberInformation` is the native member index plus 1. STATIC for the
 store of the sum, INFERRED for the single-entry shape of the operand list. The
 loop caller `0x006C3720` takes the index from `0x006C3320`.
