@@ -407,14 +407,18 @@ Constructor `0x008D9050` also writes:
 ### Class rows
 
 Helper `0x008D8D90(classId, levelText, border, grid)` runs once per row. The
-level comes from the profile map at `+0xC0` (`0x0086FA40`).
+level comes from the profile map at `+0xC0` (`0x0086FA40`). The call for
+Gladiator at `0x008D97A3` passes `Border_Gladiator` (`0x01063C30`) third and
+`Grid_Gladiator` (`0x01063C20`) last. The helper finds the opacity target by
+the last argument (`0x008D8E6E`, `0x008D8F1A`) and the visibility target by the
+third (`0x008D8F92`).
 
-| Condition | `Border_<X>` | `TextBlock_Level_<X>` |
+| Condition | `Grid_<X>` | `TextBlock_Level_<X>` |
 | --- | --- | --- |
 | level above 0 | VisualOpacity 1.0 | Visible, text `%d` of the level |
 | level 0 or less | VisualOpacity 0.2 | Hidden, text not changed |
 
-| Condition | `Grid_<X>` | Level text style |
+| Condition | `Border_<X>` | Level text style |
 | --- | --- | --- |
 | row is the current class, profile `+0xBC` | Visible | `TBL_equippedItem` |
 | any other row | Collapsed | `TBL_null` |
