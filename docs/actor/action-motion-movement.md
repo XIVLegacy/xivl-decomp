@@ -156,7 +156,57 @@ The scale is forced to zero when the target actor holds a motion aimed at `C`
 cleared (`0x007ABB3E..0x007ABB7A`). `0x007A5220` sets that bit for an
 `rmovecheck`
 [parameter clip](../resource/cut-status-and-parameter-clips.md#character-parser-boundary)
-with value `off`. The sources of the four values were not traced.
+with value `off`.
+
+### Distance sources
+
+STATIC. Each of the four functions takes the index 0 and answers a record value
+times the scale `y` of the actor (virtual `+0x9C`). It asks the CharaWeaponController at
+`C+0x1960` first, for the weapon in slot 0 (`controller+0x58`). A weapon value
+above 0 is used. Otherwise the value comes from the
+[Cibb object](cibb-pointer-and-record-flag.md) at `C+0x2B10`, and it is 0 when
+that object is null. The choice is made for each value on its own.
+
+| Value | Function | Weapon reader, `cibw` offset | Body reader, `cibb` offset |
+|---|---|---|---|
+| `a`, no approach below | `0x0065C610` | `0x00851F50`, `+0x04` | `0x00851000`, `+0x26` |
+| `b`, distance kept | `0x0065C6D0` | `0x00851F90`, `+0x06` | `0x00851040`, `+0x28` |
+| `c`, largest scale | `0x0065C790` | `0x00851FD0`, `+0x0A` | `0x00851080`, `+0x2C` |
+| `e`, short step | `0x0065C910` | `0x00852050`, `+0x08` | `0x00851110`, `+0x2A` |
+
+All eight fields are signed 16-bit values divided by the binary64 1000.0 at
+`0x00F91C48`. A reader answers 0 when bit `0x80` of record byte `+0x03` is
+clear. The installers set that bit for the lengths on the
+[Cibb page](cibb-pointer-and-record-flag.md) and, for `cibw`, at `0x20` bytes
+or more ([Cibw page](cibw-pointer-source.md)). With no weapon in the slot the
+weapon answer is -1.0 (`0x00F62F80`), so the body value applies. The body radius
+is `u8(+0x25) * 0.1` times the same scale.
+
+MEASURED in client extraction `2012.09.19.0001`: every
+`client/chara/wep/*/skl/0001` holds one 32 byte `cibw` member, 111 in all. The
+class is byte 0 of the weapon class index in `data/15/D9/00/00.DAT`
+(`xivl-client-data:docs/weapon-class-index-and-attach-table.md`). The values
+fall into four groups:
+
+| Weapon class | Models | `a` | `b` | `c` | `e` |
+|---|---:|---:|---:|---:|---:|
+| `clw` | 14 | 0.5 | 1.0 | 1.0 | 0.5 |
+| `swd` 5, `2ax` 3, `rap` 1, `2sw` 1 | 10 | 1.0 | 1.5 | 1.5 | 1.0 |
+| `2sp` 8, `clb` 1 | 9 | 2.0 | 2.5 | 2.3 | 1.5 |
+| every other class | 78 | 0 | 0 | 0 | 0 |
+
+A weapon of the last group leaves the choice to the body record. Selected body
+records of `skl/0001`:
+
+| Skeleton | Radius | `a` | `b` | `c` | `e` |
+|---|---:|---:|---:|---:|---:|
+| `pc/c001` | 0.3 | 1.0 | 1.5 | 1.5 | 1.0 |
+| `mon/m001`, `mon/m002` | 0.5 | 0.2 | 0.4 | 1.8 | 1.0 |
+| `mon/m003` | 0.8 | 0.5 | 0.7 | 1.8 | 1.0 |
+| `mon/m502` | 0.2 | 0 | 0.3 | 3.0 | 1.0 |
+
+A body record with four zeros, such as `mon/m040`, gives a scale of 0, because
+`c` limits it. INFERRED: slot 0 is the main hand.
 
 The direction, the scale and the yaw go to the motion controller, which adds
 the root translation of the partner to the actor position
@@ -225,7 +275,6 @@ does not show it.
 
 - The clip that reaches `0x007B9830` for each leg, and so which actions play
   both legs.
-- The sources of the four distance values.
 - The conditions of the two releases in `0x007C21B0`.
 - Whether input of the local player cancels a leg through `0x007AFD90`.
 - No retail session was observed.
