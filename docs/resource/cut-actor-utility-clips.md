@@ -127,9 +127,11 @@ name through virtual `+0x0C` of that object. It replaces mode 0 with 1,
 converts the blend time to seconds by 300000, and calls `0x00ACA250` when the
 enable value is 1 and `0x00AC95D0` otherwise. A null virtual `+0x12C` result
 returns silently. A null virtual `+0x40` result or a negative name index logs a
-warning. It does not read the second flag. INFERRED: the object holds the
-actor's named secondary-motion (physics) sets, and the two calls switch one set
-on or off.
+warning. It does not read the second flag. The object holds the actor's
+named PHB groups, and the two calls switch one group on or off. They are
+[chain groups](cloth-chain-dynamics.md#resource-and-reach) for secondary motion
+and [IK groups](../actor/foot-placement-and-hip-ik.md#when-foot-fixation-runs)
+such as `y_asi_l`.
 
 The Rapture listener override `0x00832420` requires a CharaActor for which
 `0x0065BB20` returns bit 1 of `actor+0x2830` set, and otherwise does nothing,
@@ -177,7 +179,9 @@ The kind selects a motion name:
 
 The found route to it is slot 1 of RaptureMccStopAndAutoWaveClip (vtable
 `0x01036FFC`), which passes its `u32(D+0x10)` as the kind through `0x0065EC10`
-(`0x0083213D`). OBSERVED: that class name occurs inside `SEDBMCB` blocks of 984
+(`0x0083213D`). The same method activates up to five
+[IK groups](../actor/foot-placement-and-hip-ik.md#when-foot-fixation-runs) from
+`D+0x14..D+0x24`. OBSERVED: that class name occurs inside `SEDBMCB` blocks of 984
 files below `client/chara`, 890 under `pc` and 94 under `mon`. The record
 layout in an MCB was not read. INFERRED: the cut arms the wave, and the actor's
 own motion then starts an additive hand or body layer.

@@ -428,9 +428,11 @@ other actor to actor positional rule was traced for the selected actor.
 - UNPROVED: how retail behaves on slopes near the 70 degree limit or where the
   rise rule refuses the placement. [Slopes near the limit](#slopes-near-the-limit)
   is arithmetic only and no client run was observed.
-- UNPROVED: the contact arithmetic of the cylinder, ellipse, hemisphere,
-  convex, plane and capsule to capsule routines listed in
+- UNPROVED: the contact arithmetic of the plane and capsule to capsule routines
+  listed in
   [query leaves](../resource/layout-shape-groups-and-flags.md#non-mesh-query-leaves).
+  Cylinder, ellipse, hemisphere and convex pairs give one
+  [solver contact](convex-collision-primitives.md#which-query-uses-which-method).
   Mesh, box and sphere contacts are on
   [capsule contact generators](capsule-contact-generators.md). `0x00B13D20`
   and `0x00B1D3A0` are dispatchers. The line leaves `0x00B0C970` and

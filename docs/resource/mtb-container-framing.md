@@ -137,9 +137,11 @@ in the group route. The wide predicate is bit 3 of P+0x0c.
 | Wide | V+8 | V+10 | V+12 |
 
 These come from `0x00a2d950`, `0x00a2d970` and `0x00a2d840` (which returns V+4
-or V+8, to which the caller adds four). V+0..V+3 and, in the wide form,
-V+4..V+7 are not read by the audited functions. In the wide census sections
-the dword at V+4 is `0x11` or `0x80000011` and is not interpreted here. Wide
+or V+8, to which the caller adds four). V+0 identifies the section and, in the
+wide form, V+4 is a group-name index with bit 31 masked, as
+[Leading dwords of a Curve section](mtb-compressed-curve-codecs.md#leading-dwords-of-a-curve-section)
+records. In the wide census sections the dword at V+4 is `0x11` or
+`0x80000011`. Wide
 sections occur in `chara/pc` face and hair banks, and their section names
 are group names such as `500_face`.
 
@@ -155,9 +157,9 @@ is set, a u32 name index precedes the property (`0x00a2d800`, then
 `0x00a2d470` through table 3). One type byte follows (`0x00a2d810`), and the
 `ParseMTB_` switch at `0x00a30cf8` dispatches on it.
 
-After the last property, `0x00a30eeb` reads the dword at the cursor and tests
-its sign at `0x00a30ef0` in both forms. The meaning of that test is UNKNOWN.
-In every wide section of the census that dword is zero and the next section
+After the last property, `0x00a30eeb` reads V+0 and tests its sign at
+`0x00a30ef0` in both forms. Both outcomes make the same call to `0x00a2b420`.
+In every wide section of the census the dword at the cursor is zero and the next section
 starts four bytes after the end of the properties. Sections start on 16-byte
 boundaries counted from B.
 
@@ -179,8 +181,8 @@ RTTI-labelled vtable that the loader stores.
 | 7 | `0x00a2e2e0` | `StepCurve` | `4 + 8n` | key is two u32 |
 | 8 | `0x00a2e200` | `FixedQuaternionCurve` | `4 + 20n` | five arrays of `n` dwords |
 | 9 | none | none | `14n + 4` for even `n`, `14n + 6` for odd `n` | skipper only. `ParseMTB_` reaches its assertion for this type |
-| 10 | `0x00a2e3b0` | not read | string record | one `0x00a2d860` record from T+2 |
-| 11 | `0x00a2e420` | not read | four string records | four chained `0x00a2d860` records from T+2 |
+| 10 | `0x00a2e3b0` | `FixedCompressedCurve` | string record | one `0x00a2d860` record from T+2 |
+| 11 | `0x00a2e420` | `FixedCompressedQuatCurve` | four string records | four chained `0x00a2d860` records from T+2 |
 
 For types 5 and 6 the size is `((align4(T + g + 2) + 6*S) rounded up to 4)`.
 A string record from `0x00a2d860` starts at address q with a u16 `h` whose low
@@ -298,11 +300,9 @@ returned payload for the blob size and start the blob 0x10 bytes later.
 
 ## Open
 
-- The u32 at B+0x0c, the f32 at P+0x00 and the section bytes S+4..S+0x0f have
+- The u16 at B+0x0c, the f32 at P+0x00 and the section bytes S+4..S+0x0f have
   no audited reader.
-- The meaning of types 10 and 11 was not read.
-- The wide record's V+0..V+7 fields and the sign test at `0x00a30ef0` are not
-  interpreted.
+- What a V+0 without bit 31 indexes is not established.
 - Whether `0x00dfca80` reaches `ParseMTB_` for a `SpuBinary` container is not
   established.
 - Containers of versions below 0x42 use a different section header and are

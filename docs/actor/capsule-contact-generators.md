@@ -3,8 +3,9 @@
 This page records the contact arithmetic for a querying capsule against
 triangle meshes, boxes and spheres, and how the records reach the
 [contact resolver](local-actor-collision-and-fall.md#contact-resolver) of the
-local actor. Cylinder, ellipse, hemisphere, convex, plane and capsule pairs
-were not read.
+local actor. Plane and capsule pairs were not read. Cylinder, ellipse, hemisphere
+and convex pairs use the solver on
+[convex collision primitives](convex-collision-primitives.md#which-query-uses-which-method).
 
 ## Evidence identity
 
@@ -215,8 +216,7 @@ state is involved.
 
 ## Open
 
-- Contact arithmetic of `0x00B18420`, `0x00B187D0` and the `0x00B1D3A0`
-  routines (cylinder, ellipse, hemisphere, convex).
+- Contact arithmetic of `0x00B18420` and `0x00B187D0`.
 - The full pair selection of `0x00E2AD30` when one or neither end is inside.
 - Winding of the shipped zone meshes.
 - Whether any indirect route sets shape flag bit `0x20`.
