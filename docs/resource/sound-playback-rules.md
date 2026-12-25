@@ -1,0 +1,519 @@
+# Sound playback rules
+
+This page records how the client places a listener, attenuates and pans a
+positional sound, limits and stops sounds, fades them, and resolves a sound
+number to a bank entry. The classes are those of
+`SQEX::CDev::Engine::Sd::Driver` and `SQEX::CDev::Engine::Sd::Layout`.
+
+Related pages hold the inputs and are not restated here:
+
+- [Layout sound objects](layout-sound-objects.md): record fields, the distance
+  rule of each class, the point update and the install census.
+- [Sound effect triggers](sound-effect-triggers.md): the driver configuration
+  text, the bus table and the configured bus gains.
+- [Music song table](music-song-table.md): the module request path.
+
+## Identity and method
+
+Executable: retail FINAL FANTASY XIV 1.23b `ffxivgame.exe`, 15996808 bytes,
+SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`,
+image base `0x00400000`. All addresses are VA.
+
+Tools are Capstone x86-32 decodes of the cited ranges, reads of the file-backed
+sections for constants, strings and tables, and scans for rel32 calls and for
+address dwords. `ghidra` CLI decompilation served only to find ranges.
+Class names come from the
+[RTTI catalog](../../config/ffxivgame.rtti.json).
+
+STATIC marks a fact read from instructions or referenced data. INFERRED marks a
+reading of such facts. MEASURED marks a read of installed files. All results are
+static. No client was run and no output was heard.
+
+## Update order
+
+STATIC. `0x00B8ED30` takes a delta. A negative delta is replaced by the time
+since the previous call (`0x00B8ED77..0x00B8ED7F`). It then calls, in order:
+
+1. listener manager slot `+4`, `0x00B4F590`
+2. layout manager slot `+0x84`, then slot `+0x88`, `0x00B34C00`
+3. slot `+0x18` of the object at `0x01367D7C`, which is not identified
+4. sound driver slot `+0x24`
+
+STATIC. The clock is `0x00555B20`. It multiplies the `QueryPerformanceCounter`
+value by 1000 and divides by the `QueryPerformanceFrequency` value
+(`0x00555B2C..0x00555B5F`, `0x004B3F63`), so the unit is the millisecond. The
+driver update `0x00E39890` measures its own delta from the same clock and passes
+it to every track (`0x00E39896..0x00E398AB`, `0x00B5B2A0..0x00B5B2BE`).
+
+## Listener
+
+### Selection
+
+STATIC. The listener manager (table `0x010AC64C`) scans its listeners each
+update. An enabled listener replaces the current pick when its priority is equal
+or higher, so the later of two equal ones wins (`0x00B4F610..0x00B4F655`).
+The manager copies the matrix of the pick to `+0x74` and its position to `+0x54`
+(`0x00B4F67C..0x00B4F696`).
+
+STATIC. The matrix a listener holds is world to listener. The position getter
+`0x00B51690` inverts it and returns the translation row of the inverse. The
+matrix setter `0x00B4F180` does not store a matrix with a NaN in its translation
+(test `0x009DAEEA`).
+
+### Source
+
+STATIC. `CameraActor` creates a type 2 listener, sets priority 1 and enables it
+(`0x0061B850..0x0061B886`). The camera container constructor `0x00A5F090`
+creates one with priority 0 and disables it (`0x00A5F0DE..0x00A5F110`). Its
+update `0x00A5E990` feeds the listener a matrix of the container.
+
+STATIC. The camera transform builder `0x00617A80` starts from the camera view
+matrix at actor `+0x250` (`0x0061822E..0x00618261`) and hands the result to the
+listener (`0x006185B1..0x006185DB`). The working eye is `+0x310`, see
+[camera transform inputs](../actor/camera-transform-inputs.md).
+
+With no followed object the view matrix is used unchanged
+(`0x006182BF..0x006182CD`). Otherwise the context key at `+0x434` selects the
+rule.
+
+| Context key | Listener |
+|---|---|
+| 1, 3, 5, 7 | view matrix composed with a translation of (0, 0, `+0x42C`) (`0x006182D3..0x00618379`) |
+| any other, with bit 0 of `+0x448` clear | view rotation with a moved origin, below |
+| any other, with that bit set | view matrix unchanged (`0x0061837E..0x00618385`) |
+
+STATIC. The moved origin is `0x0061838B..0x006184DF`. P is the position that
+slot `+0x88` of the followed object returns, and d is the 3D distance from the
+eye to P.
+
+```text
+w = clamp(d - 2.0, 0.0, 2.0) * 0.5 * scale
+listener = eye + (P - eye) * w
+```
+
+`scale` is the float at `+0x430`, which camera command 7 stores
+(`0x0061A87F..0x0061A881`). The value 2.0 is at `0x00F62F64` and 0.5 at
+`0x00F59898`.
+
+INFERRED. `scale` is `listener_position_scale` divided by 100, by the message 7
+path of [Listener scale](layout-sound-objects.md#listener-scale). At 0 the
+listener is at the eye. Past 4.0 units it stands at the fraction `scale` of the
+way to P. Below 2.0 units it stays at the eye. The orientation is always that of
+the camera.
+
+STATIC. The object is the one `0x00616310` returns for the handle at `+0x440`,
+or else the object at `[[actor + 0x118] + 0xD0]` (`0x006182A6..0x006182CD`).
+
+## Attenuation after the distance rule
+
+The distance formula, its near and far fields and its clamping are on
+[Distance rule](layout-sound-objects.md#distance-rule). The steps below follow
+it.
+
+### Rear attenuation
+
+STATIC. `0x00B2A840` changes nothing unless the layout manager pan mode `+0x2C`
+is nonzero and bit 3 of record byte `+0x0C` is clear (`0x00B2A84B..0x00B2A86B`).
+It also changes nothing when the sound's voice handle is live and virtual
+`+0xDC` of the driver sound does not return 1 (`0x00B2A86D..0x00B2A884`,
+`0x00B5BF59`). What that virtual tests is not established. For a
+listener-relative vector v the routine computes:
+
+```text
+a = atan2(v[2], v[0]) + pi/2, wrapped to at most pi
+r = sin(|a| - pi/2)
+e = 2 * (1 - atan2(v[1], v[2]) / (pi/2)), applied to r only when e <= 1
+gain   = max(0, gain   * (1 - r * manager[+0x40]))
+filter = max(0, filter * (1 - r * manager[+0x44]))
+```
+
+Nothing changes when r is 0 or less (`0x00B2A8FD..0x00B2A90C`). The helper
+`0x009D63B0` is a sine (`0x009D641D`). The constructor sets both factors to
+0.18, from `0x010AAB38` (`0x00B356BB..0x00B356CC`).
+
+INFERRED. With negative Z ahead, r is 1 straight behind the listener and
+negative ahead, so this lowers sounds behind the listener. The second output is
+named filter because the voice update sends it on that path.
+
+STATIC. The startup routine writes the pan mode from configuration `+0x38`
+(`0x00B91B22..0x00B91B31`). The reader sets that field to 0 (`0x00B68328`) and
+only `LISTENER_PAN_MODE NORMAL` stores 1 (`0x00B67E9D..0x00B67EB5`). Neither
+embedded configuration text, `0x00F542A0` or `0x00F545C0`, has a
+`LISTENER_PAN_MODE` line. The setter `0x00B36650` has no rel32 caller, and the
+one dword that names it is its table cell `0x010AAEBC`.
+
+INFERRED. The shipped configuration leaves rear attenuation off.
+
+### Distance filter
+
+STATIC. `0x00B2A6F0` acts only with bit 6 of record byte `+0x0C` set. It
+writes sound `+0x90`:
+
+| Distance d | Value |
+|---|---|
+| below near | 1.0 |
+| near to far | `(1 - (d - near) / (far - near)) * k + floor` |
+| above far | `floor` |
+
+The manager constructor sets near 100.0, far 1500.0, k 0.8625 and floor 0.075
+(`0x00B356E2..0x00B3571E`, constants `0x010AAB40`, `0x010AAB44`, `0x012F9E98`,
+`0x010AAB48`). The sum at d equal to near is 0.9375, so the value steps there.
+
+STATIC. The voice update multiplies `+0x90`, `+0x84` and `+0xB0` and passes the
+product to `0x00B535B0` (`0x00B4A79B..0x00B4A7E5`). The unit of that value is not
+established.
+
+### Listener state factor
+
+STATIC. The listener manager holds an interpolator at `+0x20`. When dword
+`+0x74` of the picked listener changes, the manager ramps the interpolator over
+300 to 0.05 for a nonzero value and to 1.0 for zero
+(`0x00B4F6B4..0x00B4F6EA`, constant `0x0109C418`). With f its value:
+
+- With nonzero record byte `+0x6C`, the filter product above is also multiplied
+  by f (`0x00B4A7A7..0x00B4A7D7`).
+- On the angle path with that byte nonzero, the gain is multiplied by
+  `f * 0.3 + 0.7` (`0x00B4A718..0x00B4A744`, constants `0x00FB7DE0` and
+  `0x00FC33B8`).
+
+What sets listener `+0x74` is not traced.
+
+### Obstruction modes
+
+STATIC. The dispatcher `0x00B2C950` calls `0x00B2C090` for modes 1 and 3 and
+`0x00B2C550` for modes 2 and 3. The second routine asks `0x00B32590` first, and
+that function always returns false (`0x00B32590..0x00B32592`), so the routine
+leaves without a change (`0x00B2C5A2..0x00B2C5A9`). Mode 2 therefore does
+nothing and mode 3 equals mode 1. The constructor sets mode 1 (`0x00B3572D`),
+and the setter `0x00B36640` has no rel32 caller.
+
+STATIC. `0x00B2C090` skips the obstruction query when bit 2 of record byte
+`+0x0C` is set (`0x00B2C10C..0x00B2C110`). When the query `0x00B32CF0` reports
+an obstruction, the routine compares two candidate gains and keeps the larger.
+In one branch it also replaces the source position by a point that the query
+returned (`0x00B2C260..0x00B2C2D1`).
+
+## Panning
+
+STATIC. PointSound slot `+0x38` is `0x00B4A4A0`. Layout manager field `+0x24`
+selects the path: 1 selects a vector path through `0x00B53330`, and other values
+select angles (`0x00B4A631..0x00B4A6DC`). The constructor stores 1 and startup
+stores 2 (`0x00B91AF5..0x00B91B02`), so the shipped client takes the angle path.
+
+STATIC. `0x00B49940` forms the angles from the listener-relative position v at
+sound `+0x60`:
+
+```text
+azimuth   = atan2(v[0], -v[2])
+elevation = atan2(v[1], sqrt(v[0]^2 + v[2]^2))
+```
+
+- Both are multiplied by 2.0 and divided by pi (`0x00B49AEC..0x00B49B07`,
+  constants `0x00F63028` and `0x00F62F48`), so 1.0 is a right angle.
+- A zero pair keeps the previous angle, sound `+0x98` or `+0x9C`
+  (`0x00B49A18..0x00B49A42`, `0x00B49A8E..0x00B49ABE`).
+- Both are 0 when CenterFac is 1.0 or bit 3 of sound `+0xA4` is set
+  (`0x00B499A4..0x00B499C7`).
+- With bit 7 of record byte `+4`, a fixed direction replaces the azimuth and the
+  elevation is 0 (`0x00B499C9..0x00B499FE`).
+- With bit 4 of record byte `+0x0C`, the routine returns 0 for both angles
+  (`0x00B4999A..0x00B4999E`).
+
+STATIC. CenterFac and the interior factor at sound `+0x8C` travel with the
+angles (`0x00B4997A..0x00B4997D`, `0x00B49ADF..0x00B49AE5`). The track stores
+all of them from `+0x1D4` (`0x00B6AF40`). `0x00B6A380` adds the track's own pan
+terms to the azimuth and calls slot `+0xBC` of the source object. The speaker
+matrix behind that call is not traced.
+
+STATIC. `0x00B2A650` computes the interior factor from distance d, the two radii
+and InteriorFac.
+
+| Record byte `+0x0C` bit 7 | Rule |
+|---|---|
+| clear | `L = MinRange * InteriorFac`, factor `1 - d / L` |
+| set | `e = d - MaxRange`, `L = (MinRange - MaxRange) * InteriorFac`, factor `1 - e / L`, and 1.0 when e is 0 or less |
+
+The factor is 0 when L is 0 or the distance exceeds L.
+
+### Pitch from motion
+
+STATIC. `0x00B2B660` returns a pitch factor from DopplerFac F, the previous
+listener-relative position and the current one. The two lengths are p and c.
+
+```text
+q = ((p - c) / 5.0 + 11.3333) / 11.3333
+factor = max(0, q * F + (1 - F))
+```
+
+The constants are at `0x00F886D8` and `0x010AA720`. The result is 1.0 when F is
+0 or before a second position exists (`0x00B2B669..0x00B2B68C`). The function
+reads no elapsed time. The caller multiplies the factor by record Pitch
+(`0x00B4A760..0x00B4A796`). It skips the whole pitch step when bit 1 of sound
+`+0xA4` is set (`0x00B4A757..0x00B4A75E`).
+
+## Voice limits
+
+### Global limit
+
+STATIC. `0x00B5E280` allocates one array of tracks, stride `0x254`, whose count
+is configuration `+4` or an override at `+0xE74` of the object `0x00B591F0`
+returns (`0x00B5E2A5..0x00B5E2D2`). `MAX_SOUND` writes configuration `+4`
+(`0x00B67BA0..0x00B67BE4`). The reader default is `0x40` (`0x00B682F1`).
+
+STATIC. `0x00B59720` returns the first free track. The sound factory
+`0x00B5DDC0` returns null when none is free for a single-track sound
+(`0x00B5E0A4..0x00B5E0AB`). No sound is stopped to make room on this path.
+
+### Bus limit
+
+STATIC. The start routine `0x00B705A0` works on the state at sound `+0xE8`.
+
+| State | Result of a start |
+|---|---|
+| bit 3 set, stopping | refused with 5 (`0x00B705C9..0x00B705D2`) |
+| 0 | limit check, below |
+| 1 | stays waiting, returns 1 (`0x00B70755`) |
+| 2 | returns 2 (`0x00B70662`) |
+
+STATIC. The check compares the input limit, bus byte `+8` (`0x00B57320`), with
+the number of sounds on the bus, `+0x94` (`0x00B61FC0`). When the count is
+larger it picks a victim, stops it with time 0, and puts the new sound in state
+1 (`0x00B706ED..0x00B70755`). The victim is stopped at once and the new sound
+starts from a later update.
+
+STATIC. A sound of a bank with bit 3 of `+0x48` set skips the check when bank
+slot `+0x84` returns 0 (`0x00B70679..0x00B7068E`).
+
+STATIC. A waiting sound tries again in each update `0x00B70BF0`. It goes on when
+the count is within the limit, or when the number of sounds that are not waiting
+is below it (`0x00B70CED..0x00B70D0E`, `0x00B62080`). It then starts, or stops
+with time 0 when `0x00B6F760` counts a track whose source fails a test
+(`0x00B70D10..0x00B70D34`).
+
+STATIC. The check at creation, `0x00B572A0`, never refuses for a full bus,
+because the routine it asks then, `0x00B61FD0`, always returns true.
+
+### Victim
+
+STATIC. `0x00B62A40` chooses among the sounds of the bus.
+
+1. Sounds with state bit 3 or 5 are skipped (`0x00B5D7A0`, mask `0x28`).
+2. The lowest priority byte is found (`0x00B62AB0..0x00B62AD8`).
+3. Up to `0x80` sounds with that priority are collected
+   (`0x00B62B13..0x00B62B5D`).
+4. The one with the smallest serial is returned (`0x00B62B70..0x00B62B9E`).
+
+The start routine passes 1, which selects step 4. An argument of 0 would return
+the first match (`0x00B62B41..0x00B62B49`).
+
+STATIC. The serial is a global counter that the sound constructor increments and
+stores at `+0x170` (`0x00B6FE54..0x00B6FE82`). The victim is therefore the oldest
+sound of the lowest priority. Distance and gain take no part.
+
+### Priority rules of a record
+
+STATIC. `0x00B59AB0` applies an action to other live sounds. The action is the
+second byte of the rule group that it selects (`0x00B59C50..0x00B59C69`). Its
+jump table is `0x00B5A048`, indexed by the action minus 1.
+
+| Action | Effect on each matching sound | VA |
+|---:|---|---|
+| 1 | stop with time 0 | `0x00B59C70` |
+| 2 | add a signed value to its priority byte, clamped to 0 through 255 | `0x00B59CC5` |
+| 3 | stop with the time in the rule | `0x00B59D19` |
+| 4 | scale the value of its second interpolator | `0x00B59D61` |
+| 5 | stop only the one with the lowest priority, with time 0 | `0x00B59DCA` |
+| 6 | pass the rule value to sound slot `+0x48` with time 0 | `0x00B59E4C` |
+| 7 | scale the value of its volume interpolator | `0x00B59E9F` |
+| 8 | stop only the first one that is not stopping, with time 0 | `0x00B59F01` |
+| 12 | stop only the one with the smallest 64-bit value at `+0x140`, with time 0 | `0x00B59F69` |
+
+Actions 9 to 11 do nothing (`0x00B5A003`). The first byte of the selected group
+is a separate field. The value 7 there makes the play routine refuse the new
+sound (`0x00E38F85..0x00E38FA6`).
+
+### Layout lists
+
+STATIC. Layout sounds pass a separate per bus list before they reach the driver.
+An offered sound goes ahead of an entry with the same priority when its gain is
+at least equal (`0x00B34135..0x00B34151`). A sound pushed off the end is
+stopped with time 0 or removed, unless `0x00B29C00` exempts it
+(`0x00B341C9..0x00B34231`).
+
+STATIC. `0x00B34C00` runs last in the layout update. It treats a sound that was
+listed in the last update and is absent now in the same way
+(`0x00B34E51..0x00B34F17`). It then sorts each list by sound
+ID, ascending (`0x00B34F83..0x00B34F8C`, comparator `0x00B32540`), and calls
+class slot `+0x38` of each entry (`0x00B35045..0x00B3504C`). That slot creates
+the voice when none exists and refreshes its gain, pan, pitch and filter.
+
+## ENABLE_SCD_PRIORITY
+
+STATIC. The keyword stores 1 in configuration byte `+0x175`
+(`0x00B68142..0x00B68154`). Startup passes it to `0x00B325A0`, which sets or
+clears bit 3 of layout manager `+0x30` (`0x00B91B33..0x00B91B41`). Both embedded
+texts contain the keyword.
+
+STATIC. The one rel32 call to the reader of that bit, `0x00B325C0`, is in
+`0x00B2B240`.
+
+- Set: the priority of a layout sound, `+0x30`, becomes byte `+2` of its bank
+  entry (`0x00B2B34B..0x00B2B369`, `0x00B60908..0x00B60910`).
+- Clear: `+0x30` keeps the 0 its constructor stored (`0x00B2AF79`).
+
+INFERRED. The switch changes only the ranking in the layout lists. With it off,
+every layout sound of a bus has equal priority and gain alone ranks them. The
+driver victim rule reads the sound's own priority byte `+0x12`
+(`0x00B70EC0`) and does not consult the switch.
+
+## Fades and stops
+
+### Interpolator
+
+STATIC. Volume and pause levels use one interpolator class.
+`0x00B570D0` takes a target and a time word.
+
+- A word of 0 sets the value at once.
+- Otherwise the low 28 bits are the duration and the top 4 bits the curve.
+- The step is (target - current) / duration (`0x00B570ED..0x00B5710C`).
+- `0x00B56ED0` subtracts the update delta and adds step times delta. At the end
+  it stores the target.
+
+INFERRED. Durations are milliseconds, since the deltas come from the clock above.
+
+STATIC. `0x00B57120` returns the value. With t the elapsed fraction and D the
+absolute difference, the curves are:
+
+| Curve | Value | Helper |
+|---:|---|---|
+| 0 | linear | none |
+| 1 | `start + D * (1 - (1 - t^2)^3)` | `0x00B56FF0` |
+| 2 | `target + D * (1 - (1 - (1 - t)^2)^3)` | `0x00B57060` |
+| 3 | `start + D * (1 - (1 - t)^2)^3` | `0x00B57020` |
+| 4 | `target + D * (1 - t^2)^3` | `0x00B570A0` |
+
+A curve number above 4 returns the linear value (`0x00B57160..0x00B57186`).
+INFERRED: curves 1 and 3 are for rises and 2 and 4 for falls, since D has no
+sign.
+
+### Fade in
+
+STATIC. A sound that starts with a value of 0 or more at `+0x124` first sets its
+volume to 0 and then ramps to `+0x120` over that time
+(`0x00B74301..0x00B74333`). The constructor stores -1 there (`0x00B6FDC3`), so
+the default start has no fade.
+
+STATIC. A layout voice with bit 8 of sound `+0xA4` set starts through
+`0x00B555C0`, which sets the start gain at once and ramps to the target over a
+given time (`0x00B4A883..0x00B4A8B5`, `0x00B556EC..0x00B5571E`).
+
+### Stop
+
+STATIC. `0x00B52C40` is the stop call on a sound handle. A negative handle goes
+to the layout stop `0x00B2D3F0`. Others reach sound slot `+0x10`
+(`0x00B52C9E..0x00B52CC5`).
+
+STATIC. For a single-track sound that slot is `0x00B743B0`.
+
+- With a nonzero time, a sound that is not paused and has a nonzero volume ramps
+  its volume to 0 over that time (`0x00B743B6..0x00B743F2`).
+- In every other case its track stops at once (`0x00B743FE..0x00B7440F`).
+- Both set the state to 8 (`0x00B703BB`), which removes the sound from the victim
+  search and refuses a new start.
+- When the ramp reaches 0 the update stops the track
+  (`0x00B74FD3..0x00B74FF6`).
+
+STATIC. `0x00B71FE0` is that slot for MultiSound (`0x010B1244`), StereoSound
+(`0x010B107C`) and four other classes with several tracks. It
+applies the same rule and stops each track of the array at `+0x32C`, whose count
+is `+0x328` (`0x00B71FEA..0x00B72065`).
+
+STATIC. A track stop `0x00B6BFA0` has the same shape with its own interpolator at
+`+0x54`. The track update stops the source once that value is 0 or less
+(`0x00B6D1D7..0x00B6D1FC`).
+
+STATIC. Release times of the music and effect module are times of this call.
+Module slot 6, `0x00441C60`, passes its duration argument unchanged to
+`0x00B52C40` (`0x00441C76..0x00441C7D`). INFERRED: the release argument 500 of
+the [location request release](sound-effect-triggers.md#location-request-release)
+is 500 milliseconds.
+
+STATIC. A layout sound that falls out of range is stopped with time 0
+(`0x00B4AB5C..0x00B4AB67`), so range exit has no fade of its own.
+
+### Pause
+
+STATIC. The single-track update `0x00B74C80` compares a requested pause bit with
+the applied one at `+0x114`. The remaining bits of that dword are a time. A pause
+ramps a separate level at `+0xB0` to 0, and a resume ramps it to 1.0. A time of
+0 applies either at once (`0x00B74C87..0x00B74DCC`). The sound is held when the
+level reaches 0 (`0x00B74E5B..0x00B74E8F`).
+
+### Combined gain
+
+STATIC. The gain a single-track sound sends to its track is the product of its
+volume interpolator `+0x20`, the interpolator `+0x304`, the floats `+0xEC`,
+`+0xF0` and `+0x11C`, and the pause level (`0x00B74F8B..0x00B74FCE`). The track
+multiplies its fade, its volume interpolator and `+0x1CC`, applies the volume
+curve helper `0x00B91F00` and multiplies by `+0x1C0` (`0x00B6BB70`).
+
+## Sound number to bank and entry
+
+STATIC. A sound number is `bank number * 1000 + entry number`.
+
+- The bank number is the u16 at bank header `+6`, stored at bank `+0x10`
+  (`0x00B77F27..0x00B77F2C`). The bank header offset is the u16 at file `+0x0E`
+  (`0x00B77EE8`). With the usual offset `0x30` the field is at file `0x36`.
+- The entry number is the u16 at entry `+0x0C` (`0x00B7813A`, `0x00B781E1`).
+
+STATIC. `0x00B5E950` resolves a number. It divides by 1000, takes the quotient
+modulo 64 as a bucket of the table `0x013671D8`, and walks the bucket for a bank
+with that number (`0x00B5E974..0x00B5E9D3`). Bank slot `+0x20`, `0x00B780D0`,
+then searches the entries for the remainder and returns its index, or -1. The
+first bank that holds the entry wins, and the outputs are the bank handle
+`+0x14` and the index (`0x00B5E9DF..0x00B5EA28`). A loaded bank joins its bucket
+in `0x00B60C10`.
+
+STATIC. A play names its sound in one of two ways, by bit 0 of the flags of
+`0x00E39460` (`0x00E394A7..0x00E394CE`).
+
+| Bit 0 | Input | Entry |
+|---|---|---|
+| set | bank handle and entry index | bank slot `+0x0C`, `0x00B77FA0` |
+| clear | sound number | bank slot `+0x24`, `0x00B78170` |
+
+- A bank handle is a slot index in its top 10 bits and is checked against the
+  full handle at bank `+0x14` (`0x00B5E86D..0x00B5E89D`).
+- The index form does not fail on a bad index. An index past the entry count
+  becomes entry 0 (`0x00B77FA3..0x00B77FB0`). The number form returns nothing for
+  an unknown entry.
+
+STATIC. A layout record uses both forms (`0x00B2A7E0`). With a u16 at record `+6`
+other than `0xFFFF`, record `+8` is the bank handle and `+6` the entry index.
+With `0xFFFF`, record `+8` is a sound number and is resolved as above.
+
+STATIC. A driver sound handle is a slot in its low 9 bits and a serial above
+them. The serial runs from 1 to `0x3FFFFF` (`0x00B5DE5E..0x00B5DE68`,
+`0x00B599F0`, `0x00B5977E`). Handles below 0 belong to layout sounds.
+
+MEASURED. A Python standard-library read of the 1203 `SEDBSSCF` files below
+`data/5B` gives one entry per file, bank numbers 5002 to 8030 and entry
+numbers 0 to 162, all below 1000. They form 1182 distinct sound numbers.
+21 numbers occur in more than one file, so a number does not name one file.
+
+## Open
+
+- The speaker matrix that follows azimuth, elevation, CenterFac and the interior
+  factor, and the unit of the filter value.
+- Which of its two candidate gains `0x00B2C090` takes from the direct path and
+  which from the path around an obstruction.
+- The other values of the first byte of a rule group, the 64-bit value that
+  action 12 compares, and which records carry rules.
+- State 2 of a sound. A routine at `0x00B70890` returns 2 when the first other
+  sound of its list has a higher priority. Otherwise it returns 0, or 1 after it
+  stops others with time 0. No rel32 call, jump or address dword names it.
+- The writers of the fade in fields `+0x120` and `+0x124`.
+- Whether the object that the listener moves toward is always the followed
+  character.
+- The track allocation of the sound classes with several tracks when too few
+  tracks are free.

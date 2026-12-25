@@ -246,7 +246,8 @@ the frame 10 resources have rate 44100.
 
 Each loop end in the table equals the codec data length divided by 70 and
 multiplied by 128. INFERRED. For these five streams the loop fields count sample
-frames. This does not settle the codec 12 unit for other containers. Both loop
+frames. The client uses that unit for every codec 12 stream, as
+[Loop points](../resource/sound-stream-codecs.md#loop-points) records. Both loop
 fields are 0 in the five `shoot_` resources above.
 
 The frame 14 resource `0x07FE0007` is 400 bytes, SHA-256
