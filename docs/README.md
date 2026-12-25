@@ -207,6 +207,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [EventUpdate producers, kind word and event type](event/event-update-producers.md)
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
+- [_onUpdateMember fire sites](event/on-update-member-fire-sites.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)
 - [Grand Company promotion presentation](event/grand-company-promotion.md)
 - [Grand Company approval and state delivery](event/gc-approval-wire-contract.md)
@@ -320,6 +321,8 @@ Each finding records its evidence and the limits of what it establishes.
   0x01D0 to 0x01D6 payloads in both directions, senders, gates and window
   effects
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
+- [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
+- [Lua parameter and item list packers](net/lua-parameter-packers.md)
 - [Text fields on the wire](net/wire-text-encoding.md) - encoding, byte limits
   and malformed input handling for chat, name, group, recruitment, support desk
   and setup strings.
@@ -329,6 +332,7 @@ Each finding records its evidence and the limits of what it establishes.
   of `SESSION_ID` to lobby `0x0005`.
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
+- [Lobby crypt engine](net/lobby-crypt-engine.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
 - [Network dispatch paths](net/network-dispatch-paths.md)
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)
@@ -404,6 +408,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Stream pump and state path](net/stream-pump-and-state.md)
 - [Zone link loss error rows](net/zone-link-loss-error.md)
 - [Zone link keepalive and failure](net/zone-link-keepalive.md)
+- [Zone Down callback implementers and slot-only opcodes](net/zone-down-callback-implementers.md)
+- [Lobby and chat slot-only opcodes](net/lobby-chat-slot-only-opcodes.md)
+- [Zone Up send gate](net/zone-up-send-gate.md)
+- [Socket kind selection](net/socket-kind-selection.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
@@ -444,11 +452,14 @@ Each finding records its evidence and the limits of what it establishes.
 - [s2c 0x0190 persistent consumer](net/s2c-0190-persistent-consumer.md)
 - [s2c 0x0193 native state](net/s2c-0193-native-state.md)
 - [SyncWriter wire format](net/sync-writer.md)
+- [SyncWriter class remainder and stream writer slots](net/sync-writer-classes.md)
+- [Work ErrorMessage class and work-update fault handling](net/work-error-message.md)
 - [Actor work completion targets](net/actor-work-completion-targets.md)
 - [Actor work request queue and early update caching](net/work-request-queue.md)
 - [Actor work apply order and readiness](net/actor-work-apply-order.md) - Writer
   staging, work state, early-stream replay, the deferred updater queue and paged
   arrays
+- [Actor work apply gate: manager map and predicate](net/actor-work-apply-gate.md)
 - [Weather transition runtime](net/weather-transition-runtime.md)
 - [Three-city weather resource selection](net/city-weather-selection.md)
 - [Music packet control](net/music-control-runtime.md)
@@ -469,6 +480,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Ordinary format-6 STMS payload lanes](resource/stms-ubyte4-payload.md)
 - [PRAM packed render-state consumers](resource/pram-packed-render-state.md)
 - [Character material pixel shaders and colour flow](resource/chara-material-shader-colour-flow.md)
+- [Shader container fields and program selection](resource/shader-container-program-selection.md)
 - [Chara engine samplers and light inputs](resource/chara-engine-samplers-and-light-inputs.md)
 - [Character lighting model](resource/chara-lighting-model.md)
 - [Present blit gamma and dither](resource/present-gamma-blit.md)
@@ -508,6 +520,24 @@ Each finding records its evidence and the limits of what it establishes.
 - [Window position persistence](resource/window-position-persistence.md) - The
   writer, save triggers, gate byte and off-screen reset of saved positions.
 - [Sqwt form and template path resolution](resource/sqwt-form-locale-resolution.md)
+- [Sqwt markup element factors](resource/sqwt-markup-factors.md) - Element name to factory
+  tables, build and apply order, and what an unknown name does.
+- [Sqwt trigger conditions and actions](resource/sqwt-trigger-conditions.md) - Match
+  and value comparison rules, action order, and why no Setter is restored.
+- [Sqwt input binding markup and gesture matching](resource/sqwt-input-bindings.md) - Attribute
+  grammar, name tables, match rule per gesture class and binding walk order.
+- [Sqwt binding core](resource/sqwt-binding-core.md) - Binding modes, source resolution,
+  first and change transfer, and the text coercion table.
+- [Sqwt animation timeline runtime](resource/sqwt-animation-timeline.md) - Spans, automatic
+  Duration, repeat, auto-reverse, completion, and Begin, Stop, Pause and Resume.
+- [Sqwt virtualizing items and container generators](resource/sqwt-virtualizing-items.md) - Row
+  extents, realisation pass, container pool, and add, remove and select rules.
+- [Sqwt scroll extent and offset rules](resource/sqwt-scroll-extent.md) - Units, offset clamp,
+  step sizes, scroll bar join, offset animation and the reveal rule.
+- [Sqwt script property bridge](resource/sqwt-script-property-bridge.md) - How widget
+  scripts set and get properties and send storyboard commands.
+- [Sqwt draw command list](resource/sqwt-draw-commands.md) - Record layouts, hand-off to the
+  scene thread, clip, colour and matrix rules, paint order and batching.
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)
 - [Sqwt binding source arms](resource/sqwt-binding-source-arms.md)
 - [Sqwt style animation reverse binding](resource/sqwt-style-reverse-binding.md)
@@ -633,6 +663,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Attribute resource and native physics registration](resource/attribute-resource-and-scene-binding.md)
 - [Layout physics shapes: creators, groups, flags and shape words](resource/layout-shape-groups-and-flags.md)
 - [PHB branching tree consumers](resource/phb-branching-tree.md)
+- [PHB surface filter and query fields](resource/phb-surface-and-query-fields.md)
 - [SceneThreadImpl world lifetime](resource/scene-thread-world-lifetime.md)
 - [Scene frame-rate setting consumer](resource/scene-frame-rate-setting.md)
 - [DivideMap block activation](resource/layout-block-activation.md)
@@ -736,6 +767,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Ferry door schedulers](resource/ferry-door-schedulers.md)
 - [Ferry scene inventory](resource/ferry-scene-inventory.md)
 - [GTEX and PWIB loader fields](resource/gtex-pwib-loader.md)
+- [SEDBRES directory semantics](resource/res-directory-semantics.md)
 - [WRB vertex declaration boundary](resource/wrb-vertex-declaration.md)
 - [WRB version predicate and component flag](resource/wrb-version-component-flag.md)
 - [Bounded SKL record and hierarchy framing](resource/skeleton-bone-framing.md)
@@ -821,6 +853,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Character action sound clip](resource/chara-action-sound-clip.md)
 - [Layout sound objects](resource/layout-sound-objects.md)
 - [MapLayout numeric request boundary](resource/map-layout-request-boundary.md)
+- [MapLayout fields and the client code that reads them](resource/map-layout-open-fields.md)
 - [Region auxiliary resource completion](resource/region-auxiliary-resource.md)
 - [RegionInfo and LayoutInfo selection](resource/map-layout-selector.md)
 - [Seasonal BG-object assets](resource/seasonal-bgobj-assets.md)
@@ -899,6 +932,13 @@ Each finding records its evidence and the limits of what it establishes.
 - [Widget native property entry](script/widget-property-entry.md)
 - [Materia command callback boundary](script/materia-command-dispatch.md)
 - [Lua reflective call alias](script/lua-call-function-bridge.md)
+- [Lua callback dispatcher 0x00CC7A90](script/lua-callback-dispatcher.md)
+- [Fire contracts of state callbacks](script/state-callback-fire-contracts.md)
+- [_restrictYieldFunction and thread yield restriction](script/restrict-yield-function.md)
+- [Native argument failure routes](script/native-argument-failure-routes.md)
+- [LuaControl list userdata](script/luacontrol-list-userdata.md)
+- [Lua GC module controller](script/lua-gc-controller.md)
+- [Frame task phase table](script/frame-task-phase-table.md)
 - [Lua bootstrap chunks and standard library globals](script/lua-bootstrap-chunks.md)
 - [Plain type with no value and the startCutScene scan](script/plain-type-arity-cutscene-scan.md)
 - [Widget work members](script/widget-work-members.md)
@@ -948,6 +988,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Work update callback consumers](script/work-update-callbacks.md)
 - [CharaBaseClass nameplate visibility requests](script/chara-nameplate-visibility.md)
 - [Native tag member handling](script/work-tag-handling.md)
+- [Work member type descriptors](script/work-type-descriptors.md)
 - [Work arrays of nesting members](script/work-nesting-arrays.md) -
   element capacity and layout, group control construction and `_onInit`, the
   holder release, the group name of text row 33626 and the element property
