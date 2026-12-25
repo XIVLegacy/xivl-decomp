@@ -58,10 +58,11 @@ STATIC.
 4. `0x0095D890` loads the receiver from the setter object `+0x2C` and jumps to its
    slot at `+0x18`. For a Button that slot is `0x00934B60`, which calls `0x0092DF20`
    and then `0x0093BD80`. After the descriptor specific arms, `0x0093BD80` sets the
-   record `+8` and `+0xC` to the element, reads the current value into the record
-   (`0x00911020`, `0x0093BEBD`) and calls slot 13 (`+0x34`) of I with the record
-   (`0x0093BEC2..0x0093BED2`). It is reached only when bit 1 of `+0x78` is set
-   (`0x0093BDCA`), which the notify flag 1 of step 2 sets.
+   record `+8` and `+0xC` to the element, reads the current value text into
+   record `+0x1C` (`0x00911020`, `0x0093BEB0..0x0093BEBD`) and calls slot 13
+   (`+0x34`) of I with the record (`0x0093BEC2..0x0093BED2`). It is reached only
+   when bit 1 of `+0x78` is set (`0x0093BDCA`), which the notify flag 1 of step
+   2 sets.
 5. Slot 13 of the Button interface table `0x01073B84` is `0x0097ECE0`. For any event
    whose descriptor byte `+5` is not `0x38` it calls `0x00935380`
    (`0x0097ECE9`, `0x0097ED93..0x0097ED96`). That routine calls `0x00938BA0`, which
@@ -72,12 +73,15 @@ STATIC.
    ([event passes](sqwt-window-trigger-order.md#conditional-event-passes)).
 6. The property Trigger's `+8` cell `0x0107D0E0` selects `0x009B0620`. It requires
    `[record+4]` byte `+5` equal to `0x42` (`0x009B062F`), the tested descriptor
-   held at Trigger `+0x7C` and compared at `0x009B0642` with record `+0x70`, then
-   reads the current value (`0x00911180`) and, only when the compare text at
-   `+0x84` is non empty, compares. It then calls the action walker `0x009B1820`
-   (`0x009B0695`). The Trigger constructor `0x009B0990` passes the same event
-   descriptor `0x01356D9C` to `0x009B15F0` (`0x009B0AB4..0x009B0ABB`), whose
-   effect was not read.
+   held at Trigger `+0x7C` and compared at `0x009B0642` with record `+0x70`. The
+   call to `0x00911180` returns only a type code for the descriptor. Only when
+   the compare text at `+0x84` is non empty is it compared with the value text
+   that step 4 left at record `+0x1C` (`0x009B0675`)
+   ([property Trigger](sqwt-trigger-conditions.md#property-trigger)). The test
+   then calls the action walker `0x009B1820` (`0x009B0695`). The Trigger
+   constructor `0x009B0990` passes the same event descriptor `0x01356D9C` to
+   `0x009B15F0` (`0x009B0AB4..0x009B0ABB`), which stores it as the `RoutedEvent`
+   at Trigger `+0x44` through `0x009B1EB0` (`0x009B160F`, `0x009B1F1F`).
 
 So an `IntData.Value2` change raises the same `DependencyPropertyChangedEventArgs`
 event as any other dependency property change and offers it to every trigger

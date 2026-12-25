@@ -48,6 +48,23 @@ are the only values that pass a payload. The
 [ListBox arrow route](../resource/sqwt-listbox-constructed-parts.md#standard-emote-list-vertical-arrows)
 produces types 5 and 6. The Thumb move below supplies type 8.
 
+STATIC. The ScrollBar Executed handler `0x009899C0` produces bytes 1 to 7 from
+the [ScrollBar commands](../resource/sqwt-scroll-extent.md#scrollbar-commands-and-events).
+Bytes 1, 4 and 7 come from ScrollToTop, ScrollToBottom and the two
+ScrollTo offset commands. The base viewer table `0x010733D4` selects these
+actions for them.
+
+| Event byte | Sender | Viewer function | Requested offset |
+| ---: | --- | --- | --- |
+| 1 | not the horizontal bar | `0x00970340` | vertical, 0 |
+| 4 | not the horizontal bar | `0x00970EC0` | vertical, ScrollableHeight `+0x38C` |
+| 7 | not the horizontal bar | `0x00970460` | vertical, the event float |
+| 7 | the horizontal bar | `0x00970490` | horizontal, the event float |
+
+Each request goes through the
+[offset clamp](../resource/sqwt-scroll-extent.md#offset-clamp). The ListBox and
+TextBox viewer tables hold the same four functions.
+
 ## Thumb drag event names
 
 | Literal | Address | Initializer reference |
@@ -229,7 +246,9 @@ The move, release and argument object that raise these events are in the
 
 ## Open
 
-- The producers and actions of Scroll event bytes 1, 4 and 7.
+- What issues the ScrollBar commands behind Scroll event bytes 1, 4 and 7. No
+  direct code reference outside their initializers, their exit code and the
+  handler `0x009899C0` was found.
 - The consumers of `DragCompleted` and `UICommands.Dropped`.
 - Whether `DragEnter` and `DragLeave` have any subscriber in the shipped
   forms. No code raises `DragOver`.
