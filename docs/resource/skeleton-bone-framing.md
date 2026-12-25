@@ -128,8 +128,8 @@ the string-table count, and resolves a string reference.
 | Record offset | Width | Interpretation | Native locator |
 |---|---:|---|---|
 | `0x00` | 4 | Primary record-name index | `0x00e11de0..0x00e11e15`, lookup at `0x00e0e460..0x00e0e4bc` |
-| `0x04` | 4 | Auxiliary string index, purpose unresolved | `0x00e11e20..0x00e11e57` |
-| `0x08` | 4 | Auxiliary string index, purpose unresolved | `0x00e11e60..0x00e11e97` |
+| `0x04` | 4 | String index of the [node type name](skeleton-record-and-cib-blocks.md#node-type-name) | `0x00e11e20..0x00e11e57` |
+| `0x08` | 4 | String index of a [second name](skeleton-record-and-cib-blocks.md#names) | `0x00e11e60..0x00e11e97` |
 | `0x38` | 4 | Parent record index | Getter `0x00e11cf0`, insertion `0x00e0e15e` |
 | `0x3c` | 4 | First-child record index | Getter `0x00e11d00`, insertion `0x00e0e17a..0x00e0e191` |
 | `0x40` | 4 | Next-sibling record index | Getter `0x00e11d10`, traversal `0x00e0e0be` and `0x00e0e0f8`, insertion `0x00e0e12f..0x00e0e134` |
@@ -144,10 +144,10 @@ the selected record's `+0x3c` and appends the current `+0x44`.
 `0xffffffff` is the no-link sentinel on these paths. Callsite VA
 `0x00e10e77` invokes the assembly routine `0x00e0e1b0`.
 
-Every record byte in `[0x0c,0x38)` and `[0x48,0xb0)` remains opaque.
-No NUL-terminated string text is published. Its character encoding is
-unresolved. The primary index identifies a name used by lookup. Auxiliary
-index purposes and hierarchy ordering rules remain unresolved.
+[Record fields](skeleton-record-and-cib-blocks.md#record-fields) covers the bytes in
+`[0x0c,0x38)` and `[0x48,0xb0)`. No NUL-terminated string text is published. The
+primary index identifies a name used by lookup, which compares bytes without
+conversion. Hierarchy ordering rules remain unresolved.
 
 ## Selected extent accounting
 

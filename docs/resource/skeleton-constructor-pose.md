@@ -88,7 +88,7 @@ Vtable slot offsets are byte offsets in the hierarchy container's table.
 | `[0x10,0x1c)` | Translation float32 triple | `0x00e11c30`, `0x00e11c40`, `0x00e11c50`, slots `+0x24`, `+0x28`, `+0x2c` | `0x00a40edc..0x00a40f4c` -> pose `+0x80`, `+0x84`, `+0x88` |
 | `[0x1c,0x2c)` | Quaternion float32 quadruple in `x,y,z,w` order | `0x00e11cd0`, slot `+0x40`, returns record `+0x1c` | `0x00a40f64..0x00a40f99`, store `0x00a4115d` -> pose `[0xa0,0xb0)` |
 | `[0x2c,0x38)` | Scale float32 triple | `0x00e11c90`, `0x00e11ca0`, `0x00e11cb0`, slots `+0x44`, `+0x48`, `+0x4c` | `0x00a41164..0x00a411d4` -> pose `+0xc0`, `+0xc4`, `+0xc8` |
-| `[0x48,0x4c)` | Selector dword, other bits unresolved here | `0x00e11d60`, slot `+0x70`, returns bit `1`. `0x00e11d40`, slot `+0x68`, returns bit `4` | Rotation branch `0x00a40f53..0x00a40f62`. Hierarchy flag `0x00a40dcd..0x00a40dde` |
+| `[0x48,0x4c)` | Selector dword, other bits under [flag bits](skeleton-record-and-cib-blocks.md#flag-bits) | `0x00e11d60`, slot `+0x70`, returns bit `1`. `0x00e11d40`, slot `+0x68`, returns bit `4` | Rotation branch `0x00a40f53..0x00a40f62`. Hierarchy flag `0x00a40dcd..0x00a40dde` |
 
 The translation and scale groups each receive a fourth runtime float32 lane
 of `1` from VA `0x00f54f70`. The quaternion transfer reads all four serialized
@@ -239,13 +239,14 @@ its original range, not discarded or supplied with invented values.
 | `[0x1c,0x2c)` | 16 | Selected quaternion |
 | `[0x2c,0x38)` | 12 | Selected scale |
 | `[0x38,0x48)` | 16 | Established hierarchy indices |
-| `[0x48,0x4c)` | 4 | Selector dword, other bits unresolved |
+| `[0x48,0x4c)` | 4 | Selector dword |
 | `[0x4c,0xb0)` | 100 | Opaque attributes and blocks |
 
 The new transform groups occupy `40` bytes per record, `3800` bytes across
 this input. Record bytes `[0x58,0x98)` and `[0x98,0xb0)` remain within the
 opaque range. Pointer getters do not establish their matrix, bind or
-vector meanings.
+vector meanings. [Record fields](skeleton-record-and-cib-blocks.md#record-fields) records
+the getters and finds `[0x50,0xb0)` zero in every installed record.
 
 ## Reproduction and limits
 

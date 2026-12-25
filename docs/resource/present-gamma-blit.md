@@ -41,11 +41,13 @@ The renderer is the object behind the global `0x01329428`.
 - `GraphicsManager` (RTTI vftable `0x0109AE70`, slot 3 at `0x00A47100`) reads
   its field `+0x44`, calls the setter, and `0x00A4788E..0x00A47893` loads that
   field from the getter, so the exponent is 1.0 until `GraphicsManager+0x44` is
-  written (I for the load order). The writer of that field is U.
+  written (I for the load order). The `GammaCallibration` update of
+  `PostEffectController` writes it at `0x00612735..0x0061273E`, through the
+  global `0x013654FC`. No sender of that filter record was found, see
+  [script senders](post-effect-chain.md#script-senders).
 - The client has no configuration key or UI string named gamma. The RTTI
-  `PostEffectController::GammaCallibration` exists as a one-slot class in the
-  `GameManagerActor` post-effect controller family, and whether it reaches this
-  field is U.
+  `PostEffectController::GammaCallibration` is a one-slot class in the
+  `GameManagerActor` post-effect controller family.
 
 ## The program (V)
 
@@ -83,11 +85,13 @@ fraction of 0.5 rounds up in 8 of the 16 cells. The reference functions are
   adds no brightness. Given the same scene target as input, a consumer that
   presents without this stage matches the retail blit output within one level,
   plus dither noise. The scene target itself comes from the post-effect object
-  whose filters are untraced (U).
+  whose filter order is on the
+  [post effect chain](post-effect-chain.md#frame-phase-and-order) page.
 - An exponent above 1 darkens and one below 1 brightens, with 0 and 1 fixed.
   The blit input is the scene target of the post-effect object, so the exponent
-  acts on whatever that target holds. Its order against the Glare composite and
-  the `PostEffectController` filters is I and not shown by the call path.
+  acts on whatever that target holds. The Glare composite and the other chain
+  filters run first, and their result is copied
+  [onto the scene target](post-effect-chain.md#source-and-destination).
 - The stage does not convert between sRGB and linear space.
 
 ## No sRGB state ids (V)
@@ -110,12 +114,14 @@ not exclude a direct device call elsewhere.
 
 ## Unknowns
 
-- The writer of `GraphicsManager+0x44` and so the exponent after startup.
+- Any live sender of the `GammaCallibration` record, and so the exponent after
+  startup.
 - The runtime parameters of the `PostEffectController` filters
   (`ColorCorrectionFilter`, `LUTColorCorrectionFilter`, `LatitudeFilter`,
   `FogFilter`, `ShadowFilter`, `SsaoFilter`, `DofFilter`, `BlurFilter` and the
-  target-effect filters), whose RTTI is in `config/ffxivgame.rtti.json`. Their
-  defaults and activation are not traced here.
+  target-effect filters), whose RTTI is in `config/ffxivgame.rtti.json`. The enables
+  that were found are under
+  [what enables each filter](post-effect-chain.md#what-enables-each-filter).
 - The back buffer format and the scene target format of the final pass. The
   Glare scratch targets are 8-bit, see
   [Render target formats](screen-env-glare-latitude.md#render-target-formats-v-i).

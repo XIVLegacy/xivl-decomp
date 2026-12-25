@@ -130,10 +130,11 @@ builds the container vector in this order:
    (`0x00c5047b..0x00c50530`).
 3. The primary node's container is pushed first (`0x00c5056c..0x00c50581`).
 4. Every other node, in list order, has its container pushed
-   (`0x00c506f7..0x00c5070c`), apparently only when a name-keyed map lookup
-   (`0x00c5063c`) does not already hold the node's name. The key is the string
-   returned by vtable slot `+4` of the node. The map semantics are not
-   followed further here.
+   (`0x00c506f7..0x00c5070c`), only when a map lookup (`0x00c5063c`) does
+   not already hold the node's resource name. The key is the string returned by
+   vtable slot `+4` of the node. The
+   [selection section](skeleton-record-and-cib-blocks.md#primary-and-embedded-skeletons)
+   records the map and the node list.
 
 Thus the vector is primary container first, then the remaining containers in
 list order. The primary container is the one whose first record has selector
@@ -224,13 +225,10 @@ contents.
 
 ## Open
 
-- Which node supplies the primary container and which supplies the embedded
-  ones at runtime is not followed past `0x00c502b0`. The node list at its
-  receiver `+0x54` and the code that fills it are outside the inspected range.
 - The meaning of selector bit `0` is not established beyond its role in
   primary-node selection at `0x00c503c1`.
-- Whether more than one embedded container is merged in one skeleton, and the
-  order among them, is not measured. Each installed model file holds at most
+- Whether more than one embedded container is merged for an installed character
+  is not measured. The code pushes each distinctly named one in list order. Each installed model file holds at most
   one nonempty block, so combined models are untested.
 - The behavior for a `0xffffffff` parent in a non-first container (runtime
   index `base - 1`) is observed in code only. No installed block exercises it.

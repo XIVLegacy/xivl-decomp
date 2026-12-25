@@ -557,7 +557,7 @@ state differs from the Boolean argument:
 | --- | --- |
 | `0x00C2E210` | `0x04` |
 | `0x00C2E240` | `0x08` |
-| `0x00C2E270` | `0x2000` |
+| `0x00C2E270` | `0x2000`, the [target effect mark](post-effect-chain.md#marking) |
 | `0x00C2E2A0` | `0x10` |
 | `0x00C2E2D0` | `0x20` |
 
