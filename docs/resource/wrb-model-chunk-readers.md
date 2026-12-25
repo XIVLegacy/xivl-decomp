@@ -137,7 +137,8 @@ A PGRP payload is:
 A nonzero byte for the group in tag `+0x3C` hides the listed triangles. The
 [attribute byte
 finding](../actor/appearance-color-rows.md#effect-of-the-attribute-bytes-on-indices)
-owns the name match, the byte write and the index rewrite.
+owns the name match, the byte write and the index rewrite, and labels the hiding
+across an appearance change INFERRED.
 
 ## Morph shapes
 

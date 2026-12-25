@@ -48,6 +48,8 @@ value. Each table is an array of u32 file offsets.
   and entry flag bit 7 to be clear. The index is the high half of the entry
   flags. It has no range check.
 - `0x00B78343..0x00B78350` copies a table C record as `0x80` bytes.
+- OBSERVED: in all 77694 installed files the tables stand four times the count
+  apart, rounded up to 16 bytes.
 
 STATIC. `0x00B78010` resolves a stream index with bit `0x8000` set in another
 bank when one is available. The driver virtual `+0x8C` returns the first open
