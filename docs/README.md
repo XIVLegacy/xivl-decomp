@@ -61,6 +61,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Foot fixation, foot placement and hip IK](actor/foot-placement-and-hip-ik.md)
 - [Face default motions and the blink](actor/face-default-and-blink.md)
 - [Face word lane accessors](actor/face-word-lane-accessors.md)
+- [Equipment part hiding and shape selection](actor/equipment-part-hiding.md)
 - [Face expression stack, blink hold and lip object](actor/expression-stack-and-lip-object.md)
 - [Chara turn, visibility, floating offset and marker consumers](actor/chara-turn-and-field-consumers.md)
 - [Server heading records 0x00D4 and 0x00D5](actor/heading-records-d4-d5.md)
