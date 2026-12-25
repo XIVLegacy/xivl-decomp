@@ -92,7 +92,7 @@ The registrars of `LayVFXClip` (`0x00833720`), `LaySEClip` (`0x00834100`),
 `LaySEFadeOutClip` (`0x00833B60`) and `LayRaptureEnvSoundClip` (`0x00834720`)
 first pass the key to `0x0063F920`, which finds the range of map nodes with that
 key and hands it to the range routine `0x0063F830`. They insert the key
-afterwards. INFERRED: this erases the base entry, so the application classes
+afterwards. `0x0063F830` removes the nodes, so the application classes
 serve `LayVFXClip` and `LaySEClip`. The passes run in this order.
 `0x006375A0` first calls `0x00A4D430` (`0x006375C8`), which reaches the base pass
 through manager slots 6 and 10 (`0x00A72BC0`, `0x00A72BD0`). Both passes fill the
@@ -396,7 +396,6 @@ releases the block once (`0x00626510`, `0x0062652B`). Its callers are
 
 ## Unknowns
 
-- The begin method of LayEnvMapClip, `0x00A12E80`.
 - The names of the effect and property virtual methods called above.
 - How the missing base begin of LayCollisionOnOffClip affects its later states.
 - Whether clips of one tick begin in file order in a layout scheduler.

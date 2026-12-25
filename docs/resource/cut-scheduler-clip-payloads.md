@@ -54,7 +54,8 @@ call to `0x0063f920` with a second copy of the key literal (`0x00fbd154`,
 `0x00fbd21c`, `0x00fbd1a4`). The
 [Attribute registration page](attribute-resource-and-scene-binding.md) reads
 that call as an erase by key, so the registry then holds the Rapture factories
-for those three classes (INFERRED, the body of `0x0063f920` was not walked).
+for those three classes. The body of `0x0063f920` finds the equal key range and
+`0x0063f830` removes its nodes.
 ClipSyncClip and LocalCameraClip keep their base factories. The Rapture group
 uses other scheduler registries through separate manager methods. The
 [global MotionClip registration and name provider](combat-motion-name-provider.md)
@@ -434,8 +435,6 @@ ordinal is an actor of the scheduler and the part index is not negative.
 - The meaning of the @CCPT entry byte +2, which key entry +4 carries, is
   UNKNOWN beyond the LocalCameraClip extension gate, and the owner of the table
   that the clip builder reads is INFERRED.
-- The body of `0x0063f920` was not walked, so the effective factory of the
-  three overridden classes rests on the INFERRED erase reading.
 - The names position, rotation, scale, motion name, degrees and show or hide
   are INFERRED and rest on the install value ranges and on argument flow.
 

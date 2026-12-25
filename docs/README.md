@@ -794,6 +794,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler clip class census](resource/cut-scheduler-clip-class-census.md)
 - [Rapture battle and look-at clips](resource/rapture-battle-and-look-at-clips.md)
 - [Cutscene runtime owners and listeners](resource/cutscene-runtime-owners.md)
+- [Cut Plugins render clips](resource/cut-plugins-render-clips.md)
+- [Cut Plugins physics, wind, sound and culling clips](resource/cut-plugins-physics-sound-clips.md)
 - [Cut Plugins script-facing clips](resource/cut-plugins-script-clips.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
 - [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
