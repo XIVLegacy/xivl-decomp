@@ -329,6 +329,7 @@ Each finding records its evidence and the limits of what it establishes.
   of `SESSION_ID` to lobby `0x0005`.
 - [Lobby secure acknowledgement consumer](net/lobby-acknowledgement-consumer.md)
 - [Lobby assigned connection u32 lifecycle](net/lobby-assigned-connection-u32.md)
+- [Lobby crypt engine](net/lobby-crypt-engine.md)
 - [Lobby clear types 0x0007 and 0x0008](net/lobby-clear-0007-0008-consumers.md)
 - [Network dispatch paths](net/network-dispatch-paths.md)
 - [Receive dispatcher ranges](net/receive-dispatch-ranges.md)

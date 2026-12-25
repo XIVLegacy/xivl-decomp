@@ -59,7 +59,8 @@ stream offset `+0x0E`, clears `+0x0C` and `+0x0E` if the updated offset equals
 the total, and returns that nonzero pointer. Each body also
 contains a conditional indirect call through an optional provider vtable at
 offset `+0x1C` (`0x00DAF7DD`, `0x00DB380D`), after the call to
-`0x009D4600`.
+`0x009D4600`. The Lobby form of that provider and its slot at `+0x1C` are
+described in [lobby-crypt-engine.md](lobby-crypt-engine.md).
 
 ## Related parser branch
 
