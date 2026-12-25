@@ -197,8 +197,11 @@ Those are its only direct callers.
 | Any other value | Continues | Not called. `0x00CE24C0` returns at `0x00CE2545` |
 
 The names of the three states were not established. `0x00CDB0B2` is the only
-direct caller of `0x00CD5D20`. That it queues the destroy for a later call is
-INFERRED from its place in the branch.
+direct caller of `0x00CD5D20`. `0x00CD5D20` queues nothing. It is a report
+that calls handler slot `+0xAC` (`0x00CD5D5D..0x00CD5D6F`), which is the
+`ret 8` stub `0x00CD2FA0` in the three handler vtables, and `0x00CDAEB0` then
+returns at `0x00CDB0DA` with the entry unchanged. The trace is on the
+[control lifecycle page](../script/control-lifecycle-and-key-allocation.md#state-0x10009-a-report-and-a-return).
 
 `0x00CDAEB0` has six direct callers: `0x00CC7382`, `0x00CDB16E`, `0x00CDB21B`,
 `0x00CE278A`, `0x00CE27DF` and `0x00CE290E`. The first is the wrapper
@@ -233,7 +236,9 @@ The route from a server removal:
 
 The second site, `0x00CDB5C0`, sets engine byte `+0x225`, walks a table of the
 Lua state and calls slot `+0x14` on each control it finds, with no test of S
-(`0x00CDB5FD`, `0x00CDB660..0x00CDB6AC`). That the helper calls on engine
+(`0x00CDB5FD`, `0x00CDB660..0x00CDB6AC`). The key it pushes for that table is
+the cell `0x0130D4FC`, which holds `0x10008` (`0x00CDB615`), so a `0x10009`
+entry is reached only if it sits in that table. That the helper calls on engine
 `+0x04` form a table walk is a reading of their order and was not traced
 into the helpers. Its direct callers are `0x00CC965A`,
 `0x00CC9B77` and `0x00CDC074`. They were not traced. INFERRED: it is the engine
@@ -241,7 +246,11 @@ wide teardown.
 
 INFERRED. A character control whose entry is in state `0x10009` when its
 element is destroyed keeps its item manager, its load requests and its ended
-batches until the queued destroy runs. The
+batches past that call, because `0x00CDAEB0` returns before the slot `+0x14`
+dispatch and no later destroy is queued. The entry itself is released through
+`0x00CD8210`, as on the
+[control lifecycle page](../script/control-lifecycle-and-key-allocation.md#release-of-a-tentative-record).
+Whether that release runs slot `+0x14` was not traced here. The
 [delivery pass](item-transaction-failure-and-ordering.md#receipt-queue-and-execution)
 can still erase the ended batches earlier, because it tests the Lua control and
 the actor map and not the manager.
@@ -407,8 +416,8 @@ form only. `0x00500310` and `0x004F5BC0` were not read for this page.
   for one element.
 - Whether `_item` takes the `0x00CAF6B0` route at run time.
 - The names of script entry states `0x10008`, `0x10009` and `0x1000A`, the
-  writer of entry `+0x08`, and when the destroy queued through `0x00CD5D20`
-  runs.
+  writer of entry `+0x08`, and what runs slot `+0x14` for a `0x10009` entry
+  after `0x00CDAEB0` returns.
 - The callers of `0x00CDB5C0`.
 - The source of the block ranges and key pairs of `_item`, and so which path
   a given absent id takes.
