@@ -94,6 +94,10 @@ takes slot 3 and reaches the setter as given.
 | 5 | 0x00542800 | two floats | %f,%f |
 | 6 | 0x005428F0 | four floats | %f,%f,%f,%f |
 
+Slot 6 writes its third float into both the third and the fourth field and
+drops its fourth ([float rule](sqwt-script-property-bridge.md#value-from-lua-to-text)).
+STATIC.
+
 ## Setter
 
 The receiver is a `FormElement` (vtable `0x00FA1200`). The setter takes four
@@ -312,8 +316,10 @@ arguments at `+0x3C` and `+0x3D` (`0x009ADD15`, `0x009ADD18`). The
 `BeginStoryboard` constructor `0x0094D740` passes 1 and 0
 (`0x0094D76A..0x0094D76E`), so a `BeginStoryboard` action sets the latch too.
 The constructor `0x009B25E0`, which installs the `Sqwt::Setter` table
-`0x0107D5F0`, passes 0 and 0 (`0x009B260B..0x009B260F`). The other direct
-callers of the base constructor were not read here.
+`0x0107D5F0`, passes 0 and 0 (`0x009B260B..0x009B260F`). The Stop, Pause and
+Resume actions also pass 1 and 0, so they set the latch too. The sound and
+command actions do not. The [latch table](sqwt-trigger-conditions.md#latches)
+gives both bytes for every action class.
 
 STATIC. The walker `0x009B1820` clears a local byte at `0x009B191D`, sets it
 at `0x009B1965` only while event `+0x14` is 0, and stores it to event `+0x14`

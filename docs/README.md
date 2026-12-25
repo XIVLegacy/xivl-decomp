@@ -186,6 +186,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Main state native reads](actor/main-state-native-reads.md)
 - [Status record slot and system flag reads](actor/status-record-slot-reads.md)
 - [Status timer values](actor/status-timer-values.md)
+- [Name plate range, overlap and draw order](actor/nameplate-range-and-overlap.md) -
+  Draw range and fade, draw gates, depth order, size on screen, the user
+  offset and state value 91.
 
 ## Events and quests
 
@@ -421,6 +424,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby and chat slot-only opcodes](net/lobby-chat-slot-only-opcodes.md)
 - [Zone Up send gate](net/zone-up-send-gate.md)
 - [Socket kind selection](net/socket-kind-selection.md)
+- [Socket thread and poller](net/socket-thread-and-poller.md)
+- [Lobby request callback slots](net/lobby-request-callback-slots.md)
+- [Boot version check and patch list](net/boot-version-check-and-patch-list.md)
+- [Boot, updater, login and game process hand-off](net/boot-login-game-handoff.md)
+- [Login window host contract](net/login-host-contract.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
@@ -642,6 +650,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [SetActorName display-name id 0 and the speaker name](resource/display-name-id-zero.md)
 - [SparkleControl Source and Sequence](resource/sparklecontrol-source-sequence.md)
 - [Sqwt XPath data sources](resource/sqwt-xpath-data-sources.md)
+- [Sqwt UI file loading](resource/sqwt-form-file-loader.md) -
+  Raw reader, SQEX decode, fallback order, sharing and missing-file results
+  per file kind.
+- [Sqwt pad help, language and PSN custom controls](resource/sqwt-custom-icon-controls.md) -
+  How IntData.Value0 becomes an icon ID, how values accumulate, and why the
+  PSN labels stay hidden.
+- [Font backend selection](resource/font-backend-selection.md) -
+  BitmapFont or OsFont choice, FontSize scaling, `@N` sizes and missing
+  glyphs.
+- [Async work module and its task queues](resource/async-work-module.md) -
+  Unreferenced one-thread job runner, its queues, task lifecycle and the
+  unused XAML parse tasks.
+- [Component::Xml DOM parser dialect](resource/component-xml-parser.md) -
+  Scan states, text, tag, attribute, entity and error rules, node layout and
+  callers of the client XML parser.
 - [MiniMap base tiles](resource/minimap-base-tiles.md)
 - [Map navigation load centre and scale](resource/map-navigation-load-centre-and-scale.md)
 - [MiniMap direction properties and view cone](resource/minimap-direction-and-view-cone.md)
@@ -813,6 +836,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cloth and chain dynamics](resource/cloth-chain-dynamics.md)
 - [MTB scalar curve application to Joint translation](resource/mtb-joint-translation-write.md)
 - [PE layout](resource/pe-layout.md)
+- [PE resource and data directory census](resource/pe-resource-and-directory-census.md)
+- [Process startup, main loop and shutdown order](resource/process-startup-order.md)
+- [Updater argument envelope and patch apply steps](resource/updater-apply-steps.md)
 - [Resource path producer](resource/resource-path-producer.md)
 - [Native seasonal resource selection](resource/native-seasonal-resource-selection.md)
 - [Stock seasonal component bindings](resource/stock-seasonal-component-bindings.md)
@@ -1033,6 +1059,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
 - [Achievement reward parents, category lists and step lists](script/achievement-reward-parents-and-list-steps.md)
 - [Native search for command refusal text IDs](script/refusal-text-id-native-scan.md)
+- [Form operators](script/form-operators.md) -
+  Native objects of seven widget forms: creation by name, slot contract,
+  command routing, and the control writes of the player bar, own profile,
+  selector and player detail windows.
+- [Native bonus point and error dialog widgets](script/native-dialog-and-bonus-widgets.md) -
+  The unfinished native bonus point windows, the fixed-text error dialog, the
+  widget task tick and the queued item sheet reader with its record fields.
+- [Native social and support desk widgets](script/native-social-and-support-widgets.md) -
+  Openers, sample rows, button rules and close rules of seven unfinished C++
+  windows.
+- [DesktopWidget container and WidgetBase natives](script/desktop-widget-container-natives.md) -
+  Container size, pending record to widget, widget destruction, lock-on image,
+  name search and parent link rules.
+- [Character popup entry gate and attachment](script/popup-entry-gate.md) -
+  The desktop and shutdown test, the element name rule, colours and number.
 
 ## Type notes
 

@@ -193,6 +193,8 @@ dialog call lies on either path.
 
 The normal path returns 0 (`0x004039BF`). INFERRED: the CRT passes the return
 value to the process exit status.
+The CRT call site and the other paths that return 0 are on
+[process startup order](../resource/process-startup-order.md).
 
 The decoder reports success when rules 1 and 2 hold and at least 4 characters
 follow `sqex`. A wrong key, a wrong mode or a block that is too old produces an
@@ -271,4 +273,5 @@ grammar:
 - What the retail launcher placed in the list beyond the keys above.
 - Whether any retail program used mode 1 or an argument without `////`.
 - How a server validates the `SESSION_ID` text.
-- The behavior of `ffxivlogin.exe` on the argument it receives.
+- The behavior of `ffxivlogin.exe` on the argument it receives is not
+  traced here. See [login-host-contract.md](login-host-contract.md).

@@ -171,13 +171,16 @@ or `0x00538130`. `0x00538130` reads the property text through `0x00537FA0`
 and the descriptor type tag through `0x00537AF0`. A descriptor lookup that
 fails leaves the tag at 1 or 0xFF. The tag switch pushes an int for tags 2 and
 3, a float for 4, a Boolean for 6, vectors for 7 to 0xB, and calls the string
-callback with the property text for 0xC and 0x14. No other tag pushes a value,
-so the script reads nil.
+callback with the property text for 0xC and 0x14. No other tag pushes a value.
+The script does not read nil then. The return check `0x00CF9630` refuses the Nil
+probe and calls `0x00CD3540`, which raises a Lua error on an ordinary call. The
+[TimerIcon page](../resource/sqwt-timer-icon-recast-inputs.md#timespan-return-selection)
+owns the guards.
 
 UNKNOWN. The type tag of the TextBox `Text` descriptor and the text a string
 read returns while no write has stored one.
 
 INFERRED, link 4. The `Text` read is the string kind and an unwritten box
 reads the empty string. The shipped `getInputName` compares the read with `""`
-and passes any other value to `convertNameText`, whose `sub` refuses nil, so a
-nil read would raise an error on every Accept of a box nothing was typed into.
+and passes any other value to `convertNameText`. With a tag that pushes nothing,
+the read itself would raise the error on every Accept.

@@ -19,8 +19,8 @@ form and template is in
 | What is the vertex colour? | The draw state colour times the command colour, component by component, clamped to 0..1 and truncated to 8 bits. The default for both is 1.0 |
 | Is the UI pass written in sRGB? | No sRGB write state, no sRGB texture state. The client blends in the encoded value space |
 | Is there a window opacity input for NpcSay? | Only `VisualOpacity` on the window, animated by the template. No configuration key, widget script or form attribute scales the backdrop |
-| Does `VisualOpacity` reach the cell colour? | It reaches the drawing context, as the first of four floats to context slot 17 (tool record `+0x70`). The `DrawImage` executor reads the other record at `+0x90`, fed by slot 18. Whether `+0x70` scales a cell is not established |
-| What stays unknown? | The routine that places the nine cells of a control frame, the filter modes of the UI samplers, the blend mode of the NpcSay draw, and the consumer of the `+0x70` colour record |
+| Does `VisualOpacity` reach the cell colour? | Yes. Context slot 17 takes it as the first of four floats (tool record `+0x70`). The scene side stores it as the alpha of the element's local colour, and the product of that colour with the parent colours is the state colour of the cell (see [Opacity inputs](#opacity-inputs)) |
+| What stays unknown? | The placement arithmetic for the nine cells of a control frame, the filter modes of the UI samplers and the blend mode of the NpcSay draw |
 
 ## Input and method
 
@@ -146,9 +146,10 @@ OBSERVED. `0x00936DB0`, shared by Label and Window, reads the pointer at
 control `+0x310`, which the setter `0x00938080` stores for the
 property `Background` (info object `0x013591D8`, name literal `0x0106B988`,
 registered at `0x00F22610`). When the first component of that brush differs from
-0.0 it calls context slot 18 with four floats (`0x00936DB0` listing in the
-verifier). It draws no skin. The form sets no `Background`, so this path stays
-quiet for the NpcSay controls.
+-20000000.0 (the double at `0x00FA2EE0`) it calls context slot 18 with four
+floats (`0x00936DB0` listing in the verifier). It draws no skin. The constructor
+fills the default brush with the same value (`0x00938E58..0x00938E8D`) and the
+form sets no `Background`, so this path stays quiet for the NpcSay controls.
 
 OBSERVED. `Image` `0x009B9A60` builds two rectangles from its size and source
 rectangle properties, a colour of four floats loaded with `fld1`, and calls
@@ -165,9 +166,9 @@ bytes). `DrawImage` stores two resource ids at `+4` and `+8`, a flag dword at
 `+0xC`, two rectangles of four floats at `+0x10` and `+0x20`, and a colour of
 four floats at `+0x30` that the builder fills with 1.0, 1.0, 1.0 and the sixth
 argument of the context call. Slot 1 of each command vtable takes the draw state
-record and returns the command size, and slot 2 returns the size alone. A
-consumer that steps through the buffer by those sizes is INFERRED, and its loop
-was not located.
+record and returns the command size, and slot 2 returns the size alone. The
+scene side loop `0x008CE530` calls slot 1 and advances by the returned size
+([draw pass](sqwt-draw-commands.md#draw-pass)).
 
 | Command | Vtable | Slot 1 | Size |
 |---|---|---|---|
@@ -184,10 +185,15 @@ sends the 16 bytes at tool `+0x70` through `0x0054B0D0` with index 0, then tests
 bit `0x10` and sends the 16 bytes at tool `+0x90` with index 1. `0x0054B0D0`
 adds `0x15` to the index (`0x0054B11F`) and hands the result and the payload to
 the scene packet builder `0x004EC080`, so the two blocks travel as scene
-packets `0x15` and `0x16`. INFERRED. The `DrawImage` state colour at `+0x90` is
-the receiving copy of the `+0x90` block, because the offsets match. The scene
-packet handlers were not traced, so the state side of that link is not
-confirmed.
+packets `0x15` and `0x16`. They arrive as window context operations 0 and 1.
+Operation 0 (`0x008CC2A0`) stores the `+0x70` block as the local colour, with
+the first float as alpha at context `+0x11C`. Operation 1 (`0x008CECDF`) takes
+the `+0x90` block as the solid background colour.
+
+OBSERVED. The `DrawImage` state colour at state `+0x90` is the context colour at
+`+0x100`, copied before each command (`0x008CE734..0x008CE755`). That is the
+local colour times the parent's, component by component. It comes from the tool
+`+0x70` block. The equal offset of the tool `+0x90` block is a coincidence.
 
 OBSERVED. `DrawImage` executor `0x00696740` resolves the texture from the first
 id and falls back to the second (`0x00696746..0x00696777`). With the flag dword
@@ -334,17 +340,19 @@ context is a `DrawingToolContext`, because the element virtual `+0x54`
 (`0x0093EF90`) calls slot 1 of the global object `0x0135C2AC`, and the vtable at
 `0x00FA2D8C` holds `0x005522D0` in slot 1, the routine that constructs the
 `DrawingToolContext`. The dynamic type of the global was not read. The same builder never calls
-slot 18, so the `+0x90` record that `DrawImage` multiplies comes only from a
-`Background` brush (`0x00936DB0`, which the NpcSay form does not set).
+slot 18. The solid background colour comes from a `Background` brush
+(`0x00936DB0`), which the NpcSay form does not set.
 
-UNKNOWN. What consumes the scene packet `0x15` block (tool `+0x70`, opacity and
-three colour scales) on the render side, and the initial value of the `+0x90`
-state colour. The reading that the window opacity multiplies every cell colour,
-as it multiplies text, is therefore UNKNOWN rather than inferred: the only
-multiplier in `DrawImage` is the `+0x90` colour, and by offset the opacity
-travels in the other record. The template fade (a `VisualOpacity` fade is what
-makes a window appear) argues that a window with opacity 0 shows nothing, which
-is INFERRED from the template alone.
+OBSERVED. On that context the opacity and the three colour scales are the local
+colour of the element. The draw pass multiplies it by the parent's effective
+colour, passes the product to the background renderers and to the commands, and
+skips both when the product alpha is not above 0 (`0x008CEA01`, `0x008CEB03`).
+The local and effective colours start at 1.0 (`0x008CE340..0x008CE380`). The
+[draw pass](sqwt-draw-commands.md#draw-pass) owns these steps, and the
+[skin quad](sqwt-keyframe-target-binding.md#observed-effective-opacity-at-the-selected-skin-quad)
+section follows the product to a skin vertex. INFERRED. The window opacity
+therefore scales every cell of the panel, and at opacity 0 the panel is not
+drawn.
 
 ## What a client has to do
 
@@ -352,11 +360,10 @@ OBSERVED unless marked.
 
 1. Draw each of the nine cells as a textured quad from the skin texture, with
    the cell rectangle as the source and the placed rectangle as the target.
-2. Use the colour (state colour times command colour) as the vertex colour. The
-   command colour the `Image` control passes is (1, 1, 1, 1). The default state
-   colour was not read. A client that keeps it at white matches the observed
-   multiplication, and whether the window opacity also scales the cell is
-   UNKNOWN (see Opacity inputs).
+2. Use the effective colour of the element as the vertex colour. It is white
+   times the Visual opacity and colour scales of the element and of each parent
+   (see [Opacity inputs](#opacity-inputs)). An `Image` command multiplies it by
+   its own colour (1, 1, 1, 1).
 3. Output texel times vertex colour, in all four channels, with the texture
    treated as straight (not premultiplied) alpha. The body texels are black
    with the alpha in the texture, so no tint or colour constant is needed.
@@ -370,37 +377,31 @@ OBSERVED unless marked.
 6. Place the corner cells at their texel size and let the middle row and column
    take the rest (INFERRED from the feather width). For the 620 by 106 label
    that is columns of 64, 492 and 64, and rows of 32, 42 and 32.
-7. Draw the panel under its content. The label frame has to be drawn before the
-   `LogControl` text inside it. The retail order is UNKNOWN, because the element
-   render loop `0x0093AEE0` visits a list whose order was not traced.
+7. Draw the panel under its content. A context draws its own background
+   renderers, then its own commands, then its children
+   ([draw pass](sqwt-draw-commands.md#draw-pass)). INFERRED. The label frame is
+   therefore drawn before the `LogControl` text inside it. The order of the
+   element list that `0x0093AEE0` visits does not matter.
 8. INFERRED. Apply the window opacity to the panel the same way as to the text.
    If the window opacity is still 0 when the text is drawn, a client that scales
    the text by its own alpha and the panel by the window opacity shows text and
    no panel. Retail sets the opacity to 0 on `Shown` and to 1 on `NpcSayStart`
-   (OBSERVED in the template). That retail itself hides the panel at opacity 0
-   is not established.
+   (OBSERVED in the template).
 
 ## Open items
 
-- The routine that places the cells of a control frame. `0x00936DB0` draws no
-  skin. The parsed cell record (stride `0x14`), the style lookup `0x00933E70`
-  (seven condition slots, in the order recorded in
-  [TabControl, ScrollViewer and TextBox parts](sqwt-tab-scroll-text-parts.md))
-  and the skin set lookup `0x009A0BF0` were found, but no reader of the cell
-  mode that ends in a draw call. The window renderer family around
-  `0x008E0000` resolves style, part and skin by name (`0x008E2A50` calls
-  `0x00934210`) and calls the same quad primitive. Whether it draws the frame of
-  a Sqwt control is UNKNOWN.
-- Whether `SkinBorderThickness="6"` and `SkinMargin` change the drawn rectangle.
-  `0x008E13A0` and `0x008E1540` widen a rectangle by four floats of the skin
-  record, and which record field they read was not matched to the attributes.
+- The placement arithmetic of the 3 by 3 cells. `0x00936DB0` draws no skin.
+  `RenderSkin` draws the frame of a Sqwt control through `0x008E20F0`, as the
+  [button frame page](sqwt-number-input-button-frames.md) records for one cell.
+  Its 3 by 3 arm calls `0x008E0330` at `0x008E23AC`, which was not read.
+- Whether `SkinBorderThickness="6"` changes the drawn rectangle. The four floats
+  by which `0x008E13A0` and `0x008E1540` widen a rectangle are the
+  [`HitMargin`](sqwt-textblock-padding.md). The button frame page covers
+  `HitMargin` and `SkinMargin`.
 - The filter and mip states of the UI samplers.
 - Whether the projection built for modes 0 to 3 in `0x00CA2FD0` carries a
   half-pixel offset. It adds the quadword constant `0x00FC1060` (0.25 as a
   double) divided by the target size, and the quad routine itself adds none.
-- The render-side consumer of the scene packet `0x15` block (the Visual opacity
-  and colour scales) and the initial value of the `+0x90` state colour, which
-  settle whether the opacity and the three colour properties scale the panel.
 - Which blend mode index (`0x0137649C`) the NpcSay draw runs under.
 
 ## Reproduction
@@ -420,8 +421,8 @@ to re-read the form, the style rows, the skin rectangles and the texture alpha.
 A client may implement these parts of the contract.
 
 - Treat the panel as nine textured quads of the body skin, black texels with
-  alpha 0 to 166, drawn with straight alpha blending and white vertex colour.
-  Scaling the vertex colour by the window opacity is INFERRED only.
+  alpha 0 to 166, drawn with straight alpha blending and a white vertex colour
+  scaled by the effective opacity.
 - INFERRED. Blend in the encoded space. On an sRGB surface use a non-sRGB view
   for the UI pass.
 - INFERRED. Keep corner cells at texel size and stretch the middle row and
@@ -432,7 +433,5 @@ A client may implement these parts of the contract.
 - Do not add a window transparency setting. The NpcSay widget has none.
 
 These stay CALIBRATION until traced: the cell placement rule (including native
-size corners), the draw order of the label frame and its text, the sampler
-filters, the effect of the opacity and the three colour properties on the
-panel, the blend mode of the NpcSay draw, and the drawn rectangle when
-`SkinBorderThickness` or `SkinMargin` is set.
+size corners), the sampler filters, the blend mode of the NpcSay draw, and the
+drawn rectangle when `SkinBorderThickness` is set.

@@ -2686,7 +2686,7 @@
    "kind": "dispatcher",
    "evidence_class": "dispatcher-table-derived",
    "producer": "tools/extract_opcode_dispatch.py for the byte-table cases and direct disassembly for the compare and subtract branches",
-   "observation": "The ChatProtoDown callback dispatcher accepts opcodes 0x0001 through 0x0190 and has eight non-default cases. A compare against 0x00c8 and a subtract chain map opcodes 0x0001, 0x0002, 0x0064, and 0x00c8 to callback-interface vtable slots 2, 3, 4, and 5. Above 0x00c8 the opcode minus 0x00c9 indexes a 200-byte table at 0x00e40734 and a four-entry dword table at 0x00e40720, which map opcodes 0x00c9, 0x00ca, 0x00cb, and 0x0190 to slots 6 through 9.",
+   "observation": "The ChatProtoDown callback dispatcher accepts opcodes 0x0001 through 0x0190 and has eight non-default cases. A compare against 0x00c8 and a subtract chain map opcodes 0x0001, 0x0002, 0x0064, and 0x00c8 to callback-interface vtable slots 2, 3, 4, and 5. Above 0x00c8 the opcode minus 0x00c9 indexes a 200-byte table at 0x00e40734 and a five-entry dword table at 0x00e40720 (four cases and the default 0x00e4071c), which map opcodes 0x00c9, 0x00ca, 0x00cb, and 0x0190 to slots 6 through 9.",
    "supported_imported_fields": [],
    "confidence": "direct dispatcher-table enumeration",
    "ambiguity": "The eight cases are bounded to this Down dispatcher and do not establish payload layouts or the complete bidirectional chat opcode space. The slot stubs are no-op returns, so the cases fix opcode-to-slot assignment only and not handling.",
