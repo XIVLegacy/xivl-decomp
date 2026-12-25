@@ -112,6 +112,10 @@ bytes (`0x00775C6F..0x00775CFF`): a byte of `0x82` or more followed by
 implementation is queued as a receiver. So the first stream that ends with
 `/_init` closes the direct route. Streams are never concatenated.
 
+INFERRED. The NullActorImpl replay at bind runs after the context insertion
+of the same actor and after activation
+([Replay at bind](actor-work-apply-gate.md#replay-at-bind)).
+
 ## Continuation key of an actor
 
 STATIC. The static object at `0x0134BB08` is built from the literal
@@ -154,7 +158,10 @@ resolves returns success and is destroyed.
 Status 2 has one source. `0x00762D20` sets U `+0xC7` when the second target
 string is `stateAtQuicklyForAll` (`0x00FD866C`), and `0x00773F10` then returns
 2 while `0x0077C440` finds an entry for U in the manager map at `+0x18`
-(`0x00773FF1..0x0077401E`). What fills that map was not traced.
+(`0x00773FF1..0x0077401E`). STATIC: the container is a set of u32 keys with
+one inserter, `0x00578390`, and the test also requires the dword at manager
+`+0x38` to be above 0
+([What fills and empties the set](actor-work-apply-gate.md#what-fills-and-empties-the-set)).
 
 ## Writer readiness
 
@@ -166,16 +173,21 @@ nonzero, else status 1.
 | Boolean, integers, float, string, individual index | `0x00D30C80` | The counter is nonzero |
 | Array and endian-adjusting arrays | `0x00D2FD90`, `0x00D31210`, `0x00D312D0`, `0x00D313B0` | The counter is nonzero and the buffered bytes reach the declared size at `+0x10` |
 | Actor | `0x00D2FE00` | The counter is nonzero and each referenced id that passes predicate `0x00CD80F0` resolves to an instance with `+0x7D` set |
-| ActorArray | `0x00D307D0` | The counter and declared-size tests above come first. The per-element part was not read |
+| ActorArray | `0x00D307D0` | The counter and declared-size tests above come first. Then one child Actor writer per 4 bytes of declared size must be ready ([ActorArray writer](actor-work-apply-gate.md#actorarray-writer)) |
 | ArrayPartial, shared-work wrapper | `0x00D2FDC0`, `0x00CFECF0` | The inner writer's answer |
+
+STATIC. Predicate `0x00CD80F0` is true for a key whose bits 20 to 23 are
+`0xF` and whose value masked with `0xF0F00000` equals the value stored for
+that group ([Predicate 0x00CD80F0](actor-work-apply-gate.md#predicate-0x00cd80f0)).
 
 ## Paged arrays
 
 STATIC. The array apply `0x00D30640` compares the declared size with the dword
 94 at `0x0110E1A4` (`0x00D30646`). This is the apply of SyncWriterArray. The
 ArrayPartial apply `0x00D30A70` makes the marker step below at every declared
-size. Which property hashes reach the ArrayPartial writer, and its handling of
-an indexed bit window, were not traced.
+size. Its placement of an indexed window is STATIC in
+[ArrayPartial](sync-writer-classes.md#arraypartial). Which property hashes reach the
+ArrayPartial writer was not traced.
 
 - Below 94 it replaces the buffer with the record value.
 - From 94 up, the last value byte is a page marker. `0x00758B60` (slot 1 of the
@@ -213,11 +225,6 @@ and `charaWork.battleSave.skillLevelCap` (`0x0AD1CE80`) under
 
 ## Not established
 
-- What fills the manager map at `+0x18` that holds back
-  `stateAtQuicklyForAll`.
-- The meaning of predicate `0x00CD80F0` and the element test of ActorArray.
-- The order of the NullActorImpl replay at bind against the context insertion
-  of the same actor.
 - A runtime observation of a blocked queue or a dropped record.
 
 ## Reproduction

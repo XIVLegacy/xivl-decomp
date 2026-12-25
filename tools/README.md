@@ -189,6 +189,14 @@ be distinguished from a complete export by the catalog alone. It does not requir
 Ghidra to have created a function at every target, because function creation
 varies with analysis state and can truncate valid tables.
 
+Known limit: a data cell after the last slot is listed as a slot when its
+bytes form an address inside an executable block. Where no function starts at
+that address the row has an empty `fn_name`, so check the cell bytes of such a
+row before treating it as a slot. Slots 30 and 31 of the
+`NestingInformation` vtable at RVA `0xd0f974` are such rows. Their cells hold
+the string bytes `_X_` and `[*]`, and the table ends at slot 29
+([Tables and slots](../docs/script/work-type-descriptors.md#tables-and-slots)).
+
 ## Importers and derived catalogs
 
 | Tool | Purpose | Required inputs |
