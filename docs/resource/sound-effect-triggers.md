@@ -913,15 +913,17 @@ enumerated.
 STATIC. `0x007969D0(kind)`, thiscall with ECX the object at actor `+0xE0C`:
 
 - returns at once unless `0x0091A1B0` answers nonzero and `0x00919D30`
-  answers zero (`0x00796A0D..0x00796A21`). Neither predicate was read.
+  answers zero (`0x00796A0D..0x00796A21`). See the
+  [popup entry gate](../script/popup-entry-gate.md#the-gate).
 - keeps one widget per kind in the dword at `this+0x10+4*kind`. A null slot
   allocates `0x48` bytes through `0x009D1B35`, constructs them through
   `0x0096E4D0`, stores the result and registers it through `0x0096B3C0`
   with the dword at `[0x0134C910]+4` (`0x00796A38..0x00796A7C`).
-- on that first creation only, passes the element name `EID_NAME`
-  (`0x00FE211C`) and the vector `(0, y, 0, 1.0)` to `0x0054AF00`, with `y`
-  the float -0.15 at `0x00FE22D0` for kind 0 and 0.15 at `0x00FE22CC` for
-  any other kind, and 1.0 the float at `0x00F54F70`
+- on that first creation only, takes the element name `EID_NAME` (`0x00FE211C`),
+  replaces it with a nonempty `StringData.Value0` of the root Window
+  (`0x00796B43..0x00796B61`), and passes the name and the vector
+  `(0, y, 0, 1.0)` to `0x0054AF00`, with `y` the float -0.15 at `0x00FE22D0` for kind 0 and
+  0.15 at `0x00FE22CC` for any other kind, and 1.0 the float at `0x00F54F70`
   (`0x00796AFF..0x00796BB3`).
 - then raises a command on the widget by its UTF-16 name:
   `RankUpAnime.Popup` (`0x00FE2128`) for kind 0, `LevelUpAnime.Popup`
@@ -961,10 +963,11 @@ decoded with `xivl extract-resource`:
 
 INFERRED. Message `0x8475` raises kind 0 and so plays the `@10502` Label
 with the tinted sparkle, and message `0x846E` raises kind 1, the `@10501`
-Label. The widget is attached once, by `0x0054AF00`, at an element named
-`EID_NAME` with a vertical offset of -0.15 or 0.15. The meaning of the
-other arguments of `0x0054AF00`, the role of the form's `EID_BODY_DYN`, the
-two gates and the text of `@10501` and `@10502` are not established here.
+Label. The widget is attached once, by `0x0054AF00`, at the element
+`EID_BODY_DYN` that the form declares, with a vertical offset of -0.15 or 0.15.
+The [attach helper](../script/popup-entry-gate.md#attach-helper-0x0054af00)
+section gives the other arguments. The text of `@10501` and `@10502` is not
+established here.
 
 ## Reachability
 
@@ -1296,7 +1299,6 @@ A reimplementation of the UI sound path may rely on the following.
 - The order of the first command 0x20 against the Voice window, and the stop
   effect of module slots 7 and 6.
 - The record kinds, opcodes and capture frequency behind the message sounds, and the sources of the drain filter flag and selector.
-- The two gates of `0x007969D0`, the argument roles of `0x0054AF00` and the
-  default value from `0x004055D0`.
+- The default value from `0x004055D0`.
 - Module slot 4 callers that hold their own request object, beyond the module
   getter census and an immediate scan.

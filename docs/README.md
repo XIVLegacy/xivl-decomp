@@ -216,6 +216,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [_onUpdateMember fire sites](event/on-update-member-fire-sites.md)
+- [Group shared work table names and client-only tables](event/group-client-save-and-temp-tables.md)
+- [Cutscene cancel callbacks and event admission teardown](event/cutscene-cancel-fire-and-admission-teardown.md)
 - [Order receiver retry timing and order type 4](event/order-retry-timing-and-order-type-4.md)
 - [Event type to executor class selection](event/event-type-executor-classes.md)
 - [Event condition binding state](event/event-condition-binding-state.md)
@@ -335,6 +337,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
 - [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
 - [Lua parameter and item list packers](net/lua-parameter-packers.md)
+- [Target state inputs and decide-time senders](net/target-state-inputs.md)
+- [Hamlet result receivers: opcode binding and row labels](net/hamlet-result-opcode-binding.md)
 - [Actor receiver overrides with their own opcode switches](net/actor-receiver-override-switches.md)
 - [s2c 0x0176 and 0x0190 lookup entry](net/s2c-0176-0190-lookup-entry.md)
 - [NetworkModule accessor and request sender gate 0x004D7460](net/request-sender-gate.md)
@@ -665,6 +669,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt pad help, language and PSN custom controls](resource/sqwt-custom-icon-controls.md) -
   How IntData.Value0 becomes an icon ID, how values accumulate, and why the
   PSN labels stay hidden.
+- [User data files: macros, creation saves and their encoding](resource/user-data-files.md) -
+  The `mcr0` macro stream, the `.cmb` name rules and field map, SimpleString
+  and ShuffleString rules, bad file behaviour and what reaches the server.
+- [User and system config store files](resource/user-config-store-files.md) -
+  Directories, startup and login order, encoding, parser and serializer rules,
+  missing and damaged file handling, save triggers and write method of
+  config.sys, game, ui and the .cmb slots.
+- [Log module page store, log files and the UI string table](resource/log-module-page-store.md) -
+  LogModule ring of 20 pages of 60 lines, read and eviction rules, the
+  `log/%08x.log` file format and its loss cases, and the RaptureStringTable
+  pending text queues.
+- [Text macro encoder and placeholder replacement](resource/text-macro-encoder.md) -
+  Tag registry, grammar, operand and integer encoding, errors and callers of
+  the tag notation compiler, and the replacement rules of
+  `_replaceMacroCodeString`.
 - [Font backend selection](resource/font-backend-selection.md) -
   BitmapFont or OsFont choice, FontSize scaling, `@N` sizes and missing
   glyphs.
@@ -791,6 +810,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler clip class census](resource/cut-scheduler-clip-class-census.md)
 - [Rapture battle and look-at clips](resource/rapture-battle-and-look-at-clips.md)
 - [Cutscene runtime owners and listeners](resource/cutscene-runtime-owners.md)
+- [Cut Plugins render clips](resource/cut-plugins-render-clips.md)
+- [Cut Plugins physics, wind, sound and culling clips](resource/cut-plugins-physics-sound-clips.md)
 - [Cut Plugins script-facing clips](resource/cut-plugins-script-clips.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
 - [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
@@ -985,6 +1006,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [Screenshot capture route](input/screenshot-capture-route.md) -
   Native key codes, element request state, actor file write, chat line and the
   unproved links.
+- [User macro runner](input/user-macro-runner.md) -
+  How the shipped `MacroCommand.fire` script starts, steps, spaces, waits and
+  stops a user macro, and why the native macro module only stores text.
+- [RaptureCommands without a visible effect](input/rapture-ui-commands.md) -
+  Descriptors, raisers and handlers of FocusLogWindow, BattleAlt, ShowForm,
+  ChainTimerStart, TPSCameraMemorize, the target Hide and Close families and
+  the names nothing handles.
+- [Text input services and the IME path](input/text-input-services.md) -
+  TextService slots, the TSF or IMM32 candidate source, IME window messages,
+  composition in the TextBox, per-control enabling, the candidate window and
+  the inert software keyboard.
+- [Debug windows, debug callbacks and shell commands](input/debug-windows-and-shell-commands.md) -
+  Which developer surfaces retail can reach: element types 16 to 19, the empty
+  shell command container, `_onDebugInput`, `_onCutScenePreview` and the `//`
+  chat commands behind the GM rank.
 - [Widget command admission and completion](script/widget-command-completion.md)
 - [Widget native property entry](script/widget-property-entry.md)
 - [Materia command callback boundary](script/materia-command-dispatch.md)
@@ -993,6 +1029,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fire contracts of state callbacks](script/state-callback-fire-contracts.md)
 - [_restrictYieldFunction and thread yield restriction](script/restrict-yield-function.md)
 - [Native argument failure routes](script/native-argument-failure-routes.md)
+- [Work descriptor residual slots: dump, swap, alternate store and member walk](script/work-descriptor-residual-slots.md)
+- [Waiting callback dispatcher, thread types and cancel checker](script/waiting-dispatcher-and-thread-types.md)
+- [Lua stack operator table and return marshalling](script/stack-operator-table.md)
+- [Lua error raise helpers and ErrorHandler slot survey](script/lua-error-raise-and-handler-slots.md)
+- [CharaBase presentation natives](script/chara-presentation-natives.md)
+- [Actor placement and scheduler target natives](script/actor-placement-natives.md)
 - [Yielding text lookup and its resume path](script/yielding-text-lookup.md)
 - [Command admission records](script/command-admission-records.md)
 - [PlayerBase leftover natives](script/player-leftover-natives.md)
@@ -1091,6 +1133,11 @@ Each finding records its evidence and the limits of what it establishes.
   name search and parent link rules.
 - [Character popup entry gate and attachment](script/popup-entry-gate.md) -
   The desktop and shutdown test, the element name rule, colours and number.
+- [Chat display type map: colour, layout and tabs](script/chat-display-type-map.md) -
+  Complete map from the 16-bit display type of a log line to its text row,
+  colour slot or literal colour, layout and default tabs, with types that have
+  no row, type 0x1D, the unread per-type queues, the received-name completion
+  byte 0x0132F818 and text id 0x0E98.
 
 ## Type notes
 

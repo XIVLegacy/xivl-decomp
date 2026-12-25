@@ -3,7 +3,8 @@
 The retail skeleton consumer establishes a 176-byte record stride, three
 string indices, and four hierarchy indices for an explicitly selected
 little-endian `SEDBSKL ` block. This finding is limited to one identified
-resource and the native equations below. Transform contents remain opaque.
+resource and the native equations below. The transform fields are on
+[skeleton record fields](skeleton-record-and-cib-blocks.md#record-fields).
 
 ## Inputs and method
 
@@ -198,10 +199,8 @@ and parent-to-child-chain equality independently of a future parser.
 
 This finding does not establish other scalar versions, multiple SKL
 entries, the conversion path, header flags, directory semantics beyond the
-native equations, native outer selection, or runtime lifetime. Unresolved
-transform contents include translation, rotation representation and order,
-scale, matrix layout, inverse bind data, coordinate space, handedness, and
-units. Mesh skin palettes, weights, joint selection, MTB channels, actions,
+native equations, native outer selection, or runtime lifetime. Coordinate space,
+handedness and units remain unresolved. Mesh skin palettes, weights, joint selection, MTB channels, actions,
 timing, frame rate, interpolation, defaults, and live rendering parity
 remain unresolved. No bind skeleton rendering, animation, skinning, or
 full skeleton-format support follows from this bounded framing.

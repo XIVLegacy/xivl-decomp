@@ -143,9 +143,11 @@ section at a time (V).
   present slot and an enable slot. The volumetric light section also tests
   mask `0x02` of the record byte at `+0x0C` (`0x00A7411D`).
 - Cut: `RaptureCutPostEffectListener` (vtable `0x00FBE974`) has one slot per
-  section. They are Glare 11 `0x0063EBE0`, depth of field 13 `0x0063EC70`,
+  section. They are Latitude 9 `0x0063EB90`, Glare 11 `0x0063EBE0`, depth of field 13 `0x0063EC70`,
   colour correction 15 `0x0063ED00`, blur 17 `0x0063EDB0`, volumetric light 21
-  `0x0063EE90`, LUT 23 `0x0063EF00` and plane 28 `0x0063F000`.
+  `0x0063EE90`, LUT 23 `0x0063EF00`, Fog 25 `0x0063EF70` and plane 28
+  `0x0063F000`. The clips that call them are on
+  [Cut Plugins render clips](cut-plugins-render-clips.md#listener-sections).
 - The untraced writers of `+0x30` are `0x00D67403`, `0x00D67842` and
   `0x00D679B0`.
 
@@ -421,5 +423,6 @@ The byte `+0x34` search covered `0x00C4BF00..0x00C4DB00` and
 - The class of the object in `0x0136A2C8` and its alternative branch at
   `0x00A57FF6`, which can also open the chain gate.
 - Units and names of the unlabelled volumetric light fields.
-- Which shipped weather and cut files enable each section.
+- Which shipped weather files enable each section. The cut clip counts are under
+  [installed use](cut-plugins-render-clips.md#installed-use).
 - Live rendering results.

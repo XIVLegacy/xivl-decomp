@@ -10,7 +10,7 @@ that supplies BitmapFont raw scalar `R`. The observed wrapper changes exactly
 This conclusion requires an admitted property copy, new-object cache misses,
 successful allocations, the constructor-selected interface and module tables,
 and the bitmap branch. It does not establish a global configuration setting,
-legal selector domain, default, font asset identity, or live rendering result.
+legal selector domain, font asset identity, or live rendering result.
 
 ## Input and method
 
@@ -56,8 +56,9 @@ value to `FUN_009BD240`, with receiver `C+0x2D8`. The property constructor
 loads its fifth explicit argument at `0x009BD240`, retains its full dword
 at receiver offset zero at `0x009BD260`, and obtains its descriptor from
 the fourth explicit argument at `0x009BD25C`. This establishes the named
-descriptor's construction association with `C+0x2D8`. It does not establish
-a default or an exhaustive writer set.
+descriptor's construction association with `C+0x2D8`. The value argument is
+EBX, pushed at `0x00938D56` and zeroed at `0x00938CB3`, so the constructor
+default is 0. This does not establish an exhaustive writer set.
 
 ## CT-02: Selected callback and unsigned byte pair
 
@@ -147,13 +148,16 @@ The resulting index selects the pointer table addressed by `M+0x1C` at
 the source-table load in this bounded window.
 
 If the selected pointer is missing and global `0x0137603C` is nonzero,
-`0x00C96E17..0x00C96E20` pass the selected raw source-table dword to
-that object's virtual offset 4. Its identity and result semantics remain
-unresolved. If that global is zero, the successful allocation branch at
-`0x00C96E3E..0x00C96E4C` loads the selected source-table raw dword and
-passes it as the first explicit
-argument to `FUN_00CA6290` and zero-extended byte `M+0x10` as the second.
-The raw dword is neither narrowed nor assigned an asset-ID meaning here.
+`0x00C96E17..0x00C96E20` pass the selected raw source-table dword to that
+object's virtual offset 4. The only other direct reference to that global
+stores zero at `0x004E93E7`, so no producer of the object was found. The
+[container
+table](font-backend-selection.md#bitmap-backend-fonttype-to-container) section
+gives the candidate class and the limits. If that global is zero, the
+successful allocation branch at `0x00C96E3E..0x00C96E4C` loads the selected
+source-table raw dword and passes it as the first explicit argument to
+`FUN_00CA6290` and zero-extended byte `M+0x10` as the second. The raw dword is
+neither narrowed nor assigned an asset-ID meaning here.
 
 `FUN_00CA6290` installs callback table `0x0110B834` at `F+8` at
 `0x00CA62E5`. Its locator `0x0119C9DC` has complete-object offset 8,
@@ -186,9 +190,9 @@ index claim. The file-backed initializer supplies both.
 ## Remaining gaps
 
 `FontType` names this Control descriptor. It does not establish a global
-configuration bridge, FontStyle relationship, numeric family, units, default,
-legal range, source-table dword meaning, original resource identity, or
-asset-ID join. External markup and configuration parsers, untraced callers,
-alternate callbacks and module paths, runtime table replacement, exhaustive
-writers, allocation failures, malformed input, successful resource creation,
-and live raster output remain unresolved.
+configuration bridge, FontStyle relationship, numeric family, units, legal
+range, source-table dword meaning, original resource identity, or asset-ID
+join. External markup and configuration parsers, untraced callers, alternate
+callbacks and module paths, runtime table replacement, exhaustive writers,
+allocation failures, malformed input, successful resource creation, and live
+raster output remain unresolved.

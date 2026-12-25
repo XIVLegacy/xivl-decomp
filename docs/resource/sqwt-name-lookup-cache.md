@@ -152,10 +152,10 @@ as the removal of a child form, after which every cached name is dropped, is
 
 The only direct caller of `0x0053A630` is `0x0075B945` in `0x0075B930`, and the
 only direct caller of `0x0075B930` is `0x006EBDE4` in `0x006EBD90` (`STATIC`).
-`0x007384F7` in `0x007384C0` loads `0x006EBD90` as a function pointer, and the
-same routine builds a Sqwt string from `_removeItem` (`0x00FD6F74`) at
-`0x007385A9` (`STATIC`). That `0x006EBD90` is a Lua native is `INFERRED`, and
-whether `_removeItem` is its script name is `UNKNOWN`.
+The `WidgetBase` registrar `0x007384C0` loads `0x006EBD90` (`0x007384F7`) and
+installs it under the name `_removeItem` (`0x00FD6F74`) at
+`0x007385A9..0x007385D9` (`STATIC`). The native is described under
+[`_removeItem`](../script/desktop-widget-container-natives.md#_removeitem).
 
 ## Callers
 
@@ -300,8 +300,7 @@ window](#second-log-window).
   local binding, and the `TargetName` scope of a template trigger.
 - The writer of the dword at `0x01356B8C`.
 - The roles of the lookup callers other than the setter.
-- The script name, if any, of the native `0x006EBD90`, and what `0x0093CC70`
-  does in the clear.
+- What `0x0093CC70` does in the clear.
 - The ordering of `_onInit` against `updateLogTransparency` at run time. The
   scripts show the order inside each function, not when `_createActor` resumes.
 

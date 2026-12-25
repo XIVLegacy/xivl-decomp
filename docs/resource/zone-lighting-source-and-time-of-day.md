@@ -516,7 +516,9 @@ takes the key at or before it and the next key from the map at clip `+0x5C`,
 and stores `(frame - k0) / (k1 - k0)` as a float at `+0x3C`. It stores the
 objects of the two keys at `+0x44` and `+0x48`. The ratio is linear and steps
 once per frame, 10010 ticks by default. When the search for the next key
-passes the last key it restarts at key 0 (`0x00A13999`). I: the keys 0 to 210
+passes the last key it restarts at key 0 (`0x00A13999`). The begin method
+`0x00A12E80` also adds the first key again one cycle later, see
+[base classes without a key](cut-plugins-render-clips.md#base-classes-without-a-key). I: the keys 0 to 210
 with frames 0 to 240 per day are tenths of an Eorzea hour, and the wrap span
 after key 210 is invisible because key 210 and key 0 name the same cube. The
 reader of `+0x3C`, `+0x44` and `+0x48` was not traced.

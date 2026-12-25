@@ -222,7 +222,7 @@ The count starts at 0, so a new actor stays hidden until a query returns above
 | Targeting, click pick, hover | The gate posts record `0x56` with the slot 43 answer and the element stores it at `+0x91`. The [candidate tests](../net/target-cycle-and-pick.md#visible-byte) reject a hidden actor | STATIC |
 | Action, voice and footstep sounds | `0x0065B1A0` and `0x0065B1E0` pass only when the byte ignoring bit `0x08` is 0, the actor is at container `+0xD0`, or `0x007A40C0` answers true. An occluded actor still sounds. See [chara action sound](../resource/chara-action-sound-clip.md#actor-entry-0x0065b1e0) | STATIC |
 | Weapons | Hidden with the owner | STATIC |
-| Nameplate | The direct callers of the `+0x91` getter `0x004D67A0` are the three targeting walks. Inline reads elsewhere were not enumerated. Whether the plate is drawn is UNPROVED | UNPROVED |
+| Nameplate | Not drawn. The draw walk `0x007CDEC0` returns when slot 43 is false, before it visits the child list that holds the plate. See [the plate as a child](nameplate-range-and-overlap.md#plate-as-a-child-of-the-character) | STATIC |
 | Collision and movement | A byte scan of `0x007A0000..0x007C0000` for a vtable load at `+0xAC` and a byte compare at `+0xE8` found no visibility read. Other ranges and computed reads were not searched | NOT FOUND |
 
 ## Removal
@@ -261,7 +261,7 @@ not visibility.
   unit in a running client.
 - The callers of CharaActor slot 89.
 - Byte `+0x164` value 3 in the camera routine.
-- Nameplate drawing and actor collision for hidden actors.
+- Actor collision for hidden actors.
 
 ## Reproduction
 
