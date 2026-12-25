@@ -255,6 +255,12 @@ The phase is separate from lobby row 13101, which asks for a relaunch after a
 - Whether anything sets `gamemode` to 4, and which program ran this mode.
 - The values of the three variable phase requests.
 - The writer and reader of the `<version file>.updating` marker that resumes
-  an interrupted apply (`0x00876360`, `0x00876420`, `0x00876640`).
+  an interrupted apply (`0x00876360`, `0x00876420`, `0x00876640`). The
+  marker handling in `ffxivupdater.exe` is in
+  [updater-apply-steps.md](../resource/updater-apply-steps.md).
 - The signature format and key, and the request headers WinHTTP adds.
 - What a 54996 server returned on retail. No capture was read.
+
+The `ffxivboot.exe` copy of this check, which sets `gamemode` to 4 and holds
+the signature key, is described in
+[boot-version-check-and-patch-list.md](boot-version-check-and-patch-list.md).
