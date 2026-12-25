@@ -243,7 +243,9 @@ and the flags word is zero in all 5,042 sets. The texture reference arrays hold 
 (156 models), 1 (4,404), 2 (385) or 3 (48) entries, all named with the tag `xetv`.
 The model chunk carries the file magic `vfxm` at its `+0x04` in its dword form
 `mxfv` in 4,948 models and as the bytes `vfxm` in 45, and the instance chunk
-carries `vins` the same way. The animation chunk carries `vfxa` the same way. The
+carries `vins` the same way. The four installed
+[animation chunks](vfx-qix-remainder-and-movie-player.md#model-animation-records)
+carry `vfxa` in the dword form `axfv`. The
 selected legacy version-2.2 geometry and material framing is described in
 [Legacy VFX model geometry](vfx-legacy-model-geometry.md). The
 [modern geometry field dictionary](vfx-modern-model-geometry.md) records the

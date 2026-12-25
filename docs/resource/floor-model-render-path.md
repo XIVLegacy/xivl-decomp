@@ -318,8 +318,8 @@ and the invalid-vector call to `0x009D22B4` remain opaque; a live ECX=C at
 an indirect call does not establish the target's implicit-register contract.
 No actual typed C+0x24 reader was identified in these selected paths.
 This bounded result supplies no units and excludes neither other aliases
-nor readers elsewhere. The missing edge is still an attributable consumer
-of the stored field, rather than the component-to-tag ownership link alone.
+nor readers elsewhere. `0x00C44567` reads component `+0x24` in the
+[MeshDrawTag route](wrb-model-chunk-readers.md#mins-head-fields).
 
 ### MINS HEAD byte list
 
@@ -386,7 +386,8 @@ lifetime conditions. The [connected constructor](model-lightset-source.md)
 supplies a conditional producer of native LightSets for that array. Actual
 current population, source/member identity and successful nonnull allocation
 remain separate conditions. Neither these stores nor their adjacency to
-C+0x24 identify that field's consumer.
+C+0x24 identify that field's consumer, which is
+[a separate MeshDrawTag read](wrb-model-chunk-readers.md#mins-head-fields).
 
 The internal normal continuation covers
 `[0x00C5018F,0x00C5025E)`, 56 instructions/207 bytes. Its outgoing

@@ -94,7 +94,7 @@ Base accessors read the header words that every class shares.
 | ---: | --- | --- |
 | 5 | `0x00a21030` | `u8(D+2)`, the class ordinal |
 | 6 | `0x00a21060` | `u8(D+3)`, the actor ordinal |
-| 7 | `0x00a21070` | `u32(D+4)`, the start tick |
+| 7 | `0x00a21070` | `s32(D+4)`, the start tick |
 | 22 | `0x00a21190` | `s16(D+0x08)` |
 | 23 | `0x00a211a0` | `u8(D+0x0a)` |
 | 25, 27, 26 | `0x00a211b0`, `0x00a211d0`, `0x00a211f0` | bits 0, 1 and 2 of `u8(D+0x0b)` |

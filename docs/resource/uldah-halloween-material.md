@@ -531,7 +531,9 @@ AL equal to 1, it reloads the global and writes byte `+0x5C` to zero
 when that later pointer is nonzero. The two reads need not identify the
 same object across the virtual calls. The body returns the final global
 pointer in EAX, rather than retaining the virtual call's result as its
-return. These explicit writes do not establish a lock, manager type,
+return. The global holds the
+[ResourceAsyncManager](scene-resource-nodes-and-budgets.md#resourceasyncmanager),
+and the byte is its budget bypass flag. The writes do not establish a lock,
 cross-call state preservation or a parsed-container postcondition.
 The global null checks guard those byte writes; the supplied resource
 argument has no null guard before its primary-vtable read.

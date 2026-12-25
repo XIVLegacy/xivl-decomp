@@ -150,6 +150,10 @@ Notes:
   client is fully OO C++ (not C with a thin C++ veneer like older
   Square titles).
 
+The measured TLS directory, resource leaves and remaining data directories of
+`ffxivgame.exe` are in
+[PE resource and data directory census](pe-resource-and-directory-census.md).
+
 ## Where the binaries come from
 
 Supply the five executables from a legitimate retail installation and place

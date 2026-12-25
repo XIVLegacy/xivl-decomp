@@ -241,7 +241,9 @@ writers can act and which row results was not established.
 - The Winsock or operating system time limit for a pending connect or for
   unacknowledged data. A connect that the system fails before 120 s gives
   30002.
-- Behaviour of the `RUDP` and `RUDP2` socket kinds.
+- Wire behaviour of the `RUDP` and `RUDP2` socket kinds. Which socket each
+  kind opens, and an INFERRED reading of whether the kinds are reachable in a
+  retail launch, are on [socket-kind-selection.md](socket-kind-selection.md).
 - Any retail server cadence for type 7 records or for the pong `+0x04` word.
   No capture was examined for this page.
 

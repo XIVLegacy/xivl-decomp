@@ -427,10 +427,11 @@ byte field at offset `+0x5c`:
   float->int, MOVSS for floats, etc.), then sets `+0x5c=1` to mark
   the variant as "value populated". Different class entirely
   (some `Variant` / `Box` wrapper).
-- `FUN_00a42c90` (set+clear within 32 bytes) is a **scoped guard
-  / sync primitive**: sets `[global+0x5c]=1`, spins on
-  `vtable[6]()`, clears `[global+0x5c]=0`. Different class
-  (some sync object).
+- `FUN_00a42c90` (set+clear within 32 bytes) sets the budget
+  bypass flag of the
+  [ResourceAsyncManager](../resource/scene-resource-nodes-and-budgets.md#resourceasyncmanager),
+  repeats node `vtable[6]()` until it returns true, then clears the flag.
+  Different class.
 - Other scattered hits are class-private flag bytes for
   unrelated classes (`PixelShader::vftable` adjacency
   showed `[ESI+0x5c]` in a renderer constructor).
