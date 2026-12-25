@@ -321,6 +321,8 @@ Each finding records its evidence and the limits of what it establishes.
   0x01D0 to 0x01D6 payloads in both directions, senders, gates and window
   effects
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
+- [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
+- [Lua parameter and item list packers](net/lua-parameter-packers.md)
 - [Text fields on the wire](net/wire-text-encoding.md) - encoding, byte limits
   and malformed input handling for chat, name, group, recruitment, support desk
   and setup strings.
@@ -450,11 +452,14 @@ Each finding records its evidence and the limits of what it establishes.
 - [s2c 0x0190 persistent consumer](net/s2c-0190-persistent-consumer.md)
 - [s2c 0x0193 native state](net/s2c-0193-native-state.md)
 - [SyncWriter wire format](net/sync-writer.md)
+- [SyncWriter class remainder and stream writer slots](net/sync-writer-classes.md)
+- [Work ErrorMessage class and work-update fault handling](net/work-error-message.md)
 - [Actor work completion targets](net/actor-work-completion-targets.md)
 - [Actor work request queue and early update caching](net/work-request-queue.md)
 - [Actor work apply order and readiness](net/actor-work-apply-order.md) - Writer
   staging, work state, early-stream replay, the deferred updater queue and paged
   arrays
+- [Actor work apply gate: manager map and predicate](net/actor-work-apply-gate.md)
 - [Weather transition runtime](net/weather-transition-runtime.md)
 - [Three-city weather resource selection](net/city-weather-selection.md)
 - [Music packet control](net/music-control-runtime.md)
@@ -979,6 +984,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Work update callback consumers](script/work-update-callbacks.md)
 - [CharaBaseClass nameplate visibility requests](script/chara-nameplate-visibility.md)
 - [Native tag member handling](script/work-tag-handling.md)
+- [Work member type descriptors](script/work-type-descriptors.md)
 - [Work arrays of nesting members](script/work-nesting-arrays.md) -
   element capacity and layout, group control construction and `_onInit`, the
   holder release, the group name of text row 33626 and the element property
