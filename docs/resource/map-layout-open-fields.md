@@ -268,7 +268,6 @@ zero on all 342 trees. The exemplar does not exercise either bit.
 - Uses of property bytes `+0x07` and `+0x2C` and strings `+0x08` and `+0x0C`.
 - A caller of BG slot 47, and the meaning of drawable `+0x2A8` bit 3 and
   `+0x395`.
-- What fills the manager map at `+0x1F4`.
 - Any reader of CollisionBox byte `+0x0C`.
 
 ## Reproduction

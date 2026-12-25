@@ -26,8 +26,9 @@ consistent with the claim and does not close it.
 
 ## Vtable
 
-`LayRaptureSunMoonChildClip` has vftable `0x010602EC`: enter `0x008D1720`,
-slot 8 `0x008D1810`, update `0x008D1D60`. Slot 8 returns the record dword at
+`LayRaptureSunMoonChildClip` has vftable `0x0103BA34`. Its base
+`RaptureSunMoonChildClip` has vftable `0x010602EC`. Both use enter `0x008D1720`,
+slot 8 `0x008D1810` and update `0x008D1D60`. Slot 8 returns the record dword at
 `+0x64`, the clip length.
 
 ## Record

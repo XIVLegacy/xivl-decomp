@@ -412,7 +412,8 @@ STATIC.
 
 - Block end test `0x00A1CB60`: the held clip count S+`0x4C` is 0 and scheduler
   time is not below the block virtual `+0x08` value, the u32 at block body
-  `+0x14` (`0x00A2B110`).
+  `+0x14` (`0x00A2B110`). `MccScheduler` and `AccScheduler` override this test,
+  see [MccScheduler end](../resource/acb-mcb-container-layouts.md#mccscheduler-end).
 - Next block `0x00A1E820` calls `0x00A27C50`, which returns -1 only for a block
   instance with zero transitions. -1 in mode S+`0xC8` = 0 ends the scheduler
   (requested state 4). When no transition condition matches, `0x00A27C50`

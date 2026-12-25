@@ -214,7 +214,8 @@ The base creator's `+4` entry `0x00AA5A60` calls `0x00AACE60` at
 `0x00AA5AB4..0x00AA5AC9`. Constructor instructions
 `0x00AACE81..0x00AACEA2` derive a four-byte interface adjustment and install
 the known offset-zero `0x010A6650` and offset-four `0x010A659C` tables.
-The Rapture creator's distinct create entry `0x00838A10` remains uninspected.
+The Rapture creator's distinct create entry `0x00838A10` builds a
+`RaptureCubeMapBaseObject`, see [CubeMap](layout-object-creators.md#cubemap).
 These facts supply a conditional class-path/creator connection, without
 proving the initializer's concrete lookup return.
 
