@@ -88,7 +88,7 @@ EXPECTED_CLAIMS = {
     "ik-types": "STATIC",
     "weight-gate": "STATIC",
     "weight-role": "INFERRED",
-    "ik-solver": "UNPROVED",
+    "ik-solver": "STATIC",
     "turn-request": "STATIC",
     "turn-back": "STATIC",
     "heading-post": "STATIC",

@@ -37,7 +37,7 @@ object O. Its fields, with the record offset first:
 | `+0x5C` | `+0x58` | 2500 | acceleration |
 | `+0x60`, `+0x64` | `+0x40`, `+0x44` | 1, 1 | goal interval bounds, integers |
 | `+0x68` | `+0x68` | 135 | minimum speed |
-| `+0x6C` | `+0x9C` | 0.3 | stored, no reader traced |
+| `+0x6C` | `+0x9C` | 0.3 | minimum of a scale factor, see [look-at additions](foot-placement-and-hip-ik.md#look-at-additions) |
 | `+0x74`, `+0x78` | `+0xD8`, `+0xDC` | 0, 0 | goal offsets added after the goal is computed |
 | `+0x7C` | `+0x54` | 2 | axis mode |
 | `+0x80`, `+0x84` | `+0xE4`, `+0xE0` | 0, 0 | corner thresholds |
@@ -108,8 +108,9 @@ vertical goal.
 
 ## Per-frame step
 
-STATIC. LookAtIKObject slot 2 installs the active step `0x00AED610` at
-`O+0x28` and sets byte `O+0x31`. The release step is `0x00AED730`.
+STATIC. LookAtIKObject slot 7, `0x00AED840`, installs the active step
+`0x00AED610` at `O+0x28` and sets byte `O+0x31`. Slot 2, `0x00AED860`, installs
+the release step `0x00AED730` and clears byte `O+0x32`.
 
 STATIC. The active step `0x00AED610`:
 
@@ -142,8 +143,8 @@ computes:
 - the reach as the smaller of `|d| / dt` and `O+0x64 * k`, and the floor as
   `O+0x68 * k` when the reach is above it and 0 otherwise
 - the slow zone limits `O+0xA4..O+0xB0` selected by the sign of each delta,
-  scaled through `0x00AE9830` when flag `O+0x30 & 2` is set. The scale routine
-  takes register arguments and was not read
+  scaled through `0x00AE9830` when flag `O+0x30 & 2` is set.
+  [Look-at additions](foot-placement-and-hip-ik.md#look-at-additions) records the scale
 
 STATIC. The branch on byte `O+0x32` copies `O+0x60` to `O+0x6C` when it sets
 the byte, reads `O+0x6C` while it is set, calls `0x00AE9310` for the flag
@@ -199,16 +200,11 @@ STATIC. Slot 12 of the vtable, `0x00AEAB00`, is the debug draw of the object.
 It formats the labels `R:%.2f`, `L:%.2f`, `U:%.2f` and `D:%.2f` from
 `0x010A9728`, `0x010A9730`, `0x010A9738` and `0x010A9740` (pushed at
 `0x00AEBE00`, `0x00AEBE9A`, `0x00AEBF34` and `0x00AEBFCE`) and draws through
-the interface from `0x00414CD0`. It is not the solver. The look-at page names
-it the likely solver, and the step and solve routines above are the solver.
+the interface from `0x00414CD0`. It is not the solver. The step and solve routines above are the solver.
 
 ## Open
 
-- The scale routine `0x00AE9830` and `0x00AE98F0`, the user of `O+0xC8`, the
-  source of `O+0x1C`, `0x00AE99C0`, `0x00AECBB0`, `0x00AE9420` with
-  `0x00AF52B0`, the blend `0x00AF8270` gated by runtime `+0x110` and
-  `+0x114`, and the delay ring of `0x00AED520`.
-- Whether the release step clears `O+0x32` when the goal drops to 0.
+- The user of `O+0xC8` and the arithmetic inside the blend `0x00AF8270`.
 - The matrix builder `0x00AE15C0` and the final joint composition of
   `0x00AF75E0`.
 

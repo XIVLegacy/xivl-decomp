@@ -122,8 +122,9 @@ form for Attribute meshes and nothing else.
 The
 [non-mesh query leaves](../resource/layout-shape-groups-and-flags.md#non-mesh-query-leaves)
 identify the routines per shape type. The radius leaf `0x00B0B040` skips types
-above 3, which includes the hemisphere CollisionBox kind. The hit arithmetic
-inside the leaves is not traced, so hit points against boxes, spheres, capsules
-and hemispheres are UNKNOWN. Line and radius queries hit both faces of a mesh
+above 3, which includes the hemisphere CollisionBox kind. [Ray tests](convex-collision-primitives.md#ray-tests)
+records the hit arithmetic of the line leaves. The arithmetic of the radius leaf
+is not traced, so its hit points against boxes, spheres and capsules are
+UNKNOWN. Line and radius queries hit both faces of a mesh
 triangle, as [PHB winding and normals](../resource/phb-surface-and-query-fields.md#winding-and-normals)
 records. No live camera position or hit was observed.

@@ -53,9 +53,11 @@ Each finding records its evidence and the limits of what it establishes.
   response, ground settle and what lowers the local actor.
 - [Capsule contact generators](actor/capsule-contact-generators.md) - Mesh, box
   and sphere contacts for the local capsule and what the resolver receives.
+- [Convex collision primitives and ray results](actor/convex-collision-primitives.md)
 - [CharaActor ground placement acceptance](actor/ground-placement-acceptance.md)
 - [Chara look-at records and their consumers](actor/chara-look-at-consumers.md)
 - [LookAtIKObject record, goal and step](actor/look-at-ik-record-and-solver.md)
+- [Foot fixation, foot placement and hip IK](actor/foot-placement-and-hip-ik.md)
 - [Face default motions and the blink](actor/face-default-and-blink.md)
 - [Face word lane accessors](actor/face-word-lane-accessors.md)
 - [Face expression stack, blink hold and lip object](actor/expression-stack-and-lip-object.md)
@@ -810,6 +812,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [MTB container framing](resource/mtb-container-framing.md)
 - [MTB Header scalar consumer](resource/mtb-header-scalar-consumer.md)
 - [MTB SpuBinary motion blob and FixedMotionCalculator](resource/mtb-fixed-motion-calculator.md)
+- [MTB curve codecs](resource/mtb-compressed-curve-codecs.md)
+- [Cloth and chain dynamics](resource/cloth-chain-dynamics.md)
 - [MTB scalar curve application to Joint translation](resource/mtb-joint-translation-write.md)
 - [PE layout](resource/pe-layout.md)
 - [PE resource and data directory census](resource/pe-resource-and-directory-census.md)

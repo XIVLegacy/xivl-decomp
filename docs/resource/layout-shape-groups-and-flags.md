@@ -177,7 +177,9 @@ both types. For a querying capsule the routine per candidate is:
 | Hemisphere | `0x00B1C030` |
 | Convex | `0x00B1CC10` |
 
-The hit and contact arithmetic inside these leaves was not traced.
+[Convex collision primitives](../actor/convex-collision-primitives.md) records the ray tests of
+the line leaves and the solver that the type 4 to 7 pairs use. The arithmetic
+inside the radius leaf was not traced.
 
 ## Remaining conditions
 
@@ -185,7 +187,7 @@ The Attribute enable property can clear the mesh shape flag `0x10` and the
 body bit `0x1000` through the Attribute path. No equivalent forward appears in
 `0x00AAC4B0`, so the CollisionBox shape keeps `0x18` at creation (STATIC).
 Later writers of the flag byte, the scale vector behind instance vtable
-`+0x70` and the arithmetic of the non-mesh leaves are UNKNOWN.
+`+0x70` and the arithmetic of the non-mesh radius leaf are UNKNOWN.
 
 Reproduce with disassembly of `0x00AAC4B0..0x00AACAE8`, `0x00AA8480..0x00AA85DD`,
 `0x00AB4320`, `0x00AB16F0`, `0x00AFC7B0`, `0x00AFC770`, `0x00AFC7F0` and
