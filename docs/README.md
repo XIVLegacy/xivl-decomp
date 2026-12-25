@@ -407,6 +407,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
+- [Lobby refusal of character make or delete](net/lobby-make-delete-refusal.md) -
+  The pending boot command after an error reply, stuck codes and dropped
+  commands.
+- [Character list after a delete or rename](net/lobby-delete-list-refresh.md) -
+  The new list request, roster replacement and rename follow-up.
 - [In-game patch phase and version check](net/ingame-patch-version-check.md) -
   The `gamemode` entry condition, the ver01 request, the accepted answers and
   the failure dialogs.
@@ -415,6 +420,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby service account list](net/lobby-service-account-list.md) - `0x000C`
   fields, the region byte, account choice and the `0x0005` and `0x0003` fields.
 - [Lobby login queue](net/lobby-login-queue.md)
+- [Lobby connection loss](net/lobby-connection-loss.md)
 - [Lobby character appearance string](net/lobby-character-appearance-string.md)
 - [Lobby world list and import list records](net/lobby-world-list-records.md) -
   `0x0015` and `0x0016` layout, accumulation, row order and the world selection
