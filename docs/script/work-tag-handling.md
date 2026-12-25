@@ -149,7 +149,8 @@ the resulting value is signed-positive. It finally writes `0x01110214` at
 published `SyncWriterBase` and `SyncWriterInteger16` vtables, respectively.
 The initializer has one `JNE` at `0x00D2FC2F` to `0x00D2FC3C`, no calls, and
 returns at `0x00D2FC4C` with `EAX` still holding the incoming block pointer;
-the actual global value was not read.
+the actual global value was not read. INFERRED: the byte stays 0 in every
+writer ([Writer byte +0x0E](../net/sync-writer-classes.md#writer-byte-0x0e)).
 The call at `0x00D2C042` then passes the resulting locals to
 `0x00D12670`. The null allocation branch is explicit at `0x00D2C00A`. The
 non-equality branch calls the receiver's vtable `+0x0C` indirectly at
@@ -192,7 +193,10 @@ listed members dispatch. The scalar body and its pointer cell have independent
 byte verification; the array body remains outside this evidence. No additional
 data range is required.
 
-The per-member callback discriminator is still missing. The admitted initializer
+STATIC: the updater run names no changed member when it raises
+`_onUpdateWork`, and the call does not depend on a changed value
+([Notification does not depend on a change](../net/sync-writer-classes.md#notification-does-not-depend-on-a-change)).
+The admitted initializer
 statically joins its final literal `0x01110214` to the published
 `SyncWriterInteger16` vtable, whose slot 7 is `0x00D2F950`. The generic
 SyncWriter account shows how a registered hash can reach a typed callback and

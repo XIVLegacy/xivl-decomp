@@ -321,6 +321,15 @@ Each finding records its evidence and the limits of what it establishes.
   0x01D0 to 0x01D6 payloads in both directions, senders, gates and window
   effects
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
+- [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
+- [Lua parameter and item list packers](net/lua-parameter-packers.md)
+- [s2c 0x0176 and 0x0190 lookup entry](net/s2c-0176-0190-lookup-entry.md)
+- [NetworkModule accessor and request sender gate 0x004D7460](net/request-sender-gate.md)
+- [Mount and dream state value consumers](net/mount-and-dream-value-consumers.md)
+- [Item transaction internals](net/item-transaction-internals.md)
+- [Item command queue from wire to Lua](net/item-command-queue.md)
+- [Group store internals](net/group-store-internals.md)
+- [GAM Player, PlayerPlayer and ZoneInitData data sets](net/gam-player-data-sets.md)
 - [Text fields on the wire](net/wire-text-encoding.md) - encoding, byte limits
   and malformed input handling for chat, name, group, recruitment, support desk
   and setup strings.
@@ -450,11 +459,14 @@ Each finding records its evidence and the limits of what it establishes.
 - [s2c 0x0190 persistent consumer](net/s2c-0190-persistent-consumer.md)
 - [s2c 0x0193 native state](net/s2c-0193-native-state.md)
 - [SyncWriter wire format](net/sync-writer.md)
+- [SyncWriter class remainder and stream writer slots](net/sync-writer-classes.md)
+- [Work ErrorMessage class and work-update fault handling](net/work-error-message.md)
 - [Actor work completion targets](net/actor-work-completion-targets.md)
 - [Actor work request queue and early update caching](net/work-request-queue.md)
 - [Actor work apply order and readiness](net/actor-work-apply-order.md) - Writer
   staging, work state, early-stream replay, the deferred updater queue and paged
   arrays
+- [Actor work apply gate: manager map and predicate](net/actor-work-apply-gate.md)
 - [Weather transition runtime](net/weather-transition-runtime.md)
 - [Three-city weather resource selection](net/city-weather-selection.md)
 - [Music packet control](net/music-control-runtime.md)
@@ -515,6 +527,24 @@ Each finding records its evidence and the limits of what it establishes.
 - [Window position persistence](resource/window-position-persistence.md) - The
   writer, save triggers, gate byte and off-screen reset of saved positions.
 - [Sqwt form and template path resolution](resource/sqwt-form-locale-resolution.md)
+- [Sqwt markup element factors](resource/sqwt-markup-factors.md) - Element name to factory
+  tables, build and apply order, and what an unknown name does.
+- [Sqwt trigger conditions and actions](resource/sqwt-trigger-conditions.md) - Match
+  and value comparison rules, action order, and why no Setter is restored.
+- [Sqwt input binding markup and gesture matching](resource/sqwt-input-bindings.md) - Attribute
+  grammar, name tables, match rule per gesture class and binding walk order.
+- [Sqwt binding core](resource/sqwt-binding-core.md) - Binding modes, source resolution,
+  first and change transfer, and the text coercion table.
+- [Sqwt animation timeline runtime](resource/sqwt-animation-timeline.md) - Spans, automatic
+  Duration, repeat, auto-reverse, completion, and Begin, Stop, Pause and Resume.
+- [Sqwt virtualizing items and container generators](resource/sqwt-virtualizing-items.md) - Row
+  extents, realisation pass, container pool, and add, remove and select rules.
+- [Sqwt scroll extent and offset rules](resource/sqwt-scroll-extent.md) - Units, offset clamp,
+  step sizes, scroll bar join, offset animation and the reveal rule.
+- [Sqwt script property bridge](resource/sqwt-script-property-bridge.md) - How widget
+  scripts set and get properties and send storyboard commands.
+- [Sqwt draw command list](resource/sqwt-draw-commands.md) - Record layouts, hand-off to the
+  scene thread, clip, colour and matrix rules, paint order and batching.
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)
 - [Sqwt binding source arms](resource/sqwt-binding-source-arms.md)
 - [Sqwt style animation reverse binding](resource/sqwt-style-reverse-binding.md)
@@ -822,6 +852,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Music song-id resource table](resource/music-song-table.md)
 - [Music song-ID names and evidence](resource/music-song-names.md)
 - [Sound effect triggers](resource/sound-effect-triggers.md)
+- [SSCF sound records](resource/sscf-sound-records.md)
+- [Sound stream codecs](resource/sound-stream-codecs.md)
+- [Sound configuration container](resource/sound-configuration-container.md)
+- [Sound playback rules](resource/sound-playback-rules.md)
 - [Footstep detector and ground material](resource/footstep-detector-and-ground-material.md)
 - [Character action sound clip](resource/chara-action-sound-clip.md)
 - [Layout sound objects](resource/layout-sound-objects.md)
@@ -909,6 +943,15 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fire contracts of state callbacks](script/state-callback-fire-contracts.md)
 - [_restrictYieldFunction and thread yield restriction](script/restrict-yield-function.md)
 - [Native argument failure routes](script/native-argument-failure-routes.md)
+- [Command admission records](script/command-admission-records.md)
+- [PlayerBase leftover natives](script/player-leftover-natives.md)
+- [NpcBase state query natives](script/npc-state-query-natives.md)
+- [_getHydaelynDay, its calendar siblings and _canStealth](script/hydaelyn-day-and-stealth-natives.md)
+- [Hamlet defense natives and result payloads](script/hamlet-defense-natives.md)
+- [Enmity query and chara iteration natives](script/enmity-and-chara-iteration-natives.md)
+- [Temporary item and group lookup natives](script/chara-temporary-item-group-natives.md)
+- [CharaBase sub-stat and gear natives](script/chara-sub-stat-natives.md)
+- [CharaBase stat codec natives](script/chara-stat-codec-natives.md)
 - [LuaControl list userdata](script/luacontrol-list-userdata.md)
 - [Lua GC module controller](script/lua-gc-controller.md)
 - [Frame task phase table](script/frame-task-phase-table.md)
@@ -961,6 +1004,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Work update callback consumers](script/work-update-callbacks.md)
 - [CharaBaseClass nameplate visibility requests](script/chara-nameplate-visibility.md)
 - [Native tag member handling](script/work-tag-handling.md)
+- [Work member type descriptors](script/work-type-descriptors.md)
 - [Work arrays of nesting members](script/work-nesting-arrays.md) -
   element capacity and layout, group control construction and `_onInit`, the
   holder release, the group name of text row 33626 and the element property

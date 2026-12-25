@@ -65,7 +65,9 @@ STATIC.
   the u32 at `0x00` and the u64 at `0x08` (`0x006D04A0`). The request exists
   from its `0x017C` header until its `0x017E`. On a miss the code calls the CRT
   invalid parameter routine `0x009D22B4` and then still dereferences the end
-  node (`0x006C1C6B..0x006C1C82`). The run time outcome was not traced.
+  node (`0x006C1C6B..0x006C1C82`). INFERRED: the routine ends the process and
+  does not return ([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). No client was
+  run.
 
 A server therefore has to send the rows between the header and the end packet
 of that request, with the same key. When a login party sequence has created the
