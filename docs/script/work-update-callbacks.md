@@ -223,9 +223,15 @@ change.
 ## Open items
 
 - PARTIAL. The [native member walk](work-tag-handling.md) records a bounded
-  group/member consumer and conditional scalar writer construction. The
-  selected interval predicate, per-member notification discriminator and
-  change-to-`_onUpdateWork` join remain unresolved. Whether the client raises
+  group/member consumer and conditional scalar writer construction. STATIC:
+  the interval call goes only to the first writer of an updater, for a target
+  with an interval
+  ([Interval call](../net/sync-writer-classes.md#interval-call)). STATIC: a
+  completion record that reaches the commit loop raises `_onUpdateWork`
+  when updater byte `+0xC4` is set, whether or not a committed value changed,
+  and nothing on that path names the member
+  ([Notification does not depend on a change](../net/sync-writer-classes.md#notification-does-not-depend-on-a-change)).
+  Whether the client raises
   `_onUpdateWork` for a changed member without a completion target is not shown
   ([Open](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/work-binder-native-contract.md#open)
   in the work binder contract).

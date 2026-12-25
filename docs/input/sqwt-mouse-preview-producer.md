@@ -164,8 +164,9 @@ supplies pointer32(node+`0x10`) as an interface receiver for virtual
 byte output `1` returns null before testing the returned pointer.
 Otherwise the first nonzero pointer wins. Zero continues iteration.
 Only exhaustion with nonnull D falls back to D+`0xB4`. STATIC.
-Iterator order, child validity, complete geometric/property predicates and
-assertion helper `0x009D22B4` behavior are UNKNOWN. The scratch RTTI name
+Iterator order, child validity and complete geometric/property predicates
+are UNKNOWN. INFERRED: the helper `0x009D22B4` ends the process and does not
+return ([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). The scratch RTTI name
 does not establish a complete hit-test policy or general fallback contract.
 
 For selected T, target virtual `+0x0C` returning AL exactly `1` makes

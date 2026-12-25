@@ -325,6 +325,13 @@ Each finding records its evidence and the limits of what it establishes.
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
 - [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
 - [Lua parameter and item list packers](net/lua-parameter-packers.md)
+- [s2c 0x0176 and 0x0190 lookup entry](net/s2c-0176-0190-lookup-entry.md)
+- [NetworkModule accessor and request sender gate 0x004D7460](net/request-sender-gate.md)
+- [Mount and dream state value consumers](net/mount-and-dream-value-consumers.md)
+- [Item transaction internals](net/item-transaction-internals.md)
+- [Item command queue from wire to Lua](net/item-command-queue.md)
+- [Group store internals](net/group-store-internals.md)
+- [GAM Player, PlayerPlayer and ZoneInitData data sets](net/gam-player-data-sets.md)
 - [Text fields on the wire](net/wire-text-encoding.md) - encoding, byte limits
   and malformed input handling for chat, name, group, recruitment, support desk
   and setup strings.
@@ -940,6 +947,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fire contracts of state callbacks](script/state-callback-fire-contracts.md)
 - [_restrictYieldFunction and thread yield restriction](script/restrict-yield-function.md)
 - [Native argument failure routes](script/native-argument-failure-routes.md)
+- [Command admission records](script/command-admission-records.md)
 - [PlayerBase leftover natives](script/player-leftover-natives.md)
 - [NpcBase state query natives](script/npc-state-query-natives.md)
 - [_getHydaelynDay, its calendar siblings and _canStealth](script/hydaelyn-day-and-stealth-natives.md)

@@ -208,7 +208,7 @@ STATIC.
 | `0x017D` | Passes the signed word at `+0x18` to the request. `EntryBuilder` ignores it (`0x006C0560` is a bare return) |
 | `0x017D` omitted | No effect on an ordinary group |
 | Rows between header and `0x017E` | Appended to the pending request, with or without a `0x017D` |
-| `0x017D`, rows or `0x017E` with no pending key | Invalid parameter routine `0x009D22B4`, then the end node is still dereferenced. Run time outcome NOT TRACED |
+| `0x017D`, rows or `0x017E` with no pending key | Invalid parameter routine `0x009D22B4`, then the end node is still dereferenced. INFERRED: the routine ends the process and does not return ([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)) |
 | `0x017E` | Sets request byte `+0x3E` and erases the key from the `P+0x30` lookup (`0x006C39F0`) |
 | `0x017E` omitted | The key stays in the lookup, so the [processor tick](#processor-tick-gates) evaluates and stages nothing until a [`0x0007`](#removal-by-s2c-0x0007) |
 | A second header with a new key | A second, independent request on the queue |
@@ -365,7 +365,11 @@ On replace, `0x006C8E40` and `0x006CCD00` run. `0x006C8E40` reaches its
 `_onUpdateMemberInformation` calls only when the context state `+0x4C` is 2
 (`0x006C950E..0x006C9516`). In that state `0x006CD160` also runs, and a changed
 occupancy pair or name raises `_onUpdateGroupInformation` through
-`0x00709CA0`. The per member conditions of those routines were not traced.
+`0x00709CA0`. The members that `0x006CD160` and `0x006CCD00` select for
+`_onUpdateMember` are STATIC in
+[selection of the members](../event/on-update-member-fire-sites.md#selection-of-the-members).
+The per member conditions of the `_onUpdateMemberInformation` calls in
+`0x006C8E40` were not traced.
 
 ## Removal by 0x0143
 
