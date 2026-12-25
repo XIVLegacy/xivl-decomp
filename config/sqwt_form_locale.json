@@ -208,17 +208,17 @@
       },
       {
         "va": "0x008e2f40",
-        "kind": "texture names, the token is appended to the stem before a probe with the .gtex literal"
+        "kind": "SparkleControl texture names, stem.token.*.gtex first, then stem.win32.gtex"
       },
       {
         "va": "0x009a1db0",
-        "kind": "generic localized file reader"
+        "kind": "SPK package reader, stem.token.*ext first, then the path as written"
       }
     ],
     "noToken": [
       {
         "va": "0x00983be0",
-        "kind": "Source references of resource dictionaries, reached through the raw reader 0x00910190"
+        "kind": "Source references of resource dictionaries, read by the raw reader 0x00910190 when the shared container 0x00983290 has no entry"
       }
     ]
   },
@@ -499,7 +499,7 @@
     "The token is ja, en, de, fr, chs or cht for L 0 to 5 and empty for any other L, which leaves two dots.",
     "A candidate matches when R + candidate names an existing regular file. The first match ends the search and is the form file.",
     "When none of the six tests matches the load fails with request id -1.",
-    "A literal form path of a C++ owner gets the same / to \\ rewrite and is tested with the insertion and the plain path only. A template path that reaches the same opener is handled the same way. A Source reference inside a form is read as written.",
+    "A literal form path of a C++ owner gets the same / to \\ rewrite and is tested with the insertion and the plain path only. A template path that reaches the same opener is handled the same way. A Source reference inside a form gets no token and names its file as written.",
     "The .sd files are not addressed by this rule."
   ],
   "open": [
@@ -514,14 +514,6 @@
     {
       "label": "UNKNOWN",
       "text": "No loader of the .sd.form and .sd.tpl files is found. The pinned executable holds no sd path suffix literal."
-    },
-    {
-      "label": "UNKNOWN",
-      "text": "The 0x2f branch of 0x00452d50 at 0x00452e7a is not decoded. The opener passes only the character 0x5c."
-    },
-    {
-      "label": "UNKNOWN",
-      "text": "The order and fallback of the texture reader 0x008e2f40 and the file reader 0x009a1db0 are not decoded."
     },
     {
       "label": "UNKNOWN",

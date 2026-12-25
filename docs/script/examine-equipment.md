@@ -333,9 +333,12 @@ entry points:
 The first slot-70 helper constructs an output string from its supplied pointer
 through `0x00447260` at `0x006A257B`. The second uses fixed literal pointer
 `0x00FCEA04` through the same helper at `0x006A269B`. These are separate text
-outputs, not evidence that an ID is populated. Initial Collapsed state does
-not prove permanent invisibility. Later property writes, the caller and input
-of slot 70, Work-triggered refresh and actual rendered visibility remain
+outputs, not evidence that an ID is populated. Initial Collapsed state does not
+prove permanent invisibility. The work write stores the integer and starts no
+refresh in the control, because the attached holder callback `0x0095D890` jumps
+to primary slot 6, the `RET 4` above. See
+[PSN labels](../resource/sqwt-custom-icon-controls.md#psn-labels). Later
+Visibility writes, the caller and input of slot 70 and actual rendered visibility remain
 untraced here. This does not establish a PlayStation runtime path.
 
 ## Declared profile resource

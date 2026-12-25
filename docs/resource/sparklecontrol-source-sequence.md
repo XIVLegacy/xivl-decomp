@@ -39,7 +39,8 @@ values at returned-buffer +8/+0xA. At 0x0098FF0F..0x0098FF4D these become
 binary32 values at control +0x2C0/+0x2C4. Conditional forwarding obtains an
 object through 0x0093F880 and calls its virtual +0x60 slot. Sequence apply
 0x00990280 similarly forwards through virtual +0x64 after its gate and nonnull
-object check. These reads do not establish raw-file identity.
+object check. The returned buffer is the package file, as the
+[SPK package rule](sqwt-form-file-loader.md#spk-packages) states.
 
 ## Conditional DrawingToolContext path
 
@@ -168,9 +169,10 @@ descriptor 0x012DDB68,
 the native handler remain separate. The full allocation and holder lifecycle
 remain unresolved.
 
-OBSERVED. On its reader path, Source loader 0x008E2F40 requires the
-0x007FA1F0 resource result to
-be nonnull with its +0x14 field nonzero. It stores the possibly null result
+OBSERVED. On its reader path, Source loader 0x008E2F40 requires a nonempty
+path. 0x007FA1F0 interns the path string through 0x007FA030, which returns null
+for a null or empty string. The +0x14 field tested at 0x008E2FBA is the string
+length set by 0x00404400. The loader stores the possibly null result
 B of 0x009A2270 at receiver +0x6C at 0x008E2FF3, then checks B. On nonnull B
 and successful 0x28-byte allocation, 0x008E303C calls 0x008E2E30 with B and index zero.
 
@@ -212,9 +214,11 @@ declarations use the three Source paths below and bind Sequence to XPath
 bound values, XML factory invocation or native instantiation.
 
 The package identifiers below are relative to client/sqwt/. The raw-position
-reads are in bounds for these inputs. They remain conditional correlations
-because the complete raw-file/cache identity through 0x009A2270 and
-0x009A1DB0 is unproved.
+reads are in bounds for these inputs. 0x009A2270 is a per-thread map keyed by
+the exact path. It returns the file bytes that 0x009A1DB0 loaded through
+0x00910360. The [SPK package rule](sqwt-form-file-loader.md#spk-packages) gives
+the file choice. The correlations stay conditional on a load of these Source
+paths, which was not observed.
 
 | Package | Bytes | SHA-256 | u16 pair +8/+0xA | u32 +0x14 | u16 at selected offset +4 |
 | --- | --- | --- | --- | --- | --- |
@@ -270,8 +274,8 @@ and draw on the first admitted due frame at `0x008E3AB3` and
 `0x008E3C12`.
 
 These observations require the named texture lookup, admitted row
-binding, reader state and parent composition. Live row delivery,
-file-to-cache identity, placement, clipping and pixels remain unknown.
+binding, reader state and parent composition. Live row delivery, placement,
+clipping and pixels remain unknown.
 
 ## Level-up package
 
@@ -805,9 +809,9 @@ data with PE section-based VA mapping. Decode the exact template basename with t
 published SQEX algorithm and compare the stated package positions without
 assigning other header roles.
 
-UNKNOWN. Complete raw-file/cache identity, live ActionMenu sequence
-delivery, reentry, full SPKL schema, signature/version validation, table bounds
-policy and file record stride remain unproved. General property-helper flags,
-staging-helper encoding/truncation/failure behavior, XML tag-to-factory
-registration, actual runtime global selection, cached-object type, command
-acceptance, marker-data ownership and rendered output also remain unknown.
+UNKNOWN. Live ActionMenu sequence delivery, reentry, full SPKL schema,
+signature/version validation, table bounds policy and file record stride remain
+unproved. General property-helper flags, staging-helper
+encoding/truncation/failure behavior, XML tag-to-factory registration, actual
+runtime global selection, cached-object type, command acceptance, marker-data
+ownership and rendered output also remain unknown.

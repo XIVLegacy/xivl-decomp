@@ -25,11 +25,14 @@ from the saved copy. STATIC.
 
 The consumer returns without storing anything at `0x00797FAE` unless
 `0x0091A1B0` answers nonzero (`0x00797CC8..0x00797CCF`) and `0x00919D30`
-answers zero (`0x00797CD5..0x00797CDC`). What those two predicates test is
-not traced. When the object at `ESI+0x14` is null the consumer constructs a
-`0x48`-byte object first (`0x00797CEE..0x00797D40`, through `0x0096E4D0`
-and `0x0054AF00`). The fields of that object and the widget it stands for are
-untraced.
+answers zero (`0x00797CD5..0x00797CDC`). The first tests the Sqwt desktop
+pointer and the second its shutdown flag, as the
+[popup entry gate](../script/popup-entry-gate.md#the-gate) records. When the
+object at `ESI+0x14` is null the consumer constructs a `0x48`-byte object first
+(`0x00797CEE..0x00797D40`, constructor `0x0096E4D0`). On that creation path only
+it later attaches the widget with a separate call to `0x0054AF00` at
+`0x00797E7F`. See
+[widget creation](countdown-popup-update.md#widget-creation-and-control-binding).
 
 ## Stored fields
 
@@ -69,6 +72,6 @@ through the PE section table and expect `@%d` followed by a zero byte.
 
 ## Boundary
 
-The two gate predicates and the object built at `ESI+0x14` are open. The
-per-frame update, the time unit and the popup form are in
+The fields of the object built at `ESI+0x14` are open. The per-frame update, the
+time unit and the popup form are in
 [countdown-popup-update.md](countdown-popup-update.md).

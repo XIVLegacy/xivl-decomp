@@ -288,6 +288,13 @@ multiplies the scale by `tan(camera[+0x40C]) / 1.016795039176941`
 at `0x007F952F..0x007F954C`. The output at `0x007F9588` is a diagonal
 scale `(s,-s,s,1)` with zero translation.
 
+Four option bits also act outside the scale. Bit `0x01` requests the depth test
+(`0x007F91DB`). Bit `0x10` lets the window draw in screenshot mode
+(`0x007F980B`). Bit `0x80` requires the primary actor to be visible
+(`0x007F9785`). The arm for bit `0x40` also stores the character's fade alpha at
+root context `+0x11C` (`0x007F94FC`). Their effect on a name plate is on
+[range, overlap and draw order](nameplate-range-and-overlap.md#draw-gates-of-the-plate).
+
 Context composition at `0x008CD90D` combines its translation with the
 parent matrix. The optional local visual matrix enters at `0x008CDA43`.
 Child recursion at `0x008CDD75..0x008CDDAE` can carry the accumulated
