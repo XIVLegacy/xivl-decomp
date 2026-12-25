@@ -520,6 +520,24 @@ Each finding records its evidence and the limits of what it establishes.
 - [Window position persistence](resource/window-position-persistence.md) - The
   writer, save triggers, gate byte and off-screen reset of saved positions.
 - [Sqwt form and template path resolution](resource/sqwt-form-locale-resolution.md)
+- [Sqwt markup element factors](resource/sqwt-markup-factors.md) - Element name to factory
+  tables, build and apply order, and what an unknown name does.
+- [Sqwt trigger conditions and actions](resource/sqwt-trigger-conditions.md) - Match
+  and value comparison rules, action order, and why no Setter is restored.
+- [Sqwt input binding markup and gesture matching](resource/sqwt-input-bindings.md) - Attribute
+  grammar, name tables, match rule per gesture class and binding walk order.
+- [Sqwt binding core](resource/sqwt-binding-core.md) - Binding modes, source resolution,
+  first and change transfer, and the text coercion table.
+- [Sqwt animation timeline runtime](resource/sqwt-animation-timeline.md) - Spans, automatic
+  Duration, repeat, auto-reverse, completion, and Begin, Stop, Pause and Resume.
+- [Sqwt virtualizing items and container generators](resource/sqwt-virtualizing-items.md) - Row
+  extents, realisation pass, container pool, and add, remove and select rules.
+- [Sqwt scroll extent and offset rules](resource/sqwt-scroll-extent.md) - Units, offset clamp,
+  step sizes, scroll bar join, offset animation and the reveal rule.
+- [Sqwt script property bridge](resource/sqwt-script-property-bridge.md) - How widget
+  scripts set and get properties and send storyboard commands.
+- [Sqwt draw command list](resource/sqwt-draw-commands.md) - Record layouts, hand-off to the
+  scene thread, clip, colour and matrix rules, paint order and batching.
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)
 - [Sqwt binding source arms](resource/sqwt-binding-source-arms.md)
 - [Sqwt style animation reverse binding](resource/sqwt-style-reverse-binding.md)
