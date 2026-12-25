@@ -179,7 +179,8 @@ the distance that follows is horizontal (`0x00B2A410..0x00B2A485`).
 STATIC. `0x00B2C950` reads virtual `+0x2C` of the layout manager, which
 returns its `+0x28`. Value 1 calls `0x00B2C090`, value 2 calls `0x00B2C550`,
 value 3 calls both and any other value calls neither
-(`0x00B2C960..0x00B2CA12`). The bodies of the two routines are not traced.
+(`0x00B2C960..0x00B2CA12`). [Obstruction modes](sound-playback-rules.md#obstruction-modes)
+records what the two routines do.
 
 STATIC. The update (slot `+0x34`) of each of the seven sound classes calls
 slot `+0x70` and, when that returns false, `0x00B2BEA0(0)`, which stops the
@@ -320,9 +321,10 @@ table at `0x00FA47B8`. That function converts the value to double, divides
 it by 100.0 (`0x00F55AD0`), and on a change stores it at `+0x160` and sets
 byte `+0x16C` (`0x005625D5..0x0056260F`). With that byte set it posts
 message 7 through `0x004D7980` and clears the byte
-(`0x005627C1..0x005627EB`). The receiver of that message and the source of
-the `SQEX::CDev::Engine::Sd::Layout::ListenerManager` (`0x010AC64C`)
-position are not traced.
+(`0x005627C1..0x005627EB`). The receiver of that message is not traced.
+[Listener source](sound-playback-rules.md#source) records where the
+`SQEX::CDev::Engine::Sd::Layout::ListenerManager` (`0x010AC64C`) position comes
+from.
 
 ## Install observation
 
@@ -390,13 +392,13 @@ set.
 
 ## Open
 
-- The bodies of `0x00B2C090`, `0x00B2C550`, `0x00B339B0` and `0x00B2A840`, so
-  how obstruction and panning change the output is not traced.
-- The writers of the selector, the groups and their weights, the category
-  capacities and the manager `+0x28` mode.
+- The body of `0x00B339B0`, and which candidate gain of `0x00B2C090` belongs to
+  which path. [Sound playback rules](sound-playback-rules.md) covers the rest of
+  obstruction and the panning angles.
+- The writers of the selector and of the groups and their weights.
 - When the obstruction interpolator target changes.
-- The listener position and the receiver of camera message 7.
-- The caller of sound class slot `+0x38`, and whether a finished one shot starts again.
+- The receiver of camera message 7.
+- Whether a finished one shot starts again.
 
 Reproduce with decodes of `[0x00AB2F50,0x00AB2FA0]`,
 `[0x00AB3020,0x00AB3181]`, `[0x00A82C30,0x00A8331F]` with the 11 dwords at
