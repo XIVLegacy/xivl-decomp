@@ -333,9 +333,12 @@ entry points:
 The first slot-70 helper constructs an output string from its supplied pointer
 through `0x00447260` at `0x006A257B`. The second uses fixed literal pointer
 `0x00FCEA04` through the same helper at `0x006A269B`. These are separate text
-outputs, not evidence that an ID is populated. Initial Collapsed state does
-not prove permanent invisibility. Later property writes, the caller and input
-of slot 70, Work-triggered refresh and actual rendered visibility remain
+outputs, not evidence that an ID is populated. Initial Collapsed state does not
+prove permanent invisibility. The work write stores the integer and starts no
+refresh in the control, because the attached holder callback `0x0095D890` jumps
+to primary slot 6, the `RET 4` above. See
+[PSN labels](../resource/sqwt-custom-icon-controls.md#psn-labels). Later
+Visibility writes, the caller and input of slot 70 and actual rendered visibility remain
 untraced here. This does not establish a PlayStation runtime path.
 
 ## Declared profile resource
@@ -532,7 +535,9 @@ The test compares the supplied payload's first word with `0x70DD` at
 `0x00981056`. A true result selects the binary reader through
 `0x0096A871 -> 0x009C6270`. Its node traversal `0x009808C0` dispatches the
 selected factory's `+0x0C` at `0x0098093B`, under node-count and skip-result
-guards. A false test branches at `0x0096A83E` to the textual path and calls
+guards. The factory comes from the array at `0x0136358C`, which no statically
+reachable code fills ([populated map](../resource/sqwt-markup-factors.md#which-map-is-populated)).
+A false test branches at `0x0096A83E` to the textual path and calls
 `0x0096A580` at `0x0096A8A2`.
 
 MARKUP. The authenticated decoded profile payload above is XML and fails this

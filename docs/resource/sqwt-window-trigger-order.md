@@ -52,7 +52,9 @@ This does not prove that both passes or all matching actions execute.
 The descriptor-id 0x4F arm instead invokes complete-object primary +0x138 at
 0x0092205B. The Template wrapper also performs primary callbacks for ids
 0x19 and 0x1A before its base call. Outer wrapper 0x00935380 has a later
-collection pass at I+0x2A0/E+0x354. Its semantic identity remains UNKNOWN.
+collection pass at I+0x2A0/E+0x354. That pointer is the ContentTemplate holder,
+because setter 0x00935C50 stores through E+0x354 with descriptor 0x01358F4C
+([trigger passes](sqwt-trigger-conditions.md#when-a-trigger-is-tested)).
 These paths do not establish nested or reentrant event order.
 
 This direct collection order is separate from the generic
@@ -791,9 +793,13 @@ controls, without retail execution.
 Original Trigger primary table +8 cell 0x0107D0E0 selects 0x009B0620.
 At 0x009B0626..0x009B0642 it requires a descriptor with id byte 0x42,
 a nonnull pointer stored at trigger+0x7C, and equality between the dword
-at A+0x70 and the dword at the pointed object's +8. It reads a property through 0x00911180, conditionally
-compares through 0x009AF8D0 when trigger+0x84 is nonempty, and calls action
-walker 0x009B1820 at 0x009B0695. False-return paths remain possible.
+at A+0x70 and the dword at the pointed object's +8. The call to 0x00911180
+returns only a type code for the descriptor. When trigger+0x84 is nonempty,
+0x009AF8D0 compares it with the event text at A+0x1C (0x009B0675), which the
+notifier filled at 0x0093BEB0..0x0093BEBD
+([property Trigger](sqwt-trigger-conditions.md#property-trigger)). The callback
+then calls action walker 0x009B1820 at 0x009B0695. False-return paths remain
+possible.
 This joins property Trigger evaluation to entry +8 without establishing its
 initial evaluation or first matching event.
 
@@ -838,7 +844,7 @@ the incoming name and O to `0x009B0490` at `0x009B08BD`. The helper calls
 `0x00910F60` on O at `0x009B04AC`. A nonnull info return admits the store
 of the descriptor output at Q+8 at `0x009B04B9`. Failure skips this explicit
 store and can leave the earlier value. Simple-name resolution is descriptor
-lookup through the owner's info list, not the evaluator's current-value read.
+lookup through the owner's info list, not a current-value read.
 This Q+8 is the dword used by the event-descriptor gate above. A name must
 actually resolve to IsAnchorWithin before that specific identity can be claimed.
 
@@ -858,8 +864,8 @@ D+0x18 to `0x00912AC0`. That descriptor and route are distinct from the
 owner's tested descriptor at Q+8 and Trigger primary +8 evaluation.
 
 The selected direct constructor/parser/writer path establishes reference
-readiness without directly calling `0x009B0620`, `0x009B1820` or the value
-reader `0x00911180`. It does not recursively close registration, resolver,
+readiness without directly calling `0x009B0620`, `0x009B1820` or the type code
+lookup `0x00911180`. It does not recursively close registration, resolver,
 listener, binding, constructor, notification or attachment effects. Actual
 parser delivery, name-resolution success, current state/table retention and
 lifetime remain conditions. Initial owner-state evaluation, first action,

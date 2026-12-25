@@ -368,7 +368,9 @@ parsed by `0x009152B0` gives 3000 milliseconds.
 
 MEASURED. All 1154 `.form`, `.tpl`, `.style`, `.skin` and `.sml` files under
 `client/sqwt` decode with `xivl extract-resource --as sqwt`. Of those, 1153
-parse as XML. `system/common/Staffroll.form` fails on an unbound prefix and
+parse with the host XML library. That library rejects the unbound prefix in
+`system/common/Staffroll.form`, which the
+[client parser](../resource/component-xml-parser.md#installed-markup) accepts. The file
 contains no `Storyboard` text. The parsed documents hold 1316 `Storyboard`
 elements, and 33 of them carry a `BeginTime` attribute on the `Storyboard`
 element itself. No document uses property-element syntax for it.
@@ -446,9 +448,18 @@ Eleven of the 33 Storyboards have no child element. They are the rows whose
   `+0x18` into flag `0x02` (`0x009AD969..0x009AD979`). For Duration descriptor
   `0x0136182C` that word lies in zero-filled data that its initializer
   `0x00F290A0` does not write, so the flag starts clear.
-- NOT TRACED. The native route from `_sendStoryboardCommand` to the
-  `CommandTrigger` of the window template, and from a dispatched
-  `CompletedCommand` to `_onUICommandEvent` under the `_widget` condition.
+- NOT TRACED. The `CompletedCommandTarget` that this window template's
+  Storyboard holds when it completes. It decides whether `TimerFinish` routes
+  from the window or from the keyboard focus, and so whether it reaches the
+  `_widget` form handler. The parts on each side are recorded. The
+  [script bridge](../resource/sqwt-script-property-bridge.md#storyboard-command)
+  covers `_sendStoryboardCommand` up to the command call in `0x00538AF0`,
+  [event delivery](../resource/sqwt-command-parameter-consumer.md#executed-event-delivery)
+  covers the `Executed` route and the form handler, and
+  [CommandTrigger](../resource/sqwt-trigger-conditions.md#commandtrigger) covers
+  the match. The
+  [completion call](../resource/sqwt-animation-timeline.md#completion) passes a
+  null target when none is set.
 - NOT TRACED. How often `0x00CDA330` runs, which bounds how late a due
   `commonTimer` record fires, and the meaning of the gate `0x00CE2650`.
 - NOT TRACED. The callers of `processUpdateGeneralNotificationDialog` and

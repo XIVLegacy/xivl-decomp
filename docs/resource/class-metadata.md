@@ -157,7 +157,7 @@ catalog in
 | `FUN_00766f00` | NO | NO |
 | `FUN_007b43e0` | NO | NO |
 | `FUN_009018f0` | NO | NO |
-| `FUN_00a42c90` | NO | NO (sync primitive false positive) |
+| `FUN_00a42c90` | NO | NO (ResourceAsyncManager bypass flag) |
 | `FUN_00acc050` | NO | NO |
 | `FUN_00c54710` | NO | NO |
 

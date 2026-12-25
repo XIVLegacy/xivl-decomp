@@ -208,8 +208,9 @@ DrawEnvObject binds its ScreenEnv.
 Slot 8 `0x007DD560` pushes the block at controller `+0x0C` through
 `0x00A5AF60` with mask `~(+0x2C)` when byte `+0x86` has bit 2 or bit 3 set, then
 pushes the block at `+0x28` with mask `+0x2C` when that mask or the dword at
-`+0x30` is nonzero (V from the disassembly). The role of the block at `+0x28`
-and of the bits is U.
+`+0x30` is nonzero (V from the disassembly). The block at `+0x28` is an override
+that replaces weather per section, see [the two layers](post-effect-chain.md#the-two-layers).
+The role of the bits of `+0x86` is U.
 
 ## Render state writes (V)
 
@@ -348,7 +349,9 @@ The post-effect object (global `0x01365554`) holds the filter chain at `+0x08`.
 | `+0x10` | `VolumetricLightFilter` | `0x00C82CF0` | `0x148` | `0x01103258` |
 | `+0x14` | `ColorCorrectionFilter` | `0x00C81D70` | `0xA4` | `0x01102360` |
 
-The members at `+0x18..+0x28` are not identified here. The chain byte `+0x2D`
+The members at `+0x18..+0x28` are the LUT, Plane, ScreenBlur, VolumetricCloud
+and DepthShadow filters of the
+[post effect chain](post-effect-chain.md#frame-phase-and-order). The chain byte `+0x2D`
 is the Glare enable written by `0x00A57AF0`. The `GlareFilter` vftable has
 three slots: `0x00C884F0`, `0x00776340` and `0x00C88420`.
 
@@ -418,16 +421,17 @@ Every vertex size argument is `0xD0`.
 | 1 | `+0x2E` | `+0x08` AmbientOcclusionFilter | `0x00C84680` at `0x00C4D55C` |
 | 2 | `+0x2D` | `+0x00` GlareFilter | `0x00C85F30` at `0x00C4D5EB`, then slot 2 |
 | 3 | `+0x2C` | `+0x10` VolumetricLightFilter | from `0x00C4D635` |
-| 4 | `+0x34` | `+0x24` | from `0x00C4D69A` |
+| 4 | `+0x34` | `+0x24` VolumetricCloudFilter | from `0x00C4D69A` |
 | 5 | `+0x2F` | `+0x04` DepthOfFieldFilter | `0x00C4DA10` at `0x00C4D73B` |
 | 6 | `+0x30` | `+0x14` ColorCorrectionFilter | `0x00C813C0` at `0x00C4D794` |
-| 7 | `+0x31` | `+0x18` | from `0x00C4D7DF` |
-| 8 | `+0x33` | `+0x1C` | `0x00C80060` at `0x00C4D889` |
-| 9 | `+0x32` | `+0x20` | from `0x00C4D8CA` |
+| 7 | `+0x31` | `+0x18` LUTColorCorrectionFilter | from `0x00C4D7DF` |
+| 8 | `+0x33` | `+0x1C` PlaneFilter | `0x00C80060` at `0x00C4D889` |
+| 9 | `+0x32` | `+0x20` ScreenBlurFilter | from `0x00C4D8CA` |
 
 The chain byte tests are at `0x00C4D545`, `0x00C4D5A1`, `0x00C4D62F`,
 `0x00C4D694`, `0x00C4D714`, `0x00C4D785`, `0x00C4D7D9`, `0x00C4D832` and
-`0x00C4D8C4`. Work before the first test is not described here.
+`0x00C4D8C4`. Before the first of them, `0x00C4D26C` tests chain byte `+0x35` for
+the DepthShadowFilter at `+0x28`.
 
 ### Glare targets (V)
 
@@ -708,14 +712,13 @@ filter programs are U.
 - The callers of the depth bright pass programs `G+0x90..+0x9C`. The pass
   sequence of `0x00C87F60` binds only `G+0x88/+0x8C`. The composite applies
   the one `s_blendFactor` to all six levels.
-- Which target the scene colour is drawn into and which target is bound to
-  `sourceSampler`, the owner of the post-effect target slots `+0x54` and
+- Which target is bound to `sourceSampler`, the owner of the post-effect target slots `+0x54` and
   `+0x58`, and whether a cleared post-effect byte `+0x01` can leave `R+0x1E4`
   at 0.75 with no composite.
 - The role of `0x00C88320`, called with `G+0x4C` and `G+0x5C` on ECX
   `G+0x12C`, and the writer of the `GlareFilter` byte `+0x44`.
 - The unit of `elapsed` in controller slot 7 and so the duration of the lane
-  fade, the roles of controller `+0x28`, `+0x2C`, `+0x30` and `+0x86`, and the
+  fade, the roles of controller `+0x30` and `+0x86`, and the
   source of the objects at `+0x18` and `+0x1C`.
 - The effect of record fields `+0x34` and `+0x38` (`sz` and `rx`) and the
   consumer of `P[0x4D]`.

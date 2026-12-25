@@ -154,5 +154,5 @@ instance the class if a layout serializes it, on the conditions of the
 Category 3 has no per-category list. The
 [census](https://github.com/XIVLegacy/xivl-tools/blob/main/docs/formats/world-layout.md)
 of 287 retail layouts lists no `EnemyPathBaseObject` among the class paths
-with instances. The methods in slots 39 to 64 were not read, and no consumer
-of them was traced.
+with instances. [EnemyPath](layout-object-creators.md#enemypath) records the
+methods in slots 39 to 64. No consumer of them was traced.

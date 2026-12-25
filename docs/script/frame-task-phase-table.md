@@ -475,7 +475,8 @@ the eight calls to `0x00A4B470` in `0x00A49B10`.
   capable phases take is UNPROVED.
 - Does any other phase target hand work to J or to another thread without the
   three helper thunks? The other references to `0x0132987C` and the bodies of
-  the phase targets were not read.
+  the phase targets were not read, except the
+  [QixManager targets](../resource/vfx-qix-remainder-and-movie-player.md#qixmanager-phase-targets).
 - Is there a shared registration or removal function for records? Only the
   sites cited above were read.
 - What does `0x00C5894A` do with the `DRAW_MODEL` priority and the

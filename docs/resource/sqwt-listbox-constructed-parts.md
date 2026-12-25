@@ -823,6 +823,13 @@ The setter supplies presenter `+0x2EC` and descriptor
 `0x01363498` to `0x009B9320`. The initializer at `0x00F2AAA0`
 names it `VerticalOffset` from `0x01082800`.
 
+STATIC. The panel offset changes at once, but viewer `+0x384` does not when
+the vertical bar exists. The join `0x009720C0` then animates it to the bar
+Value over viewer `+0xC88` milliseconds. The ListBox viewer keeps the
+base constructor value 100 (`0x0096D16A`, `0x00973575`). The panel origin
+therefore moves over 100 ms, INFERRED. The curve and the case without a
+bar are on the [scroll extent](sqwt-scroll-extent.md#offset-animation) page.
+
 STATIC. Presenter arrange calls `0x0099CA00` at `0x009C2FDA`.
 The latter calls the presenter's virtual `+0x104` with the
 child and its calculated rectangle. Presenter cell `0x01082AA8`

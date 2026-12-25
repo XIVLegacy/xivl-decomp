@@ -25,7 +25,7 @@ with desired state `S+0x5AA`, selected `S+0x5A8` and committed `S+0x5A9`
 | Entering desired state 15 or 0 changes the camera focus element at once and restarts a 60 unit focus height blend | STATIC | [Focus blend](#focus-blend) |
 | First person stays available while the desired state is 15 | STATIC | [Camera radius](#camera-radius) |
 | The local player cannot move and sends no periodic `0x00CA` while a mount or dismount transition runs | STATIC | [Transitions](#movement-and-reports-during-a-transition) |
-| Neither handler body writes the rider's position | STATIC for the handler bodies, called routines not traced for position stores | [Mount](#mount-handler), [Dismount](#dismount-handler) |
+| Neither handler body writes the rider's position | STATIC for the handler bodies and for the [scanned call depth](mount-rider-attachment.md#position-stores) | [Mount](#mount-handler), [Dismount](#dismount-handler) |
 | On dismount the carrier is detached, sent 50 units along the rider's heading at 0.8 per unit, faded out and then released | STATIC, INFERRED that the fade reads as such on screen | [Dismount](#dismount-handler) |
 | No mount specific capsule was found. The one direct capsule setup passes radius 0.5 and height 2.0 | STATIC for the caller, INFERRED that a mounted rider keeps it | [Collision](#collision-and-speeds) |
 | Walk and run selection reads no mounted state | STATIC | [Collision](#collision-and-speeds) |
@@ -78,9 +78,9 @@ STATIC, `0x007BDF80`, subphase byte `S+0x5AE`.
    with 1 (`0x007BE36E`) and commits through `0x007BA850`.
 
 In the CharaActor table `0x00FC0D34`, slot `+0xA8` is `0x0065B7B0`, which
-writes the argument to bit 2 of byte `+0x2ACC` (`0x00852640`). The reader of
-that bit was not traced. UNPROVED: the carrier stays hidden until the rider's
-side is ready.
+writes the argument to bit 2 of byte `+0x2ACC` (`0x00852640`). The gate
+`0x008526F0` reads that bit and hides the carrier while it is clear, see
+[reveal](mount-rider-attachment.md#reveal).
 
 The creator places the new carrier at the rider's position and rotation and
 copies the rider's family and grade (`0x00666906..0x00666A4A`). Later
@@ -112,7 +112,7 @@ The departure (`0x007BE586..0x007BE6BB`) applies these to the carrier:
 | `0x007A76C0` | Sets the carrier move target to its position plus `(0, 0, 50.0)` rotated by the rider's yaw |
 | `0x0065CD30(2)` | Auto-move level 2 |
 | `0x007A4750(2, 0.8)` | Speed table slot 2 of 0.8 per clock unit, or 24 a second at 30 units a second |
-| Slot `+0x1B8` with 1 | `0x0065BA40` sets bit 3 of byte `+0x2AF0`. Visible effect not traced |
+| Slot `+0x1B8` with 1 | `0x0065BA40` sets [bit 3 of byte `+0x2AF0`](mount-rider-attachment.md#bit-3-of-0x2af0) |
 | `0x00661BD0(20)` | Color lane 4 of `+0x1560`, mask 8, target zero, duration 20. Mask 8 is [alpha](model-state-color-transitions.md#shared-color-fade-storage) |
 | `0x0065E100(0)` | A [table sound](../resource/sound-effect-triggers.md) chosen by the carrier's family |
 
@@ -221,7 +221,7 @@ field marks a mount.
 |---|---|---|
 | `0x006646D6`, `0x0066822C` | The [look-at controller](chara-look-at-consumers.md) `C+0x2620` is not updated. Bit 0 of `C+0x2B78` skips it too | STATIC |
 | `0x007D0716`, `0x007D0778`, `0x007D0D17`, `0x007D0DCF` | The footstep [camera quake](../resource/rotation-basis-and-camera-quake.md#camera-quake-clip) call is skipped, also for committed 92 | STATIC |
-| `0x00667D9A` | Slot 142 leaves bits `0x02` and `0x04` of a record `0x60` byte clear. The record's meaning was not traced | STATIC |
+| `0x00667D9A` | Slot 142 leaves bits `0x02` and `0x04` of the record `0x60` [touch byte](mount-rider-attachment.md#touch-byte-while-mounted) clear | STATIC |
 
 ## Open
 
@@ -229,11 +229,10 @@ field marks a mount.
   [one recorded row](../resource/character-creation-camera-elements.md#installed-row-and-three-triples).
 - Mounted turn and stop parameters outside the
   [recorded stop rows](goobbue-mount-resolver.md#qualified-mounted-stop-to-idle).
-- What plays `cbnm_ch_on`, and the duration of either transition.
+- The full duration of either transition. [Mount motion](mount-rider-attachment.md#mount-motion)
+  records what plays `cbnm_ch_on` and its length in one installed bank.
 - State 91. It shares the predicate, and no handler leaves it
   (`0x007C1CC7`).
-- What the bits set by carrier slots `+0xA8` and `+0x1B8` change, and rider
-  calls `0x00661C20` and `0x0065D1E0` in the mount handler.
 - A retail observation of the camera radius, the departure or the report gap.
 
 ## Reproduction

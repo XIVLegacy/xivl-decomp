@@ -71,7 +71,7 @@ that were not read. A binding can therefore exist before a `0x00D8` arrives.
 
 | Offset | Width | Field |
 |---:|---:|---|
-| 0 | 4 bytes | Scheduler name, raw bytes in order |
+| 0 | 4 bytes | Name, raw bytes in order. The fourth byte selects what it names |
 | 4 | 4 bytes | Not read by the case |
 
 `0x00585320` returns when `+0xB2C` is null. Otherwise it copies the four bytes,
@@ -91,10 +91,10 @@ Scene record `0x29` reaches `0x008064A0` and, for a resolved map object,
 `0x00806320`. Its arm builds a `BlockRebuildCommand` (`0x00805A20`). It acts
 only when the instance number at map object `+0x68` is 0
 (`0x00806343..0x00806349`). It then calls `0x00623CF0` with the flag, two
-strings of the object and the name, the routine that scene operation `0x15`
-uses before its
-[layout scheduler request](../resource/ambient-garlean-fleet.md). With a
-nonzero instance the command has no effect.
+strings of the object and the name. That routine reaches `0x0064C000`, where the
+name is a unit tree group name of the object's block and the flag overrides the
+creation default of that group. It looks up no scheduler. See
+[layout request](../resource/layout-scheduler-clips.md#layout-request-0x0064c000). With a nonzero instance the command has no effect.
 
 `0x008064A0` posts the whole `0x34`-byte record again when the handle does not
 yet resolve to an object.
@@ -124,6 +124,7 @@ branch.
 ## Not established
 
 - The selector values that resolve in a given region beyond those above.
-- What `0x0064C000` does with a three-byte name and the flag.
+- Whether an installed unit tree group has a three-byte name that this branch
+  could switch.
 - Whether retail sent a name with a non-alphanumeric fourth byte.
 - The visual result of the appearance write on a bound actor.

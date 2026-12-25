@@ -252,8 +252,9 @@ that follows the rules above gave these results:
 The exemplar agrees with the reader rules. Its only surface words are 0 and 2,
 so the install read above is what separates AND/OR from minimum/maximum. The
 value at the
-unread `G+0x74` table is `0x1150`, which equals the block size. Its meaning as
-a size is an inference.
+unread `G+0x74` table is `0x1150`, which equals the block size. The
+[installed tails](footstep-detector-and-ground-material.md) show the same
+equality in 4201 files. Its meaning as a size is an inference.
 
 ## Limits
 

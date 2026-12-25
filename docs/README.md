@@ -30,6 +30,7 @@ Each finding records its evidence and the limits of what it establishes.
   root motion track, and what a server sends and accepts.
 - [Monster movement speeds](actor/monster-movement-speeds.md) - Retail walk and
   run speeds per monster actor class id, with move states and cadence.
+- [Mount rider attachment, reveal and release](actor/mount-rider-attachment.md)
 - [Mounted movement and camera](actor/mounted-movement-and-camera.md) - What
   main state 15 changes for reports, movement, collision, speeds and camera.
 - [Battle result visibility](actor/battle-result-visibility.md) - What delays
@@ -185,7 +186,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [WorldMaster](actor/world-master.md)
 - [Main state native reads](actor/main-state-native-reads.md)
 - [Status record slot and system flag reads](actor/status-record-slot-reads.md)
+- [Accessible-in-server and ready bytes](actor/accessible-in-server-and-ready-bytes.md)
 - [Status timer values](actor/status-timer-values.md)
+- [Name plate range, overlap and draw order](actor/nameplate-range-and-overlap.md) -
+  Draw range and fade, draw gates, depth order, size on screen, the user
+  offset and state value 91.
 
 ## Events and quests
 
@@ -210,6 +215,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [_onUpdateMember fire sites](event/on-update-member-fire-sites.md)
+- [Group shared work table names and client-only tables](event/group-client-save-and-temp-tables.md)
+- [Cutscene cancel callbacks and event admission teardown](event/cutscene-cancel-fire-and-admission-teardown.md)
+- [Order receiver retry timing and order type 4](event/order-retry-timing-and-order-type-4.md)
+- [Event type to executor class selection](event/event-type-executor-classes.md)
+- [Event condition binding state](event/event-condition-binding-state.md)
+- [Cutscene UI and widget clip callbacks](event/cutscene-ui-clip-callbacks.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)
 - [Grand Company promotion presentation](event/grand-company-promotion.md)
 - [Grand Company approval and state delivery](event/gc-approval-wire-contract.md)
@@ -325,6 +336,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
 - [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
 - [Lua parameter and item list packers](net/lua-parameter-packers.md)
+- [Target state inputs and decide-time senders](net/target-state-inputs.md)
+- [Hamlet result receivers: opcode binding and row labels](net/hamlet-result-opcode-binding.md)
+- [Actor receiver overrides with their own opcode switches](net/actor-receiver-override-switches.md)
 - [s2c 0x0176 and 0x0190 lookup entry](net/s2c-0176-0190-lookup-entry.md)
 - [NetworkModule accessor and request sender gate 0x004D7460](net/request-sender-gate.md)
 - [Mount and dream state value consumers](net/mount-and-dream-value-consumers.md)
@@ -551,6 +565,7 @@ Each finding records its evidence and the limits of what it establishes.
   step sizes, scroll bar join, offset animation and the reveal rule.
 - [Sqwt script property bridge](resource/sqwt-script-property-bridge.md) - How widget
   scripts set and get properties and send storyboard commands.
+- [World draw lists and scene commands](resource/world-draw-lists-and-scene-commands.md)
 - [Sqwt draw command list](resource/sqwt-draw-commands.md) - Record layouts, hand-off to the
   scene thread, clip, colour and matrix rules, paint order and batching.
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)
@@ -648,6 +663,36 @@ Each finding records its evidence and the limits of what it establishes.
 - [SetActorName display-name id 0 and the speaker name](resource/display-name-id-zero.md)
 - [SparkleControl Source and Sequence](resource/sparklecontrol-source-sequence.md)
 - [Sqwt XPath data sources](resource/sqwt-xpath-data-sources.md)
+- [Sqwt UI file loading](resource/sqwt-form-file-loader.md) -
+  Raw reader, SQEX decode, fallback order, sharing and missing-file results
+  per file kind.
+- [Sqwt pad help, language and PSN custom controls](resource/sqwt-custom-icon-controls.md) -
+  How IntData.Value0 becomes an icon ID, how values accumulate, and why the
+  PSN labels stay hidden.
+- [User data files: macros, creation saves and their encoding](resource/user-data-files.md) -
+  The `mcr0` macro stream, the `.cmb` name rules and field map, SimpleString
+  and ShuffleString rules, bad file behaviour and what reaches the server.
+- [User and system config store files](resource/user-config-store-files.md) -
+  Directories, startup and login order, encoding, parser and serializer rules,
+  missing and damaged file handling, save triggers and write method of
+  config.sys, game, ui and the .cmb slots.
+- [Log module page store, log files and the UI string table](resource/log-module-page-store.md) -
+  LogModule ring of 20 pages of 60 lines, read and eviction rules, the
+  `log/%08x.log` file format and its loss cases, and the RaptureStringTable
+  pending text queues.
+- [Text macro encoder and placeholder replacement](resource/text-macro-encoder.md) -
+  Tag registry, grammar, operand and integer encoding, errors and callers of
+  the tag notation compiler, and the replacement rules of
+  `_replaceMacroCodeString`.
+- [Font backend selection](resource/font-backend-selection.md) -
+  BitmapFont or OsFont choice, FontSize scaling, `@N` sizes and missing
+  glyphs.
+- [Async work module and its task queues](resource/async-work-module.md) -
+  Unreferenced one-thread job runner, its queues, task lifecycle and the
+  unused XAML parse tasks.
+- [Component::Xml DOM parser dialect](resource/component-xml-parser.md) -
+  Scan states, text, tag, attribute, entity and error rules, node layout and
+  callers of the client XML parser.
 - [MiniMap base tiles](resource/minimap-base-tiles.md)
 - [Map navigation load centre and scale](resource/map-navigation-load-centre-and-scale.md)
 - [MiniMap direction properties and view cone](resource/minimap-direction-and-view-cone.md)
@@ -690,6 +735,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Gridania and Ul'dah Halloween owners](resource/city-halloween-owner-joins.md)
 - [City Halloween member keys and context qualification](resource/city-halloween-member-context-joins.md)
 - [TimeLine SCB resource source and result](resource/timeline-scb-resource-binding.md)
+- [ACB and MCB container layouts](resource/acb-mcb-container-layouts.md)
 - [City TimeLine record delivery and SCB relocation](resource/city-timeline-record-delivery.md)
 - [TimeLine activation caller and inherited context](resource/timeline-activation-context.md)
 - [Three-city interior Halloween owners](resource/city-interior-halloween-owner-joins.md)
@@ -707,6 +753,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Weather, sky and fog environment path](resource/weather-sky-fog-environment-path.md)
 - [Weather fog parameters and fog mix](resource/weather-fog-parameters.md)
 - [ScreenEnv Glare clip and the pixel tail tone constants](resource/screen-env-glare-latitude.md)
+- [Post effect chain, filter enables and target effects](resource/post-effect-chain.md)
 - [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
 - [Sky layout census and celestial sphere constants](resource/sky-celestial-layout-census.md)
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
@@ -761,6 +808,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Background setup leading inputs](resource/cut-background-setup-inputs.md)
 - [Preview event and callback arguments](resource/cut-preview-event-consumer.md)
 - [Cut scheduler clip class census](resource/cut-scheduler-clip-class-census.md)
+- [Rapture battle and look-at clips](resource/rapture-battle-and-look-at-clips.md)
+- [Cutscene runtime owners and listeners](resource/cutscene-runtime-owners.md)
+- [Cut Plugins render clips](resource/cut-plugins-render-clips.md)
+- [Cut Plugins physics, wind, sound and culling clips](resource/cut-plugins-physics-sound-clips.md)
+- [Cut Plugins script-facing clips](resource/cut-plugins-script-clips.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
 - [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
 - [Cut scheduler ActionCall clip](resource/cut-action-call-clip.md)
@@ -783,10 +835,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Ferry scene inventory](resource/ferry-scene-inventory.md)
 - [GTEX and PWIB loader fields](resource/gtex-pwib-loader.md)
 - [SEDBRES directory semantics](resource/res-directory-semantics.md)
+- [Scene resource nodes, deferred steps and memory budgets](resource/scene-resource-nodes-and-budgets.md)
 - [WRB vertex declaration boundary](resource/wrb-vertex-declaration.md)
 - [WRB version predicate and component flag](resource/wrb-version-component-flag.md)
 - [Bounded SKL record and hierarchy framing](resource/skeleton-bone-framing.md)
 - [Bounded SKL constructor-pose transforms](resource/skeleton-constructor-pose.md)
+- [Skeleton record fields and Cib block readers](resource/skeleton-record-and-cib-blocks.md)
 - [Skeleton hierarchy composition paths](resource/skeleton-hierarchy-composition.md)
 - [Bounded SKL constructor quaternion recovery](resource/skeleton-quaternion-recovery.md)
 - [Bounded skeleton Joint association and name lookup](resource/skeleton-joint-access.md)
@@ -794,6 +848,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Bounded skeleton constructor affine inverse](resource/skeleton-constructor-affine-inverse.md)
 - [Bounded skeleton Joint and output access](resource/skeleton-joint-output-access.md)
 - [Selected mesh ENVD producer](resource/mesh-envelope-producer.md)
+- [WRB model chunk readers and GTEX formats](resource/wrb-model-chunk-readers.md)
 - [Bounded skeleton output-pointer initialization](resource/skeleton-output-pointer-initialization.md)
 - [Bounded skeleton output Float4 submission](resource/skeleton-output-float4-submission.md)
 - [Model draw-context matrix registers](resource/model-draw-context-matrix-registers.md)
@@ -852,10 +907,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Qix control module registry](resource/vfx-control-module-registry.md)
 - [VFX LeafMatrixCib leaf scale](resource/vfx-leaf-matrix-scale.md)
 - [VFX LeafLife and ColorRGBALeafEx](resource/vfx-leaf-life-and-color.md)
-- [VFX leaf colour distance ramps, cull bounds and lerp object](resource/vfx-leaf-distance-ramps-and-cull.md)
+- [VFX leaf colour distance ramps, cull bounds and occlusion alpha](resource/vfx-leaf-distance-ramps-and-cull.md)
 - [Qix veff data body](resource/vfx-effect-data-body.md)
 - [Qix effect runtime](resource/vfx-effect-runtime.md)
 - [Qix DrawResource, model shaders and render state](resource/vfx-drawresource-and-shaders.md)
+- [Movie player, VFX manager phases and remaining Qix classes](resource/vfx-qix-remainder-and-movie-player.md)
 - [VFX MatrixRoot mode-zero calculation](resource/vfx-root-matrix-mode-zero.md)
 - [VFX matrix modes 1 and 3](resource/vfx-matrix-camera-modes.md)
 - [Legacy VFX model geometry](resource/vfx-legacy-model-geometry.md)
@@ -880,6 +936,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Layout sound objects](resource/layout-sound-objects.md)
 - [MapLayout numeric request boundary](resource/map-layout-request-boundary.md)
 - [MapLayout fields and the client code that reads them](resource/map-layout-open-fields.md)
+- [Layout object creators, block tree and occluders](resource/layout-object-creators.md)
+- [Layout scheduler clips and block group overrides](resource/layout-scheduler-clips.md)
 - [Region auxiliary resource completion](resource/region-auxiliary-resource.md)
 - [RegionInfo and LayoutInfo selection](resource/map-layout-selector.md)
 - [Seasonal BG-object assets](resource/seasonal-bgobj-assets.md)
@@ -954,6 +1012,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [Screenshot capture route](input/screenshot-capture-route.md) -
   Native key codes, element request state, actor file write, chat line and the
   unproved links.
+- [User macro runner](input/user-macro-runner.md) -
+  How the shipped `MacroCommand.fire` script starts, steps, spaces, waits and
+  stops a user macro, and why the native macro module only stores text.
+- [RaptureCommands without a visible effect](input/rapture-ui-commands.md) -
+  Descriptors, raisers and handlers of FocusLogWindow, BattleAlt, ShowForm,
+  ChainTimerStart, TPSCameraMemorize, the target Hide and Close families and
+  the names nothing handles.
+- [Text input services and the IME path](input/text-input-services.md) -
+  TextService slots, the TSF or IMM32 candidate source, IME window messages,
+  composition in the TextBox, per-control enabling, the candidate window and
+  the inert software keyboard.
+- [Debug windows, debug callbacks and shell commands](input/debug-windows-and-shell-commands.md) -
+  Which developer surfaces retail can reach: element types 16 to 19, the empty
+  shell command container, `_onDebugInput`, `_onCutScenePreview` and the `//`
+  chat commands behind the GM rank.
 - [Widget command admission and completion](script/widget-command-completion.md)
 - [Widget native property entry](script/widget-property-entry.md)
 - [Materia command callback boundary](script/materia-command-dispatch.md)
@@ -962,6 +1035,13 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fire contracts of state callbacks](script/state-callback-fire-contracts.md)
 - [_restrictYieldFunction and thread yield restriction](script/restrict-yield-function.md)
 - [Native argument failure routes](script/native-argument-failure-routes.md)
+- [Work descriptor residual slots: dump, swap, alternate store and member walk](script/work-descriptor-residual-slots.md)
+- [Waiting callback dispatcher, thread types and cancel checker](script/waiting-dispatcher-and-thread-types.md)
+- [Lua stack operator table and return marshalling](script/stack-operator-table.md)
+- [Lua error raise helpers and ErrorHandler slot survey](script/lua-error-raise-and-handler-slots.md)
+- [CharaBase presentation natives](script/chara-presentation-natives.md)
+- [Actor placement and scheduler target natives](script/actor-placement-natives.md)
+- [Yielding text lookup and its resume path](script/yielding-text-lookup.md)
 - [Command admission records](script/command-admission-records.md)
 - [PlayerBase leftover natives](script/player-leftover-natives.md)
 - [NpcBase state query natives](script/npc-state-query-natives.md)
@@ -1044,6 +1124,26 @@ Each finding records its evidence and the limits of what it establishes.
 - [Native action equip widget: cost point bars and the constance slot read](script/native-action-equip-cost-bars.md)
 - [Achievement reward parents, category lists and step lists](script/achievement-reward-parents-and-list-steps.md)
 - [Native search for command refusal text IDs](script/refusal-text-id-native-scan.md)
+- [Form operators](script/form-operators.md) -
+  Native objects of seven widget forms: creation by name, slot contract,
+  command routing, and the control writes of the player bar, own profile,
+  selector and player detail windows.
+- [Native bonus point and error dialog widgets](script/native-dialog-and-bonus-widgets.md) -
+  The unfinished native bonus point windows, the fixed-text error dialog, the
+  widget task tick and the queued item sheet reader with its record fields.
+- [Native social and support desk widgets](script/native-social-and-support-widgets.md) -
+  Openers, sample rows, button rules and close rules of seven unfinished C++
+  windows.
+- [DesktopWidget container and WidgetBase natives](script/desktop-widget-container-natives.md) -
+  Container size, pending record to widget, widget destruction, lock-on image,
+  name search and parent link rules.
+- [Character popup entry gate and attachment](script/popup-entry-gate.md) -
+  The desktop and shutdown test, the element name rule, colours and number.
+- [Chat display type map: colour, layout and tabs](script/chat-display-type-map.md) -
+  Complete map from the 16-bit display type of a log line to its text row,
+  colour slot or literal colour, layout and default tabs, with types that have
+  no row, type 0x1D, the unread per-type queues, the received-name completion
+  byte 0x0132F818 and text id 0x0E98.
 
 ## Type notes
 

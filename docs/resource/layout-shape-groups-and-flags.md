@@ -58,10 +58,9 @@ Attribute page, and type 9 reaches `0x00AC0350` for the placed PHB mesh.
 | `RaptureTriggerBoxBaseObject` 41 | `0x00AB4320` | Box-like primitive | Constant 5 pushed at `0x00AB48C3` | 0 (bit 0 set) | Not traced |
 | `RaptureScreenEnvBaseObject` 254 | `0x00AB16F0` | Box-like primitive | Constant `0x0E` pushed at `0x00AB1902` | 0 (bit 0 set) | Not traced |
 
-`RaptureOcclusionBaseObject` slot 40, `0x00AAF0F0`, builds a shape through the
-same manipulator but contains no call through manipulator vtable `+0x68`,
-`+0x60` or `+0x48`, so its group stays at the default 0 (STATIC absence of
-those calls). The Stella class vtables share every routine above.
+`RaptureOcclusionBaseObject` slot 40, `0x00AAF0F0`, builds a renderer occluder
+and no physics shape, so it has no group here. See
+[Occluders](layout-object-creators.md#occluders). The Stella class vtables share every routine above.
 
 The class data pointers come from base-object slot 8 (`0x008D5570`, returning
 the stored node pointer at object `+0x04` of the subobject). The Attribute

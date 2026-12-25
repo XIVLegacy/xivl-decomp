@@ -115,7 +115,9 @@ operations and actual device behavior are outside this observation.
 
 This establishes face-major table consumption and API argument identity for
 the pinned loader. No retail cube resource or live cube upload was inspected.
-The 2D-only corpus boundary below remains unchanged. Source alias names,
+The 2D-only corpus boundary below covers standalone GTEX files.
+[Installed textures](wrb-model-chunk-readers.md#installed-textures) records cube
+resources among `SEDBtxb` files. Source alias names,
 stored texel orientation, producer intent, face-to-camera basis, renderer
 sampling conventions, and end-to-end rendered orientation remain unknown.
 
@@ -148,8 +150,8 @@ at `0x00F63FFC` for index 24 and 8 and 1 at `0x00F6404C` for index 26,
 which agree with the table. Reproduce with `ghidra memory read 0x00f63818
 12` and `ghidra memory read 0x00f64024 40`, and read the record offsets from
 helpers `0x00433240` (dword at record `+0x00`) and `0x00433300` (byte at
-record `+0x21`). Which installed textures select index 25 is not established
-here.
+record `+0x21`). [Installed textures](wrb-model-chunk-readers.md#installed-textures)
+counts the sampled resources that select index 25.
 
 ### 2D writer field boundary
 
@@ -202,9 +204,11 @@ Its metadata record is at VA `0x00F63FAC`,
 `0x00F63C3C + 0x28 * 22`. The first dword is 16, read as bits per pixel by
 `FUN_00433240` at VA `0x00433247`. The block-format byte at record `+0x21`,
 VA `0x00F63FCD`, is zero, read by `FUN_00433300` at VA `0x00433307`.
-The record's pointer at `+0x24`, VA `0x00F63FD0`, selects the retained label
-`R5G5B5A1` at VA `0x00F63BA8`. That label conflicts with the consumed
-numeric API format name and does not corroborate it.
+The label pointers stand one record apart from these fields, at
+`0x00F63C38 + 0x28 * index`. The pointer for index 22, VA `0x00F63FA8`, selects
+the retained label `A4R4G4B4` at VA `0x00F63B9C`, which agrees with the API
+format. The pointer at VA `0x00F63FD0` selects `R5G5B5A1` and belongs to index
+23.
 
 Microsoft's authoritative
 [D3DFORMAT](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dformat)

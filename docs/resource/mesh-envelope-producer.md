@@ -252,7 +252,8 @@ transfer does not prove transfer of the entire name or its terminator.
 
 The selected serialized names establish a relation to one concrete same-member
 skeleton's primary-name source, without observing runtime resource binding.
-No ENVD entry was connected to a blend index or weight.
+The [vertex to ENVD joint join](wrb-model-chunk-readers.md#join-from-vertex-to-envd-joint)
+connects entries to blend indices and weights in file data.
 No palette, bind, inverse-bind, shader, matrix-content or draw mapping follows.
 The parent MESH lookup, selected HEAD lookup and ENVD occurrence search do not
 establish total file bounds or successful runtime loading. Allocator contracts,

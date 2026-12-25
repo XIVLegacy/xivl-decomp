@@ -48,7 +48,7 @@ layout and unresolved style-part behavior remain UNKNOWN.
 - The arrow buttons are Visible only while the viewport is smaller than the
   extent, the left button is enabled while the offset is not zero, and the right
   button is enabled while the offset plus the viewport is smaller than the
-  extent. STATIC for the arithmetic, INFERRED for the field names.
+  extent. STATIC.
 - The TabControl constructor sets both arrow RepeatButtons to Collapsed, so they
   stay Collapsed until the scroll changed handler runs. STATIC.
 - SelectedIndex starts at -1, and a Visible TabItem that is added while nothing
@@ -78,8 +78,7 @@ layout and unresolved style-part behavior remain UNKNOWN.
 - ScrollContentPresenter measure stores the child desired size as the extent and
   measures the child again at the larger of its size and the available size when
   it overflows, and its arrange stores the final size as the viewport and
-  arranges the child at no less than its desired size. STATIC for the
-  arithmetic, INFERRED for the field names.
+  arranges the child at no less than its desired size. STATIC.
 - ItemsControl owns the measure and arrange pair at slots 54 and 55 that
   Selector, ListBox, TabControl and TabPanel inherit, and the pair changes the
   size on the item axis only when MaxVisibleItems differs from 10000000 or
@@ -226,19 +225,22 @@ bottom vertically. STATIC.
 - ScrollViewer arrange (`0x00970DF0`): the Control arrange runs, then two
   virtual calls at `+0x70` and `+0x74` of the scroll info object pass the floats
   at `+0xA24` and `+0xA2C`. The object is the one at `+0x3B8` when set and the
-  one at `+0xB60` otherwise. What those floats are was not traced. STATIC for the
-  calls.
+  one at `+0xB60` otherwise. The floats are the ViewportHeight and ViewportWidth
+  of the ScrollContentPresenter embedded at `+0x760`. STATIC. The
+  [scroll extent](sqwt-scroll-extent.md#the-iscrollinfo-family) page describes
+  the scroll info object.
 - ScrollContentPresenter measure (`0x009C2C90`): the default measure at
   `0x0092A250` gives the largest child desired size, starting from the size that
   the virtual at `+0x9C` returns. That size is stored as the extent. When the
   child exceeds the available size in either direction the child is measured
   again at the larger of its size and the available size per direction, and the
-  second size is stored and returned. STATIC for the arithmetic, INFERRED for
-  the extent fields.
+  second size is stored and returned. The fields are ExtentHeight at `+0x2D4`
+  (descriptor `0x0136342C`) and ExtentWidth at `+0x2DC` (`0x01363450`). STATIC.
 - ScrollContentPresenter arrange (`0x009C2EC0`): the final size is stored as the
   viewport, the child is arranged at the larger of the final size and the
   presenter's own desired size per direction, and the final size is returned.
-  STATIC for the arithmetic, INFERRED for the viewport fields.
+  The fields are ViewportHeight at `+0x2C4` (descriptor `0x013633E4`) and
+  ViewportWidth at `+0x2CC` (`0x01363408`). STATIC.
 - ItemsControl measure and arrange (`0x00960A40`, `0x00960BF0`): the measure runs
   the Control measure and then adjusts its result. The arrange adjusts the final
   size, runs the Control arrange with the adjusted size and returns it. Both
@@ -498,14 +500,15 @@ Visibility setter at `0x0093C2A0`, at `0x009BC6D6` for the left button and at
 `0x009BC756` for the right button, each after a call to `0x0093C3C0` on the same
 button that was not traced. They stay Collapsed until the scroll changed handler
 runs. STATIC, covered by the constructor range hash. The scroll changed handler at
-`0x009BB320` reads three floats of its event argument at `+0x24`, `+0x2C` and `+0x44`. In the order extent, offset
-and viewport, it sets both buttons Visible when the viewport is smaller than
-the extent and Collapsed otherwise. It enables the left button when the offset
-is not zero and the right button when the offset plus the viewport is smaller
-than the extent. The Visibility setter at `0x0093C2A0` stores to the property at
-`+0x158`. STATIC for the arithmetic, INFERRED for the field names. Whether the
-arrows show for the two `LogWidget` tabs depends on the measured header widths,
-which this page does not compute.
+`0x009BB320` reads three floats of its event argument at `+0x24`, `+0x2C` and
+`+0x44`. They are ExtentWidth, HorizontalOffset and ViewportWidth, which the
+event constructor `0x00973FE0` copies from viewer `+0x374`, `+0x37C` and
+`+0x3A4`. The handler sets both buttons Visible when the viewport is smaller
+than the extent and Collapsed otherwise. It enables the left button when the
+offset is not zero and the right button when the offset plus the viewport is
+smaller than the extent. The Visibility setter at `0x0093C2A0` stores to the
+property at `+0x158`. STATIC. Whether the arrows show for the two `LogWidget`
+tabs depends on the measured header widths, which this page does not compute.
 
 Selection. `Selector` stores `SelectedIndex` at `+0x480` with a default of `-1`.
 The items handler at `0x009BBD10` runs the base handler at `0x0096F8F0` and then
@@ -598,9 +601,12 @@ extent size and the two offsets. It stores them in the properties below, derives
 the scrollable sizes, and sets the computed visibility of each bar. When the
 horizontal bar part at `+0xC74` is absent it stores the horizontal offset itself,
 and likewise the vertical offset with the bar part at `+0xC78`. When a bar part
-exists it passes the visibility, the scrollable size, the viewport and the large
-change to the bar. STATIC for the stores, INFERRED for the roles of the bar
-arguments.
+exists it sets the bar Visibility, sets Maximum to the scrollable size, sets
+ViewportSize to the viewport and sets Value to the offset. The Value setter
+`0x00966C00` is called at `0x00973992` for the horizontal bar and at `0x009739F0`
+for the vertical bar. The update does not write LargeChange. STATIC. The
+[scroll extent](sqwt-scroll-extent.md#publishing-an-update) page owns the update
+order and the way the viewer offset then follows the bar Value.
 
 | Property | Offset | Value |
 |---|---:|---|

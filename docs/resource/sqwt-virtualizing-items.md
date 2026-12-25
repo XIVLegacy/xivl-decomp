@@ -420,17 +420,10 @@ rules for unbound changes:
 
 `0x0096F080` caps the applied index at the count less one.
 
-## Differences from the linked pages
+## Difference from the range test page
 
-- The range test page assumes positive extents. A row with extent 0 is not in
-  the row list, and a realised entry past its end is released.
-- The [items controls section](sqwt-xpath-data-sources.md#items-controls) says
-  that the refresh runs `0x009620C0` for each row and gives each shown row a
-  container. The refresh runs it for the first shown row only, unless the extent
-  is 0 or mask `0x10` is set, and it uses one probe container. Row containers come
-  from `0x00964940`.
-- The `_addItem` page returns 1 for the ItemsControl arm. That return does not
-  show that the item was added.
+The range test page assumes positive extents. A row with extent 0 is not in the
+row list, and a realised entry past its end is released.
 
 ## Open
 

@@ -206,7 +206,7 @@ confirmed in instructions.
 | `FUN_00954500`, call `0x009545DF` | Same as above | Same, with the receiver offset by `0x18` | Sibling of the previous path for a second holder. Callers `0x00955010`, `0x009551A0` and `0x009B14B0`. Role INFERRED from the identical body. |
 | `FUN_009B28C0`, call `0x009B2B1F` | Formatted text, see below | Stack record | `Sqwt::Input::ExecuteCommandAction` slot 2. Catalog row `vtable_rva_hex` `0xc7d7f4`, slot 2. STATIC. |
 | `FUN_006A4ED0`, call `0x006A4F57` | The two byte literal `1`, stored at `0x006A4F1B` | Stack record | Native helper that builds the plain integer `1`, looks up a command by name through `0x00928280` and executes it. Callers include `0x008844E0` and `0x00883EC0`. STATIC. |
-| `FUN_009CE7E0`, call `0x009CEC34` | String built at `0x009CEC12` from `0x009810C0` | Object `+0xFC` | Role UNKNOWN. |
+| `FUN_009CE7E0`, call `0x009CEC34` | Raw attribute text, `0x009810C0`, copied at `0x009CEC12` | Factor context `+0xFC` | `CommandParameter` attribute, number `0x14`, in the common reader of the binary input binding factors. The number is loaded at `0x009CE966..0x009CE97E` and tested at `0x009CEBF7`. See [binary arm differences](sqwt-input-bindings.md#binary-arm-differences). STATIC. |
 
 Property value set paths go through `FUN_00916310` first. That routine returns
 the sentinel `0x01356DA8` while a binding result is not yet available. The
@@ -375,7 +375,6 @@ at run time.
 - Button OS input, hit testing, capture, eligibility writers and actual
   installed Click triggers, beyond the delivered preview ingress traced in
   the consumer page.
-- The role of the call at `0x009CEC34`.
 - Behaviour of `_isdigit` for bytes at or above `0x80`.
 - Whether the type name `Sqwt::Input::CommandParameter`, present as the type
   descriptor string `.?AUCommandParameter@Input@Sqwt@@` at `0x012E3040`, names

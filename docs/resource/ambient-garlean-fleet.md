@@ -462,8 +462,10 @@ catalog-decoded functions.
 This is not an exhaustive indirect-call or script-API search.
 The dispatch byte table at `0x0062D0E0`, indexed by operation minus 4,
 and pointer table at `0x0062D078` join operation `0x15` to `0x0062CE38`.
-It passes a byte and three string spans to `0x00623CF0`, then requests a
-layout scheduler through `0x0064C000`. That request has no authenticated
+It passes a byte and three string spans to `0x00623CF0`, which calls
+`0x0064C000`. That routine stores a
+[block group override](layout-scheduler-clips.md#layout-request-0x0064c000) and
+looks up no scheduler. The request has no authenticated
 join to a fleet-only `RaptureBgShowHideClip` or its data `+0x25`.
 The resource-data entry at `0x00A2519A` is a virtual call through provider
 `+0x40`, slot `+0x04`; its selected input was not joined to a server API.
@@ -1819,7 +1821,7 @@ usable only after its producer, object domain and effect are joined.
 
 | Causal link | Established evidence | Missing evidence |
 | --- | --- | --- |
-| Server input to operation or authored selection | Scene operation `0x15` supplies a scheduler request; operations `0x64/0x66` reach shared clock writers | An attributable packet/script producer selecting a fleet-only target and independent value. The shared clock is not such a value. |
+| Server input to operation or authored selection | Scene operation `0x15` supplies a block group override; operations `0x64/0x66` reach shared clock writers | An attributable packet/script producer selecting a fleet-only target and independent value. The shared clock is not such a value. |
 | Authored record to named target | The application clip reads names, kinds, selectors and a normalized Boolean from its current resource record | A selected fleet-only application record, its actual selection path and retained target context. The engine fleet SCB and application clip are distinct. |
 | Exact fleet resource to constructed instance | The five placed chains, declaration-backed member-key joins and qualified live Ul'dah bindings identify the resources and static child candidates | Actual selected runtime instance, operation receiver and retained construction/lookup identity for an independent control |
 | Value to state change | The generic instance method changes bit 1 and notifies its two stored receivers; the fleet clock path resets/starts/seeks its timeline | A fleet-bound disable/enable interpretation. Bit clear/set is not render or audio polarity. |

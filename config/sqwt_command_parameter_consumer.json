@@ -1021,7 +1021,14 @@
     "executedSlot": 42,
     "otherEventSlot": 43,
     "returnOneSets": "handled byte +0x19 and returns",
-    "role": "per widget pad UI controller consulted before the subscription lookup, present only for forms whose root name minus its first 7 characters is one of the listed names"
+    "executedSlotVa": "0x00695c20",
+    "otherEventSlotVa": "0x00695340",
+    "commandTableVa": "0x00695ec8",
+    "inactiveNames": [
+      "TargetParameterWidget",
+      "PlayerParameterWidget"
+    ],
+    "role": "form operator consulted before the subscription lookup, present only for forms whose root name minus its first 7 characters is one of the listed names. All seven classes inherit the slot 42 and 43 bodies."
   },
   "popupHelp": {
     "commandName": "PopupShowHelp",
@@ -2610,7 +2617,7 @@
   "unknowns": [
     "Scheduling above the Rapture secondary vtable, fixed control slot-4 cadence, actual record registration and enabling, reentry and exhaustive input, numeric phase and presentation order remain UNKNOWN. Matching callbacks clear the active slot, but complete lookup, failure cleanup and resume paths and guaranteed eventual release remain UNKNOWN.",
     "The KeyBinding and PadBinding command invocation sites that put a record into an Executed event. Button OS input, hit testing, capture, exhaustive eligibility writers, dynamic property inputs and installed Click triggers remain UNKNOWN.",
-    "The widget classes that the seven gate objects of the form gate selector implement, and their slot 42 and 43 bodies.",
+    "The event that runs the form function 0x005387f0, which creates the form gate object.",
     "Whether every Sqwt control class forwards virtual slot 65 to the handler store. The base interface and Sqwt::FrameworkElement do, Button, NumberInputBox and ToggleButton reach 0x0092d1f0 through a base call, and the other overrides were not followed.",
     "The matching runtime instances, raw field meanings and full widget lifecycle ordering bounded by selectorGates.unknowns.",
     "The consumers of Selector.*, KeyConfig.* and MapScreen.* commands and of NumberInputBox.ValueChanged, which no code reads by address.",

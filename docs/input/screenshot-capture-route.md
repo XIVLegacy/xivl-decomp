@@ -296,7 +296,7 @@ of `Application::Scene::Actor::Window::WindowActor` (vtable `0x00FF1CC4`):
 
 | Method | Site | With the byte set and bit `0x10` of actor `+0x1BC` clear |
 | --- | --- | --- |
-| Slot 136, thunk `0x007F9D90` to `0x007F9740` | `0x007F9802` | Returns false without the time update `0x008CE7D0` |
+| Slot 136, thunk `0x007F9D90` to `0x007F9740` | `0x007F9802` | Returns false without the draw pass `0x008CE7D0` |
 | Slot 139, `0x007F99D0`, profile string `WindowActor::OnDraw` | `0x007F9A29` | Jumps to the end without drawing the trees at `+0x1A4` and `+0x1A8` |
 
 Slot 139 draws only for the instance at `0x0134E06C`, the first `WindowActor`
@@ -306,18 +306,32 @@ The constructor clears the low ten bits of `+0x1BC` (`0x007F9684`). The one
 traced later store is actor command `0x1B` (`0x007FA357..0x007FA368`), which
 replaces those ten bits from the payload. The one located sender of a 4 byte
 command `0x1B` through `0x004D7980` is `0x0055C940`, which has no direct call
-and no dword reference in the image.
+and no dword reference in the image. The drawing peers send the same command by
+[another route](../actor/window-actor-anchor-producer.md#stock-nameplate-option-request).
+
+The two methods split the work. Slot 136 draws a window attached to an actor and
+slot 139 draws the desktop tree. The
+[draw command page](../resource/sqwt-draw-commands.md#order-of-children-and-windows)
+owns the four frame methods.
 
 INFERRED. In screenshot mode the screen 2D UI is not drawn, so the picture holds
 no HUD. This assumes the first `WindowActor` is the screen UI and that its bit
 `0x10` stays clear. It also assumes that no other path draws it. Slot 138
-(`0x007F99B0`) of the same class reaches `0x008CD700` on `+0x1A4` through
-`0x007F9890` without testing the byte. Whether that call draws is UNKNOWN.
+(`0x007F99B0`) of the same class is not such a path. It reaches `0x008CD700` on
+`+0x1A4` through `0x007F9890` without testing the byte, but `0x008CD700` is the
+[update pass](../resource/sqwt-draw-commands.md#update-pass) and does not draw.
 
-UNKNOWN. Whether nameplates or other plates in the world stay in the picture.
-The effect of the writes to `+0x1F8` and `+0x1FC` of `[[actor+0x118]+0x6C]`,
-which the actor state machine makes beside the flag (bit 0 cleared, bit 1 set,
-byte `+0x1FC` = 0 while the mode is on).
+STATIC. Slot 136 skips each attached window whose own bit `0x10` is clear. The
+stock NamePlate request linked above carries the mask `0x51` (`0x006A28F6`),
+which has that bit, so name plates pass this
+[draw gate](../actor/nameplate-range-and-overlap.md#draw-gates-of-the-plate).
+INFERRED: they stay in the picture.
+
+UNKNOWN. Whether other plates in the world stay in the picture.
+
+UNKNOWN. The effect of the writes to `+0x1F8` and `+0x1FC` of
+`[[actor+0x118]+0x6C]`, which the actor state machine makes beside the flag
+(bit 0 cleared, bit 1 set, byte `+0x1FC` = 0 while the mode is on).
 
 ## The overlay string in the picture
 

@@ -233,7 +233,8 @@ this code. Its record pointer is saved at UnitInfo `+0x40` (`0x007FD865`).
 - Bit 1. `0x007FBFF0` passes the inverse of this bit to `0x006462B0`, together
   with the group name saved at UnitInfo `+0x44` and a name from `+0x88` of the
   object that UnitInfo slot 47 leads to (`0x007FC02D..0x007FC050`).
-  `0x006462B0` looks the two names up in a map at manager `+0x1F4`. It returns
+  `0x006462B0` looks the two names up in a map at manager `+0x1F4`, which a
+  [layout request](layout-scheduler-clips.md#layout-request-0x0064c000) fills. It returns
   the byte from a matching entry, or the passed value when there is no match
   (`0x00646305..0x00646371`, `0x00646391..0x006463B0`). A zero result makes
   `0x007FD830` return before it creates children or subgroups
@@ -268,7 +269,6 @@ zero on all 342 trees. The exemplar does not exercise either bit.
 - Uses of property bytes `+0x07` and `+0x2C` and strings `+0x08` and `+0x0C`.
 - A caller of BG slot 47, and the meaning of drawable `+0x2A8` bit 3 and
   `+0x395`.
-- What fills the manager map at `+0x1F4`.
 - Any reader of CollisionBox byte `+0x0C`.
 
 ## Reproduction

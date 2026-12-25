@@ -465,9 +465,12 @@ an actor (`0x008CE7D9..0x008CE7F9`).
    byte (`0x008CF3A8`).
 9. Draw the children in vector order, unless culled.
 
-Step 5 comes before step 6. A background renderer thus sees the parent colours
-and the stream sees the own colours. Steps 5 and 7 test alpha but step 9 does
-not. Children of a transparent context are still visited, and their product
+Step 5 comes before step 6, and step 3 does not take the parent colours when the
+context has its own. A background renderer then sees the source colours of
+W`+0xE0`, or else what the previous draw left in W`+0x80`. That is the own
+colours of the previous draw, except in the first draw after they arrive. The
+stream always sees the current own colours. Steps 5 and 7 test alpha but step 9
+does not. Children of a transparent context are still visited, and their product
 alpha is then 0 unless a component is not finite.
 
 The stream loop `0x008CE530` starts at the cursor W`+0x7C` and advances by the
@@ -555,18 +558,13 @@ INFERRED. These rules follow from the sections above.
 
 ## Relation to other pages
 
-- The [screenshot route](../input/screenshot-capture-route.md) calls
-  `0x008CE7D0` a time update and leaves open whether slot 138 draws.
-  `0x008CE7D0` is the draw pass. Slot 138 reaches only the update pass
-  `0x008CD700`.
-- The
-  [text colour page](sqwt-text-colour-lanes.md#glyph-backends-and-vertex-colour)
-  selects a glyph backend by `0x013764A0`. That global is the pass mode above, so
-  the screen tree uses `0x00CA54D0`. The page also does not list the colour
-  source W`+0xE0`.
-- The [NpcSay page](npcsay-backdrop-draw.md#from-element-to-quad-code) says the
-  background test compares with 0.0. The constant is -20000000.0. Its open
-  stream consumer is `0x008CE530`.
+- The [screenshot route](../input/screenshot-capture-route.md#the-2d-window-tree)
+  records the byte that makes slots 136 and 139 skip their draw. Slot 138 does
+  not test it, but it only updates.
+- The [text colour page](sqwt-text-colour-lanes.md) owns the lane order of the
+  text colours and the glyph backend that each pass mode selects.
+- The [NpcSay page](npcsay-backdrop-draw.md#opacity-inputs) follows the Visual
+  opacity into the local colour W`+0x110`, and owns the quad states.
 
 ## Open
 
