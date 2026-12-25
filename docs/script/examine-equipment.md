@@ -532,7 +532,9 @@ The test compares the supplied payload's first word with `0x70DD` at
 `0x00981056`. A true result selects the binary reader through
 `0x0096A871 -> 0x009C6270`. Its node traversal `0x009808C0` dispatches the
 selected factory's `+0x0C` at `0x0098093B`, under node-count and skip-result
-guards. A false test branches at `0x0096A83E` to the textual path and calls
+guards. The factory comes from the array at `0x0136358C`, which no statically
+reachable code fills ([populated map](../resource/sqwt-markup-factors.md#which-map-is-populated)).
+A false test branches at `0x0096A83E` to the textual path and calls
 `0x0096A580` at `0x0096A8A2`.
 
 MARKUP. The authenticated decoded profile payload above is XML and fails this

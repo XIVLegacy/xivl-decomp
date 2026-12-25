@@ -70,11 +70,22 @@ actor `+0x1A0` (`0x007FA54C..0x007FA59F`). Item `0x18` reaches `0x007FA8EA`
 and `0x008CEC60`. Its case at `0x008CF298` copies the 32 bytes without
 reordering to context `+0xA0..+0xBF` and sets flag `+0x129`.
 
-At draw, body `0x008CE7D0` copies the parent's `+0x80..+0x9F` when that flag is
-clear. When it is set, it copies `+0xA0..+0xBF` to `+0x80..+0x9F`
-(`0x008CEAB2..0x008CEAF3`). `0x008CE530` then passes context `+0x80` to
+At draw, body `0x008CE7D0` fills `+0x80..+0x9F` in this order.
+
+1. With that flag clear, copy the parent's `+0x80..+0x9F`
+   (`0x008CE8F2..0x008CE932`).
+2. If context `+0xE0` names a registered peer, copy `+0x80..+0x9F` of that
+   peer's context instead (`0x008CE93A..0x008CE9BC`). Operation `0x28` stores
+   the name (`0x008CF394`).
+3. Draw the background renderers, which receive a pointer to `+0x80`.
+4. With the flag set, copy the own colours from `+0xA0..+0xBF`
+   (`0x008CEAB2..0x008CEAF3`).
+
+The stream therefore uses the own colours when there are any. The background
+renderers run before that copy. `0x008CE530` then passes context `+0x80` to
 `0x008CF9B0`, which places it at draw state `P+0xA0..+0xBF`
-(`0x008CFA98..0x008CFAC3`).
+(`0x008CFA98..0x008CFAC3`). The [draw pass](sqwt-draw-commands.md#draw-pass)
+section owns the whole sequence.
 
 ## DrawText source
 
@@ -101,7 +112,10 @@ constructor argument 5 (`0x004B3550`). It reaches thread object `+0x418`
 ## Glyph backends and vertex colour
 
 STATIC. `0x00CA59E0` selects `0x00CA55A0` when global `0x013764A0` is nonzero and
-`0x00CA54D0` when it is zero. The [edge shader finding](bitmap-font-edge-shader-consumers.md)
+`0x00CA54D0` when it is zero. The global is a
+[pass mode](sqwt-draw-commands.md#batching). It is 0 for the screen tree and 1
+for windows attached to actors, so screen text uses `0x00CA54D0`.
+The [edge shader finding](bitmap-font-edge-shader-consumers.md)
 owns the first. The second takes the same first colour argument. It selects the
 same pixel entries 3 or 4 with vertex entry 3. Its edge branch also replaces the
 second colour's fourth component with the first colour's fourth component

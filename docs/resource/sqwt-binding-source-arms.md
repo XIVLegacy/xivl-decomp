@@ -8,8 +8,9 @@ such key in the text decides the slot value that the binding constructor
 constructor reads no `RelativeSource` key.
 
 This page records those writes, the order they run in and what follows from
-them for a binding that names both `RelativeSource` and `ElementName`. It does
-not establish how the binding later resolves a named element, what the
+them for a binding that names both `RelativeSource` and `ElementName`.
+[Sqwt binding core](sqwt-binding-core.md#source-resolution) owns the later
+resolution of a named element. This page does not establish what the
 `TemplatedParent` call returns, or any run-time target.
 
 ## Input and method
@@ -146,12 +147,19 @@ The first two rows are the same state, so a binding that writes
 `ElementName` binding alone does. The `RelativeSource` entry in `K` differs and
 is unread. STATIC for the states.
 
-The third row leaves a nonzero slot beside a retained element name. How the
-binding attaches and resolves in that state is UNKNOWN, and so is the value
-of the `TemplatedParent` call, since slot `+0x24` of the receiver's table is
-not traced here. The consumer of the `ElementName` field at `B+0x64` is not
-traced here either (UNKNOWN). The comparison in the first two rows holds for
-whatever that consumer does.
+The resolver `0x00911F50` reads the `ElementName` field `B+0x64` at
+`0x00912099..0x009120CD`, and only while the source is still zero
+(`0x00912094..0x00912097`). A binding with a zero slot is not resolved at
+construction. It goes to the target's waiting list at `0x009127F3`. STATIC. The
+[attachment rules](sqwt-binding-core.md#attachment-and-first-transfer) cover the
+later resolve and the nonzero slot.
+
+The third row leaves the call result beside a retained element name. With no
+`XPath`, a nonzero result stays the source and the name is ignored. A zero
+result gives the state of the first row. A nonempty `XPath` replaces the source
+before the name test (`0x00911F82..0x00911FC0`). STATIC. The value of the
+`TemplatedParent` call is UNKNOWN here, since slot `+0x24` of the receiver's
+table is not traced on this page.
 
 ## Installed spellings
 
@@ -171,7 +179,5 @@ executes.
 
 - The route of a concrete `ExecuteCommandAction` target attribute into
   `0x00912850`.
-- The consumer of `B+0x64` and the attach step for a zero slot.
 - The `TemplatedParent` call through `[[R]+0x24]` and its result.
-- The state of a binding whose slot is nonzero beside a retained name.
 - Which element a resolved name denotes at run time.

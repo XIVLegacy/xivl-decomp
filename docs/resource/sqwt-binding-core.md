@@ -486,12 +486,12 @@ forms. They are candidates for the rounding result in
 
 ## Relation to the sibling pages
 
-| Page | What this page adds or changes |
+| Page | What this page adds |
 |---|---|
 | [Converter parameter](sqwt-binding-converter-parameter.md) | the back transfer, the meaning of `:` in an element name, the bool parameter forms |
-| [Source arms](sqwt-binding-source-arms.md) | the reader of `B+0x64`, the zero slot attachment, and a name beside a nonzero slot, which is ignored |
-| [XPath data sources](sqwt-xpath-data-sources.md) | that page lists `Converter` among the keys read by `0x00912340`, and the constructor does not read it |
-| [Desktop relative source](sqwt-desktop-relative-source.md) | a nonzero slot with no `Path` and no `XPath` attaches at once and writes the desktop handle text at activation, except in mode 3 |
+| [Source arms](sqwt-binding-source-arms.md) | the full resolver order, the name search, and the attachment and activation of both slot states |
+| [XPath data sources](sqwt-xpath-data-sources.md) | the `Mode` values, the converter routes, and the transfer steps around the XPath evaluation |
+| [Desktop relative source](sqwt-desktop-relative-source.md) | the general attachment and pathless binding rules that the `Desktop` source follows |
 
 [detach]: sqwt-style-reverse-binding.md#observed-replacement-and-detach-boundaries
 [listener]: sqwt-style-reverse-binding.md#observed-listener-and-reverse-transfer

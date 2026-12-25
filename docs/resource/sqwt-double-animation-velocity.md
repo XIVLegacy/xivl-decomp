@@ -94,8 +94,9 @@ three paths. STATIC.
 - Flag bit 0 clear: the current value moves linearly from the start toward the
   end at the rate in `+0x188` per second. For start below end it is
   `start + elapsed * rate / 1000.0` and for end below start it is
-  `start - elapsed * rate / 1000.0`. No clamp appears in this body, so the
-  completion check above is what ends the run.
+  `start - elapsed * rate / 1000.0`. No clamp appears in this body. The
+  [scheduler](sqwt-animation-timeline.md#scheduler) bounds the elapsed input
+  and ends the run.
 - Flag bit 0 set: the elapsed input is divided by D into a fraction, passed
   through the ramp helper `0x009B4530` with the two ramp pairs at `+0x16C` and
   `+0x174`, and the current value is `start + (end - start) * fraction`. In
@@ -108,30 +109,32 @@ Consequences. INFERRED from the paths above with a forward-moving elapsed
 input.
 
 - A Velocity animation from 0 to 300 at 100 has D of 3000 and writes a
-  Duration of 3000 into `+0x48`, whatever Duration the markup also names. That
-  the timeline's own completion test reads the `+0x48` Duration, and so
-  completes the run after 3000 ms, is not traced. UNKNOWN. The evaluator's
-  end value at Q equal to D is STATIC.
+  Duration of 3000 into `+0x48`, whatever Duration the markup also names. The
+  common setup tail `0x009AD020`, called after that write at `0x009B4A48`,
+  copies `+0x48` into the scheduler's D at `+0xF8`
+  (`0x009AD10B..0x009AD157`). One iteration therefore ends at 3000 in the
+  timeline's scaled time
+  ([automatic Duration](sqwt-animation-timeline.md#automatic-duration)). The
+  copy and the evaluator's end value at elapsed equal to D are STATIC.
 - A span with a fractional quotient drops the fraction. To-From of 2 at
   Velocity 3 gives 666, not 667.
 - The span depends on the endpoints read at Begin, so a To or From bound to a
   property changes the span with the value at that moment.
+- Equal endpoints with a nonzero Velocity give D of 0. The
+  [zero Duration rules](sqwt-animation-timeline.md#scheduler) then apply. A
+  finite timeline gets one sample per iteration, which is the end value, and
+  completes on the first tick that reaches BeginTime.
+- A forward run that completes gives the evaluator exactly D as its last
+  elapsed input, however late the tick is. This holds for a Velocity-derived D
+  because the scheduler uses the same field for both.
 - A Velocity of 0.0 holds the start value indefinitely, because the end check
   never matches and the linear path adds nothing.
 
 ## Open items
 
-- UNKNOWN: the span when the endpoints are equal and Velocity is set. The
-  quotient is zero there and the zero-span scheduler branch of the clock page
-  is the only edge traced.
-- UNKNOWN: whether the timeline completion test at `0x009AC820` reads the
-  Duration at `+0x48` that the Velocity path writes, as the consequence above
-  needs.
 - UNKNOWN: the units of the bound Velocity of the cast gauge template
   (`FloatData.Value0` of the templated parent). The page establishes the
   arithmetic on a float and not what writes the slot.
-- UNKNOWN: whether elapsed input is clamped to D before the evaluator for a
-  Velocity-derived D, as the clock page shows for a Duration-derived one.
 
 ## Reproduction
 
