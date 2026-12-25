@@ -191,8 +191,22 @@ parent Instance's matched descriptor, not the UnitTree child record's
 types other than `0x12` when child instance slot 9 returns null. The
 application also calls `0x007FD710` between the flag copy and setup.
 
+The same matched descriptor supplies the child's visible bit. The sixth
+stack argument of `0x007FD830` points to a byte. On the root path, UnitInfo
+slot 1 `0x007FBF50` sets that byte to 1 at `0x007FBFCD` before its call.
+While it is nonzero, `0x007FDA90..0x007FDAA5` rewrites it to the inverse of
+bit 0 of the dword at `+0x2C` of the normalized node, which is serialized
+UnitTree `+0x3C` on the path above. When the byte is zero the value is zero.
+Otherwise `0x007FDAB1..0x007FDABB` takes bit 0 of the matched descriptor's
+byte `+0x04`. The call through child instance slot 38 (`+0x98`)
+at `0x007FDACE` receives that value, before the slot-51 call. Slot 38 in
+table `0x00FF279C` is `0x00A99DB0`, which writes instance `+0x2A` bit 1.
+The load at `0x007FDAB1` uses the pointer saved at `0x007FDBFC`; with no
+matching descriptor that pointer is null (`0x007FD9A3`) and the branch does
+not guard it.
+
 These calls distinguish definition loading from placed child setup and identify
-the serialized source of its initial admission bit. They do not establish
+the serialized source of its initial visible and admission bits. They do not establish
 resource completion, later flag values, visibility or a rendered result.
 The [DivideMap activation finding](layout-block-activation.md) connects deferred
 folder registration to the parent Instance creation callback.
