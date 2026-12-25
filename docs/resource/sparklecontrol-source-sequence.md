@@ -540,7 +540,10 @@ The runtime stock clip remains UNKNOWN.
 ### Texture sampling and blend
 
 The quad dispatch `0x00CA5760` selects `0x00CBC910` or `0x00CBAB20`
-by global `0x013764A0`. Both normalize the source rectangle by the
+by global `0x013764A0`. That global is a
+[pass mode](sqwt-draw-commands.md#batching), 0 for the screen tree and 1 for
+windows attached to actors. The screen tree therefore uses `0x00CBC910`.
+Both normalize the source rectangle by the
 texture dimensions and pack color through `0x00CB9640`, which clamps
 and truncates each component times 255. With a white parent, the selected
 vertex alpha bytes are `255, 255, 255, 148, 79, 34, 8, 0`. Both paths
@@ -568,12 +571,12 @@ default blend. The selected WindowContext path still applies its actor
 and state gates at `0x008CE7D9..0x008CE813` and its context color and
 transform. The clipping helper `0x008CBEF0` forwards only with clip
 substate `+0x15` nonzero. Substate `+0x14` equal to 1 requests disable.
-When backend global `0x013764A0` is zero, `0x00CA3E30` uses the
-rectangle and scissor route at `0x00CA3C60`. The other backend path
-forces scissor disable.
+When the pass mode `0x013764A0` is zero, as in the screen tree,
+`0x00CA3E30` uses the rectangle and scissor route at `0x00CA3C60`. The
+pass for windows attached to actors forces scissor disable.
 Live command delivery, the runtime package and texture joins, window
-placement and clipping, retained blend mode, draw cadence, backend
-selection and pixel parity remain unresolved.
+placement and clipping, retained blend mode, draw cadence and pixel
+parity remain unresolved.
 
 ## BootupMenu selection sparkle
 
