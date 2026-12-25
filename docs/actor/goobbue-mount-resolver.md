@@ -51,7 +51,8 @@ the separate carrier's appearance.
 stores `M+0x2B98=R` at `0x0066281E`. It invokes `M` virtual slot `+0xC0`
 with `R`, selector 0 and pointers to two zero four-float vectors
 (`0x00662806`-`0x0066282E`). The call direction is carrier to source.
-The joint meaning and local offset remain open.
+Selector 0 is hierarchy record 0 and both local offsets are zero, see
+[placement](mount-rider-attachment.md#placement).
 
 The reciprocal getters check both sides. `0x00662880` returns `M` only
 when it is nonnull and `M+0x2B98=R`. `0x0065E020` returns `R` only when
@@ -60,7 +61,9 @@ direction. Replacement in `0x006667F0` first invokes the previous carrier's
 virtual slot `+0xC4`, clears both links and submits that carrier to
 `[R+0x118]` virtual slot `+0x08` (`0x00666832`-`0x0066686A`).
 `0x00665FF0` performs the same detach, link clearing and owner call for
-removal (`0x00665FF4`-`0x0066602E`). The timing of deallocation remains open.
+removal (`0x00665FF4`-`0x0066602E`). The dismount handler uses the twin
+`0x00666040`, and [release](mount-rider-attachment.md#release) gives its time. The later flush of the
+delete queue was not timed.
 
 To reproduce this association, disassemble `0x006667F0`, `0x006627E0`,
 `0x00662880`, `0x0065E020` and `0x00665FF0` from the executable identified
@@ -72,8 +75,9 @@ predicates with the writes and removal order. The tracked primary
 The constraint update at `0x00A5FF60` and the source's matrix accessor
 `0x0065D480` are the next trace points.
 The [sustained mounted gait](#sustained-mounted-gait) section below owns the
-qualified walk/run names and paired requests. Attachment evaluation order,
-carrier readiness and a captured mounted frame remain open.
+qualified walk/run names and paired requests. [Reveal](mount-rider-attachment.md#reveal) records the
+carrier readiness test. Attachment evaluation order and a captured mounted
+frame remain open.
 
 ## Qualified hierarchy matrix and zero local placement
 

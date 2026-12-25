@@ -231,9 +231,10 @@ the low six bits of an actor's marker number select its `2Dmap_actor_data`
 row and the self actor takes row 0. A control with a nonempty `Filter` shows
 the self entry and the overridden entries and hides every other actor entry.
 
-STATIC. The only set of bit 2 of the element byte `+0x26D` is
+STATIC. The only reached set of bit 2 of the element byte `+0x26D` is
 `OR byte ptr [ESI+0x26D], 4` at `0x0058E407` in the `CharaElement` scene event
-dispatcher. Its switch subtracts `0x4A` from the event and jumps through the
+dispatcher. The setter `0x005852A0` can also write the bit, but no direct call
+or address reference to it was found. The dispatcher switch subtracts `0x4A` from the event and jumps through the
 table at `0x0058E6B0` (`0x0058E0DF..0x0058E0EB`, table reference at
 `0x0058E0F4`). The cell `0x0058E6DC`, index 11, sends event `0x55` to
 `0x0058E3EC`, which calls virtual `+0x2C` of the `+0xBA0` subobject with the
