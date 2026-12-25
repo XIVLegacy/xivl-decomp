@@ -168,14 +168,16 @@ value was found (SL-06).
 | `0x0F` | ends | none, terminator | exit |
 | `0x10..0xFF` | ends | none | exit |
 
-The `0x07..0x09` widths are the ones SL-06 leaves open.
+The reader output layout of tags `0x07` to `0x0C` is STATIC in
+[reader output by tag](tagged-parameter-tags-07-0c.md#reader-output-by-tag).
 
 ### Strings
 
 A string has no length prefix and no maximum. The decoder scans for NUL from
 the byte after the tag without regard to the area end, then subtracts the
 string length plus two from the remaining length. It copies the bytes into a
-native string. The text encoding is not established by the decoder.
+native string. The decoder copies the bytes unchanged (STATIC), and their
+reading as UTF-8 is INFERRED ([Tag 0x02 text](tagged-parameter-tags-07-0c.md#tag-0x02-text)).
 
 ### Binding keys
 
@@ -256,10 +258,12 @@ is reported in SL-06 and the `0x00CC` census on the actor instantiation page.
 
 ## Not established
 
-- The meaning of tag `0x0C`, and of R, S, P and the two tag `0x09` values.
+- The meaning of the tag `0x0C` byte and the server meaning of the two tag
+  `0x09` values. INFERRED: R, S and P of an incoming `0x07` or `0x08` are the
+  binding reference, slot and package that the c2s writer puts there
+  ([Tag 0x07](tagged-parameter-tags-07-0c.md#tag-0x07)).
 - Whether any retail server message carries `0x07`, `0x08`, `0x09`, `0x0B`,
   `0x0C`, `0x0D` or `0x0E`.
-- The text encoding of tag `0x02`.
 - Behaviour when a message is shorter than the constant length of its carrier.
 - Readers reached only through indirect calls. The carrier list comes from
   direct call references to `0x007906C0`, `0x00790A30`, `0x00790AA0`,

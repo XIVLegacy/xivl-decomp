@@ -391,7 +391,11 @@ The decide routine takes no arguments and returns with `ret`. Its order is
 
 The routine has no target-changed test. The getter runs after the dispatch, so
 the second dword is the value the decided dispatch left at `DesktopWidget +0x70`
-(`INFERRED`).
+(`INFERRED`). The dispatcher `0x00CC7A90` enters the handler inline and
+creates no thread for the call (`STATIC`), and no path stores the request for
+a later tick (`INFERRED`), as the
+[Lua callback dispatcher](../script/lua-callback-dispatcher.md#verdict)
+records.
 
 ### The first call is not the lock
 
@@ -734,7 +738,6 @@ their use there is `UNKNOWN`.
   slot 3 call sends.
 - The native caller of `processCharacterActorMainStatUpdated` and the source
   of its third argument.
-- Whether `0x00CC7A90` runs the `_onTargetDecided` handler before it returns.
 - The writer that copies the `0x0134` state byte to chara `+0xF0`.
 - The input that issues the value 217 and 224 text commands.
 - The selection of the `commandForced` event name for command 21001.

@@ -796,8 +796,8 @@
   ],
   "open": [
     {
-      "label": "CALIBRATION",
-      "text": "The source of the constructor flag at +0x175 is untraced, the queue takes it false."
+      "label": "INFERRED",
+      "text": "The constructor flag at +0x175 is the immediate 0 that the only direct caller of the constructor pushes. That no later store changes it is inferred, so the queue takes it false. See docs/net/actor-work-apply-gate.md#queue-flag-and-corework."
     },
     {
       "label": "CALIBRATION",
@@ -809,15 +809,15 @@
     },
     {
       "label": "CALIBRATION",
-      "text": "The visitor slots of value tags 0x07 to 0x09 are untraced and no retail 0x00cc record carries them."
+      "text": "No retail 0x00cc record carries value tags 0x07 to 0x09. Their visitor slots on table 0x00fe1178 are recorded in docs/net/tagged-parameter-tags-07-0c.md#visitor-classes."
     },
     {
       "label": "CALIBRATION",
       "text": "No retail 0x00cc record carries tag 0x01, so the float reading of that tag is not exercised."
     },
     {
-      "label": "CALIBRATION",
-      "text": "The initial value of CoreWork+0x0c is untraced."
+      "label": "INFERRED",
+      "text": "Constructor 0x00773270 stores 0 at +0x0c and 0xe0000000 at +0x10. That this object is the CoreWork of the instantiation page is inferred. See docs/net/actor-work-apply-gate.md#queue-flag-and-corework."
     },
     {
       "label": "CALIBRATION",

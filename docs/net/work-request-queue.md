@@ -90,6 +90,9 @@ under that key until a
 STATIC. `0x00775A30` looks the actor up through `0x0071D420`. A missing actor,
 or a context whose dword `+0x24` is 0, takes the caching path from `0x00775AC5`.
 A context whose dword is not 0 calls the parser `0x00775180` at `0x00775ABB`.
+The slot 1 call of the parser at `0x00775652` is the writer apply, and the
+element type of a bound array selects its writer
+([Array writer selection](sync-writer-classes.md#array-writer-selection)).
 
 STATIC. The caching path calls `0x0077C620` to look the actor key up in the
 map at `this+0x0C`. For a new key it builds an entry through `0x007870F0`,
@@ -103,9 +106,10 @@ STATIC. The cached streams are replayed at context
 ## Open
 
 - The role of `0x007680D0` in the `0x0007` arm that
-  [calls it](../actor/current-area-master-list.md#trim-on-0x0007).
-- The registered buffer writer of a bound array, map node `+0x10` slot 1 at
-  `0x00775652`.
+  [calls it](../actor/current-area-master-list.md#trim-on-0x0007). STATIC:
+  after its send loop it also empties the hold set at manager `+0x18` and the
+  request deque
+  ([What fills and empties the set](actor-work-apply-gate.md#what-fills-and-empties-the-set)).
 
 ## Reproduction
 

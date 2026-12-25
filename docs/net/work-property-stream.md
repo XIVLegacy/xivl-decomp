@@ -114,8 +114,11 @@ STATIC. The parser does not check that a whole record fits in `N`.
 | Cursor at or past `N` when a target pointer is about to be formed, including a zero-length target that ends the stream | Calls `0x009D22B4` (`0x007752B2..0x007752BF`, `0x0077547E..0x0077548B`) |
 | Hash, value or target that starts below `N` and runs past it | No check. The read continues past the copied stream |
 
-`0x009D22B4` passes five zero arguments to `0x009D2290`. Its effect was not
-traced. A server must therefore keep every record inside `N`.
+`0x009D22B4` passes five zero arguments to `0x009D2290`. STATIC: it reaches
+`TerminateProcess` with exit code `0xC000000D` when its handler cell decodes
+to null. INFERRED: the cell is null and the call does not return
+([`0x009D22B4`](../script/native-argument-failure-routes.md#0x009d22b4)). A server must therefore keep every record inside
+`N`.
 
 ## Writer apply and width
 
@@ -123,7 +126,8 @@ STATIC. The scalar writers share slot 1 `0x00D30C70`, which increments the
 counter at writer `+0x0C` and jumps to slot 6. Slot 6 receives the value
 pointer and the width. None of the slot-6 bodies below compares the width with
 the size of its type. "Swap" is a byte reversal applied when the writer byte
-at `+0x0E` is nonzero.
+at `+0x0E` is nonzero. INFERRED: that byte is 0 in every writer, so no swap
+arm is taken ([Writer byte +0x0E](sync-writer-classes.md#writer-byte-0x0e)).
 
 | Writer | Slot 6 | Bytes read | Stored | Swap |
 |---|---|---|---|---|
@@ -146,6 +150,12 @@ The copy is `0x009D4600(writer+0x10, value, width)`.
 - A String width of 0 reaches the empty-vector call to `0x009D22B4`
   ([String value apply](sync-writer.md#string-value-apply-and-lua-read)).
 
+STATIC. The slot-6 cells of the Array, ActorArray, Actor and
+endian-adjusting array writers are listed in
+[Writer interface and vtables](sync-writer-classes.md#writer-interface-and-vtables).
+The ArrayPartial slot 6 is a bare `ret 0xC`, and the shared-work vtable has
+no slot 6.
+
 A server must send each property with the width of its registered type. Arrays
 of 94 bytes or more are the exception and arrive in
 [pages](actor-work-apply-order.md#paged-arrays).
@@ -165,10 +175,6 @@ record.
 
 ## Not established
 
-- The effect of `0x009D22B4`.
-- What sets the writer byte at `+0x0E`.
-- The slot-6 bodies of the Array, ActorArray, ArrayPartial, Actor,
-  endian-adjusting array and SharedWork writers.
 - Whether a retail server sent a property hash that the client did not
   register.
 

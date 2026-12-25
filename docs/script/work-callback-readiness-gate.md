@@ -87,9 +87,13 @@ taken `C0` branch or the saved `K` comparison. This interpretation is
 conditional on the stated register-preservation and balanced-call assumptions;
 no callee body was admitted to prove them. There is an intervening diagnostic call whenever
 `[T]==0` or `[T]!=S`; the bypass is exactly `[T]!=0 AND [T]==S`. The formula
-does not assign semantic names to the three receiver or record fields. A
-no-return or refusing `0x009D22B4` call would prevent the later comparison;
-that behavior remains unbound.
+does not assign semantic names to the three receiver or record fields.
+[The hold test](../net/actor-work-apply-gate.md#the-hold-test) identifies
+`[R+0x38]` as the ActionCheck word and `[R+0x1C]` as the head of a set keyed
+by the first dword of the updater. A
+no-return or refusing `0x009D22B4` call would prevent the later comparison.
+INFERRED: that call does not return
+([`0x009D22B4`](native-argument-failure-routes.md#0x009d22b4)).
 
 As a finite read-time probe, take entry `C0=1`, `K=7`, and `S=0x1000`. Let
 the helper mutate live `[R+0x38]` to `0` and live `[R+0x1C]` to `8`, then return

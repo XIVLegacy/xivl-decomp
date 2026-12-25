@@ -42,8 +42,9 @@ zone settings from the defaults of `0x00DB7A30` (kind 0, `+0x5C` 5000,
 `+0xD8` can replace the kind: `TCP` gives 0, `RUDP` 2 and `RUDP2` 3
 (`0x00F91760`). Kind 0 builds `SocketImpl` (`0x00D36960`).
 
-INFERRED. The retail zone link is TCP. The source of the override string was
-not traced, and the rest of this page covers `SocketImpl` only.
+INFERRED. The retail zone link is TCP. The source of the override string is
+traced in [socket-kind-selection.md](socket-kind-selection.md), and the rest of
+this page covers `SocketImpl` only.
 
 ## Socket timers
 
