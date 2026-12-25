@@ -379,8 +379,9 @@ The second file holds a `cibe` entry at `0x24950` and a `cibf` entry at
   not excluded.
 - Which retained model root answers the `cibf` and `cibh` queries when several
   hold the type is not settled. The query uses the type alone.
-- The names of the shapes and model instances in the installed models were not
-  checked against the lists above.
+- The [installed model check](../actor/equipment-part-hiding.md#names-in-installed-models)
+  covers `c001` to `c009` only. The shapes `hia`, `huf`, `elm` and `elf` and the
+  model instance `o_inr` occur in none of its files.
 - The file check read `cibe`, `cibf` and `cibh` payloads only. It did not test
   the layouts of the other blocks.
 
