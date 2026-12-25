@@ -1150,8 +1150,8 @@
   },
   {
    "id": "ik-solver",
-   "tier": "UNPROVED",
-   "claim": "The solver 0x00AEAB00 of LookAtIKObject, its angle limits, rotation order and blend speed, was not traced",
+   "tier": "STATIC",
+   "claim": "The solver of LookAtIKObject is the step 0x00AED610 with 0x00AEA570, and slot 12 is its debug draw",
    "section": "ik-constraints",
    "page": "chara-look-at-consumers"
   },
@@ -3023,8 +3023,8 @@
     "Treat a look-at weight below 0.00001 as inactive"
    ],
    "blocked": [
-    "The LookAtIKObject solver 0x00AEAB00, so the head and eye rotation, its angle limits and its blend speed are a host choice (CALIBRATION)",
-    "The effect of the zero weight flag call 0x0065BB50 and of the group 1 slots that only kind 4 reaches",
+    "The Euler order of the final joint rotation, see [LookAtIKObject record, goal and step](look-at-ik-record-and-solver.md)",
+    "The effect of the group 1 slots that only kind 4 reaches",
     "Which Lua natives reach the angle and position workers beyond the contract rows"
    ]
   },
@@ -3048,8 +3048,8 @@
  },
  "boundaries": {
   "chara-look-at-consumers": [
-   "CALIBRATION: the head and eye rotation limits, rotation order and blend speed of the LookAtIKObject solver",
-   "UNPROVED: the role of the group 1 slots, which only kind 4 reaches, and of the call 0x0065BB50 for a zero weight",
+   "UNPROVED: the Euler order of the final joint rotation of the LookAtIKObject solver",
+   "UNPROVED: the role of the group 1 slots, which only kind 4 reaches",
    "UNPROVED: the Lua natives that reach the angle worker through 0x0075C630",
    "UNPROVED: the target resolver branch for the setter flag 0x400 and the EID_LOOK_AT1 use that follows 0x0085388D"
   ],
