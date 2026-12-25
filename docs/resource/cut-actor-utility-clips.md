@@ -182,8 +182,9 @@ The found route to it is slot 1 of RaptureMccStopAndAutoWaveClip (vtable
 (`0x0083213D`). The same method activates up to five
 [IK groups](../actor/foot-placement-and-hip-ik.md#when-foot-fixation-runs) from
 `D+0x14..D+0x24`. OBSERVED: that class name occurs inside `SEDBMCB` blocks of 984
-files below `client/chara`, 890 under `pc` and 94 under `mon`. The record
-layout in an MCB was not read. INFERRED: the cut arms the wave, and the actor's
+files below `client/chara`, 890 under `pc` and 94 under `mon`. [ACB
+and MCB container layouts](acb-mcb-container-layouts.md) gives the record
+layout. INFERRED: the cut arms the wave, and the actor's
 own motion then starts an additive hand or body layer.
 
 The controller update `0x007AE010`, called at `0x007BF8A3`, advances the state.

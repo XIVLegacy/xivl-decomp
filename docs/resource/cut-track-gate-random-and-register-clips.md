@@ -107,7 +107,10 @@ operator 1, 2, 3 or 4. Each record ends exactly after its last condition,
 so a literal such as 9999 is a condition value and not a trailer. Ten
 conditions name an index outside their scheduler. The tested classes are
 RaptureGetActorNumberClip, RaptureGetActorCategoryClip, NumberClip,
-RaptureGetPlatformClip, RaptureAskClip and RaptureQuestInfoClip.
+RaptureGetPlatformClip, RaptureAskClip and RaptureQuestInfoClip. That walk did
+not cover the 42 `IfClip` records of the
+[installed layouts](layout-scheduler-clips.md#random-branch), which all test a
+RandomClip.
 
 ## Clip value accessors
 

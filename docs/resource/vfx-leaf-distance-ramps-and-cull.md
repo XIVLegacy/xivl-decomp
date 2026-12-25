@@ -1,9 +1,9 @@
-# VFX leaf colour distance ramps, cull bounds and lerp object
+# VFX leaf colour distance ramps, cull bounds and occlusion alpha
 
 A ColorRGBALeafEx node `N` scales its alpha by a distance ramp, can skip
-drawing past a cull distance and can scale by a lerp object. This page
+drawing past a cull distance and can scale by an occlusion query result. This page
 records the set `P+0x50 -> N+0x80`, the ramp value routine, the cull test,
-the sibling set builders and the lerp object. The construct, the evaluator
+the sibling set builders and the occlusion controller. The construct, the evaluator
 and the kind jump table of `0x00D59450` are in
 [VFX LeafLife and ColorRGBALeafEx](vfx-leaf-life-and-color.md).
 
@@ -109,27 +109,29 @@ through the table `0x00D597D4`. Kind 2 copies `0x30` bytes. Kinds 0, 1 and 3
 store the defaults `+0x10` 0.0, `+0x14` 100.0 (`0x01042F88`), `+0x18`,
 `+0x20`, `+0x24` and `+0x28` 1.0 and `+0x2C` 0.0.
 
-## Lerp object
+## Occlusion alpha
 
-STATIC. The object at `N+0x14C` has the vtable `0x01125950`. Slot `+0x04` is
+STATIC. The object at `N+0x14C` is an `AlphaOcclusionController`, vtable
+`0x01125950`. Slot `+0x04` is
 `0x00D87720`, which clears the byte at `+0x04`. Slot `+0x0C` is `0x00D87740`.
 It reads the begin and end values from virtuals `+0x68` and `+0x6C` of the
 owner at `+0xE8`, stores them through `0x00633090` and `0x00633050` into the
-timer objects at `+0x84` and `+0x14`, and sets the byte at `+0x04`
+boundary boxes at `+0x84` and `+0x14`, and sets the byte at `+0x04`
 (`0x00D87740..0x00D877D4`). `0x00D877F0` answers 0.0 while the byte is 0.
-Otherwise it divides the integer from `0x006330A0` on `+0x08` by the one on
-`+0x78` as binary64 and caps the result at 1.0 (`0x00D877F0..0x00D87859`).
+Otherwise it divides the integer from `0x006330A0` on the occlusion query handle
+at `+0x08` by the one on the handle at `+0x78` as binary64 and caps the result at 1.0 (`0x00D877F0..0x00D87859`).
 
 STATIC. The evaluator calls slot `+0x0C` at `0x00D5ACD4` whenever `N+0x14C`
 is set. For an alpha above the binary64 at `0x00F62F70` it multiplies the
 alpha by `N+0x144 + (N+0x148 - N+0x144) * 0x00D877F0()`
 (`0x00D5ACC3..0x00D5AD44`).
+[GPU occlusion queries](layout-object-creators.md#gpu-occlusion-queries) records
+the queries behind the two handles.
 
 ## Open
 
 - The writers of the `N+0x42` bits and what supplies the transform matrix of
   `L`.
-- The clock and span of the two timer objects.
 - Which effect resources set a nonzero kind in the angle, `P+0x20` and cull
   fields. That needs an install census.
 

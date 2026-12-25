@@ -115,6 +115,8 @@
   "zone": {
    "down": {
     "dispatcher": "0x00DBFD10 (DummyCallback only, all slots RET 0Ch)",
+    "implementers": "ZoneProtoDownDummyCallback is the single implementer of ZoneProtoDownCallbackInterface (INFERRED; exhaustive over classes that emit RTTI and over static writers of the vtables 0x01128B4C and 0x0112979C, one reference each; a vtable pointer computed at run time is not covered); xivl-decomp:docs/net/zone-down-callback-implementers.md",
+    "slot_only_note": "the twelve slot_noop opcodes reach a RET 0Ch stub here, the common exit 0x004DD3A9 in 0x004DC690 and the reject path 0x004CE388 in 0x004CE190; the eight inside the element receiver ranges (0x00D2, 0x012C, 0x0147, 0x0171..0x0174, 0x018C) take the default 0x004D8BBB in 0x004D8860, the exit 0x0058D67D in 0x0058CCA0 and 0x0059CFD4 in 0x0059CED0; read as inert on Zone Down (INFERRED, static lower bound); xivl-decomp:docs/net/zone-down-callback-implementers.md",
     "range": "0x0001..0x01F6",
     "byte_table": "0x00DC1274",
     "dword_table": "0x00DC0F5C",
@@ -2940,15 +2942,16 @@
       "stub": "0x00da2ce0",
       "consumer": null,
       "consumer_kind": "slot_noop",
-      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)",
+      "side_effect": "no payload reader; on a reply map miss the first operation in state 2 runs its onRecv default arm (0x00DA9EDE, 0x00DAABF2, 0x00DAAC54 or 0x00DAA95E), which writes state 4, and its map node is erased at 0x00DA6CD0; independent of the payload (STATIC rows, reading INFERRED); xivl-decomp:docs/net/lobby-chat-slot-only-opcodes.md"
      },
      {
       "opcode": "0x0002",
       "slot": 3,
       "stub": "0x00da2cf0",
-      "consumer": null,
-      "consumer_kind": "slot_noop",
-      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+      "consumer": "Operation vtable +8 body 0x00DAD7B0 (reply map miss walk calls 0x00DAD8F0 at 0x00DA6C65; sub eax,2 at 0x00DAD902, call at 0x00DAD92A; cmp of the dword at payload+0 with [op+0xC] at 0x00DAD7F8)",
+      "consumer_kind": "real",
+      "evidence": "STATIC-DISASM; xivl-decomp:docs/net/lobby-chat-slot-only-opcodes.md"
      },
      {
       "opcode": "0x000C",
@@ -3020,7 +3023,8 @@
       "stub": "0x00da2d80",
       "consumer": null,
       "consumer_kind": "slot_noop",
-      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)"
+      "evidence": "STATIC-DISASM (slot) / lower bound from static references (no consumer found)",
+      "side_effect": "no payload reader; on a reply map miss the first operation in state 2 runs its onRecv default arm (0x00DA9EDE, 0x00DAABF2, 0x00DAAC54 or 0x00DAA95E), which writes state 4, and its map node is erased at 0x00DA6CD0; independent of the payload (STATIC rows, reading INFERRED); xivl-decomp:docs/net/lobby-chat-slot-only-opcodes.md"
      },
      {
       "opcode": "0x01F5",
@@ -3032,6 +3036,13 @@
      }
     ],
     "real_consumers": [
+     {
+      "function": "Operation vtable +8 body 0x00DAD7B0",
+      "opcodes": [
+       "0x0002"
+      ],
+      "kind": "STATIC-DISASM consumer"
+     },
      {
       "function": "LobbyLoginOperation::onRecv slot1 0x00DA9EC0",
       "opcodes": [
@@ -3084,7 +3095,7 @@
       "kind": "STATIC-DISASM consumer"
      }
     ],
-    "unknown_opcode_behavior": "dispatcher default silent; Reply Handler miss logs \"Get Unkown Packet\" (0x00DA6B58)"
+    "unknown_opcode_behavior": "dispatcher default silent; Reply Handler miss logs \"Get Unkown Packet\" (0x00DA6B58) and offers the record to the registered operations through 0x00DAD8F0 (call at 0x00DA6C65) until one returns 1"
    },
    "up": {
     "sink": "ctor 0x00DA2BE0 (builder vtable 0x01127754)",
@@ -3334,7 +3345,7 @@
  "unverified": [
   "Absence claims are static only; indirect/vtable/computed callers not excluded",
   "zword index leaves 7992065 executable bytes in 16020 ranges unreached",
-  "Zone Up gate state 1-2 opcode==2 is INFERRED from cmp dword [esi],2",
+  "Zone Up gate state 1-2 opcode==2 is INFERRED from cmp dword [esi],2 (compare and branch at 0x00DAE103 and 0x00DAE106 are STATIC rows in xivl-decomp:docs/net/zone-up-send-gate.md)",
   "Handler-internal bad-payload behavior not examined (silent-drop verified at dispatcher/router exits only)",
   "0xDAD2B0 role as receive-queue pop inferred from instruction shape; callees 0xDB48C0 and 0x4E7750 not read",
   "Lobby identity of connection [esi+0x390] in 0x4E2850 inferred from co-located lobby-ctor builders",
@@ -3437,8 +3448,8 @@
    ]
   },
   {
-   "id": "new_dispatcher_0x0089F5B0",
-   "claim": "switch 0x89F66C jmp [edx*4+0x89FAF4] on word [esi+2], add -0x157 cmp 0x13; opcodes 0x157..0x16A (20 cases); callers 0x75A00F 0x7624AC; role and overlap with path B unresolved",
+   "id": "sendlog_receiver_ctor_0x0089F5B0",
+   "claim": "SendLogReceiver constructor (stores vtables 0xFDF980 CommandInterface then 0x10574E0 SendLogReceiver, names by RTTI); jmp at 0x89F66C through table 0x89FAF4 on word [esi+2], add -0x157 cmp 0x13; opcodes 0x157..0x16A (20 cases), default 0x89FAC9; callers 0x75A00F in 0x759FD0 and 0x7624AC in 0x762460, slot 63 (+0xFC) of LuaActorImpl vtable 0xFDFB2C and NullActorImpl vtable 0xFE02AC, reached from 0x4D8860 case 0x4D8A6E through 0x575E30; INFERRED third-level payload demux for Zone Down path B opcodes 0x157..0x16A after 0x4DC690 and 0x4D8860, not a second network dispatcher; xivl-decomp:docs/net/zone-down-callback-implementers.md",
    "tier": "STATIC-DISASM (role INFERRED)"
   },
   {

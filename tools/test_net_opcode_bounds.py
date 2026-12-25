@@ -185,10 +185,25 @@ def main() -> int:
         "lobby down slots run 2..13",
         [s["slot"] for s in lslots] == list(range(2, 14)),
     )
+    lnoop = [s for s in lslots if s["consumer_kind"] == "slot_noop"]
     check(
-        "lobby down slot-only opcodes are 0x0001 0x0002 0x01F4",
-        [s["opcode"] for s in lslots if s["consumer_kind"] == "slot_noop"]
-        == ["0x0001", "0x0002", "0x01F4"],
+        "lobby down slot-only opcodes are 0x0001 0x01F4",
+        [s["opcode"] for s in lnoop] == ["0x0001", "0x01F4"],
+    )
+    check(
+        "lobby down slot-only rows record the map-miss side effect",
+        all("0x00DA6CD0" in s.get("side_effect", "") for s in lnoop),
+    )
+    check(
+        "lobby down 0x0002 consumer is the map-miss body 0x00DAD7B0",
+        any(
+            s["opcode"] == "0x0002" and "0x00DAD7B0" in (s["consumer"] or "")
+            for s in lslots
+        )
+        and any(
+            "0x00DAD7B0" in item["function"] and item["opcodes"] == ["0x0002"]
+            for item in lobby["down"]["real_consumers"]
+        ),
     )
     lup = lobby["up"]["sites"]
     check(

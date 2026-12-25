@@ -30,6 +30,7 @@ Each finding records its evidence and the limits of what it establishes.
   root motion track, and what a server sends and accepts.
 - [Monster movement speeds](actor/monster-movement-speeds.md) - Retail walk and
   run speeds per monster actor class id, with move states and cadence.
+- [Mount rider attachment, reveal and release](actor/mount-rider-attachment.md)
 - [Mounted movement and camera](actor/mounted-movement-and-camera.md) - What
   main state 15 changes for reports, movement, collision, speeds and camera.
 - [Battle result visibility](actor/battle-result-visibility.md) - What delays
@@ -185,6 +186,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [WorldMaster](actor/world-master.md)
 - [Main state native reads](actor/main-state-native-reads.md)
 - [Status record slot and system flag reads](actor/status-record-slot-reads.md)
+- [Accessible-in-server and ready bytes](actor/accessible-in-server-and-ready-bytes.md)
 - [Status timer values](actor/status-timer-values.md)
 - [Name plate range, overlap and draw order](actor/nameplate-range-and-overlap.md) -
   Draw range and fade, draw gates, depth order, size on screen, the user
@@ -213,6 +215,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [_onUpdateMember fire sites](event/on-update-member-fire-sites.md)
+- [Order receiver retry timing and order type 4](event/order-retry-timing-and-order-type-4.md)
+- [Event type to executor class selection](event/event-type-executor-classes.md)
+- [Event condition binding state](event/event-condition-binding-state.md)
+- [Cutscene UI and widget clip callbacks](event/cutscene-ui-clip-callbacks.md)
 - [Group member name getter relationship](event/group-member-name-getters.md)
 - [Grand Company promotion presentation](event/grand-company-promotion.md)
 - [Grand Company approval and state delivery](event/gc-approval-wire-contract.md)
@@ -328,6 +334,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Tagged parameter stream](net/tagged-parameter-stream.md)
 - [Tagged parameter stream tags 0x07 to 0x0C](net/tagged-parameter-tags-07-0c.md)
 - [Lua parameter and item list packers](net/lua-parameter-packers.md)
+- [Actor receiver overrides with their own opcode switches](net/actor-receiver-override-switches.md)
 - [s2c 0x0176 and 0x0190 lookup entry](net/s2c-0176-0190-lookup-entry.md)
 - [NetworkModule accessor and request sender gate 0x004D7460](net/request-sender-gate.md)
 - [Mount and dream state value consumers](net/mount-and-dream-value-consumers.md)
@@ -424,6 +431,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lobby and chat slot-only opcodes](net/lobby-chat-slot-only-opcodes.md)
 - [Zone Up send gate](net/zone-up-send-gate.md)
 - [Socket kind selection](net/socket-kind-selection.md)
+- [Socket thread and poller](net/socket-thread-and-poller.md)
+- [Lobby request callback slots](net/lobby-request-callback-slots.md)
+- [Boot version check and patch list](net/boot-version-check-and-patch-list.md)
+- [Boot, updater, login and game process hand-off](net/boot-login-game-handoff.md)
+- [Login window host contract](net/login-host-contract.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
@@ -548,6 +560,7 @@ Each finding records its evidence and the limits of what it establishes.
   step sizes, scroll bar join, offset animation and the reveal rule.
 - [Sqwt script property bridge](resource/sqwt-script-property-bridge.md) - How widget
   scripts set and get properties and send storyboard commands.
+- [World draw lists and scene commands](resource/world-draw-lists-and-scene-commands.md)
 - [Sqwt draw command list](resource/sqwt-draw-commands.md) - Record layouts, hand-off to the
   scene thread, clip, colour and matrix rules, paint order and batching.
 - [Sqwt binding converter parameter](resource/sqwt-binding-converter-parameter.md)
@@ -702,6 +715,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Gridania and Ul'dah Halloween owners](resource/city-halloween-owner-joins.md)
 - [City Halloween member keys and context qualification](resource/city-halloween-member-context-joins.md)
 - [TimeLine SCB resource source and result](resource/timeline-scb-resource-binding.md)
+- [ACB and MCB container layouts](resource/acb-mcb-container-layouts.md)
 - [City TimeLine record delivery and SCB relocation](resource/city-timeline-record-delivery.md)
 - [TimeLine activation caller and inherited context](resource/timeline-activation-context.md)
 - [Three-city interior Halloween owners](resource/city-interior-halloween-owner-joins.md)
@@ -719,6 +733,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Weather, sky and fog environment path](resource/weather-sky-fog-environment-path.md)
 - [Weather fog parameters and fog mix](resource/weather-fog-parameters.md)
 - [ScreenEnv Glare clip and the pixel tail tone constants](resource/screen-env-glare-latitude.md)
+- [Post effect chain, filter enables and target effects](resource/post-effect-chain.md)
 - [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
 - [Sky layout census and celestial sphere constants](resource/sky-celestial-layout-census.md)
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
@@ -773,6 +788,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Background setup leading inputs](resource/cut-background-setup-inputs.md)
 - [Preview event and callback arguments](resource/cut-preview-event-consumer.md)
 - [Cut scheduler clip class census](resource/cut-scheduler-clip-class-census.md)
+- [Rapture battle and look-at clips](resource/rapture-battle-and-look-at-clips.md)
+- [Cutscene runtime owners and listeners](resource/cutscene-runtime-owners.md)
+- [Cut Plugins script-facing clips](resource/cut-plugins-script-clips.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
 - [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
 - [Cut scheduler ActionCall clip](resource/cut-action-call-clip.md)
@@ -795,10 +813,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Ferry scene inventory](resource/ferry-scene-inventory.md)
 - [GTEX and PWIB loader fields](resource/gtex-pwib-loader.md)
 - [SEDBRES directory semantics](resource/res-directory-semantics.md)
+- [Scene resource nodes, deferred steps and memory budgets](resource/scene-resource-nodes-and-budgets.md)
 - [WRB vertex declaration boundary](resource/wrb-vertex-declaration.md)
 - [WRB version predicate and component flag](resource/wrb-version-component-flag.md)
 - [Bounded SKL record and hierarchy framing](resource/skeleton-bone-framing.md)
 - [Bounded SKL constructor-pose transforms](resource/skeleton-constructor-pose.md)
+- [Skeleton record fields and Cib block readers](resource/skeleton-record-and-cib-blocks.md)
 - [Skeleton hierarchy composition paths](resource/skeleton-hierarchy-composition.md)
 - [Bounded SKL constructor quaternion recovery](resource/skeleton-quaternion-recovery.md)
 - [Bounded skeleton Joint association and name lookup](resource/skeleton-joint-access.md)
@@ -806,6 +826,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Bounded skeleton constructor affine inverse](resource/skeleton-constructor-affine-inverse.md)
 - [Bounded skeleton Joint and output access](resource/skeleton-joint-output-access.md)
 - [Selected mesh ENVD producer](resource/mesh-envelope-producer.md)
+- [WRB model chunk readers and GTEX formats](resource/wrb-model-chunk-readers.md)
 - [Bounded skeleton output-pointer initialization](resource/skeleton-output-pointer-initialization.md)
 - [Bounded skeleton output Float4 submission](resource/skeleton-output-float4-submission.md)
 - [Model draw-context matrix registers](resource/model-draw-context-matrix-registers.md)
@@ -829,6 +850,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cloth and chain dynamics](resource/cloth-chain-dynamics.md)
 - [MTB scalar curve application to Joint translation](resource/mtb-joint-translation-write.md)
 - [PE layout](resource/pe-layout.md)
+- [PE resource and data directory census](resource/pe-resource-and-directory-census.md)
+- [Process startup, main loop and shutdown order](resource/process-startup-order.md)
+- [Updater argument envelope and patch apply steps](resource/updater-apply-steps.md)
 - [Resource path producer](resource/resource-path-producer.md)
 - [Native seasonal resource selection](resource/native-seasonal-resource-selection.md)
 - [Stock seasonal component bindings](resource/stock-seasonal-component-bindings.md)
@@ -855,10 +879,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Qix control module registry](resource/vfx-control-module-registry.md)
 - [VFX LeafMatrixCib leaf scale](resource/vfx-leaf-matrix-scale.md)
 - [VFX LeafLife and ColorRGBALeafEx](resource/vfx-leaf-life-and-color.md)
-- [VFX leaf colour distance ramps, cull bounds and lerp object](resource/vfx-leaf-distance-ramps-and-cull.md)
+- [VFX leaf colour distance ramps, cull bounds and occlusion alpha](resource/vfx-leaf-distance-ramps-and-cull.md)
 - [Qix veff data body](resource/vfx-effect-data-body.md)
 - [Qix effect runtime](resource/vfx-effect-runtime.md)
 - [Qix DrawResource, model shaders and render state](resource/vfx-drawresource-and-shaders.md)
+- [Movie player, VFX manager phases and remaining Qix classes](resource/vfx-qix-remainder-and-movie-player.md)
 - [VFX MatrixRoot mode-zero calculation](resource/vfx-root-matrix-mode-zero.md)
 - [VFX matrix modes 1 and 3](resource/vfx-matrix-camera-modes.md)
 - [Legacy VFX model geometry](resource/vfx-legacy-model-geometry.md)
@@ -883,6 +908,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Layout sound objects](resource/layout-sound-objects.md)
 - [MapLayout numeric request boundary](resource/map-layout-request-boundary.md)
 - [MapLayout fields and the client code that reads them](resource/map-layout-open-fields.md)
+- [Layout object creators, block tree and occluders](resource/layout-object-creators.md)
+- [Layout scheduler clips and block group overrides](resource/layout-scheduler-clips.md)
 - [Region auxiliary resource completion](resource/region-auxiliary-resource.md)
 - [RegionInfo and LayoutInfo selection](resource/map-layout-selector.md)
 - [Seasonal BG-object assets](resource/seasonal-bgobj-assets.md)
@@ -965,6 +992,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Fire contracts of state callbacks](script/state-callback-fire-contracts.md)
 - [_restrictYieldFunction and thread yield restriction](script/restrict-yield-function.md)
 - [Native argument failure routes](script/native-argument-failure-routes.md)
+- [Yielding text lookup and its resume path](script/yielding-text-lookup.md)
 - [Command admission records](script/command-admission-records.md)
 - [PlayerBase leftover natives](script/player-leftover-natives.md)
 - [NpcBase state query natives](script/npc-state-query-natives.md)

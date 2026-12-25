@@ -57,7 +57,8 @@ callers are scene command `0x14` (`0x007C9624`), three sites that pass
 `0x7FFFFFFF` (`0x0061A413`, `0x0061A483`, `0x0061C264`) and `0x007D242C`.
 `0x007D2370` applies the same comparison to the listed actors when the
 container dword changes, on scene command 9 (`0x007C95AB`) and at
-`0x007C90B4`. The senders of commands 9 and `0x14` were not traced.
+`0x007C90B4`. The senders of commands 9 and `0x14` are
+under [command 0x14 and command 9](../resource/world-draw-lists-and-scene-commands.md#command-0x14-and-command-9).
 
 ### Gate evaluation
 
@@ -259,7 +260,6 @@ not visibility.
 - Which call arms bit `0x8000` on an ordinary spawn, and the tick argument's
   unit in a running client.
 - The callers of CharaActor slot 89.
-- The senders of scene commands 9 and `0x14`.
 - Byte `+0x164` value 3 in the camera routine.
 - Actor collision for hidden actors.
 
