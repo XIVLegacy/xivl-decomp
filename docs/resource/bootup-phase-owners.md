@@ -48,7 +48,8 @@ receiver `+0x7C` as the first constructor argument (STATIC):
 | 5 | `0x006B53B0` | `0x0055E14D` | 2 | `0x00FD29B8` | `PhasePsnWaiting` |
 
 Each class is in namespace `Application::Main::Element::System::Phase`. Which
-arguments the bootup sequence passes is `UNKNOWN`.
+arguments the bootup sequence passes is `UNKNOWN`. The full argument table and
+the request sites are on [main-phase-manager.md](main-phase-manager.md).
 
 Slot 4 of `PhaseEsrb` is `0x00776340`, a bare `ret 4`. Slot 4 of `PhaseLogo`
 is `0x005674E0`, which calls `0x0056A030` on the wrapped menu when its byte
@@ -254,6 +255,10 @@ attribute writes nothing (INFERRED, by the same reasoning the
   long the logo waits before its second sound request.
 - The roles of `0x009871C0`, `0x006A4D60`, `0x006A4DB0` and `0x004D6F90`.
 - Whether the logo and rating updates run once per frame.
+
+The startup selector, the logo end dispatch and the class behind the
+predicate `0x004D75B0` are on
+[BootupActor, BootupElement and the BootupManager form loaders](bootup-actor-loaders.md).
 
 ## Reproduction
 

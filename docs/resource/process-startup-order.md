@@ -482,7 +482,9 @@ That function calls `0x00423380` on `[0x0132987C]` with
   `SendMessageA` (`0x0041DE3E`). On `0x88760869` it calls `0x0041D6A0`.
 
 Byte `0x0132989C` is written by `0x0041BA10`, which the init routine calls at
-`0x004034D5` with the value of EBX.
+`0x004034D5` with the value of EBX. The call behind `0x00423380`, the EBX
+value and the reset routine `0x0041D6A0` are in
+[d3d9-device-shell.md](d3d9-device-shell.md).
 
 ### Frame update
 
