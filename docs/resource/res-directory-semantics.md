@@ -244,10 +244,12 @@ dwords to the original listener. `0x00A3E490` copies the input ID, then
 replaces it with the first matching substitution.
 
 Inference. A `bped` child lists resource references and can redirect the IDs
-that its sibling nodes request. The listener that
-finally loads a resource was not traced. The only other direct calls to
-`0x00A3E490` are at `0x00C52A60` and `0x00C52A72`, where the source of the
-payload pointer was not traced.
+that its sibling nodes request.
+[When the layout requests a texture](scene-resource-nodes-and-budgets.md#when-the-layout-requests-a-texture)
+records the listener that starts the load of a `txb` reference. The only other
+direct calls to `0x00A3E490` are at `0x00C52A60` and `0x00C52A72`. Their payload
+pointer is the `bped` payload address that `0x00C52560` stores at finder `+0x10`
+(`0x00C526A9..0x00C526B5`).
 
 ## Exemplar check
 
