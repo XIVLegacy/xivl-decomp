@@ -210,9 +210,15 @@ through `0x0065DF20`.
 
 STATIC. Actor virtual `+0x2DC` is `0x00669620`, bit 17 of the same word, with
 setter slot `+0x2D8` (`0x00669600`). The CharaActor range setter calls found
-(`0x0065DA2F`, `0x00666196`, `0x0066652F`) pass 0. A scan of `mov` and call
-sequences, which is not exhaustive, found no call that passes 1. The meaning of
-the bit is UNKNOWN.
+(`0x0065DA2F`, `0x00666196`, `0x0066652F`) pass 0. The call at `0x006667D9`
+passes 1 when the appearance store returns its fallback record, and 0 when it
+returns the offered appearance. So on that route the bit marks an actor whose
+store entry was not kept, by the
+[character cap](../resource/setmap-layout-and-actor-inputs.md#character-cap) or
+by one of the two gates that replace it. It is written only when the store
+requests a load, so it can lag the entry state. A search of `.text` for the
+displacement `0x2D8` found no other setter call on a CharaActor. Computed
+offsets are not excluded.
 
 STATIC. The rest of `0x0065DF30(1)` is a cut gate
 (`0x0065DF4E..0x0065DF76`). It returns true when all of these hold:
@@ -806,8 +812,7 @@ pose is UNKNOWN.
 
 ## Open items
 
-- The meaning of actor virtual `+0x2DC`, which actor the container `+0xD0`
-  cell holds, and every clear of the cut begun byte.
+- Which actor the container `+0xD0` cell holds and every clear of the cut begun byte.
 - A request timeout below the load listener, whether the resource system always
   calls slot 1, and whether the arms that complete nothing run on installed
   data.
