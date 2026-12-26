@@ -27,8 +27,11 @@ window and
 owns the packet fields.
 
 MyPlayer slot 30 `0x006F3420` copies `+0xC7` to `+0x161` at `0x006F349C` and
-`+0xC8` to `+0x162` at `0x006F34AC`, then clears `+0x163` at `0x006F34B2`. It
-then branches on the code.
+`+0xC8` to `+0x162` at `0x006F34AC`, then clears `+0x163` at `0x006F34B2`. Before
+these copies it stores dword `+0x4C` of its argument at `+0x128`
+(`0x006F3453..0x006F3459`), the
+[control C word](../actor/actor-instantiation-and-self-player.md) of the
+`0x00CC` record. It then branches on the code.
 
 | Code in `+0x161` | Slot 30 effect |
 | --- | --- |
@@ -36,6 +39,8 @@ then branches on the code.
 | `0x15`, `0x23` | Passes `0x04FE8000` and the player key to `0x0075C420`, then stores the sign-extended `+0x162` at `+0x128` |
 | Other signed values from `0x16` | The same with `0x04FE803B` |
 | Other signed values below `0x15` | Neither |
+
+The static initializer `0x00F17FD0` sets dword `[0x0134B78C]` to `0xA0F05E29`.
 
 The constructor `0x006F9140` clears `+0x161`, `+0x162` and `+0x163`
 (`0x006F92B9..0x006F92C5`).

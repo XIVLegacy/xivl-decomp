@@ -111,7 +111,9 @@ Manager actions, OBSERVED:
   returns nonzero, an outgoing record is built through `0x0075E3A0`
   (`0x0089746A`). That slot3 is `0x00892670` (`XOR AL,AL; RET`) for
   `ExecutionClientSideBlockEvent` and `0x008926E0` (`MOV AL,1; RET`) for
-  `ExecutionServerSideBlockEvent`. The content of both outgoing records is UNKNOWN.
+  `ExecutionServerSideBlockEvent`. The first record is the
+  [staged request](../script/command-admission-records.md#staged-request), the
+  second is the [refusal of a displaced kick](#displacement-by-a-client-stage).
 - A staged record starts through its slot8, `0x00896950`, which validates the
   stored parameters with `0x00896760` and then runs `0x008962C0`, or drops the
   record. The caller of slot8 is UNKNOWN.
@@ -607,6 +609,30 @@ it can carry true.
 
 UNPROVED: whether a built refusal is emitted, as under
 [the EventStart layout](notice-widget-lifetime.md#matching-condition-and-first-eventstart).
+
+### Displacement by a client stage
+
+STATIC. `0x00897310`, the manager for client starts, takes no parameter
+container and does not use the routine above. Its reject arm reads neither
+target field, builds nothing and is not replaced with stage
+(`0x0089735C..0x00897362`, `0x00897513`).
+
+When its stage arm displaces a pending record whose slot 3 returns nonzero, it
+builds a refusal through `0x0075E3A0` before that record is deleted
+(`0x00897423..0x0089746A`, `0x008974AC..0x008974BD`):
+
+| Field | Source |
+| --- | --- |
+| Acting key | The key `0x00CC73B0` writes for the MyPlayer argument (`0x008973EC..0x008973FB`) |
+| Owner key | The displaced record, through `0x00892570` (`0x00897435..0x0089743D`) |
+| Type | Slot 5 of the displaced record's condition, through `0x00892550` (`0x0089745A`) |
+| Name | The displaced record's condition `+0x04` (`0x00897449..0x0089744F`) |
+| Boolean | The constant 0 (`0x00897452`) |
+
+So a client push, emote, talk or command that stages over a waiting server
+kick builds a refusal of that kick with the Boolean false. A displaced client
+record gets none. The staged request for the new start follows at
+`0x008974EB`.
 
 ## Open conditions
 
