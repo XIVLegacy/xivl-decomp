@@ -546,6 +546,68 @@ transport emission, a server acknowledgment, event completion, a later
 function request, or TradeWidget opening. No trade-specific Kick sequence,
 current condition registration, or live result is established here.
 
+## Rejected and staged server kicks
+
+STATIC. `0x00895A30` takes `(N, X1, X2, X3)`. For a named kick X1 is the
+acting object, X2 the address of the owner key at receiver `+0xC` and X3 the
+parameter container at receiver `+0x6C`
+(`0x0089D243..0x0089D256`, `0x006EE8E9..0x006EE8F7`,
+`0x00895D31..0x00895D47`).
+
+After the arbiter returns reject, the routine compares X1 `+0x128` and
+`+0x12C` with the sentinel dword at `0x0130C778`
+(`0x00895A94..0x00895AA8`).
+
+| Arbiter result | X1 `+0x128` and `+0x12C` | Outcome |
+| --- | --- | --- |
+| Reject | Both equal the sentinel | A refusal is built through `0x0075E3A0` and the routine returns 0 (`0x00895AB4..0x00895B37`) |
+| Reject | Either differs | The result is replaced with stage (`0x00895AAA`) and the stage arm at `0x00895BE2` runs |
+| Stage | Not read | The stage arm runs |
+| Activate | Not read | The activate arm runs (`0x00895B4F..0x00895BDB`) |
+
+The replacement does not depend on which owner the target field names, or on
+the reason for the rejection. The kick receive step and the apply step run in
+one dispatcher call
+([receive refusals](order-receiver-retry-queue.md#when-the-kick-receive-step-refuses)),
+and that step leaves `+0x12C` set when it admits a staged kick. INFERRED, with
+the acting object being the MyPlayer object the receive step reads: a Notice
+kick that staged its owner, and whose condition slot 7 returns 1
+(`0x00895D27..0x00895D47`), reaches the arbiter with the field set. When its
+priority is not above the active record, it becomes the pending record instead
+of being refused.
+
+The stage arm deletes the previous pending record without comparing
+priorities again (`0x00895CB5..0x00895CCF`). When that record's slot 3
+returns nonzero, as it does for a server Block record and not for a client
+Block record (`0x008926E0`, `0x00892670`), a refusal carrying the displaced
+record's owner key, type and name is built first
+(`0x00895C21..0x00895C75`).
+
+### Boolean of the refusal
+
+The Boolean in both refusals of `0x00895A30` is byte `+0x14` of X3
+(`0x00895AE7..0x00895AF8`, `0x00895C33..0x00895C5E`). The container
+constructor clears that byte (`0x0089EC89`). `0x0089E200` sets it to 1
+(`0x0089E204`) and has two callers:
+
+- The kick constructor, for a type 5 kick whose first parameter decodes to the
+  Boolean true (`0x0089F237..0x0089F26E`).
+- The receive step, when `+0x12C` equals the sentinel and `+0x128` differs
+  (`0x0089E4C5`).
+
+INFERRED: the refusal in the reject row above carries false. Receiver `+0x80`
+is this byte. With both target fields equal to the sentinel, the receive step
+admits only when it is zero (`0x0089E4EF..0x0089E4FA`), and a queued clone is
+tested again on each attempt. This assumes that the acting object is the
+MyPlayer object the receive step reads. No clear of the fields between that
+step and the arbiter was found.
+
+The refusal of a displaced pending record takes the byte of the new kick, so
+it can carry true.
+
+UNPROVED: whether a built refusal is emitted, as under
+[the EventStart layout](notice-widget-lifetime.md#matching-condition-and-first-eventstart).
+
 ## Open conditions
 
 - Origin and meaning of the Block priority byte. G+`0x1E` and the cancel
