@@ -31,6 +31,7 @@ motion handle, and -1 means none.
 | The first accepted motion whose partner name is not a return name saves the actor position, and aims at the action target unless the name ends `3` | STATIC | [Approach leg](#approach-leg) |
 | The next motion with a return name moves toward the saved position | STATIC for the direction and scale | [Return leg](#return-leg) |
 | The names of installed monster attack motions follow this rule | MEASURED in one bank, STATIC for the name test | [Names](#names) |
+| Movement input of the local player releases a held motion once it has played 5.0 frames and no other movement gate is closed | STATIC | [Local input](#local-input) |
 | Standing monsters lunged and came back to their start with no `0x00CF` | observed, recompiled client build, two monsters | [Live observation](#live-observation) |
 | Which server packet of an action reaches the target record and the motion start of a retail monster attack | UNPROVED | [Open](#open) |
 
@@ -67,9 +68,34 @@ pair (`0x007AB62C`), from the death scheduler setup `0x007AC7F0` after its
 level zero request (`0x007AC8C4`), from the result drain `0x007C21B0`
 (`0x007C29C2`, `0x007C2B51`, conditions not traced) and from actor reset
 (`0x006645D2`, `0x00664D17`). The locomotion applier `0x007AFD90` also releases
-and resets when the actor is the selected actor and the applied level is not
-zero (`0x007AFF44..0x007AFF84`). Whether local input reaches that site during a
-hold is UNPROVED.
+and resets when the actor is the selected actor and the requested level
+`H+0x1A0` is not zero (`0x007AFF44..0x007AFF84`).
+
+### Local input
+
+STATIC. Input of the local player reaches that release during a hold. The actor
+update calls the input routine `0x00665220` at `0x00667D76`, before the hold
+test at `0x00667F9A`, and the routine does not read the handle. It passes the
+input to the level selector `0x00661270` and then calls `0x007AFD90` at
+`0x00665A9D`.
+
+`0x007AFD90` first asks the gate `0x007AA710` (`0x007AFE8A`). A true answer
+sets the requested level to 0, so nothing is released. While a motion is held,
+the gate answers true until the layer time of that motion is at least 5.0
+frames (`0x007A8170`, float at `0x00FA7B20`, layer time read by `0x00A72660`).
+The other
+[gates of the position report](position-report-cadence.md#actor-gates) apply
+as well. The [lock timer](status-movement-flags.md#lock-timers) `H+0x1CC` above
+0 is one of them, so a move stop clip that lasts longer than 5 frames keeps the
+hold until it ends.
+
+The release clears the saved position and the leg state. A return name that
+starts afterwards is dropped.
+
+An approach start in state 0 also stops a running player. `0x007A4440`, called
+at `0x007AB97C`, clears the requested level, the applied level `H+0xE0` and the
+speeds at `H+0xE8` to `H+0xF4`. INFERRED: a held key resumes the run once the
+gate opens.
 
 ## Targets during the hold
 
@@ -221,9 +247,10 @@ the saved position, so a partner track that runs negative moves the actor back.
 The bank that the Elusive Jump page lists for Jump holds a track from 0 to -1
 on its `_2` partner.
 
-When the scale is below 0.01 and the dword at `+0x54` of the object at
-`C+0x2B5C` is not 1, the routine removes the motion and returns zero
-(`0x007AB90A..0x007AB957`).
+The 0.3 is added before the test that follows (`0x007AB742..0x007AB75D`), so
+only the selected actor can fail it. When the scale is below 0.01 and the dword
+at `+0x54` of the object at `C+0x2B5C` is not 1, the routine removes the motion
+and returns zero (`0x007AB90A..0x007AB957`).
 
 The destination is the position saved at the approach start. It is not the
 server position and not the current `0x00CF` target.
@@ -276,5 +303,5 @@ does not show it.
 - The clip that reaches `0x007B9830` for each leg, and so which actions play
   both legs.
 - The conditions of the two releases in `0x007C21B0`.
-- Whether input of the local player cancels a leg through `0x007AFD90`.
+- How long the move stop clip of each action keeps the input gate closed.
 - No retail session was observed.
