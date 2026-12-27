@@ -434,6 +434,28 @@ and cache as
 - Resume clears the byte in the same order. The first tick after Resume adds
   the time since the last paused tick.
 
+## Installed gathering gauges
+
+MEASURED from `widget/MiningInputWidget.tpl`, `widget/FellingInputWidget.tpl`
+and `widget/FishingInputWidget.tpl`. `Start_PowerGauge` begins the storyboard
+`PowerAnime` on `TemplateLabel_Power`, and `Stop_PowerGauge` runs a
+StopStoryboard for that name on the same Label. The tracks below target that
+Label itself and are listed in declaration order.
+
+| Window | Property | Track |
+| --- | --- | --- |
+| Mining | `RenderTransform.ScaleX`, `RenderTransform.ScaleY` | 0 to 1, Duration 1 s, BeginTime 0.1 s, AutoReverse, Forever |
+| Felling | `RenderTransform.AngleZ` | To -45, Duration 0 |
+| Felling | `RenderTransform.AngleZ` | -45 to 45, Duration 1.5 s, BeginTime 0.1 s, AutoReverse, Forever |
+| Fishing | `RenderTransform.AngleZ` | To 0, Duration 0 |
+| Fishing | `RenderTransform.AngleZ` | 0 to -45, Duration 0.75 s, BeginTime 0.1 s |
+| Fishing | `RenderTransform.AngleZ` | -45 to 45, Duration 1.5 s, BeginTime 0.76 s, AutoReverse, Forever |
+
+INFERRED from the Stop rule above: the last sample stays in the property, and
+the property read that the window script makes after `Stop_PowerGauge` returns
+it. The two Fishing tracks overlap from 0.76 s to 0.85 s, where the later child
+writes last.
+
 ## Shipped markup
 
 MEASURED. The `.form`, `.tpl`, `.style`, `.skin` and `.sml` files under

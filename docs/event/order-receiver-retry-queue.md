@@ -193,6 +193,13 @@ to `0x00CC7510` finds six sites. All six append and none removes.
 The first four differ only in the preflight call (`0x0089D220`, `0x0089E3F0`,
 `0x0089D170`, `0x0089D340`). The scan is bounded to that instruction pattern.
 
+STATIC. The JobQuestCompleteTriple preflight `0x0089D340` only copies
+`byte[0x012C41AF]` to its result (`0x0089D344..0x0089D34A`), and its caller
+compares the result with the same byte at `0x00785C5D`. The comparison cannot
+fail, so this preflight never refuses. The caller skips it when the dword at
+hub `+0xF4` object `+0x10` is nonzero (`0x00785C33..0x00785C3A`). The receive
+step `0x0089D3C0` of the same receiver writes the same byte.
+
 ## Retry cadence
 
 STATIC. `0x005836D0` loops while `[Q+0x10]` is nonzero.
