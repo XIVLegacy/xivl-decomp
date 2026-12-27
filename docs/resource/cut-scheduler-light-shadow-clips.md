@@ -259,7 +259,8 @@ Slot 1 does the following in order.
 6. Calls motion methods `+0x20` and `+0x04` with 0.0, then `+0x0c` to start it.
 7. When the motion handle is valid and bit 0 of `u8(D+0x1a)` is clear, adds one
    to four global counters (`0x01374c60`, `0x01374c68`, `0x01374c6c`,
-   `0x01374e74`) and calls `0x00c24030(1)`.
+   `0x01374e74`) and calls `0x00c24030(0)` (`0x00ded2df`), which lowers the
+   renderer count at `+0x950d8`.
 8. Takes the light node through the light's virtual (listener slot 5), sets the
    abort bit when it is null, and attaches the node by type.
 
@@ -281,13 +282,15 @@ Slot 2 `0x00decae0` runs the base update, stores the hold change, sets the
 phase word to 2 while the held count S+0x4c is above 0 and to 0 otherwise, and
 sets the motion frame to elapsed ticks / ticks per frame (listener slot 8).
 
-Slot 3 `0x00decbd0` reverses step 7, stops the motion and detaches the node
+Slot 3 `0x00decbd0` reverses step 7 with `0x00c24030(1)` (`0x00decc53`), stops the motion and detaches the node
 from the environment or from the actor. Slot 4 `0x00decde0` removes the motion,
 destroys the light and releases both resources. It has no detach call of its
 own.
 
-INFERRED: the step 6 calls set the motion rate to 0 and the frame to 0, so the
-clip alone drives the motion time.
+STATIC: the step 6 calls set the motion rate to 0 and the time to 0, so the clip
+alone drives the motion time. The light and motion formats, the light byte
+`+0xf9` and the counters are on
+[cut light sets and their motion](cut-light-set-and-motion.md).
 
 OBSERVED: all 1,474 records are 0x1c bytes with key byte 1 and an end above the
 start. The type is 0 in 80, 1 in 152, 2 in 476 and 3 in 766 records. n is 0 to
@@ -300,7 +303,6 @@ same name.
 
 ## Open items
 
-- The meaning of light byte `+0xf9` and of the four counters is UNKNOWN.
 - The names position, rotation and scale for the three light transform vectors
   are INFERRED from the SetPosClip sources.
 - Whether the cut start copies weather shadow values into the post effect

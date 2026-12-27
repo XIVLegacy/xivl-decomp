@@ -265,7 +265,8 @@ the object returned by virtual `+0x18` of its `+0x114` member.
 | 0 | `+0x950C4` | `+0x950C8` | target `+0x480`, `+0x484` |
 | 1 | `+0x950BC` | `+0x950C0` | target `+0x488`, `+0x48C` |
 
-What distinguishes the two pairs was not traced. The class vftable keeps the
+What each pair controls is on
+[near and far view range pairs](view-range-pairs.md). The class vftable keeps the
 base slot 3, so the clip end does not restore the values.
 
 ## Offset clip

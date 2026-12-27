@@ -120,7 +120,9 @@ formula is continuous at `R.y` for any order.
 
 V. `PixelLightShaderDriver` Apply uploads the four constants at
 `0x00C23165..0x00C233B8` when byte C `+0xBA0` is set and C `+0xC38` is
-nonnull. The values come from the getters `0x00C1F460`, `0x00C1F470`,
+nonnull. The writer of that byte, the clip curves and the weather blend are on
+[vertical fog enable, curves and blend](vertical-fog-clip-and-enable.md). The
+values come from the getters `0x00C1F460`, `0x00C1F470`,
 `0x00C1F480` and `0x00C1F490`, which return DrawEnv `+0x418`, `+0x428`,
 `+0x438` and `+0x448`. I: the four are the range, top, middle and bottom
 colours in the order Init resolves the names. The VFX shader manager also
@@ -445,7 +447,8 @@ V. The call at `0x007E913E` hands `0x007E7C50` the layout's `+0x3D0` tree
 (getter `0x0083A740`), and `0x007E7C50` passes the same five node fields to
 `0x008CB370` (`0x007E7CFC..0x007E7D2C`), which builds the five clones of the
 blend work set. I: the plugin OnIdle has already written the `+0x64` entry, and character draws
-use the character copy. The draw-side selection of a clone was not traced.
+use the character copy. The selection for background and effect draws is on
+[vertical fog enable, curves and blend](vertical-fog-clip-and-enable.md#weather-change-and-no-clip).
 
 ## Clear colour
 
@@ -465,11 +468,9 @@ weather layouts to the clear colour was found. The clear colour source is U.
 - Which render passes end with `+0x4E4` or `+0x4E5` set, so which draws mix
   fog at all, beyond the [per pass writes](#per-pass-fog-enable-writes).
   Sky programs were not walked.
-- Which draws set C byte `+0xBA0`, and the vertical fog clip arithmetic that
-  fills DrawEnv `+0x418..+0x457`.
 - Why the `dwev_1` and `dwev_2` blend in `0x007E49E0` is separate from
   `0x007E4CA0`.
-- Which draws take each DrawEnv clone, and which VFX colour form
+- Which character draws take each DrawEnv clone, and which VFX colour form
   [applies](#character-and-vfx-fog-copies).
 - The value role of dword 7 of an entry, which no function writes.
 - The clear colour producer and the key reader.
