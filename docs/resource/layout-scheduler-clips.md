@@ -280,7 +280,9 @@ through `0x00A20080` to the target object at clip +0x40. Update `0x00834E20`
 divides the elapsed ticks by the ticks per frame and samples the channels
 `Range`, `TopColor`, `MiddleColor` and `BottomColor`. It writes them to the
 target through `0x00C1F440`, `0x00C1F4F0`, `0x00C1F510` and `0x00C1F530`. The end
-tick is D+0x18 (`0x00835000`), which is 2,400,000 on all 171 clips.
+tick is D+0x18 (`0x00835000`), which is 2,400,000 on all 171 clips. The component
+order and the draws that use the result are on
+[vertical fog enable, curves and blend](vertical-fog-clip-and-enable.md).
 
 ## Random branch
 

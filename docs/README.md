@@ -754,6 +754,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Weather layout resource shape](resource/weather-drawenv-resource-shape.md)
 - [Weather, sky and fog environment path](resource/weather-sky-fog-environment-path.md)
 - [Weather fog parameters and fog mix](resource/weather-fog-parameters.md)
+- [Vertical fog enable, curves and blend](resource/vertical-fog-clip-and-enable.md)
 - [ScreenEnv Glare clip and the pixel tail tone constants](resource/screen-env-glare-latitude.md)
 - [Post effect chain, filter enables and target effects](resource/post-effect-chain.md)
 - [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
@@ -826,6 +827,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler actor and utility clips](resource/cut-actor-utility-clips.md)
 - [Cut scheduler light and shadow clips](resource/cut-scheduler-light-shadow-clips.md) -
   LightAddClip, the three shadow clips and RaptureLightActorClip.
+- [Cut light sets and their motion](resource/cut-light-set-and-motion.md)
+- [Near and far view range pairs](resource/view-range-pairs.md)
 - [Cut scheduler equipment and weapon clips](resource/cut-scheduler-equip-and-weapon-clips.md)
 - [Cut begin viewport flag and time-of-day switch](resource/cut-begin-viewport-and-clock.md)
 - [Cut clip alternate clock writes](resource/cut-clip-clock-writes.md)

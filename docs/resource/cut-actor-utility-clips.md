@@ -235,7 +235,8 @@ A value that is not at least 0.0 selects the cut object's saved value at +0x480
 or +0x484. The begin routine captures those values
 (`0x00611CE7..0x00611CF4`) and the end routine restores them
 (`0x00611E94..0x00611EB3`). This is RaptureCameraNearFarClip selector 0 with
-both values applied.
+both values applied. What the pair controls is on
+[near and far view range pairs](view-range-pairs.md).
 
 OBSERVED: `D+0x10` is 0. The first float is 0.1, 0.2 or 0.25 in the common
 pairs, so INFERRED near and far. The first ranges from -1.0 to 40.0 and the

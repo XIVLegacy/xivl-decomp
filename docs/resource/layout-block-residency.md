@@ -127,8 +127,9 @@ through `0x00624950`. On the ordinary path (`+0x1F0` not 3) that routine takes
 the camera at `[[scene+0x118]+0x64]`, calls `0x00616380` on it and returns the
 result when its virtual `+0x2E4` is nonzero. `0x00616380` returns the explicit
 camera subject at camera `+0x440` when that key resolves and otherwise the
-default subject at `[[camera+0x118]+0xD0]`. A zero or refused result falls back
-to the camera object itself unless scene `+0x190` is `0xCE`.
+default subject at `[[camera+0x118]+0xD0]`. A zero or refused result gives the
+camera object itself only when scene `+0x190` is `0xCE`, and null otherwise
+(`0x006249A2..0x006249B5`).
 
 INFERRED. The default subject is the self actor. The
 [position reporter page](attribute-resource-and-scene-binding.md) records that
