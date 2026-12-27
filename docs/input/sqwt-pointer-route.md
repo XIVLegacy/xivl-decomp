@@ -1360,6 +1360,41 @@ other input between requests, resource selection and final pixels remain
 conditions. Reproduce with section-mapped PE reads and LLVM 21.0.0
 disassembly at the cited locators and the authenticated template above.
 
+### Anchor choice of a gathering command row
+
+MARKUP. The Mining, Felling and Fishing input forms set `Anchor="None"` on
+the root Window. Their list row Button `TemplateButton_Command` sets
+`Anchor="ArrowLeftSide"`. In the installed forms, templates, styles and skins
+only these three templates and their `.sd` copies carry that value. The row
+style `BTN_basis_listboxSelect` draws `BTN_basis_listboxSelect_H` for both
+SkinHover and SkinAnchored.
+
+STATIC. The change arm for Anchor at `0x0092DC69` acts only on a nonnull
+object while the element holds keyboard focus. It passes the object to the
+Desktop selector and requests no measure, arrange, style or focus change. The
+GotAnchor handler requests the skin status before it reads the Anchor field
+(`0x0092C01A..0x0092C049`), so the row frame does not depend on the choice.
+
+INFERRED. The value does not change the Button's layout, tab order, focus or
+frame. It selects only the marker shown beside it. A scan for direct
+displacements in `0x0090A000..0x009D0000` found no layout, hit-test or tab
+order reader of the field. An absent Anchor is not `None`, because the
+property inherits and the Window constructor supplies `ArrowLeftSide`. Under
+these Windows, a row without the attribute would have no marker.
+
+STATIC. The marker point is the left edge at half the height
+(`0x0092B030..0x0092B05B`), limited to the clip and offset up the parent chain.
+The renderer subtracts the style's CursorPoint and adds two signed cell
+offsets (`0x008E1657..0x008E169A`).
+
+MARKUP. The Anchor style `ArrowLeftSide` in `common/default.style` has
+CursorPoint `40,22`. Its skin loops five 44 by 44 cells, 100 ms each. It is
+separate from the mouse style `Hand`, which has CursorPoint `7,7`.
+
+INFERRED. At scale 1 with zero cell offsets the marker's box starts 40 units
+left of the element and 22 above its middle. Its draw order and hit test are
+UNPROVED.
+
 ### Standard NamePhase field press
 
 MEASURED. In those authenticated standard carriers, `Label_menu` selects

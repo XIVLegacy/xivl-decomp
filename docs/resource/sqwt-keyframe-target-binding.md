@@ -873,6 +873,57 @@ route, while compositing and rendered samples remain UNKNOWN.
 Actual hit geometry, initial hover, effective enable during opening,
 and anchor visibility remain UNKNOWN for ordinary creation.
 
+## Bound keyframe values in the gathering gauges
+
+MARKUP. In the installed `MiningInputWidget.tpl`, `FellingInputWidget.tpl`
+and `FishingInputWidget.tpl`, the `PrePowerCopyPowerScale` trigger of the
+Label `TemplateLabel_PrePower` holds discrete keyframes with KeyTime 0 whose
+`Value` is a OneWay `ElementName` binding on the peer `TemplateLabel_Power`.
+Mining binds `RenderTransform.ScaleX` and `RenderTransform.ScaleY`. Felling
+and Fishing bind `RenderTransform.AngleZ` and `VisualOpacity`. The peer is
+declared after `TemplateLabel_PrePower` in the same Grid. The sweeps that move
+it are in [Installed gathering gauges](sqwt-animation-timeline.md#installed-gathering-gauges).
+
+STATIC. The binding belongs to the `StringKeyFrame` itself. Its attribute path
+enters `0x00912850` with the frame as receiver (`0x00946C69..0x00946C6E`), and
+the unresolved `ElementName` puts the binding on the frame's deferred list.
+Activation (cell `0x01084E14`, `0x00912190`) searches from the frame with
+parent fallback. Each parent comes from slot `+0x0C`:
+
+| Object | Slot target | Parent field |
+| --- | --- | --- |
+| `StringKeyFrame` | `0x009CAED0` | `+0x40`, the animation |
+| Animation, then Storyboard | `0x009AC410` | `+0xE0` |
+| BeginStoryboard subobject | `0x009ADC90` | `+0x28` |
+| CommandTrigger subobject | `0x009C24D0` | `+0x24`, the template |
+| ControlTemplate | `0x0099AF70` | `+0xC8`, the requesting control |
+| Label | `0x0092B5D0` | `+0x240`, the logical parent |
+
+INFERRED. The search climbs to `TemplateLabel_PrePower` and its Grid and
+finds the later peer among the Grid's children. The activation drain
+`0x00910CD0` has six direct callers, and neither template application
+`0x0099AF80` nor the resource reader `0x0096A610` calls it, so the drain runs
+after the whole form is parsed. Indirect calls below the reader were not all
+traced.
+
+STATIC. A changed float write to an attached transform property notifies the
+owning Label (`0x0095EAF0..0x0095EB10`, `0x0095D890`), whose slot `+0x18`
+(`0x00934B60`) reaches listener delivery. `VisualOpacity` reaches the same
+delivery through `0x0093FE00`. INFERRED: each changed gauge sample therefore
+refreshes the frame's `Value` text.
+
+STATIC. Setup `0x009AE290` copies that text into a sample record on each Begin
+(`0x009AE3F1..0x009AE478`). The evaluator writes the record text and does not
+read the frame (`0x009ADEB2..0x009ADEC1`).
+
+INFERRED. A run writes the value its frame held at Begin. `Start_PowerGauge`
+raises the copy command before `PowerStart`, and trigger actions run in order
+in one call, so the copy takes the value that the last Stop left on
+`TemplateLabel_Power`. On the first start after an initialization it copies
+scale 0 or opacity 0 and shows nothing. The transfer is text printed with
+`%f`. No client was run, and the resolved peer of these three templates was
+not observed live.
+
 ## OBSERVED effective opacity at the selected skin quad
 
 The checked form names `common/default.style` at line 1 and nests
