@@ -162,6 +162,27 @@ its scheduler manipulator. The
 [call receiver page](limsa-fireworks-scheduler-bindings.md) owns that lookup.
 These clips do not read D+0x10 in the methods read here.
 
+### Transform clip flags
+
+STATIC. The update `0x00A0E6A0` reads the flag byte at record `+0x18`
+(`0x00A0E6D1`, `0x00A0E865`, `0x00A0EA0D`). With an operation context present:
+
+| Flag byte | Effect in the update |
+|---|---|
+| `0x02` set | Nothing is sampled or written (`0x00A0E6D1..0x00A0E6D9`) |
+| `0x02` clear | `tx`, `ty` and `tz` are sampled, whatever the other bits are |
+| `0x80` set | `rx`, `ry` and `rz` are not sampled. The rotation comes from a vector joined to the new translation (`0x00A0E876..0x00A0E926`). INFERRED: the direction of travel |
+| `0x80` clear, `0x08` set, `0x20` clear | `rx`, `ry` and `rz` are all sampled (`0x00A0E970..0x00A0E9C4`) |
+| `0x80` clear, `0x08` set, `0x20` set | Only `ry` is sampled. X and Z keep the clip's retained rotation |
+| `0x80` and `0x08` clear | No rotation is sampled |
+| `0x40` set | `sx`, `sy` and `sz` are sampled (`0x00A0EA17..0x00A0EAB7`) |
+
+The rotation curves are in degrees. Each is multiplied by the widened f32 pi at
+`0x00F62F48` and divided by 180.0 at `0x00F62F40`. The sampled curves are held at
+clip `+0x3C`, `+0x40` and `+0x44` for translation, `+0x48`, `+0x4C` and `+0x50`
+for rotation, and `+0x54`, `+0x58` and `+0x5C` for scale. The curve coordinate is
+on the [ferry door page](ferry-door-schedulers.md#layout-5142-binding-323-open-leaf-transforms).
+
 ### Call clip
 
 LayRaptureCallSchedulerClip begin is `0x00836730`. It does nothing more when the
