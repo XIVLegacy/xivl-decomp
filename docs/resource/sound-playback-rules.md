@@ -116,8 +116,10 @@ STATIC. `0x00B2A840` changes nothing unless the layout manager pan mode `+0x2C`
 is nonzero and bit 3 of record byte `+0x0C` is clear (`0x00B2A84B..0x00B2A86B`).
 It also changes nothing when the sound's voice handle is live and virtual
 `+0xDC` of the driver sound does not return 1 (`0x00B2A86D..0x00B2A884`,
-`0x00B5BF59`). What that virtual tests is not established. For a
-listener-relative vector v the routine computes:
+`0x00B5BF59`). That virtual returns the voice channel count for the mono, dialog,
+order, cycle, random and stream classes (`0x00B732C0`) and 0 for the classes with
+several tracks (`0x005C5C80`). Once a voice is live, only one-channel voices of
+the first group pass. For a listener-relative vector v the routine computes:
 
 ```text
 a = atan2(v[2], v[0]) + pi/2, wrapped to at most pi
@@ -132,17 +134,33 @@ Nothing changes when r is 0 or less (`0x00B2A8FD..0x00B2A90C`). The helper
 0.18, from `0x010AAB38` (`0x00B356BB..0x00B356CC`).
 
 INFERRED. With negative Z ahead, r is 1 straight behind the listener and
-negative ahead, so this lowers sounds behind the listener. The second output is
-named filter because the voice update sends it on that path.
+negative ahead, so this lowers sounds behind the listener. The gain factor is
+0.82 straight behind at listener height and 1 at the side or ahead. The second
+output is named filter because the voice update sends it on that path.
 
 STATIC. The startup routine writes the pan mode from configuration `+0x38`
 (`0x00B91B22..0x00B91B31`). The reader sets that field to 0 (`0x00B68328`) and
 only `LISTENER_PAN_MODE NORMAL` stores 1 (`0x00B67E9D..0x00B67EB5`). Neither
 embedded configuration text, `0x00F542A0` or `0x00F545C0`, has a
-`LISTENER_PAN_MODE` line. The setter `0x00B36650` has no rel32 caller, and the
-one dword that names it is its table cell `0x010AAEBC`.
+`LISTENER_PAN_MODE` line, so the mode is 0 after startup.
 
-INFERRED. The shipped configuration leaves rear attenuation off.
+STATIC. The setter `0x00B36650` is manager slot `+0x38` (cell `0x010AAEBC`). The
+Dolby switch `0x00B8E850` calls it with 1 for a disable request and with 2 for an
+enable request on a driver of at least 8 channels. An enable request on fewer
+channels changes nothing (`0x00B8E85F..0x00B8E89E`).
+
+STATIC. The sound settings branch `0x004DB800` runs for group 3 and for the event
+of all groups. It always calls the second virtual of the object at receiver
+`+0x484`. In `SoundModule` and `RaptureSoundModule` that virtual is the Dolby
+switch call `0x00441AA0`. The completion routine of the configuration load,
+`0x004B8540`, raises the event with group -1.
+
+INFERRED. Rear attenuation is on in the shipped client. The object at `+0x484` is
+taken to be the sound module, as on
+[Runtime switches](sound-configuration-container.md#runtime-switches), and the
+load is taken to run in a normal session. The setting is `dolby_iiz`, whose store
+default is 0 (`xivl-client-structs:docs/user-config-store-contract.md`, Group 3).
+The default therefore stores pan mode 1.
 
 ### Distance filter
 
@@ -217,13 +235,28 @@ elevation = atan2(v[1], sqrt(v[0]^2 + v[2]^2))
 - With bit 7 of record byte `+4`, a fixed direction replaces the azimuth and the
   elevation is 0 (`0x00B499C9..0x00B499FE`).
 - With bit 4 of record byte `+0x0C`, the routine returns 0 for both angles
-  (`0x00B4999A..0x00B4999E`).
+  (`0x00B4999A..0x00B4999E`) and sets parameter bit 3, which selects the LFE
+  channel alone ([Speaker matrix](#speaker-matrix)).
+
+STATIC. LineSound (`0x00B454F0`) and PolyLineSound (`0x00B42C10`) form the same
+two angles from their listener-relative vector and pass the interior factor at
+sound `+0x8C`. They send CenterFac 0. InteriorFac is record `+0x64` for a line and
+`+0x148` for a poly line.
+
+- With bit 3 of sound `+0xA4` set, they send zero angles and parameter bit 1, and
+  set the gain to 1.0.
+- With bit 7 of record byte `+4` set, a fixed direction replaces the azimuth, and
+  the elevation and the interior factor are 0.
 
 STATIC. CenterFac and the interior factor at sound `+0x8C` travel with the
 angles (`0x00B4997A..0x00B4997D`, `0x00B49ADF..0x00B49AE5`). The track stores
-all of them from `+0x1D4` (`0x00B6AF40`). `0x00B6A380` adds the track's own pan
-terms to the azimuth and calls slot `+0xBC` of the source object. The speaker
-matrix behind that call is not traced.
+all of them from `+0x1D4` (`0x00B6AF40`). `0x00B6A380` calls slot `+0xBC` of the
+voice at track `+4`, a `VoiceXA2` (table `0x010B425C`, slot `0x00B8AAA0`), with
+three floats and the parameter block at `+0x1DC`:
+
+1. azimuth, the sum of the ramp `+0x9C`, `+0xB8`, `+0x1D4` and `+0x1BC`
+2. a front to back term c, the sum of the ramp `+0xC0` and `+0xDC`
+3. elevation, `+0x1D8`
 
 STATIC. `0x00B2A650` computes the interior factor from distance d, the two radii
 and InteriorFac.
@@ -234,6 +267,162 @@ and InteriorFac.
 | set | `e = d - MaxRange`, `L = (MinRange - MaxRange) * InteriorFac`, factor `1 - e / L`, and 1.0 when e is 0 or less |
 
 The factor is 0 when L is 0 or the distance exceeds L.
+
+### Speaker matrix
+
+STATIC. `0x00B88870` adds a voice modulator output to the azimuth (`+0x164`) and
+one to c (`+0x174`) (`0x00B88882..0x00B888A7`). It takes the matrix from listener
+manager slot `+0xBC`, `0x00B4E800`, whose core is `0x00B4E100`. It multiplies the
+matrix by the voice volume `+0x14` and submits it through virtual `+0x40` of the
+source voice. INFERRED: by the XAudio2 interface order that virtual is
+`SetOutputMatrix`. The destination count is the configured channel count, 8 with
+the shipped text.
+
+STATIC. `0x00B4E800` tests these cases first, in this order
+(`0x00B4E805..0x00B4E8A9`). Channels not named get 0.
+
+| Case | Output |
+|---|---|
+| parameter bit 3 | LFE 1.0 |
+| CenterFac 1.0 | centre 1.0 |
+| parameter bit 0 | front, rear and height pairs 0.707, LFE 0.3 |
+| parameter bit 1 | front pair 0.707, LFE 0.3 |
+
+STATIC. Every other case uses a ring of four virtual speakers. Startup selects
+layout 2 of the table `0x012FA138` (`0x00B91B04..0x00B91B11`). With azimuth 0
+ahead and positive right, the speakers are front left -45, front right +45, rear
+right +120 and rear left -120 degrees. With t the fraction of the arc from
+speaker P to the next speaker N:
+
+```text
+P = cos(t * 90 deg)
+N = sin(t * 90 deg)
+```
+
+The other two speakers and the centre get 0. The LFE channel gets 0.3 at every
+angle and spread (`0x010AC394`).
+
+STATIC. The interior factor f is a spread (`0x00B4E8AC..0x00B4E922`,
+`0x00B4E49A..0x00B4E559`).
+
+```text
+s = max(0, 1 - (1 - f) * |1 - 2c|)
+g = g * cos(s * 90 deg) + 0.5 * sin(s * 90 deg)
+```
+
+With c equal to 0, s equals f. A negative `1 - 2c` also turns the bearing by 180
+degrees. With s of 1 or more all four speakers get 0.5.
+
+### Two-speaker result
+
+STATIC. On a two-channel device the
+[stereo stage](sound-configuration-container.md#downmix) folds six channels with
+these factors (`0x00B83D00`, `0x010B32A0`, `0x010B32B8`). It does not normalize.
+
+| Output | FL | FR | C | LFE | RL | RR |
+|---|---:|---:|---:|---:|---:|---:|
+| left | 0.89 | 0.11 | 0.58 | 0.385 | 0.92 | 0 |
+| right | 0.11 | 0.89 | 0.58 | 0.385 | 0 | 0.92 |
+
+INFERRED. These (left, right) gains of a one-channel voice are computed from the
+constants above, before the volume and any rear attenuation.
+
+| Bearing | s = 0 | s = 0.5 | s = 1 |
+|---|---|---|---|
+| ahead | (0.8226, 0.8226) | (1.2943, 1.2943) | (1.0755, 1.0755) |
+| 45 degrees right | (0.2255, 1.0055) | (0.8721, 1.4236) | (1.0755, 1.0755) |
+| 90 degrees right | (0.1802, 1.3829) | (0.8400, 1.6905) | (1.0755, 1.0755) |
+| 120 degrees right | (0.1155, 1.0355) | (0.7943, 1.4449) | (1.0755, 1.0755) |
+| behind | (0.7660, 0.7660) | (1.2543, 1.2543) | (1.0755, 1.0755) |
+
+The far side is not silent at any bearing. At 90 degrees it is about 17.7 dB
+below the near side with s 0 and about 6.1 dB below with s 0.5.
+
+### Voice channels
+
+STATIC. The channel count of the voice selects the use of the matrix.
+
+| Channels | Rule |
+|---:|---|
+| 1 | the matrix above |
+| 2 | left channel at azimuth - 0.5 and right channel at azimuth + 0.5, 45 degrees to each side, each with the same spread and its own LFE 0.3. Parameter bit 1 is cleared first, so its case above does not apply (`0x00B88B0A..0x00B88C0C`) |
+| 4 | no angles or spread, channels go to FL, FR, RL and RR at 1.0 (`0x00B89176..0x00B89264`) |
+| 8 | no angles or spread, channels 0 to 5 go to outputs 0 to 5, and 6 and 7 to outputs 6 and 7 only with parameter bit 4 (`0x00B893CF`) |
+| 3, 5, 6, 7 | no matrix is set here |
+
+With parameter bit 4 a four-channel voice also sends 0.32 of each front channel
+and 0.48 of each rear channel to the height channel on its side (`0x010B4228`,
+`0x010B4220`).
+
+### Sound kinds and entry flags
+
+STATIC. The [sound kind](sscf-sound-records.md#kind-and-runtime-class) and the
+entry flags change the call in `0x00B6A380`.
+
+- Kinds 6, 8 and 10 use zero for all three floats. Their parameter block still
+  applies. Kind 11 gets no pan call.
+- Entry flag bit 6 (virtual `+0x14C`, `0x00B70F60`) also gives zeros while Pro
+  Logic IIz is enabled (`0x00B8E8B0`).
+- Entry flag bit 3 (virtual `+0x148`, `0x00B70F50`) keeps new angles out of the
+  track.
+- Entry flag bit 9 (virtual `+0x154`, `0x00B70F80`) adds 0.08 of each front gain
+  to the rear on its side after the ring and spread
+  (`0x00B6DCE4..0x00B6DCF0`, `0x00B4E988`). The early cases do not reach it.
+- StereoSound sets the pan of its two tracks to -1 and +1, a right angle to each
+  side of the bearing, when a constructor flag is nonzero
+  (`0x00B71CBE..0x00B71CF5`).
+
+### Height channels
+
+STATIC. Elevation changes the matrix only with parameter bit 4 set.
+`0x00B6DC90` sets it only when the pan mode is 2. When driver virtual `+0xEC`
+(`0x00E39A60`) returns nonzero, the bus value `0x00B52050` must also be 1, or 2
+with a four-channel voice. INFERRED: with the default `dolby_iiz` of 0 elevation
+does not change the matrix. It still enters
+[rear attenuation](#rear-attenuation).
+
+STATIC. With the bit set, elevation e moves energy to a height pair
+(`0x00B4E317..0x00B4E494`).
+
+| e, 1.0 is a right angle | Rule |
+|---|---|
+| 0 or less | no height gain |
+| up to 1/6 | the front pair fades into the height pair by the cosine and sine of `6e * 90 deg` |
+| 1/6 to 2/3 | the height pair holds the whole front pair |
+| above 2/3 | the height and rear gains of each side mix by an angle that grows to 45 degrees at 1.0 |
+
+In the last row, height is `cos * front + sin * rear`, rear is
+`cos * rear + sin * front`, and the front pair stays 0. The spread then covers six
+values, the four speakers and the height pair.
+
+STATIC. The Pro Logic IIz stage `0x00B83FF0` delays the height channels HL and HR
+by 10 ms (`0x00B83F30`) and folds them into the rear pair:
+
+```text
+RL = RL + 0.6165 * HL + 0.3467 * HR
+RR = RR - (0.6165 * HR + 0.3467 * HL)
+```
+
+### Installed spread values
+
+MEASURED. These are reads of the layout record in the installed sound banks.
+
+| Files | CenterFac | InteriorFac | Ranges |
+|---|---:|---:|---|
+| 770 below `data/08/07` and 45 below `data/1A/46`, the two footstep sounds | 0 | 0 | MaxRange 0, MinRange 30 |
+| 1203 below `data/5B` | 0 | 0 | mostly 10 and 30 |
+
+The footstep records also have RangeVolume 1.0 and Volume 1.0, and all their
+streams have one channel. INFERRED: footsteps have no spread from the interior
+factor.
+
+MEASURED. A byte pattern scan of 126 `.DAT` files below `data/29` found
+InteriorFac 1.0 in all 1149 line and all 106 poly line records. Record byte
+`+0x0C` is 0 in each of them and in the 671 point records of the same scan. The
+full point census is on
+[Layout sound objects](layout-sound-objects.md). INFERRED: most placed layout
+sounds use `s = 1 - d / MinRange` while c is 0. They are spread evenly at the source and fully
+directional at the outer range.
 
 ### Pitch from motion
 
@@ -503,8 +692,16 @@ numbers 0 to 162, all below 1000. They form 1182 distinct sound numbers.
 
 ## Open
 
-- The speaker matrix that follows azimuth, elevation, CenterFac and the interior
-  factor, and the unit of the filter value.
+- The unit of the filter value.
+- Which installed sounds drive the front to back term or the pan ramp through
+  track commands. A front to back term of 0 is UNPROVED for those sounds. The
+  track commands of the banks below `data/08/07`, `data/1A/46` and `data/5B` were
+  not decoded.
+- The angle routines of PointDirSound, SurfaceSound, DirectionSound and
+  AmbientSound.
+- InteriorFac of the sound banks outside those three directories.
+- The result on a device with more than two channels, and the level after the
+  mastering voice and its limiter.
 - Which of its two candidate gains `0x00B2C090` takes from the direct path and
   which from the path around an obstruction.
 - The other values of the first byte of a rule group, the 64-bit value that

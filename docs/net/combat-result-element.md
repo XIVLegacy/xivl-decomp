@@ -414,6 +414,10 @@ The `0x59` payload is 16 bytes: the record serial, the record class and, in bit
 | `0x00665AE0` through `0x006660D0` | `RaptureActionSelectClip` enter `0x00820ED0`, clip name `cft0` or `cft1` | 0 | clip actor |
 | `0x0065A9A0` | no direct call and no dword reference found | argument | ECX |
 
+`0x00665AE0` also takes the clip names `mag_r<N>` and `mag_l<N>`. Those insert a
+[chant release entry](../actor/cast-selector-schedulers.md#completion-release)
+through `0x0065AE70` and do not post `0x59`.
+
 The damage drain reaches the first two rows after its
 [entry gates](part-break-drain-gates.md#entry-gates) pass. When the signed byte
 at parameter `+0x0B` is positive it posts a second time with the same flag

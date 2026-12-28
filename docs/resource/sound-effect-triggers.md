@@ -1291,8 +1291,6 @@ A reimplementation of the UI sound path may rely on the following.
 
 - Markup event-to-action joins beyond the selected declarations above.
 - The client unit of `Volume` 100 on two markup actions.
-- The speaker matrix of 3D placement, after the angles on
-  [Panning](sound-playback-rules.md#panning).
 - Resource ID sources of the action table play and the clip play.
 - The footstep argument roles and the writers of the gate flag.
 - The meaning of the creation keys of slot 22 and any in-world voice rule.

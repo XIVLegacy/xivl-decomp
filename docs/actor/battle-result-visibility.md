@@ -144,10 +144,16 @@ MEASURED. No file of `client/chara/pc/*/act/*/mgc/base/*` (720),
 `client/chara/pc/*/act/*/wsc/base/*` (585), `client/vfx/mgc/*` (181) or
 `client/vfx/wsc/*` (137) holds the class name `RaptureCancelChantSyncClip`.
 
-The [queue join](cast-selector-schedulers.md#queue-join) acts inside one lane,
-and a class 6 completion does not share a lane with a class 8 chant. What
-releases a player's chant on completion is UNPROVED. The join, the direct
-callers of the setter `0x0080BCD0` and the installed cancel clips were checked.
+STATIC. The [queue join](cast-selector-schedulers.md#queue-join) acts inside one
+lane, and a class 6 completion entry does not share a lane with a class 8 chant.
+A RaptureActionSelectClip named `mag_r<N>` or `mag_l<N>` in the completion's own
+scheduler releases the chant instead. It inserts a class 8 or 9 entry on the
+caster, and the join writes N into the held chant.
+
+MEASURED. 711 of the 720 `mgc/base` files and 85 of the 137 `client/vfx/wsc`
+files hold such a clip. The
+[completion release](cast-selector-schedulers.md#completion-release) section owns
+the route, the refusal cases and the clip names.
 
 ## Knockout
 
@@ -191,7 +197,8 @@ These follow from the sections above. None was executed against a client.
 
 ## Open
 
-- The release of a player chant on completion.
+- What releases a cast whose completion bank names `Empty` or `mag_gm` or holds
+  no select clip.
 - Whether a stopped entry's scheduler can still fire a clip that had not begun.
 - The time between a result and its hit frame for player banks.
 - The handlers of posture phases 10 and 11.
