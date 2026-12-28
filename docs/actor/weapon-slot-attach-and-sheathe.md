@@ -318,6 +318,7 @@ Read each pointer of the two tables with a further `ghidra memory read`.
 - Writers of the controller state nibble other than `0x0065FDA0`, which were
   not searched, and the writer of the hide bit beyond its one direct call.
 - The countdown that virtual `+0x2C4` and `+0x2C0` carry, and what the two
-  category 127 requests start.
+  category 127 requests start on other actors. For ids 208 and 1208 on BG-object
+  actors see [first main state](../resource/bgobj-embedded-schedulers.md#start-from-the-first-main-state).
 - The writers of bit 0 of the byte at `[actor+0x2B5C]+0x4C`, and its runtime
   value on a crafting actor.

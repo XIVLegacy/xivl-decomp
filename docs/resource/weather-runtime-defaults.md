@@ -51,8 +51,8 @@ twice with fraction 0, as on the
 | `+0x3DC` ScreenEnv | `+0x38` | `0x007E56B0`, `0x007E2AF0`, `0x007E2550` | `0x007E2B6A..0x007E2BCF` |
 
 `0x007EB680` blends three node pointers per name (tree node `+0x60`, `+0x64`,
-`+0x68`). INFERRED: they are the main, sub and ambient lights of the
-[lane order](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
+`+0x68`). They are the base, character and effect copies of one named light, see
+[light copies](weather-light-curve-container-shape.md#character-and-effect-light-copies-v).
 
 The fraction that reaches the ScreenEnv blend, and through it the Shadow copy
 `0x007E2550`, is the same stack value `0x007E6690` gives the other blends

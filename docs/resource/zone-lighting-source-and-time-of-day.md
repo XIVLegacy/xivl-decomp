@@ -379,15 +379,16 @@ centre is half the sum of the model bounds from the model's `+0x88` method
 its object's `+0x7C` method and a centre from `+0x30..+0x3C` of its `+0x60`
 object (`0x007E6BBA`), not identified further.
 
-### Actors `0x007D5750` (V for the call, I for its holder)
+### Actors `0x007D5750` (V)
 
 `0x007D5750`, called from `0x007D85D0` and `0x007D8340`, runs while bit 1
 of byte `+0x58` is set. It calls `0x007E5D10` (`0x007D5816`) on the manager
 from `0x007E02F0` with the destination at holder `+0x6A0`, the centre from
 `0x007D4450` (the position from the holder's `+0x74` object through
 `0x00AFA220` plus (0, 1.0, 0, 0)), kind 4, layout 0, the owner layout from
-`0x007D43A0(0)`, count 2 and an empty seed set. I: the holder is the
-screen environment controller that also selects the DrawEnv lane.
+`0x007D43A0(0)`, count 2 and an empty seed set. The holder is the
+actor's own character controller, which also holds its
+[light source](chara-engine-samplers-and-light-inputs.md#ordinary-actor-light-and-drawenv-source-v-unless-marked).
 
 ### Point light rank (V)
 
@@ -534,8 +535,8 @@ Cube shapes from the installed weather bundles (counts): 128x128 RGBA8 cube,
   and whether they reach slot 0, which every character material record reads.
 - The source of the distance fade position and the order of the fade
   against a timeline clip's intensity write.
-- The holder of `0x007D5750`, the caller of kind 2 `0x007E6A30`, and the
-  pass selection of a BG model with point lights.
+- The caller of kind 2 `0x007E6A30`, and the pass selection of a BG model with
+  point lights.
 - The file byte offsets of the fields inside a `FogObject` record.
 - The euler order of layout instance rotations on lights. The state before the
   first weather packet is on the

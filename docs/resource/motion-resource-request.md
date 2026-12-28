@@ -170,7 +170,8 @@ is `a`. The default blend-out count is that value clamped at 0. Both default
 curves are 0. The two CIBT lookups run only when `0x0065A580` returns zero,
 request byte `+0x0F` is nonzero and request `+0x40` is nonzero
 (`0x007B886A..0x007B887D`). The default request constructor `0x006690D0` writes
-1 at `+0x0F`. The role of the `0x0065A580` test was not traced.
+1 at `+0x0F`. `0x0065A580` returns the
+[cut begun byte](../actor/remote-actor-chase-gate.md#gate-predicates).
 
 The layer item keeps its blend-in count at byte `+0x5E` and its blend-out count
 at `+0x5F`, with their curves at `+0x61` and `+0x62`. Its state byte is

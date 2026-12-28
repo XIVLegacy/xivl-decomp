@@ -2,8 +2,9 @@
 
 Where the time-varying light, fog and vertical fog values of a weather layout
 sit in the install, and which parts decode with the tracked MTB pages. Counts
-and shapes only, no retail values. Static read of the `fst_f0` weather DAT
-`data/29/B0/00/0F.DAT` (`wtr_fine`, 129,856 bytes) and of `ffxivgame.exe`
+and shapes only, with no retail values except the light bias figures. Static
+read of the `fst_f0` weather DAT `data/29/B0/00/0F.DAT` (`wtr_fine`, 129,856
+bytes) and of `ffxivgame.exe`
 (SHA-256 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`,
 image base `0x00400000`). Tiers: V = verified from file bytes or instructions,
 I = inferred, U = unknown.
@@ -92,7 +93,7 @@ roles of a light container are:
 | MoveRatio | tx, type 4 | same |
 | Color | tx ty tz sx sy sz | `0x00A0D0B0`, `0x00A0CD00` |
 | Extra | tx, optionally ty tz sx sy sz | same |
-| CharaBias, VfxBias | 3 properties each | not LightClip |
+| CharaBias, VfxBias | tx ty tz | not LightClip, see [the light copies](#character-and-effect-light-copies-v) |
 
 Over the 525 light-shaped containers in the DATs of `data/29/B0/00`, Extra is
 tx alone as a type 0 constant in 464 and tx as a type 2 curve in 60 (with at
@@ -156,6 +157,63 @@ transform update (`0x00A0E6A0`) returns before writing anything when bit 1 of
 `+0x18` is set, so these lights keep the transform of their layout node and
 never apply TransForm or MoveRatio. The TransForm constants are therefore not
 the light axis source for weather lights.
+
+## Character and effect light copies (V)
+
+A weather light clip with a resolved base node keeps three light nodes: base at
+clip `+0xBC`, character at `+0xF4` and effect at `+0xF8`. Slot 1 `0x0080FEB0`
+binds tx, ty and tz of the groups CharaBias (`0x00FF59BC`) and VfxBias
+(`0x00FF59C8`). Slot 2 `0x00810800` runs the update above, copies the base node
+into the other two through `0x00C2F430`, intensity included, and then writes
+their colour:
+
+| Copy | rgb | Alpha |
+|---|---|---|
+| Character | base rgb times CharaBias (`0x00810933..0x0081098F`) | 1.0 |
+| Effect | base rgb times VfxBias, or character rgb times VfxBias when the dword at clip data `+0x20` is nonzero (`0x008109DE..0x00810A9C`) | 1.0 |
+
+Both colour writes are skipped when bit 7 of clip data byte `+0x19` is set
+(`0x008108CD`). The intensity of both copies is the base intensity. Point light
+clips [share both slots](zone-lighting-source-and-time-of-day.md#point-light-clip-v)
+and so keep the same copies.
+
+The copies reach the DrawEnv light sets in these steps:
+
+1. `0x0083C410` passes the three nodes to `0x0083B1D0`. It finds the node of the
+   layout's `+0x3F4` tree by the name of the base light and writes the character
+   light at `+0x64` and the effect light at `+0x68`
+   (`0x0083B358..0x0083B35B`). The base light is read from `+0x60`, whose writer
+   is not traced.
+2. `0x007E7B90` clones the three into the weather manager's tree, where each is
+   [blended between the two weathers](weather-runtime-defaults.md#operands).
+3. `0x007E8910` fills one light set per copy (`0x007E8430`) and gives the base,
+   character and effect sets to the
+   [DrawEnv tree fields](weather-fog-parameters.md#character-and-vfx-fog-copies)
+   `+0x64`, `+0x68` and `+0x6C` (`0x007E6210`). Field `+0x70` then shares the
+   set of `+0x64`, and `+0x74` the set of `+0x68`
+   (`0x007E8A08..0x007E8A25`).
+
+Which copy an actor takes is under
+[Ordinary actor light and DrawEnv source](chara-engine-samplers-and-light-inputs.md#ordinary-actor-light-and-drawenv-source-v-unless-marked).
+
+MEASURED over the 4064 main, sub and ambient lane light clips in 160 installed
+files. All carry CharaBias. It is 1.0 on all three channels in 2130 and not in
+1934. Five store it as type 4 curves with one key. Byte `+0x19` is 0 in all
+4064, so none skips the colour writes (I: the clip data pointer is the record
+start).
+
+MEASURED CharaBias of two lanes in `0F.DAT`:
+
+| Lane | main | sub | amb |
+|---|---|---|---|
+| 00, key span | 0.3 to 40 | 0.1 to 300 | 1.0 to 1.5 |
+| 21, constants | (1, 1, 1) | (61, 60, 55) | (5, 2, 1) |
+
+Evaluated with the [FixedCurve relation](mtb-fixed-curve.md), the lane 00
+character copy at phase 0.5 has 0.400 of the base main light and an equal
+ambient light. Its sub light is 0.1881 per channel against 0.0006 (colour times
+intensity). At phase 0 the factors are 40 on main, 0.400 on sub and 1.5 on
+ambient. These are computed inputs, not observed pixels.
 
 ## SCB clip table and fcr pairing (V)
 
@@ -231,6 +289,7 @@ cut tree resolves through this layout, see
 * The frame order of the frame length write against the weather curve sampling.
 * Whether the update's clip delta moves the weather curve argument past the
   timeline seek position.
+* Which effect draws read the effect light copy.
 * The fog record field roles against the Fog and Color sections are in
   [Weather fog parameters and fog mix](weather-fog-parameters.md).
 * The meaning of Extra ty tz sx sy sz for point lights beyond the node offsets

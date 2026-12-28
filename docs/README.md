@@ -119,8 +119,9 @@ Each finding records its evidence and the limits of what it establishes.
   suppress it, its position and heading sources, the two single reports and
   the send queue that thins them.
 - [Zone arrival types and loading screen release](actor/zone-arrival-and-loading-release.md) -
-  The self 0x00CE spawn type effects, how position and heading reach the local
-  actor, the paths that end or strand Now Loading and the CutScene reload.
+  The 0x00CE spawn type effects of the local actor and of other actors, the POP
+  color clips, how position and heading reach the local actor, the paths that
+  end or strand Now Loading and the CutScene reload.
 - [Non-player appearance census](actor/non-pc-appearance-census.md)
 - [Atomos and Deepvoid presentation](actor/atomos-deepvoid-presentation.md)
 - [Actor battle regimen](actor/battle-regimen.md)

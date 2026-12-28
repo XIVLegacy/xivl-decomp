@@ -345,6 +345,7 @@ at `0x007BC3A5` calls owner helpers `0x0065C470` and
 calls `0x0065B140` and sets `S+0x5B4` bit `0x400`.
 It advances to subphase 5 at `0x007BC485`. For the checked
 selected-0/13 profile, subphase 5 waits for that bit to clear,
+posts a controller id through `0x0065AA70` (`0x007BC237`),
 then calls installation `0x007AC5A0(1)` at
 `0x007BC23D..0x007BC241` and advances to subphase 6.
 Subphase 6 requires bit `0x2000`, calls `0x007BA850` at
@@ -778,8 +779,10 @@ advances to phase 16 (`0x007C1B59..0x007C1BA8`). Phase 16 waits for
 finite `S+0x5A0 <= 0` and mask `0x400` clear. It calls
 `0x007B1420`, which releases and clears any remaining death
 scheduler handles and sets death phase 0 at `0x007B146C`.
-It then requests field installation and reaches `0x007BA850`
-to commit 0 and post `0x53`, then `0x54` (`0x007C1BC4..0x007C1CC0`).
+It then requests field installation, posts a controller id through
+`0x0065AA70` (`0x007C1CB4`, `0xD0` for selected 0 at `0x007C1C52`,
+see [first main state](../resource/bgobj-embedded-schedulers.md#start-from-the-first-main-state))
+and reaches `0x007BA850` to commit 0 and post `0x53`, then `0x54` (`0x007C1BC4..0x007C1CC0`).
 The selected network receive for a non-KO state can update the element
 earlier. The [revival magic bank](animation-bank-routing.md#arrival-type-and-revival-motions)
 is a separate asset path. These posture calls do not establish when that
