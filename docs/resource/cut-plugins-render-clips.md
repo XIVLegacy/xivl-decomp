@@ -533,8 +533,6 @@ would not be found by this search.
 - The role of the block dword +`0x34` and byte +`0x30` of ColorCorrectionClip
   beyond the filter fields they reach.
 - The visible effect of the fog byte at context +`0x4E5`.
-- Which code samples the two cubes and the ratio that the EnvMapClip update
-  stores.
 - The meaning of the unread GlareClip words at `+0x2C` and `+0x30`. They hold
   1.0 and 1.0 in 391 installed records and 1.0 and 0.85 in one.
 - Any live result. No target execution supports this page.

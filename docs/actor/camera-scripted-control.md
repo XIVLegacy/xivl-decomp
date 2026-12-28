@@ -184,7 +184,7 @@ With 0 it copies `+0x350` back to `+0x330` and `+0x310`, and `+0x360` back to
 INFERRED. After a cutscene the follow camera resumes from the saved eye with
 the key and context state it had. The restore is local to the client. When the
 character was moved during the cut, the saved pair is at the old place and the
-[key 0 focus jump rule](camera-held-keys-and-lock-aim.md#key-0-update) applies.
+[key 0 position jump](camera-held-keys-and-lock-aim.md#position-jump) applies.
 The [cut camera](../resource/cut-camera-ccb.md) owns what is drawn during the
 cut.
 

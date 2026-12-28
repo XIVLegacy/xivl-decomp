@@ -299,13 +299,13 @@ return, establish loader ordering or select a serialized resource. The
 [binding boundary](draw-env-texture-binding-boundary.md#conditional-source-and-runtime-storage-joins)
 retains those joins and limitations. Other observed writers copy a pointer
 or assign an entry of a pooled list. `Leap` for the DrawEnv fog parameters (`0x007D4E30`) copies the
-source's 32 slot pointers rather than blending them. (I: `0x007E6300` assigns
-weather blend render targets, since it is reached only from the weather
-manager function `0x007E8910`.) The string
-`WeatherManager::LeapEnvMapTexture` is pushed at `0x007E673C` in `0x007E6690`
-ahead of a call to `0x009FC74A`, and the call to `0x007E5160` follows before
-the paired call to `0x009FC750` (I: a profiler marker pair). The cube
-render pass itself is not traced. `DrawEnvCubeBlendShaderDriver` (RTTI vftable `0x010F8E1C`) has an init at
+source's 32 slot pointers rather than blending them. The entries that
+`0x007E6300` assigns are the render targets of the
+[cube fade](zone-lighting-source-and-time-of-day.md#cube-fade), which mixes the
+time slices and the queued weathers.
+
+`DrawEnvCubeBlendShaderDriver` is not part of that fade and does not read the
+clip fields. The class (RTTI vftable `0x010F8E1C`) has an init at
 `0x00C67E50` resolving the constants `drawEnvCubeMap` and `drawEnvBlendRatio`
 (strings `0x010F8DB4`, `0x010F8DC4`) and an apply at `0x00C67EA0`. The apply
 reads `C +0xC3C`, `C +0xC40` and `C +0xC44`, requires the ratio strictly
@@ -330,8 +330,9 @@ read as strings from the file:
 (I: the three-digit suffixes of the `f0f_fine_` names read as Eorzea hours 0,
 5, 6, 12, 18 and 19 scaled by 10.) The class strings `LayEnvMapClip`
 (`0x010A0EDC`, RTTI `.?AVLayEnvMapClip@Clip@Scheduler@Cut@External@Default@Lay@Engine@CDev@SQEX@@`
-at `0x012F3278`) and the `EnvironmentMapDrawEnvObject` layout class exist. The rule by which the clip
-selects or blends a time slice is U.
+at `0x012F3278`) and the `EnvironmentMapDrawEnvObject` layout class exist. The
+clip's key pair and ratio are under
+[Cube object reference](zone-lighting-source-and-time-of-day.md#cube-object-reference).
 
 ## Same machinery for actors and terrain (V unless marked)
 
@@ -546,6 +547,12 @@ During a fade it holds a step between its earlier values and that source. This
 assumes a hit is held, the name exists in the blended set, and the constructor
 flags and empty override name are unchanged.
 
+No tone or exposure input that belongs to characters alone was found. The tail
+constants come from the draw context, see
+[Pixel driver constants](screen-env-glare-latitude.md#pixel-driver-constants-v),
+and [Character diffuse at noon](screen-env-glare-latitude.md#character-diffuse-at-noon)
+gives a worked case of the character copies.
+
 ## Per-node light list and ambient seed (V)
 
 `0x00C628F0` builds a node's light block. Its argument is the node. The first
@@ -614,8 +621,6 @@ slot for a block built here, because `0x00C69D20` adds type 4 lights into the
 
 ## Unknowns
 
-- Which cube slice the weather layout selects at a given Eorzea hour, and the
-  blend law of `LayEnvMapClip` between slices.
 - Which cube the zone DrawEnv supplies when no weather lane matches, and
   which element is `CubeMapBaseObject` index 0 for a given layout.
 - Which scheduler default DrawEnv a character draw takes while its model slot
@@ -626,7 +631,7 @@ slot for a block built here, because `0x00C69D20` adds type 4 lights into the
 - Whether the point lights picked for an actor use their character copy.
 - Which other LightSets a character draw carries, and so whether the 0.5
   ambient scale applies to it. The order of main and sub in its two directional
-  slots, and the source of its glare tone.
+  slots.
 - Which render pass runs `DrawEnvCubeBlendShaderDriver`, and the writer of
   `C +0xC44`.
 - The pass choice between `_000` and `_001` and which bit value selects

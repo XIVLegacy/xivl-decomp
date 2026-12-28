@@ -1031,13 +1031,31 @@ established.
 STATIC. FrameworkElement Executed `0x0092D1F0` handles
 ApplicationCommands.MoveFocus (`0x01357968`) with its byte parameter, through
 interface slot 25 (`0x0091CD60`) and slot 26 (`0x0092E650`, jump tables
-`0x0092E830..0x0092E87B`). Codes 1 to 4 are directional, 9 is the first
-focusable descendant (`0x0092E020`), 10 the nearest focusable tab stop ancestor
-(`0x0092B150`), 11 focus history (`0x0091D030`), 13 and 14 self when able else a
-descendant, and 15 logical focus. Codes 7 and 8 (arm `0x0092E7D9`) and 12 (arm
-`0x0092E7BA`) were not traced. ListBox slot 26 `0x00961760` answers 15 with the
-SqwtFocusedIndex row under flags, and DesktopWindow `0x0091A140` returns nothing
-for 9.
+`0x0092E830..0x0092E87B`). The tables select these arms.
+
+| Code | Result |
+| --- | --- |
+| 1, 2, 3, 4 | [Directional search](#directional-search) Left, Up, Right, Down |
+| 7, 8 | Ordered walk of the logical parents, then the Window (arm `0x0092E7D9`, list builder `0x0092E2C0`, not traced in full) |
+| 9 | First eligible descendant (`0x0092E020`) |
+| 10 | Nearest focusable tab stop ancestor (`0x0092B150`) |
+| 11 | Focus history (`0x0091D030`) |
+| 12 | The same walk with fixed code 8 over the Desktop, starting at the element's Window (`0x0092E5A0`) |
+| 13, 14 | Self when able, else a descendant |
+| 15 | Logical focus, then ancestor, Window and Desktop fallbacks |
+| 0, 5, 6, above 15 | Nothing |
+
+Codes 1 to 4, 7, 8, 13 and 14 pass the anchor gate below first. INFERRED: 8 is
+the next walk and 7 the previous one, because only code 7 reverses its list
+(`0x00932760`, called at `0x0092E349`) before the scan.
+
+STATIC. In the 102 element input tables found by RTTI scan, no concrete element
+class replaces codes 1 to 4. The UIElement base stub returns nothing for every
+code. DesktopWindow (`0x0091A140`) and its
+container override 9 and 15, and DesktopWindow returns nothing for 9.
+The ItemsControl family overrides 15, where ListBox `0x00961760` answers with
+the SqwtFocusedIndex row under flags. NumberInputBox overrides
+[9](../resource/sqwt-number-input-pointer-edit.md#keyboard-digit-focus-and-value-commands).
 
 ### Directional movement and anchor visibility
 
@@ -1051,14 +1069,21 @@ The cursor controller `0x0090EBC0` instead uses `0x013569C4`.
 
 For the standard [Layout0 vertical bindings](../resource/sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus),
 MoveFocus parameters 2 and 4 both enter `0x0092E672` through the
-`0x0092E838` byte table and `0x0092E830` address table. The call to
-`0x0091B7B0` tests the global AnchorElement's raw Visibility for 2.
+`0x0092E838` byte table and `0x0092E830` address table, as do 1 and 3. The
+call to `0x0091B7B0` tests the global AnchorElement's raw Visibility for 2.
+A null AnchorElement also fails.
 On a failed test, `0x0092E67D` requests that the separate cursor hide,
 `0x0092E684` requests anchor Visibility 2, and `0x0092E68C`
 returns null. This command supplies no new candidate to `0x0091CD74`.
 With the gate already open, the same parameters can reach the
-directional search at `0x0092E808 -> 0x0092C920`. A returned candidate
-can receive the ordinary focus request at `0x0091CD7F`.
+[directional search](#directional-search) at `0x0092E808 -> 0x0092C920`. A
+returned candidate can receive the ordinary focus request at `0x0091CD7F`.
+
+INFERRED. After [mouse use hides the anchor](#namephase-pointer-press-and-anchor-reveal),
+the first arrow that reaches this arm requests the reveal and a later one can
+move focus. A binding that handles the key first acts before the gate. So does
+the [bound ListBox scan](../resource/sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus),
+which does not test anchor visibility and can move the row on the first press.
 
 The AnchorElement `+0x7C` visibility callback `0x0091B9D0` checks its
 own source at `0x0091BA03` and a retained recipient at `0x0091BA73`
@@ -1069,6 +1094,144 @@ GotAnchor (`0x0091BB76`) for nonzero. The subsequent event at
 reveal can therefore send GotAnchor to the retained recipient even
 when that command returns no new focus candidate. INFERRED for the
 default key binding, ordinary slot and admitted visibility callback.
+
+### Directional search
+
+STATIC. `0x0092C920` scans the child list (`+0x260`) of the focused element's
+logical parent (`+0x240`) through `0x0092C540`. On a miss it can repeat from
+that parent, always scoring against the original focused element.
+
+**Samples.** The base point of a control is its left edge and vertical middle
+(`0x0092B030`), taken before ancestor clipping, summed over the visual offsets
+and truncated to integers. Let qw and qh be the truncated width
+and height left visible by the ancestors' clips, each divided by 4. The source
+and candidate samples (`0x0092AF70`, `0x0092AFD0`) shift the base point.
+
+| Direction | Source sample | Candidate sample |
+| --- | --- | --- |
+| Left | unshifted | x + 3 qw |
+| Up | y - qh | y + qh |
+| Right | x + 3 qw | unshifted |
+| Down | y + qh | y - qh |
+
+**Score.** On the ordinary rectangle path, identical base points score 0
+(`0x00929E00..0x00929E12`). Otherwise the candidate sample must be strictly
+ahead of the source sample on the pressed axis. The score (`0x00929DB0`) is
+`(64 * sideways^2 + forward^2) >> 4`, at least 1 and saturated at
+`0x7FFFFFFF`. The vertical arm passes the horizontal delta as the weighted term
+(`0x00929E76..0x00929E90`). Sideways counts as 0 when the source sample lies
+strictly inside the candidate's clipped extent on the cross axis. The lowest
+admitted score wins, so an aligned control can beat a nearer one off to the
+side.
+
+**Ties** (`0x0092C5A4..0x0092C5C2`, `0x0092C666..0x0092C66C`,
+`0x0092C7E7..0x0092C805`). On an equal score, Right and Down take the later
+eligible child in the list, and Left and Up keep the earlier one. A score of 0
+is accepted for Right and Down only before the source in the list, and for Left
+and Up only after it. When the source is not in the scanned list, Right and
+Down accept it and Left and Up refuse it.
+
+**Eligibility** (`0x0092C675..0x0092C87B`). A child that is not effectively
+visible, or whose clipped rectangle has no width or height, is skipped. A child
+is taken directly only if it is effectively enabled, Focusable and a tab stop.
+Otherwise its own children are searched the same way. A descendant found there
+keeps the outer child's score, so a group competes by its own rectangle. The
+descendant is discarded if it is the current anchor recipient. The enabled test
+(`0x00939E30..0x00939E7C`) also requires each parent it walks through primary
+slot `+0x60` to be enabled, and the Button cell of that slot (`0x0092AF60`)
+returns the logical parent. INFERRED: the search of a disabled child's children
+therefore finds no target.
+
+**Scroll content.** A visible child with byte `+0x204` mask `0x20`
+([IsScrollContentPanel](../resource/sparklecontrol-source-sequence.md#arranged-control-and-quad-origin)) skips
+the rectangle, zero, best score and tie tests and takes score 0. It therefore
+replaces an earlier winner if it or a descendant is eligible. When the climb
+scans such a panel as the parent, candidate clipping stops after that panel and
+leaves out the outer viewport (`0x0092C97B..0x0092C992`). A descent into the
+panel from outside keeps the ordinary clip chain. ListBox construction
+(`0x0096DC35`) and the ItemsControl path (`0x009631B6`) set the mask. A
+ScrollViewer content change clears it on the old content (`0x0097118B`) and
+writes it on the new content from viewer byte `+0x3B4` mask `0x20`
+(`0x009711AB`, `0x009726CC`). INFERRED: these are the scrolled content panels.
+
+#### Wrap and stop
+
+STATIC. When a level has no candidate, the first matching row decides what
+follows.
+
+| Parent | Fresh press | Repeat |
+| --- | --- | --- |
+| Parent itself declares `DirectionalNavigation` Cycle | Steps repeatedly in the opposite direction from the focused control with wrapping off, and returns the last control reached, or nothing (`0x0092C9AB..0x0092CA8E`) | Nothing |
+| Parent's own parent is the Desktop | Nothing | Nothing |
+| Parent is Focusable and a tab stop | Nothing, unless the parent is a focus scope (`0x009A5F50`), which climbs | Nothing |
+| Any other parent | Climbs | Climbs |
+
+The climb also ends at a Window, FadeWindow, DummyModalWindow, DesktopWindow or
+the root container, whose primary slot `+0xB4` returns true. It does not go
+above the first Window reached. Only the word Cycle has an effect. The
+comparison ignores ASCII case (`0x00915570..0x00915599`, through `0x009D244E`
+to `0x009D2346`), and any other value, including the installed None, reads as
+no cycle.
+
+The repeat word is event `+0x98`. The key matcher (`0x0068C688`) and the pad
+matcher (`0x0099A42C`) both fill it, so holding a key or a pad direction does
+not wrap.
+
+The MoveFocus event is marked handled whether or not a target is found or
+accepted. With no target, or a refused request, the element issues
+`NotMovedFocus` with the direction (`0x0092D311..0x0092D35C`). The root
+container handler `0x004D9D70` focuses itself only for value 10, so a failed
+arrow has no further native move there. MEASURED: no decoded installed markup
+names `NotMovedFocus`.
+
+#### Bindings that act before the search
+
+STATIC. The common KeyDown slot `0x0091F440` runs an element's handler, then
+its command-associated bindings, its provider bindings and its own
+InputBindings. The root container, the TextBox family, KeyConfigControl and
+NumberLabel have their own slot, and NumberLabel calls the common one first.
+The key table that carries MoveFocus is a provider on the form root. There
+[rows 1007 and 1025](../resource/sqwt-listbox-constructed-parts.md#layout0-vertical-keyboard-focus) bind the
+same Up and Down defaults to PushSlotPrev and PushSlotNext and come earlier, so
+MoveFocus is reached only if those are not handled.
+
+INFERRED. A binding declared between the focused control and the form root acts
+before MoveFocus, and stops it once it marks the event handled. A binding in
+the form root's own InputBindings comes after the provider's MoveFocus.
+
+Classes also act on the command itself. The bound ListBox scan takes Up and
+Down only. NumberLabel and NumberInputBox add their
+[digit steps and end values](../resource/sqwt-number-input-pointer-edit.md#keyboard-digit-focus-and-value-commands).
+
+MEASURED. Of 252 decoded forms in `client/sqwt/widget`, not counting the `.sd`
+variants, 82 declare Cycle on the Window and 170 do not. Cycle also appears on
+7 ListBox, 4 TabControl and 1 StackPanel tags, and None on 2 TabItems of
+UserMacroEditWidget. The common ComboBox templates also declare Cycle on their
+ListBox and are outside this count. These forms bind bare arrows or pad
+directions locally.
+
+| Binding | Forms |
+| --- | --- |
+| Slider small step, Left and Right | ConfigCamera, ConfigMap, ConfigNamePlate, ConfigSound, LogSetting, MapNavigation |
+| Slider small step, Up and Down | Mining, Felling and Fishing input |
+| Previous and Next on a ListBox, Left and Right | ItemList, SubItemList, ItemUse, Equip, MateriaAttach, GrandCompanyShop, AddressList, IgnoreList |
+| Line scroll, Up and Down | QuestDetail, JournalDetail, QuestReward, Status, MateriaAttachAsk, ReplayCutsceneSelect, SupportDeskInformation, HamletDefenseRanking, HamletDefenseScore |
+| PushSlotPrev and PushSlotNext, pad LUp and LDown | ActionMenu |
+| Cancel, Left, on the Window | AddressListSub |
+| SetHistory, Up and Down, on the chat TextBox | Log |
+| Operate, Left and Right | UserMacroIconList |
+
+INFERRED for QuestDetailWidget. Each of its two footer Grids carries the
+[line scroll bindings](https://github.com/XIVLegacy/xivl-client-data/blob/767e502e6ee8735c8d1ba9087a93eac24eca5d71/docs/sqwt-quest-detail-scroll-bindings.md)
+between the focused footer button and the Window, and the ScrollViewer marks
+those commands handled (`0x009713D0..0x009714E8`). Up and Down therefore scroll
+the explanation and do not move focus. The progress buttons Map, Abandon and
+Close share one row and the Window declares no Cycle. With the anchor shown,
+Left and Right move among the visible and enabled ones and hold at the ends.
+The quest offer footer has two buttons. This assumes the ordinary logical parent
+route, a visible scroll viewer and no other eligible control in the pressed
+direction when the search climbs past the footer. The arranged rectangles were
+not computed.
 
 ### Standard LeftClick MoveFocus binding
 
@@ -1568,8 +1731,12 @@ Command results is UNKNOWN.
 - DragDrop defaults per class, and Focusable and IsTabStop values not covered by
   [Button focus](sqwt-button-focus-recipient.md#plain-button-gates).
 - What the desktop or world does with a point that no Window takes.
-- Raise paths beyond those listed, the `0x00964940` skin bit caller and
-  MoveFocus codes 7, 8 and 12.
+- Raise paths beyond those listed and the `0x00964940` skin bit caller.
+- The list order and scan in `0x0092E2C0` for MoveFocus codes 7, 8 and 12.
+- The neighbour each installed form gives for an arrow, which depends on
+  arranged and clipped rectangles.
+- The arrow behaviour of the TextBox family and KeyConfigControl KeyDown
+  handlers, and the repeat cadence of a held pad direction.
 - No live client behaviour was observed.
 
 ## Reproduction
@@ -1611,3 +1778,8 @@ Command results is UNKNOWN.
    `0x00930D20`, `0x0069CE70` and `0x00928053..0x00928099`, list cross
    references to `0x0135945C` and sweep `.text` for byte stores to `+0x17` of
    a base other than the stack.
+10. For the directional search disassemble `0x0092E650`, `0x0092E2C0`,
+    `0x0092C920`, `0x0092C540`, `0x0092AF70..0x0092B064`,
+    `0x00939E30..0x00939E7C` and `0x00929DB0..0x00929EA3`. For the form
+    census, decode every `.form` under `client/sqwt/widget` and count
+    `KeyboardNavigation.DirectionalNavigation` by tag.

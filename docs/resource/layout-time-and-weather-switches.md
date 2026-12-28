@@ -24,7 +24,7 @@ page adds what the installed data conditions and two VFX routes.
 | No night or day record lists weather ID 8027 | OBSERVED | [Weather IDs a record does not list](#weather-ids-a-record-does-not-list) |
 | Some layouts run fixed cycles of one to four hours, including beacon blink patterns and moving objects | OBSERVED | [Cycles and short windows](#cycles-and-short-windows) |
 | Rain, storm, sand, fog and mist effects are records whose masks are all day for the named IDs | OBSERVED | [Weather-only records](#weather-only-records) |
-| A VFX placed in a queued weather layout starts at alpha 0 and can follow the weather fraction | STATIC, the mode that enables the fraction is UNPROVED | [Weather layout VFX alpha](#weather-layout-vfx-alpha) |
+| A VFX placed in a queued weather layout starts at alpha 0 and can follow the weather fraction | STATIC | [Weather layout VFX alpha](#weather-layout-vfx-alpha), [weather change fade](weather-layout-effects.md#weather-change-fade) |
 | `VfxGraphManager` positions the playback of graphs whose byte `+0xC4` is 0 from the Eorzea time of day | STATIC, no caller of the routines that create its graphs was traced | [VFX graph time position](#vfx-graph-time-position) |
 
 ## Rule
@@ -181,11 +181,12 @@ submits.
   (`0x00FF20B8`).
 - The submitted alpha is the smaller of `+0xB8` and `+0xBC`.
 
-UNPROVED: which sessions leave `+0x158` at 3. The manager constructor writes 3
-(`0x007E8CD9`) and the actor constructor then calls the setter `0x007E1580`
-(`0x0062D97C`), which stores 0 while the queue is empty. The setter also has a
-call at `0x0062CF16` with a value from its caller, and the queue routines write
-the field too.
+The manager constructor writes 3 to `+0x158` (`0x007E8CD9`) and the actor
+constructor then calls the setter `0x007E1580` (`0x0062D97C`), which stores 0
+while the queue is empty. The queue routines write it from the number of queued
+layouts, see [weather change fade](weather-layout-effects.md#weather-change-fade).
+UNPROVED: the sender and values of the message that reaches the setter call at
+`0x0062CF16`.
 
 ## VFX graph time position
 
@@ -236,8 +237,8 @@ is open.
 ## Open
 
 - Which records of the census are admitted to the evaluator in a live zone.
-- Which sessions leave weather manager `+0x158` at 3, and which writers other
-  than the constructor (`0x007E8D63`) set `+0x1A0`.
+- The sender and values of the message that reaches the `+0x158` setter call at
+  `0x0062CF16`.
 - The target of the air layout `time_stt0` and `time_end0` records.
 - The callers of manager slots 3 and 4, which create VFX graphs.
 

@@ -790,6 +790,8 @@ application `+0x04` is not `0xFFFFFFFF`, so it neither moves the actor nor
 starts an arrival.
 
 Neither a static read nor the capture study shows these values in client
-memory. The camera at a seam is not traced. Without an arrival,
+memory. INFERRED. The
+[camera carries on](../resource/layout-residency-and-seam-join.md#camera-and-streaming)
+across a seam. Without an arrival,
 [layout streaming continues](../resource/layout-residency-and-seam-join.md#camera-and-streaming) from the focus position
 while scene bytes `+0x1F9` and `+0x1FB` are clear.

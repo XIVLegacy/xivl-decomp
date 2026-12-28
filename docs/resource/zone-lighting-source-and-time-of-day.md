@@ -457,9 +457,8 @@ Renderer::DrawEnv holds a name pointer at `+0x410` and envmap pointer slots at
 `+0x35C + 4*i`, i < 32 (`0x00C20410`). Weather::DrawEnv (ctor `0x008CAF80`,
 0x558 bytes) is cloned five times by `0x008CB370` for the blend work set. Env
 cubes are filled by the layout initializer `0x00A82020` from CubeMapBaseObject
-(`+0xAC` index getter `0x008D5980`). Weather blend `0x007E6690` also renders
-`LeapEnvMapTexture` (D3DPERF label) through `DrawEnvCubeBlendShaderDriver`
-(inputs `drawEnvCubeMap`, `drawEnvBlendRatio`).
+(`+0xAC` index getter `0x008D5980`). Weather blend `0x007E6690` also draws
+faded cubes for them, see [Cube fade](#cube-fade).
 
 The sampler side of the cube bind, with slot 0 read by every `chara`
 environment record, is in
@@ -498,44 +497,155 @@ V (file, structure-only read). In `0x29B0000F` each lane DrawEnv
 `envmap_11` `f0d_11_00`, `envmap_12` `f0d_12_00`, `envmap_20` and
 `envmap_21` `f0i_21_00`, and `envmap_22` `f0i_22_00`.
 
-V (file). Only the lane `00` and `01` timelines bind a `LayEnvMapClip`, to
-`envmap_00` and `envmap_01`. Its payload is a u32 2,400,000, the target
-name, a count 9 and nine pairs of a u32 key in tenths of an Eorzea hour and
-a cube object name: 0 `f0f_fine_000`, 30 `f0f_fine_000`, 50
-`f0f_fine_050`, 61 `f0f_fine_060`, 100 `f0f_fine_120`, 140 `f0f_fine_120`,
-179 `f0f_fine_180`, 190 `f0f_fine_190` and 210 `f0f_fine_000`. In
-`0x615A0010` the clip on `envmap_00` has the same keys naming the
-`w0f_fine_` objects.
+V (file). In `0x29B0000F` only the lane `00` and `01` timelines bind a
+`LayEnvMapClip`, to `envmap_00` and `envmap_01`. Other layouts also bind it to
+other `envmap_NN` objects, see [the clip census](#cube-clip-census). Its payload
+is a u32 2,400,000, the target name, a count 9 and nine pairs of a u32 key in
+tenths of an Eorzea hour and a cube object name: 0 `f0f_fine_000`, 30
+`f0f_fine_000`, 50 `f0f_fine_050`, 61 `f0f_fine_060`, 100 `f0f_fine_120`, 140
+`f0f_fine_120`, 179 `f0f_fine_180`, 190 `f0f_fine_190` and 210 `f0f_fine_000`.
+In `0x615A0010` the clip on `envmap_00` has the same keys naming the `w0f_fine_`
+objects.
 
-I. Slot 0 of a lane DrawEnv is the cube of its own `envmap_NN` object. The
-clip swaps the outdoor cubes over the day in lanes `00` and `01` only, so an
-indoor lane such as `21` keeps `f0i_21_00`.
+I. The initializer gives slot 0 of a lane DrawEnv the cube of its own
+`envmap_NN` object. In lanes `00` and `01` of `0x29B0000F` the
+[cube fade](#cube-fade) replaces it. An indoor lane such as `21` has no clip
+there.
 
 V. The clip OnIdle (`0x00A13800`, slot 2 of `LayEnvMapClip` vftable
 `0x010A107C`) computes a frame number `(int)(ticks / frameLength + 0.5)`,
 takes the key at or before it and the next key from the map at clip `+0x5C`,
-and stores `(frame - k0) / (k1 - k0)` as a float at `+0x3C`. It stores the
+and stores `(frame - k0) / (k1 - k0)` as a float at `+0x3C`. A clip time equal
+to the timeline length gives frame 0 (`0x00A138B5..0x00A138BA`). It stores the
 objects of the two keys at `+0x44` and `+0x48`. The ratio is linear and steps
 once per frame, 10010 ticks by default. When the search for the next key
 passes the last key it restarts at key 0 (`0x00A13999`). The begin method
 `0x00A12E80` also adds the first key again one cycle later, see
 [base classes without a key](cut-plugins-render-clips.md#base-classes-without-a-key). I: the keys 0 to 210
-with frames 0 to 240 per day are tenths of an Eorzea hour, and the wrap span
-after key 210 is invisible because key 210 and key 0 name the same cube. The
-reader of `+0x3C`, `+0x44` and `+0x48` was not traced.
+with frames 0 to 240 per day are tenths of an Eorzea hour. After the last key
+below 240 the pair is that key and the first key one cycle later. Here both name
+the same cube, so that span shows no change. At frame 240 the pair is the entry
+at 240 and key 0, with ratio 0.
 
 Cube shapes from the installed weather bundles (counts): 128x128 RGBA8 cube,
 8 mips, 524820 bytes (9 per layout, names `f0f_<weather>_`, `f0d_`, `f0i_`),
 64x64 one-mip cube, 98464 bytes (`env_00_de`, `env_01_de`, keys
 `0x615F0000`, `0x615F0015`).
 
+### Cube fade
+
+STATIC. The client draws a linear mix of up to four cubes into a cube of its
+own: the two keys of the clip in the newest queued weather and the two keys in
+the oldest.
+
+1. Each weather resource keeps its `LayEnvMapClip`s in the map at `+0x42C`
+   (getter `0x0083A7B0`), keyed by the target name at clip `+0x6C`.
+2. The manager update `0x007E91D0` calls `0x007E78D0`. With a nonempty queue
+   that calls `0x007E6690` with the newest and oldest resource and the weather
+   fraction. With two or more queued and a fraction of 1 it first drops older
+   entries.
+3. Under the marker `WeatherManager::LeapEnvMapTexture`, `0x007E6690` calls
+   `0x007E5160` with the destination map at manager `+0x2C`, the new and old
+   clip maps and the fraction (`0x007E673C..0x007E6766`). When the new resource
+   is not ready, the old one serves both sides with fraction 0. When the old one
+   is not ready, no cube is drawn on that update.
+4. `0x007E5160` reads the ratio (`0x00A12930`), current-key cube (`0x00A12950`)
+   and next-key cube (`0x00A12960`) of both clips (`0x007E5252..0x007E52A7`).
+   It walks the three maps in step to the end of the shortest and compares no
+   names, so clips pair by sorted position.
+5. `0x007E1A20` repeats per texture index and reaches `0x00C95800`, which names
+   itself `GRC::BlendTexture`. For a cube, `0x00C95470` draws once per face and
+   mip level of the destination.
+
+With the weather fraction `t` and the new and old clip ratios `rn` and `ro`, the
+pixel program `0x00F5B800` writes on all four channels:
+
+    new = rn * newNext + (1 - rn) * newCurrent
+    old = ro * oldNext + (1 - ro) * oldCurrent
+    out = t * new + (1 - t) * old
+
+The inputs are `k1 = (t, 1 - t, 0, 1)`, `k2 = (rn, 1 - rn, ro, 1 - ro)` and
+`bias`, the mip index, used as the explicit sample level. There is no easing.
+With one weather queued both sides are the same clip and only the key ratio
+matters.
+
+STATIC. The sources are sampled with point minification and magnification and a
+linear mip filter (`0x00C95977..0x00C95A06` through `0x0041CD00`). The level
+bias is 0, 0.5 or 1.0 for the value 0, 1 or 2 of
+[`0x01329888`](chara-engine-samplers-and-light-inputs.md#sampler-state-block-and-lod-bias-v),
+and for 2 the largest level is also skipped (`0x0041BE40`). INFERRED: value 0
+copies mip to mip. The others read a shifted level if the explicit level sample
+honours the bias, which that section leaves open. Which value an installation
+uses is UNPROVED. Depth test, alpha test, alpha blending, scissor test and
+culling are off (`0x00C95879..0x00C958BA`).
+
+INFERRED. The mix works on stored texture values, not linear light. The program
+has no gamma step, the pass sets no sRGB switch, and none of the 21 recorded
+calls of the sampler state setter `0x004236A0` sets the sRGB state. A write that
+bypasses that setter is not excluded.
+
+#### From the faded cube to the DrawEnv slot
+
+STATIC. `0x007E8E90` creates one destination per texture index of each clip
+target name when the blend work is built. The description comes from the
+current-key cube, with format codes `0x18` to `0x1A` replaced by 4
+(`0x008CB880`). The sixteen-byte identity at texture `+0x20` comes from the
+target cube (`0x00A12940`). A rebuild through `0x007E9400` releases the
+destinations (`0x007E7060`) and writes new pointers.
+
+STATIC. The build step `0x007E90F0` copies the DrawEnvs of the base layout at
+manager `+0x68`, with their 32 slots, into work DrawEnvs. `0x007E8910` passes
+five of them per lane name to `0x007E6300`. That routine needs at least one
+filled slot and compares the identity of every filled slot with the destination
+of the same index, clip by clip. A filled slot past the cube count fails the
+clip. The first clip that matches writes its destinations into slots 0 upward
+(`0x007E6442`). A work DrawEnv that matches no clip keeps its copied slots.
+
+STATIC. The slot pointers are written at the build and the cube contents are
+redrawn on each update that reaches the blend. The per-update DrawEnv blend
+`0x008CB080` writes no slot, and `0x007D6180` and `0x007D4E30` copy slot
+pointers. INFERRED: between rebuilds, whatever draws with a work DrawEnv or a
+copy of it sees the fade without a new slot write.
+
+INFERRED. In lanes `00` and `01` of `0x29B0000F` the replaced slot is slot 0,
+because each lane DrawEnv references the object that its clip targets and the
+two targets name distinct cubes. Every counted
+[character environment record](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v)
+and [water sampler record](bg-water-material-inputs.md#environment-map-of-the-water-samplers)
+reads that slot.
+
+### Cube clip census
+
+MEASURED over the installed DAT files of at most 4,000,000 bytes. 132 files hold
+212 `LayEnvMapClip`s.
+
+| Target | Clips | Target | Clips |
+|---|---|---|---|
+| `envmap_00` | 136 | `envmap_12` | 5 |
+| `envmap_01` | 44 | `envmap_20` | 2 |
+| `envmap_10` | 5 | `envmap_21` | 9 |
+| `envmap_11` | 5 | `envmap_22` | 6 |
+
+The most common key list, in 90 clips, is 0, 30, 50, 61, 100, 140, 179, 190 and
+210. Another 41 clips have only key 0, and nine have an authored key 240.
+
+MEASURED. The last key names a different cube than key 0 in 28 clips: all 22
+with keys 0, 50, 60, 120, 180 and 190, all 4 with keys 0, 50, 60, 120 and 180,
+the one with keys 0, 130, 131, 132 and 133, and one with the most common list.
+INFERRED: those clips fade from the last key toward the key 0 cube until frame
+240.
+
 ## Unknown
 
-- Which code samples the two cubes and ratio that `LayEnvMapClip` stores,
-  and whether they reach slot 0. Every counted
-  [character environment record](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v)
-  and [water sampler record](bg-water-material-inputs.md#environment-map-of-the-water-samplers)
-  reads that slot.
+- The sampler sRGB state during the cube fade.
+- Whether the DrawEnvs of layouts other than `0x29B0000F` and `0x615A0010`
+  reference the cube that their clip targets. One that does not keeps its
+  copied cube.
+- Which DrawEnv a lane without a cube clip draws with after a weather change.
+  The per-update blend does not rewrite its slots, so its work DrawEnv may keep
+  the cube of the layout it was built from.
+- Whether two weathers that can be queued together have different clip target
+  lists, which would pair unlike clips.
 - The source of the distance fade position and the order of the fade
   against a timeline clip's intensity write.
 - The caller of kind 2 `0x007E6A30`, and the pass selection of a BG model with

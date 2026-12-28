@@ -148,7 +148,8 @@ query are `0xD` and `0xB` (I for what they mean).
 
 - B: its name (object vtable `+0xA4`) is passed with the previous name to
   `0x007E7480` and then copied into a 16 byte buffer at the holder `+0xC0`.
-  Manager `+0x1A4` is set from "name lacks `dwev_0`" (the indoor flag).
+  Manager `+0x1A4` is set from "name lacks `dwev_0`" (the indoor flag). It drives the
+  [roof fade](weather-layout-effects.md#roof-fade).
 - `0x007E7480(new, old)` sets WeatherManager `+0xE4` to 2 when the new name
   contains `dwev_0` and the old one contains `dwev_1` or `dwev_2` (entering
   outdoors), to 1 for the reverse (entering indoors) and to 0 otherwise. The

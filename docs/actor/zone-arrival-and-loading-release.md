@@ -29,7 +29,8 @@ at `A+0x7C`, "arrival active" for s16 `A+0xE4` not -1, "loading bit" for bit
 | An arrival of another actor runs the same stages with no waits, no loading screen, no fade in and no `0x0007`. Its appearance follows the same type table | STATIC | [Arrivals of other actors](#arrivals-of-other-actors) |
 | Every `0x00CE` for another actor releases a lock and the cursors on that actor | STATIC | [Arrivals of other actors](#arrivals-of-other-actors) |
 | Position, heading and the vector at payload `+0x18` reach the actor as records `0x25`, `0x24` and `0x26`. The staged copy adds record `0x27 {3,type}` | STATIC | [Position and heading](#position-and-heading) |
-| The only default camera position call in the dispatcher is at stage 11 and needs the initial load flag | STATIC | [Camera](#camera) |
+| The only default camera position call in the dispatcher is at stage 11 and needs the initial load flag | STATIC | [Default position](#default-position) |
+| The destination copy of a staged self arrival resets the camera. The reset seats an unlocked camera behind the heading and writes neither the camera key nor the distances | STATIC for the calls and stores, INFERRED that the seat reads the arrival heading | [Camera](#camera) |
 | Types 16 and 21 raise Now Loading and their stage 12 does not end it | STATIC | [Types that keep the screen](#types-that-keep-the-screen) |
 | A type 17 or 23 message received during an active loading arrival leaves the screen up | STATIC for the order of writes and tests, INFERRED that the arrival itself never ends it | [Replacement during an arrival](#replacement-during-an-arrival) |
 | Type 1 or zoning flag 1 after a SetMap that took the same-region early return waits at stage 6 | INFERRED, assumes no earlier unconsumed stage left `L+0xBA` set | [Same region](#same-region) |
@@ -124,9 +125,9 @@ INFERRED. The start frames take
 It posts `0x24`, `0x25`, `0x26` and then `0x27 {3,type}`, and sets mask
 `0x02` in byte `A+0x274` (`0x00587A93..0x00587AA4`). Actor case `0x0066321E`
 acts only when `[[C+0x118]+0xD0]` is the actor and `[[C+0x118]+0x64]` is not
-null. It then calls `0x006179B0` with 0 on the latter. With a parent at `A+0x98` the
-posted heading adds the parent heading and the posted position is resolved
-through `0x004CFE30`.
+null. It then calls the [camera reset](#camera) `0x006179B0` with 0 on the
+latter. With a parent at `A+0x98` the posted heading adds the parent heading
+and the posted position is resolved through `0x004CFE30`.
 
 On the actor, record `0x25` does more than move:
 
@@ -153,6 +154,34 @@ stored destination. INFERRED, from the absence of any store to `A+0xC0` or
 `A+0xE4` in the arm.
 
 ## Camera
+
+STATIC. Record `0x27 {3,type}` runs the
+[camera reset](camera-input-chain.md#reset-and-seats) with flag 0, under the
+view actor test [above](#position-and-heading). The reset seats keys 0 to 3
+from the heading of the follow target, keeps the context key and the distance
+slots, and does not seat the lock keys 4 to 7.
+
+| Self arrival | Reset |
+|---|---|
+| Types 2 to 10, 15 to 21, 23 and 24 | At stage 3, or at stage 7 with zoning flag 1 |
+| Type 1, including type 0 with zoning flag 1 | At each receipt and again at stage 3 or 7 |
+| Type 0 with flag 0, 11 to 14, above 24 | None. Under key 0 a move of more than 10.0 still seats through the [position jump](camera-held-keys-and-lock-aim.md#position-jump) |
+| Type 22 | None |
+
+`0x007A4C30` writes the current and the target angle together
+(`0x007A4C30..0x007A4CBC`), so the actor does not turn gradually. INFERRED.
+The seat reads the arrival heading and position, provided that the actor is the
+follow target, that records arrive in post order and that actor slot `+0x94`
+returns that angle.
+
+INFERRED. For an unlocked camera the mode and the wheel distance survive a
+staged arrival, while an orbit yaw and pitch are lost. This holds when the
+`CameraActor` object survives the warp and stage 11 makes no
+[default position](#default-position) call, which restores the distances. While
+geometry is absent the camera queries miss and the eye stands at its seat
+distance.
+
+### Default position
 
 `0x0058A0CC` reads byte `+0x248` of the object at `P+0x4CC`, the
 [initial load flag](position-report-cadence.md#element-gates). Stage 11 passes
@@ -470,10 +499,7 @@ sends it, so a server can read it as the end of the arrival. INFERRED.
   `+0xC0` or `+0x64` set, and so produce the CutScene reload in play. The
   [generic removal routes](../event/airship-scene-sequence.md#generic-cutscene-removal)
   are known.
-- What `0x006179B0` does in the actor case of record `0x27 {3,type}`: it looks
-  up keys 9 and 8, and the key at `+0x434` while that is below 4, in the
-  container at `+0x1B0` of its receiver and calls virtual `+0x10` on each, but the receiver was not identified. The readers
-  of mask `0x02` in `A+0x274`.
+- The readers of mask `0x02` in `A+0x274`.
 - The meaning of the nonzero values of the CutManagerElement dword `+0x98`.
 - Which retail situation sends arrival types 16, 17, 21 and 23. The captures
   hold none. For actors other than the recording player they hold only
@@ -483,6 +509,8 @@ sends it, so a server can read it as the end of the arrival. INFERRED.
   frame as the packet.
 - UNPROVED: the audible range of the POP sound on another actor.
 - Writers of bits 8 to 13 of `A+0xE8`, which gate the heading flip.
-- Camera behaviour after a later arrival, which this dispatcher does not
-  command.
+- Whether a loading warp destroys and rebuilds the self actor object or the
+  `CameraActor`. For keys 0 to 3 a rebuilt self actor gives the same view,
+  because both routes run the same seat.
+- Whether the [CutScene reload](#cutscene-reload) changes the camera.
 - No live retail session or client run was observed.

@@ -870,8 +870,11 @@ or height skips it. This uses native geometry and clip extents. Effective height
 current rectangle value.
 
 STATIC. Directional score `0x00929E00` rejects the wrong vertical side.
-The ordinary nonoverlap score uses `0x00929DB0`, with a weighted vertical
-delta and a horizontal delta, and saturates large results. Candidate
+For a vertical move the ordinary nonoverlap score `0x00929DB0` weights the
+squared horizontal delta by 64, adds the squared vertical delta and shifts
+right by 4.
+The [directional search](../input/sqwt-pointer-route.md#directional-search)
+gives the full rule. Candidate
 comparison is at `0x0092C7DF..0x0092C805`. A candidate that is not itself
 Focusable, enabled and a tab stop is recursively searched at
 `0x0092C837..0x0092C852`. This permits the selected row's IsTabStop False
@@ -890,15 +893,16 @@ be positive and divisible by 4, with the conversions, score arithmetic
 and offsets in range. Require the ordinary rectangle arm, no competing
 eligible descendant, unchanged ancestry and no earlier interception.
 Then Down samples the first Button at Y+3H/4 and the next two candidates
-at Y+5H/4 and Y+9H/4. The second row's score is H squared and the third's
-is nine times H squared. The first row yields no distinct candidate.
+at Y+5H/4 and Y+9H/4. The second row's score is H^2/64 and the third's
+is 9 H^2/64, each truncated and at least 1. The first row yields no
+distinct candidate.
 The search therefore returns the second Button before consulting an
 ancestor Cycle fallback. For an exact conditional H=20 fixture the two
-scores are 400 and 3600. The installed row height remains a runtime input.
+scores are 6 and 56. The installed row height remains a runtime input.
 
 INFERRED under the same geometry and guards, with current route and anchor
 on the middle Button, Up samples it at Y+5H/4 and the first candidate at
-Y+3H/4. The first Button has score H squared, the third is on the wrong
+Y+3H/4. The first Button has score H^2/64, the third is on the wrong
 side, and the middle yields no distinct candidate. The first Button can
 therefore receive the ordinary guarded focus request. Different row and
 Button sizes, clipping or fractional offsets require checking
@@ -907,17 +911,17 @@ their actual converted samples, extents and strict winner comparisons.
 INFERRED under the same geometry and guards, with current route and anchor
 on the middle Button and anchor visibility already 2. Down samples the
 middle Button at Y+7H/4 and the third candidate at Y+9H/4. The third
-Button has score H squared, the first is on the wrong side, and the
+Button has score H^2/64, the first is on the wrong side, and the
 middle yields no distinct candidate. The search can therefore return
 the third Button before an ancestor Cycle fallback. For the conditional
-H=20 witness its score is 400. Decide submits the selection separately.
+H=20 witness its score is 6. Decide submits the selection separately.
 
 INFERRED under the same geometry and guards, with current route and anchor
 on the third Button and anchor visibility already 2. Up samples the third
 Button at Y+9H/4, the middle candidate at Y+7H/4 and the first at Y+3H/4.
-Their candidate scores are H squared and nine times H squared. The third
+Their candidate scores are H^2/64 and 9 H^2/64. The third
 yields no distinct candidate. The middle Button is the strict winner
-before an ancestor Cycle fallback. For H=20 the scores are 400 and 3600.
+before an ancestor Cycle fallback. For H=20 the scores are 6 and 56.
 Clipping, fractional offsets, competing descendants or changed ancestry
 require a separate check of the converted samples and candidate search.
 
@@ -926,8 +930,9 @@ null at `0x0092C9A3..0x0092C9AB`. Its current receiver is that logical
 parent. A matched Cycle and the caller's cycle flag permit the opposite
 direction traversal at `0x0092CA1F..0x0092CA87`. The selected ListBox's
 declaration does not establish that every endpoint reaches it or that
-all reverse searches remain admitted. Endpoint wrapping remains outside
-these positive adjacent steps. The requested focus change is separate
+all reverse searches remain admitted. Endpoint wrapping follows the
+[wrap and stop rules](../input/sqwt-pointer-route.md#wrap-and-stop) and remains
+outside these positive adjacent steps. The requested focus change is separate
 from selected-index submission, visibility changes, final anchor pixels
 and the later Decide contract.
 
@@ -1004,7 +1009,7 @@ candidate. If the reveal is admitted and callbacks retain the same recipient,
 it can leave the first Button focused and anchored with A+`0x158=2`.
 A subsequent admitted Down can take the already qualified first-to-middle
 step. The qualified H=20 witness gives the middle and last candidates
-scores 400 and 3600 only after this visible gate admits the search. If the
+scores 6 and 56 only after this visible gate admits the search. If the
 gate is already true before the first Down, that first request can take
 the step instead. The same reveal-versus-search distinction applies
 to an Up request on the middle Button.
@@ -1033,7 +1038,7 @@ STATIC. A successful first-to-middle focus commit republishes R through
 `0x0091B890` without directly changing A+`0x158`. With the same current A
 still shown and no callback writer, that commit preserves the visibility
 gate for a subsequent qualifying middle-Up. The published H=20 witness then
-selects the first Button with score 400. A pointer event between those keys
+selects the first Button with score 6. A pointer event between those keys
 can separately request hide and make that Up reveal-only instead. Neither
 a focus commit nor a second key is itself a new hidden-anchor default.
 
