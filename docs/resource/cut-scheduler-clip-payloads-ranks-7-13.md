@@ -107,18 +107,31 @@ Slot 1 resolves the actor record with `u8(D+3)`, requires its slot 7 to be true
 and casts the slot 23 result from IActor to CharaActor. It calls CharaActor
 method `0x0065d260` with the boolean `u32(D+0x10) != 0` and `u32(D+0x14)`. That
 method stores the value at CharaActor +0x134c, or -1 when the boolean is false,
-and passes the stored value to `0x007ad020` with ECX at actor +0x4c0.
-`0x007ad020` visits a list under that object, converts two entry times from
-ticks to frames by multiplying by 30.0 and dividing by 300000.0, and compares
-the frame difference with the value. Slot 29 returns D+0x18, the record end.
+and passes the stored value to `0x007ad020` with ECX at actor +0x4c0. Slot 29
+returns D+0x18, the record end.
+
+Motions that start later read +0x134c as their default blend count
+(`0x007b87c0` in `0x007b8720`), as the
+[named motion blend path](motion-resource-request.md#named-motion-blend-path)
+describes. A value of -1 gives them full weight at once and no blend out.
+
+`0x007ad020` applies the value to the motions already on the actor's motion
+list. It skips an endless item (loop byte +0x5d negative) and an item that is
+already blending out (state byte +0x60 equal to 2). For every other item it
+converts the motion time and length from ticks to frames by multiplying by 30.0
+and dividing by 300000.0, and stores the low byte of the value as the blend out
+count at item +0x5f. When the length minus the time is at most the value, it
+also zeroes the blend elapsed time at +0x50, stores that remainder as the count
+and writes state 2, which starts the blend out (`0x007ad052` to `0x007ad125`).
 
 | Offset | Width | Field | Read at |
 | --- | ---: | --- | --- |
-| `0x10` | 4 | `u32` switch | `0x0081ac11` |
-| `0x14` | 4 | `u32` value | `0x0081ac15` |
+| `0x10` | 4 | `u32` blend switch | `0x0081ac11` |
+| `0x14` | 4 | `u32` blend length in motion frames | `0x0081ac15` |
 
-INFERRED: the switch turns a blend on or off and the value is a length in motion
-frames. The role of the two entry times inside `0x007ad020` was not traced.
+STATIC: the switch turns the default blend on or off and the value is its length
+in motion frames. [Idle fidgets](../actor/idle-fidgets.md#blend-length) records
+the initial value of +0x134c and the use of this clip in the fidget banks.
 
 OBSERVED: all 11,142 records are 0x18 bytes. The switch is 1 in 6,555 and 0 in
 4,587 records. The value is at most 500 and is 15 in 10,335 records.
@@ -310,8 +323,8 @@ itself. The count is 1 in 4,078 records, 2 in 402 and 0 in 90.
   RaptureFacialLipSyncClip mode values 4 to 7 is UNKNOWN.
 - The registry that receives the second inserts of RaptureFacialLipSyncClip and
   KillClip was not walked.
-- The names blend, facial pose, lip set, depth of field and preset are INFERRED
-  and rest on the install value ranges and on argument flow.
+- The names facial pose, lip set, depth of field and preset are INFERRED and
+  rest on the install value ranges and on argument flow.
 
 ## Verification
 

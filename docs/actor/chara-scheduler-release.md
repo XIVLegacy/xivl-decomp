@@ -659,8 +659,10 @@ have the same 93 joint set. INFERRED: full body `m` clips replace the body pose
 while weighted in, `cbfp_` clips layer over pairs 1, 7 and 9, and `cbfa_` clips
 are additive on a few joints.
 
-UNKNOWN: the quaternion product operand order, the default blend length, motion
-handling when a gesture is replaced, and root motion.
+UNKNOWN: the quaternion product operand order, motion handling when a gesture is
+replaced, and root motion. The default
+[blend length](idle-fidgets.md#blend-length) is -1, no blend, until a clip sets
+it.
 
 ### Movement and the motion list
 

@@ -225,8 +225,9 @@ gesture ends first, the lying pose can show again.
   The routine has no null test.
 - Whether a login meets one of the insert gates.
 - Whether the first frames of the lying pose blend from the idle. Bank 4072 has
-  no CIBT record for `cbem_bed_out_1`, and the default count at actor `+0x134C`
-  was not read.
+  no CIBT record for `cbem_bed_out_1`, and the default
+  [blend count](idle-fidgets.md#blend-length) starts at -1, which means no blend.
+  Whether a blend clip runs on the actor before the lying pose was not traced.
 - Whether `0x04FE8000` can still find `inn_login_vfx` after bank 59 was loaded on
   the same actor.
 - The meaning of actor float `+0xB30`.

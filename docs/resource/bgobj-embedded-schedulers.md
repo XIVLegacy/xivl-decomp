@@ -206,9 +206,16 @@ MiningPoint with 20966 to 20969 and 11 GuildleveSearchPoint with 20997.
 
 MEASURED. Of the 118 roots, 102 hold at least one RaptureChantSyncClip. The 16
 without one are b901 (3), b938, b976, b978, b984 (9) and b992. Of these 16, the
-b901, b938, b978 and b984 roots hold only a bind clip and a MotionClip.
+b901, b938, b978 and b984 roots hold only a bind clip and a MotionClip. Every
+block instance of the b992 root [has a transition](#effects-behind-a-condition).
+The other 15 have one block instance with no transition.
 
-STATIC. The clip holds the scheduler clock until its
+STATIC. By the
+[end rule](../actor/chara-scheduler-release.md#when-a-scheduler-ends) for
+scheduler mode 0, the b992 root does not end by itself and the other 15 end after
+one pass. That these runs stay in mode 0 is INFERRED.
+
+STATIC. A RaptureChantSyncClip holds the scheduler clock until its
 [chant value](../actor/cast-selector-schedulers.md#chant-wait-and-release) is
 nonzero. It passes at once when the member address it forms is null. A later
 category `0x7F` request from `0x0065FDA0` carries route flag 0, so its join
@@ -226,15 +233,75 @@ or 3 requests it again.
 
 ### Effects behind a condition
 
-MEASURED. Eleven roots do not reach their ActionClip unconditionally. In b936/e003
-to e009 a RaptureGetParamClip is in block 1, the ActionClip in block 2 and a
-RaptureChantSyncClip alone in block 3
-([initializer condition](magitek-circle-geometry.md#initializer-condition-and-one-shot-resources)).
-In b989/e001 to e004 a RaptureGetParamClip and an IfClip at tick 0 precede two
-RaptureChantSyncClips, and the ActionClip is at tick 10000, the tick of the first
-one. Whether these 11 effects start with the root is UNPROVED. That the
-embedded effects have no separate starter is INFERRED from the
-[action graph](#scheduler-graph).
+MEASURED. Twelve roots, in b936/e003 to e009, b989/e001 to e004 and b992/e001,
+hold one RaptureGetParamClip each, with the name `extrastat`. Its value selects
+what they play. The conditions below are `@CBIS` transitions
+([layout and order](../actor/chara-scheduler-release.md#when-a-scheduler-ends))
+or [IfClip branches](../event/grand-company-mission-bytecode.md#ifclip-record).
+Both use operators 7 (AND is nonzero) and 8 (AND is zero) of `0x00A2A8A0`.
+
+STATIC. The clip reads its value once, when it begins (vtable `0x0101AD3C`,
+slot 1 `0x008244E0`). It first stores -1, then compares the string at record
+`+0x14` with five names (table `0x0101ADE4`):
+
+| Name | Value |
+| --- | --- |
+| `day`, `hour`, `minute`, `second` | Field of the [selected clock](cut-begin-viewport-and-clock.md#time-of-day-switch), from `0x00824270` |
+| `extrastat` | Low byte of the dword at CharaActor `+0x160` (`0x00824420`, `0x0065F0F0`, mask at `0x008246B6`), or 0 when `0x00824420` finds no CharaActor for the clip |
+| Any other | -1 |
+
+STATIC. The CharaActor constructor sets that dword to 0 (`0x0065F220`). Scene
+command `0x41` writes it (`0x0066398A`), and s2c opcode `0x0145` posts that
+command with its first payload dword
+([packet route](../net/actorimpl-receiver-dispatch.md#native-extra-stat-dispatch-and-mutable-holder)).
+Two other routines could change it. `0x00587110` posts the same command and
+`0x0065BEB0` stores the dword. A rel32 scan and a dword scan of the file found
+no reference to either.
+
+The embedded effect of each family then depends on the byte as follows. The
+records are MEASURED, from the schedulers that `tools/scb_clip_scheduler.py`
+finds in the installed models. The rules that read them are STATIC.
+
+- b936/e003 to e009
+  ([banks](magitek-circle-geometry.md#initializer-condition-and-one-shot-resources)):
+  block instance 0 lasts 10000 ticks and reads the byte. Bit `0x80` set
+  selects instance 1, which holds the ActionClip, the sounds and a chant hold. Bit
+  `0x80` clear selects instance 2, which holds only a chant hold. Both return to
+  instance 0 without a condition. With the default 0 the embedded effect does not
+  start.
+- b989/e001 to e004: an IfClip at tick 0 tests bit `0x02`. Clear selects track 7,
+  whose child track 8 has the ActionClip at tick 10000, a chant hold at 20000,
+  the effect end at 30000 and a KillClip at 400000. Set selects track 9, whose
+  child track 10 has only a chant hold at 10000. With the default 0 the effect
+  starts. The one block instance lasts 410000 ticks and returns to itself.
+- b992/e001: 19 block instances poll the byte and start the four
+  [child schedulers](#root-and-child-topology) in order. Instance 0 lasts 10000
+  ticks and goes to instance 1.
+
+| b992 test instance | Bit that starts a child | Child | Next test | Bit `0x08` | No match |
+| ---: | --- | --- | ---: | --- | --- |
+| 1 | `0x80` | `ex128` | 4 | Not tested | Wait, then instance 1 |
+| 4 | `0x40` | `ex64` | 8 | Reset | Wait, then instance 4 |
+| 8 | `0x20` | `ex32` | 12 | Reset | Wait, then instance 8 |
+| 12 | `0x10` | `ex16` | 16 | Reset | Wait, then instance 12 |
+| 16 | None | None | None | Reset | Wait, then instance 16 |
+
+The stage bit is tested before `0x08`. The reset is a 640000 tick block of color
+fades and node group masks that returns to instance 1. The wait is an empty
+100000 tick block.
+
+INFERRED. A change of the byte while a b936 or b989 root is in a chant hold does
+not switch its effect until the hold is released, because the clip reads the
+byte only when it begins.
+
+MEASURED. In the local retail captures, read with
+`xivl-captures:tools/extractors/extract_group_combat_contracts.py`, all 92 s2c
+`0x0145` records to actors whose `0x00D6` base model is 20000 to 39999 carry the
+value 0. None of those actors has base model 20936, 20989 or 20992, so the
+captures do not show the bits above in use.
+
+INFERRED from the [action graph](#scheduler-graph). The embedded effects have no
+separate starter.
 
 ## Static owner coverage
 
@@ -313,7 +380,12 @@ historical world placement is not proved.
 - UNPROVED: whether a changed appearance on a living actor posts `0xD0` again.
 - UNPROVED: whether the held effect and sound fade or cut when the queue entry
   is stopped.
-- UNPROVED: what the 16 roots without a RaptureChantSyncClip leave on screen
-  after their last block ends.
-- UNKNOWN: the source of the value that RaptureGetParamClip reads for a
-  BG-object actor.
+- UNPROVED: what the 15 roots that end after one pass leave on screen, including
+  whether their MotionClip keeps moving the model.
+- UNPROVED: which server event sets the `extrastat` bits `0x80`, `0x40`, `0x20`,
+  `0x10`, `0x08` and `0x02`.
+- UNPROVED: whether a `0x0145` that arrives before the scene actor exists reaches
+  CharaActor `+0x160`. No replay from element `+0x128` was found, and the search
+  was not exhaustive.
+- UNPROVED: whether the [distance and occlusion tests](../actor/actor-visibility.md#camera-distance)
+  that hide a character also hide a held effect.
