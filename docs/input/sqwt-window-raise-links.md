@@ -3,9 +3,10 @@
 This page closes three links that the [Window raise](sqwt-pointer-route.md#raise)
 section left open. It records what the script keyboard focus native reaches,
 what a Hide does to the keyboard focus within bit of a Window, and what the
-modal registration and blocker raise change. It then lists the links that each
-raise route still needs. No client ran, so no statement here is a live
-observation.
+modal registration and blocker raise change. It also records what holds keyboard
+focus [after a hide, close or detach](#focus-after-a-hide-close-or-detach). It
+then lists the links that each raise route still needs. No client ran, so no
+statement here is a live observation.
 
 ## Input and method
 
@@ -19,9 +20,10 @@ a scan of `rel32` call and tail `jmp` edges over the Ghidra function bodies of
 the analyzed program (94322 functions). Their counts depend on those function
 boundaries. Indirect calls are not followed.
 
-Tiers are STATIC (read from instructions or data), INFERRED (the unproved link
-is named) and UNKNOWN. E is a complete element and I = E+`0xB4` is its input
-interface.
+Tiers are STATIC (read from instructions, data or decoded script), MEASURED
+(counted in decoded markup), INFERRED (the unproved link is named), UNPROVED (a
+reading that may be incomplete) and UNKNOWN. E is a complete element and
+I = E+`0xB4` is its input interface.
 
 ## Script keyboard focus route
 
@@ -133,17 +135,169 @@ stays D and the bit stays set.
 
 INFERRED. No indirect call during the Hide moves the holder. The unresolved
 sites are the property engine dispatch to `0x0093B700`, the handlers of the
-two IsVisible events above, the triggers and commands of the Window template, the Hiding
-and Hidden handlers of the form script and the `0x0092ABC0` command when E
-owns the help.
+two IsVisible events above, handlers of the commands that the Window template
+triggers run, and the `0x0092ABC0` command when E owns the help. The
+[template triggers](#timing) and the [script hide](#script-side) themselves
+contain no focus request.
 
 STATIC consequence. The show routine `0x009237D0` returns at `0x009237DA` when
 the bit is set. A repeat Show of a Window whose focused descendant stayed
 focused makes no raise, no modal refresh and no focus request. A repeat Show
 raises only when the holder is not inside the Window at that Show, for example
 after a press on another Window moved it. When the Window itself held focus at
-the Hide, the fallback above ends in `0x0092E880`, which can request focus on
-another window or leave it.
+the Hide, the [Window fallback](#focus-after-a-hide-close-or-detach) runs.
+
+## Focus after a hide, close or detach
+
+The holder is `0x01357020`. The anchor is `0x01356FCC`, which the
+[script focus query](sqwt-press-focus-script-query.md#form-resolution) reads. E
+is the Window and D is a control inside it.
+
+STATIC for each native arm. That no template or script handler moves focus in
+between is INFERRED.
+
+| Operation | D held focus | E itself held focus |
+| --- | --- | --- |
+| `Hide`, `InvisibleWindow`, plain Visibility write | D stays the holder and the anchor. The history pair of E stays too | The Window fallback below |
+| `Close`, `DestroyWindow` | D stays through the Visibility write. The detach then runs history selection | The Visibility write has already run the Window fallback |
+| Detach (`0x0092FBE0`, slot `+0x54`, `0x0091D9D0`) | History selection (`0x0091DB2E`), then an anchor write to the Desktop when it returns 0 | The same |
+| Destruction (`0x0091DBD0`) | It detaches first when it has a parent. If the dying element is still the holder, both globals become null (`0x0091DC83..0x0091DC97`) | The same |
+| `FocusOrderToBottom` on E | The pair of E moves to the begin of the vector (`0x0092D584`). History selection then runs because the focus within bit is set (`0x0092D589`) | The same |
+
+The rows for `Close` and `DestroyWindow` need TLS context `+0x1C` nonzero, which
+gates the whole [removal body](../resource/sqwt-window-command-effects.md#close),
+and a logical parent at E+`0x240`. On a Desktop child the detach erases the pair
+of E first when TLS context `+0x10` is nonzero
+([detachment](player-movement-command-origin.md#route-entry-construction-and-lifetime)).
+The live values of both are UNKNOWN.
+
+STATIC. The Window fallback `0x0092E880` first climbs the logical parents at
+`+0x240` while the element is disabled or not effectively visible. For a hidden
+E whose parent is null or the Desktop, it requests focus on the Window that
+`0x00923020` selects (`0x0092E9A3..0x0092E9D1`). That is a visible modal blocker
+or E, and E is refused as not visible. It then runs history selection
+(`0x0092E9D3`). If both fail, `0x0091B890` writes only the anchor, so the anchor
+can be the Desktop while the holder is still the old element.
+
+### History selection
+
+STATIC. [Reverse selection](player-movement-command-origin.md#route-entry-construction-and-lifetime)
+`0x0091D030` scans the pairs from the last, which is the most recently committed
+scope unless a reorder moved it. It skips the last pair when there are at least
+two pairs and the recipient of that pair is the current holder. It takes a scope
+that is focusable, effectively visible and enabled. It requests focus on the
+remembered recipient of that scope, then on the scope, and stops at the first
+success. With no success it requests the Desktop. A hidden Window is never chosen. The Desktop has its own
+pair, so it wins when it was focused later than every other eligible Window. A
+chosen Window can pass focus on through the
+[Window focus redirect](sqwt-button-local-focus-flags.md#window-focus-redirect).
+A visible Window sent to the bottom stays eligible, after every other pair and
+before the final Desktop request.
+
+UNKNOWN. The live pair order, and so the Window that a given close selects.
+
+### Timing
+
+MEASURED. In the
+[installed markup set](https://github.com/XIVLegacy/xivl-client-data/blob/main/docs/sqwt-window-hiding-census.md),
+133 of 136 `Hiding` triggers begin a storyboard that completes with
+`ApplicationCommands.InvisibleWindow`. By the same method, 135 of 137 `Closing`
+triggers begin one that completes with `ApplicationCommands.DestroyWindow`. The
+other two `Closing` triggers are in `TutorialWidgetK15.tpl` and
+`TutorialWidgetP15.tpl` and hold only a command. None of these triggers executes a focus command.
+
+INFERRED. The storyboard [cancels the immediate write](../resource/sqwt-anime-property.md#cancel-byte),
+so the hide or detach, and any focus move it causes, comes when the storyboard
+completes. D keeps the keyboard during the animation. The open link is live
+trigger delivery.
+
+### What moves focus off a hidden control
+
+STATIC for each arm:
+
+- The show of another focusable Window that is not blocked, or a blocker raise
+  through `0x00923190`. That raise also runs when IsModal changes on a visible
+  Window (`0x00923AFD`), and it starts from the window of the anchor, hidden or
+  not.
+- An admitted press or script request on another element.
+- `FocusOrderToBottom` on E, or a later detach or destruction.
+- A Focusable change on the holder itself, which runs its slot 38
+  (`0x0093B8CB`).
+
+A repeat Show of E makes no request, and a request on D or E is refused while E
+is hidden. The change arm of `0x009238A0` for `SqwtIsEnableInput` (ordinal
+`0x10`, byte map `0x00923CF0`) does nothing, so that write moves no focus there.
+The base callback at `0x009238DC` was not read for this property.
+
+STATIC. The IsVisibleChanged handler `0x0092B860` acts only when a logical
+ancestor of its receiver is the anchor (`0x0092B820`). An ancestor that is not a
+tab stop then requests its first eligible descendant (`0x0092FBA0`). A Window
+that itself holds focus can lose it this way when a control inside changes
+visibility. Hiding E with D as the anchor does not meet that test.
+
+### Script side
+
+STATIC for the calls, read from the decoded Lua of the widget scripts that
+[`lua/registry.json`](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/lua/registry.json)
+lists. `common` is `widgetbaseclass_common`, `connector` is
+`desktopwidget_connector`, and `fN` is `main/fN`. The carrier hashes of these
+two, LogWidget and ActionMenuWidget are in the
+[Escape reproduction](escape-key-routing.md#reproduction).
+
+- `hide` (`common` f43 PCs 0 to 41) returns early for a widget that is not
+  shown. Otherwise it requests input off, then `Anime` `Hide`, or Visibility
+  `Hidden` when its first argument is false. It makes no focus request.
+- `close` (`common` f38 PCs 0 to 6) requests input off, `processClosing` and
+  `_delete`. It makes no focus request, and neither does the connector close
+  chain (f525 to f528).
+- No override of `processAfterHide`, `processClosing` or `_onFinalize` in the
+  widget scripts calls a focus function.
+
+INFERRED. `_delete` reaches the native Close. Its
+[native override](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/fade-actor-group-native-contract.md#widget-delete-override)
+makes a slot 0 call on the resolved object. If that object is the form, the form
+destructor `0x0053AC10` builds the listener `0x0053A0E0`, which calls
+`0x00921B00` on the form Window (`0x0053A1AE`, STATIC). The form is then gone
+before the closing storyboard ends.
+
+| Script step | Focus request |
+| --- | --- |
+| MainMenuWidget close (f2) | None, `hide` only |
+| AskWidget, CommonAskWidget and CommonDialogWidget close | None. The two ask widgets focus the [default answer](https://github.com/XIVLegacy/xivl-client-scripts/blob/main/docs/ask-widget-answer-focus.md#default-answer-and-focus) after a show |
+| ItemListWidget `closeSubWidget` (f61), ShopSellWidget `closeShopEdit` (f40) | Only the gated refresh below |
+| ActionMenuWidget dismiss (connector f168) | None on the arm that hides. The arm that keeps the menu shown requests the Desktop, if the menu is the focused widget and no macro bar is shown |
+| Desktop mode change (connector f149 PC 389), sub target selection (connector f24 PC 121), tutorial page 15 (connector f163 PC 53) | The Desktop, after the hides or the close wait. The mode change arm that returns early makes no request |
+| TradeEditWidget f43 and f44, CraftEditWidget f50 | The parent widget |
+| PcMatchingFindWidget `closeViewWidget` (f20) | Itself, when the result list is not empty |
+| LogWidget end of input (f32), ConsoleIconTrayWidget Cancel and Deactivated, StatusEffectWidget Cancel while focused, ActionMenuWidget Deactivated with no decided target | `ApplicationCommands.FocusOrderToBottom`, which names no target |
+
+This table is not a complete list. Other hide and close handlers were checked by
+a census of calls and not read one by one.
+
+The gated refresh `setWindowFocus` (ItemListWidget f18, ShopSellWidget f8)
+always writes LogicalFocus. It requests keyboard focus only when
+`_getKeyboardFocusedWidget` already returns that widget. INFERRED: right after a
+child hide or close the anchor is still inside the child, so the parent makes no
+request on this path.
+
+### Keys while a hidden window holds focus
+
+STATIC. Key routing starts from the holder and has no visibility test. The input
+off request of `hide` and `close` targets `SqwtIsEnableInput`. With that bit
+clear, E marks key preview events handled
+([Window input gate](sqwt-pointer-route.md#window-input-gate)). The main event reuses the same
+event object (`0x0091AD0B..0x0091AD82`), and a binding without the handled
+events flag skips it (`0x0092119F..0x009211AD`). Ordinary key bindings, those of
+the Desktop and `MoveFocus` 10 included, therefore do not run while D holds
+focus inside E and the bit is clear. After a hide that leaves the bit set they
+can run. That the script write reaches the live Window is INFERRED.
+
+UNPROVED. Read literally, a main menu or item sub menu closed by key leaves key
+input swallowed until a press or another focus request. No repair was found in
+the scripts, in the `Hiding` triggers, or in the readers of the holder and the
+anchor that were opened. A mover may have been missed, so this page does not
+claim that retail behaves this way. The observation that would settle it is to
+open the main menu by key, close it with Escape and press the menu key again.
 
 ## Show routine, modal registration and blocker raise
 

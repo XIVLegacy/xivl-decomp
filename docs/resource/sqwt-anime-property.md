@@ -336,7 +336,9 @@ selected template declarations, with `ApplicationCommands.DestroyWindow` and
 `xivl-client-data:docs/sqwt-player-parameter-structure.md`, "Selected Window
 template declarations". Delivery of either event through the Style and
 ControlTemplate passes in a running client and the effects of the completion
-commands were not observed.
+commands were not observed. The static effect of both commands on
+keyboard focus is under
+[Focus after a hide, close or detach](../input/sqwt-window-raise-links.md#focus-after-a-hide-close-or-detach).
 
 ## Visibility and Anime
 
@@ -375,8 +377,9 @@ substring search `0x009D6090` (`0x009263AE`, `0x00926682`). That `+0x08` holds
 the name is INFERRED. When the string contains it and the byte
 at `0x0135708C` equals 1 the branch skips the routine. `ShowInactive` then sets
 Visibility to Visible through `0x0093C2A0` without `Shown` and without
-bookkeeping. `Hide` sets Hidden without `Hiding`. Both call `0x0091DEC0` first,
-which is UNKNOWN. STATIC for the branches.
+bookkeeping. `Hide` sets Hidden without `Hiding`. Both call the
+[focus history reorder](../input/player-movement-command-origin.md#route-entry-construction-and-lifetime)
+`0x0091DEC0` first. STATIC for the branches.
 
 Exactly two 4-byte absolute references name `0x0135708C`, the two reads above.
 The address lies past the file-backed end of `.data` (`0x01324000`) and below its
@@ -436,7 +439,7 @@ marks `PreviewExecuted` handled suppresses the Window effect.
 |---|---|
 | INFERRED | The owner-qualified name resolution inside 0x00912850 and the property lookup 0x00910F60 are not traced. The join from the engine call to the info setter 0x0095F6B0 rests on the registration at 0x00991FDB and on the descriptor test in the change handler. |
 | INFERRED | The chain from the Window element's slot 13, 0x00922030, to the generic dispatcher follows direct call edges through 0x00935380, 0x00938BA0, 0x0092D060 and 0x00939800. The branches inside those functions that could skip the dispatcher are not decoded. |
-| UNKNOWN | The effects of 0x0091DEC0 and the calls inside 0x0093CC70 remain open. The other routines are on the [Window command effects](sqwt-window-command-effects.md) page. |
+| UNKNOWN | When the queue that 0x0093CC70 fills destroys a Window. The rest of that routine is on the [Window command effects](sqwt-window-command-effects.md#close) page. |
 | UNKNOWN | The trigger action walk can set the Hiding cancel byte through event +0x14. Delivery of the trigger in a running client and any other writer of event +0x14 or +0x1C are not traced. |
 | INFERRED | No store to FormElement +0x9C other than the constructor is found by the instruction scan, so the receiver byte is read as constantly 1. An indirect store is not excluded. |
 | UNKNOWN | Window slot +0x34, 0x00922030, forwards each Executed event to the object at window +0x3A8 when it is set. That object is not identified. |

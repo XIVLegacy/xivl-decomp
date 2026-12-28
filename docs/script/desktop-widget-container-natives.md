@@ -438,7 +438,9 @@ SHA-256 of the image bytes at each address, for the byte count shown.
 - The result of a negative or very large `_reserveWidgetContainer` count.
 - The conditions that start the loop `0x0076B580`, and what fills its list. It
   has six direct callers.
-- What `0x0093CC70` does with the element that `_removeItem` hands it.
+- When the element that `_removeItem` hands to `0x0093CC70` is destroyed. The
+  [Close section](../resource/sqwt-window-command-effects.md#close) has the
+  removal itself.
 - The writer of the byte at `+0x59` of the character record that the name
   search tests. `xivl-client-structs:docs/nameplate-group-native-contract.md`
   infers that it says the name is ready.

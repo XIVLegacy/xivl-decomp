@@ -300,7 +300,8 @@ window](#second-log-window).
   local binding, and the `TargetName` scope of a template trigger.
 - The writer of the dword at `0x01356B8C`.
 - The roles of the lookup callers other than the setter.
-- What `0x0093CC70` does in the clear.
+- When the element that the clear hands to `0x0093CC70` is destroyed. The
+  [Close section](sqwt-window-command-effects.md#close) has the removal itself.
 - The ordering of `_onInit` against `updateLogTransparency` at run time. The
   scripts show the order inside each function, not when `_createActor` resumes.
 

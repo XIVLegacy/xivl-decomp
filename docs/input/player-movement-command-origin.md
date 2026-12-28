@@ -798,6 +798,8 @@ it is not a direct copy of the previous vector's first recipient to global root.
 The inherited CharaElement slot 26 is null-return stub `0x0091CD90`, while
 its slot 3 reads bit 2 through `0x0091C3F0`. Other key/interface vtables can
 supply different admission and redirection behavior.
+[Focus after a hide, close or detach](sqwt-window-raise-links.md#focus-after-a-hide-close-or-detach)
+lists the window operations that reach this selection.
 
 Parent-interface changes affect those keys and recipients. Attachment slot
 20 `0x0091E180` refuses a null child or self and returns when the child already
