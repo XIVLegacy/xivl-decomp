@@ -24,6 +24,9 @@ Class names come from the executable's RTTI. The solver classes are in
 - The installed `client/chara` files hold 700 kind 4 groups in 289 files. All
   700 parse with the record layout below, and all have names that start with
   `b_`.
+- A [capsule chain](#capsule-chains) is a net of particles with its own record,
+  step and writer. The front apron group `b_base_maedare` and the skirts of
+  `m910` and `m911` use it.
 
 ## Resource and reach
 
@@ -90,7 +93,7 @@ Read in `0x00ADB960`.
 | `+0x20`, `+0x24` | Force list applied to the group, offset and count |
 | `+0x28`, `+0x2C` | Constraint list, offset and count |
 | `+0x30` | Byte interval. Zero becomes 1 |
-| `+0x34`, `+0x38` | Capsule chain records, offset and count, stride 0x70, built by `0x00ADB010` |
+| `+0x34`, `+0x38` | Capsule chain records, offset and count, stride 0x70, built by `0x00ADB010`. See [Capsule chains](#capsule-chains) |
 
 ### Chain record
 
@@ -147,7 +150,8 @@ has parent -1.
 
 The type is the unsigned 16-bit value at `+0x08`, dispatched in `0x00ADB960`
 from `0x00ADBF44` to `0x00ADC0D2`. Type 0 is ignored. Another unknown type
-logs the message at `0x010A95E4`.
+logs the message at `0x010A95E4`. Chain indices count the ordinary chains
+first, then the capsule chains.
 
 | Type | Name | Fields |
 |---:|---|---|
@@ -185,6 +189,11 @@ Other kinds from 1 to 12 return no collision. For the sphere, `+0x28` is the
 scaled radius, `+0x2C` friction, `+0x30` response factor and `+0x34` response
 mode. For the capsule of kind 3 the last three fields are at `+0x30`, `+0x34`
 and `+0x38`.
+
+STATIC. The kind 3 capsule has its center at `+0x10`, rotation angles in radians
+at `+0x1C`, scaled radius at `+0x28` and scaled axis length at `+0x2C`. Its two
+end centers lie half the length either way along the rotated local Y axis. Both
+follow the joint at `+0x08` (`0x00E177F0`, `0x00E178B0`, `0x00E17920`).
 
 ## Simulation step
 
@@ -226,7 +235,8 @@ requested only on the last step of an update, and only when instance byte
 
 Each step first calls `0x00E1AC40`. This advances the force clocks and then
 runs the constraint pre-step, which is where spring constraints act. Next
-`0x00E1AD00` steps each chain. An ordinary chain uses `0x00E1CDF0`.
+`0x00E1AD00` steps each chain. An ordinary chain uses `0x00E1CDF0`. A capsule
+chain uses `0x00E1F370`, whose order is in [Capsule step](#capsule-step).
 
 `0x00E1CDF0` updates the collision and constraint anchors once. It then repeats
 the following list. The repeat count is the signed low 28 bits of header
@@ -298,11 +308,11 @@ Positions in the spring and nail formulas are the previous positions.
 | Link spring | `0x00E1D820` | Same form between a particle and its parent, without the `dt` term. Uses the header stiffness |
 | Length limit | `0x00E1D9A0` | When the distance to the parent exceeds `ratio * rest`, moves the child to that distance. The parent does not move |
 
-`0x00E1D130` marks a pinned particle as fixed and sets its collision exemption
-bit. The pin anchor is the joint matrix applied to the local anchor
-(`0x00E206B0`). The nail anchor is computed the same way in `0x00E20AA0`,
-which also keeps the previous anchor. The nail uses the previous anchor once
-one exists.
+In an ordinary chain, `0x00E1D130` marks a pinned particle as fixed and sets
+its collision exemption bit. The pin anchor is the joint matrix applied to the
+local anchor (`0x00E206B0`). The nail anchor is computed the same way in
+`0x00E20AA0`, which also keeps the previous anchor. The nail uses the previous
+anchor once one exists.
 
 The nail and spring act in both directions. They push when the distance is
 shorter than the rest length and pull when it is longer. The length limit only
@@ -343,6 +353,10 @@ For the ellipsoids, `r` is the particle radius divided by the mean length of
 the three axes of the matrix at `+0x60`. The position is taken to unit-sphere
 space with the inverse of that matrix.
 
+STATIC. When the distance to the center is below 0.00001, the sphere resolver
+pushes along +Y and uses 0.01 as the distance. The capsule resolver has no zero
+test before its division at `0x00E17CA3`.
+
 The lock plane ignores the particle radius, the friction and the velocity.
 
 A particle with bit 0 of `+0x54` set is skipped. The sphere and capsule apply
@@ -372,8 +386,9 @@ ordinary chain.
 | `+0x0C` | Weight | 1.0 |
 | `+0x10` | Enable | 1 |
 
-`0x00E1AD00` steps a chain. When joint output is requested it then calls
-`0x00E1BBF0`, which stores the weight and runs the write body `0x00E22390`.
+`0x00E1AD00` steps a chain. For an ordinary chain, when joint output is
+requested, it then calls `0x00E1BBF0`, which stores the weight and runs the
+write body `0x00E22390`.
 
 The joint interface at `ChainInstance` `+0x30` is
 `CDevJointObjectProxy<CharacterSkeletonNode>`, vtable `0x0109DED4`.
@@ -484,7 +499,7 @@ A particle with an entry in the 0x34-byte sub-table has its child moved back
 inside two direction limits. The moved position is written back to the particle
 (`0x00E1B5E0`, `0x00E25590`, `0x00E1BED0`).
 
-MEASURED. No installed ordinary chain reaches either path. See the
+MEASURED. No installed chain reaches either path. See the
 [installed file check](#installed-file-check).
 
 ### Frame order
@@ -523,10 +538,236 @@ INFERRED: a frame draws the pose finished by the previous update.
 [draw route](skeleton-output-float4-submission.md) submits three rows of each
 from output `+0x40`, and draw rows run before update rows in a frame.
 
-### Capsule chains
+## Capsule chains
 
-Capsule chains use another writer, `CapsuleChainEnvelopeOperator`, vtable
-`0x0113D0E0`, through `0x00E24860`. Its body was not read.
+A capsule chain is a net of particles joined by two kinds of link. The first
+links in its list are primary links, which form columns and drive joints. The
+rest are cross links, which only tie particles together. Unless a sentence says
+otherwise, this section is STATIC.
+
+`0x00E1AD00` tests object `+0x04`. The value 0 is an ordinary chain and 4 is a
+`CapsuleChainObject`, vtable `0x0113CF54`. The capsule step `0x00E1F370` takes
+the same [`dt`](#time). When joint output is requested, `0x00E1E3A0` stores the
+weight, unless it is negative, and runs the
+[capsule writer](#capsule-writer). The capsule chains of a
+group are built after its ordinary chains and added to the same list.
+
+### Capsule chain record
+
+The record has stride 0x70 and is read in `0x00ADB010`. Offset fields and
+"scaled" have the meaning given in [Record layout](#record-layout).
+
+| Offset | Meaning |
+|---|---|
+| `+0x08`, `+0x0C` | Node records, offset and count, stride 0x40 |
+| `+0x10`, `+0x14` | Link records, offset and count, stride 0x24 |
+| `+0x18` | Primary link count |
+| `+0x1C`, `+0x20` | Collision list for the whole chain |
+| `+0x24` | Gravity scale |
+| `+0x28` | Link stiffness |
+| `+0x2C` | Damping |
+| `+0x30` | Maximum length ratio |
+| `+0x34` | Extra x and z velocity factor |
+| `+0x38`, `+0x39` | Bytes. Length limit on, link spring on |
+| `+0x3A` | Byte. Iteration count |
+| `+0x3B` | Bit 0 is swept collision, bit 1 keeps velocity in the length limit |
+| `+0x3C` | Maximum speed. Zero or less means no cap |
+| `+0x40` | Stiffness of the extra pair springs |
+| `+0x44`, `+0x48` | Pair spring list, offset and u16 count. A pair is two u16 particle indices, so the pair count is half |
+| `+0x4C`, `+0x50` | Cone limit entries, offset and count, stride 0x34 |
+
+The builder does not read `+0x00`, `+0x04` or `+0x54` to `+0x6F`.
+
+Node record:
+
+| Offset | Meaning |
+|---|---|
+| `+0x00` to `+0x1C` | As in the ordinary [node record](#node-record) |
+| `+0x20` | Collision flags |
+| `+0x24` | Offset vector in joint space, used when byte `+0x30` is nonzero |
+| `+0x34` | Optional offset to the rest block, a quaternion (x, y, z, w) and a direction vector |
+
+Link record:
+
+| Offset | Meaning |
+|---|---|
+| `+0x00`, `+0x04` | Parent and child particle |
+| `+0x08` | Link radius, scaled |
+| `+0x0C` | Bit 0 exempts the link from whole-chain collisions |
+| `+0x10` | Length added to a seeded rest length, scaled |
+| `+0x14` | Bit 0 marks a twist link, bit 1 turns off the length limit for the link, bit 2 selects the stored rest length |
+| `+0x18` | Rest length, scaled, used only when positive |
+
+Link `+0x1C` and `+0x20` are not read. Without a stored rest length, `0x00E1E860`
+uses the seeded distance plus the `+0x10` value, with a floor of 0.00001.
+
+The operator constructor `0x00E23A80` [seeds](#seeds) particles as for an
+ordinary chain, with the node's offset vector in place of the link vector. It
+does not move a seed to its stored rest length. The length limit shortens a
+seed that is too far away in the first step. Only the link springs push out one
+that is too close, over several steps.
+
+### Capsule step
+
+`0x00E1F370` updates the collision shapes and then the constraint anchors once.
+Each iteration then does the following.
+
+1. Add gravity and external forces to each accumulator. Wind is skipped
+   (`0x00E1F44C`).
+2. Add the velocity to the accumulator.
+3. Apply the springs (`0x00E1FDA0`).
+4. Apply pin and nail constraints in list order.
+5. Integrate (`0x00E1FFD0`).
+6. Apply the length limit (`0x00E20050`).
+7. Compute the new velocity (`0x00E202C0`).
+8. Resolve link collisions for the whole collision list.
+9. Resolve particle collisions for the whole collision list.
+10. Return every pinned particle to its anchor (`0x00E1FF70`).
+11. Apply the length limit again.
+12. Store the previous positions and raise the friction factor by 0.3, up to 1
+    (`0x00E1FC30`).
+
+Gravity, integration, the nail and the link spring formula are those of the
+ordinary chain. The springs act on primary and cross links in list order, when
+the distance is above 0.00001. The velocity differs, because the displacement is
+not divided by `dt`:
+
+```text
+sum      = velocity + (position - previous)
+velocity = sum * 0.5 * (1 - damping)
+```
+
+The extra x and z factor and the speed cap apply as in
+[Integration and damping](#integration-and-damping).
+
+A pin sets the particle's fixed bit, particle `+0x88` bit 1 (`0x00E1F720`). It
+does not set the collision exemption that an ordinary pin sets. A collision can
+therefore push a pinned particle in step 9, and step 10 puts it back.
+
+### Capsule length limit
+
+`0x00E20050` handles the cross links first and then the primary links, each in
+list order. The limit is `max(rest * ratio, 0.00001)`. Links are only shortened,
+and a pinned particle is never moved.
+
+| Link | Particles moved |
+|---|---|
+| Primary | The child only, to the limit distance from its parent |
+| Cross, both ends free | Both, placed symmetrically about their midpoint |
+| Cross, one end pinned | The free end only |
+
+When the keep-velocity bit is clear, the removed excess vector is taken out of
+the velocity without a division by `dt`. A primary child loses all of it, as does
+the free end of a cross link with one end pinned. When both ends of a cross link
+are free, each loses half.
+
+### Capsule collisions
+
+A collision attached to a node acts in step 8 on the primary link whose child is
+that node, and in step 9 on the node's particle. When the node is no primary
+child, step 8 skips it. A collision on the whole chain acts on every link, cross
+links first, and then on every particle.
+
+The link tests are `0x00E194A0` for a sphere and `0x00E18060` for a capsule. They
+take the closest point on the link segment to the sphere center, or the closest
+points of the two segments. The link is pushed along the line from the shape
+point to the link point until the distance is link radius plus shape radius.
+
+- For a primary link the full push goes to the child only. Contact exactly at
+  the parent end gives no push.
+- For a cross link the full push goes to both ends.
+- At zero distance the push is along +Y, with 0.1 used as the distance.
+
+The code divides a primary push by the cosine between the link and the line from
+the parent to the contact point. It gives no push below 0.01 and clamps the
+cosine to at least 0.4. Without the swept test the contact point is on the link,
+so the cosine is 1 and the division changes nothing.
+
+The response modes and the friction factor are those of
+[Collision response](#collision-response).
+
+### Capsule writer
+
+The writer is `CapsuleChainEnvelopeOperator`, vtable `0x0113D0E0`, body
+`0x00E24860`. It visits the primary links in list order and writes the joint of
+each link's parent node through slot `+0x2C`. Cross links write nothing.
+
+The [rotation](#rotation) formula is that of the ordinary writer. `C` is the
+child particle, or the average of the child particles when several primary links
+share a parent. `P` is read after the earlier writes. The rest data comes from
+the parent node's rest block. Without the block, the constructor captures it as
+in [Rest data](#rest-data).
+
+When the parent node is pinned or is the child of a primary link, `O` is the
+joint's current world position plus the node's rotated offset vector, if it has
+one. The joint then keeps its current local translation. Otherwise `O` is the
+parent particle, which also supplies the translation.
+
+Weight 0 writes nothing. A weight below 1 blends as in [Weight](#weight). A
+weight of 1 or more writes the solved rotation without a blend (`0x00E253C1`),
+while the ordinary writer blends at any weight other than 0 and 1. A joint with
+index -1 is skipped, as is one whose inverse parent matrix has a sum of squares
+above 1e10.
+
+### Installed capsule chains
+
+MEASURED. 20 groups under `client/chara` hold one capsule chain record each. The
+[file table](#client) names their skeletons. All 20 records share these values:
+
+| Field | Value |
+|---|---|
+| Length limit, link spring, iteration count | 1 |
+| Link stiffness | 0.5 |
+| Maximum length ratio, extra x and z factor | 1.0 |
+| Maximum speed | 0 |
+| Pair springs, cone limit entries, swept bit | None |
+| Link `+0x14` | 4, the stored rest length only |
+| Link `+0x0C`, `+0x10` | 0 |
+| Node wind factor, force factor, flags | 1.0, 1.0 and 0 |
+
+No installed record therefore reaches the twist, cone limit, pair spring, swept
+or speed cap paths.
+
+MEASURED. In all 20 records every primary parent and every primary child is
+unique, so the averaging case does not occur. The column roots are exactly the
+pinned nodes, each pin names its own node's joint with a zero anchor, and
+parents precede their children in link order. Each tip names the same joint as
+its parent and has an offset vector as long as its rest length. No other node
+has one. All 68 primary links have a unit rest direction. In the 48 that name
+one joint at both ends, it equals the local X axis turned by the rest quaternion
+within 0.001, in the row-vector form.
+
+| | `b_base_maedare` | `b_base_skirt` |
+|---|---|---|
+| Records | 18 | 2 |
+| Nodes, primary links, cross links | 4, 2, 1 | 22, 16, 8 |
+| Gravity scale | 0.045, or 0.046 in `c009` | 0.03 |
+| Damping | 0.11 | 0.12 |
+| Keep-velocity bit | Clear | Set |
+| Pinned roots | Nodes 0 and 2 | Nodes 0, 4, 8, 12, 16 and 19 |
+| Nails | Nodes 1 and 3, to `j_asi_b_r` and `j_asi_b_l`, rest 0, stiffness 0.1 | None |
+| External forces | None | One of strength 0.04 on every unpinned node |
+| Collisions | One sphere on each tip, on `j_asi_a_r` or `j_asi_a_l`, radius 1.5, response 0.5 | Four capsules on the whole chain, on `j_asi_a_l`, `j_asi_a_r`, `j_asi_c_l` and `j_asi_c_r`, response 0.3 |
+
+Every collision is an outside shape with friction 0 and mode 0.
+
+MEASURED. In `b_base_maedare`, nodes 0 and 1 name `j_maedare_r` and nodes 2 and
+3 name `j_maedare_l`. The primary links are 0 to 1 and 2 to 3, and the cross
+link is 1 to 3. In `c001` their rest lengths are 0.35, 0.35 and 0.19, and the
+tip offset is (0.35, 0, 0). The link radius is 0.03. The node radii are 0.03,
+0.03, 0.05 and 0.03. Nodes 0 and 2 have the rest quaternion (0, 0, 0.1074,
+0.99422) and the rest direction (0.97693, 0.21356, 0).
+
+MEASURED. In `b_base_skirt` the roots, in node order, are `j_skirt_a_a_l`,
+`j_skirt_e_a_l`, `j_skirt_e_a_r`, `j_skirt_a_a_r`, `j_skirt_d_a_l` and
+`j_skirt_d_a_r`. The first four columns have three links and the last two have
+two. All radii are 0.05. The capsules turn by 1.5708 about Z, so their axes lie
+along the joint's local X.
+
+MEASURED. A byte search found `j_maedare_r` or `j_maedare_l` in 1,300 model
+files under `client/chara`: 320 `top_mdl`, 24 `dwn_mdl` and 956 `pch_mdl`. It
+found `j_skirt_a_a_l` in one, the `e001` `top_mdl` of `m910`. INFERRED: these
+models have skin weights on those joints.
 
 ## The bone physics setting
 
@@ -634,8 +875,11 @@ kind 7 and 336 of kind 8. The kind 7 groups are described in
 
 The kind 4 groups are in 289 files, 637 groups under `pc` and 63 under `mon`.
 The chain, node, link, constraint, force and collision lists were followed for
-all 700. The capsule chain records were not. No read left the file data, every
-node joint name was printable text, and every parent index was in range.
+all 700. The capsule chain records are described in [Installed capsule
+chains](#installed-capsule-chains). In the table below, the group, interval,
+record count, group force and constraint rows cover both kinds of chain. The
+other rows cover ordinary chains only. No read left the file data, every node
+joint name was printable text, and every parent index was in range.
 
 | Field | Values found |
 |---|---|
@@ -689,10 +933,12 @@ of `c001`, also embeds the skeleton block that names its `j_ex_` joints.
 
 ## Evidence boundary
 
-The control flow, offsets and constants above were read from capstone
-disassembly of the pinned executable. The installed file counts were read from
-the files. Ghidra 12.1.4 decompilation was used for
-navigation. Class names were resolved from vtable RTTI locators.
+Outside [Capsule chains](#capsule-chains), the control flow, offsets and
+constants above were read from capstone disassembly of the pinned executable, and
+Ghidra 12.1.4 decompilation was used for navigation. The capsule chain formulas
+were read from that decompilation, and the record reads, step order and velocity
+rule were also checked in disassembly. The installed file counts were read from
+the files. Class names were resolved from vtable RTTI locators.
 
 Observed: the record reads, step order, formulas, resolver behavior, joint
 output, setting path and reset path. Inferred: the descriptive field names, the
@@ -700,8 +946,14 @@ sine identity of `0x00DC43FF` and the statements marked INFERRED above.
 
 Not established:
 
-- the capsule chain step `0x00E1F370`, the 0x70-byte capsule chain record and
-  the capsule writer `0x00E24860`
+- the value of the time multiplier at `PhysicsInstance` `+0x54`
+- whether a scaled `m910` or `m911` scales its collision capsule length twice.
+  The length is multiplied by the root scale, and the end offsets also pass
+  through the joint matrix. Whether that matrix carries scale was not settled.
+  This has no effect at scale 1
+- which model `m911` draws, since no `m911` model file names the skirt joints
+- how a [cut physics clip](cut-plugins-physics-sound-clips.md) that names
+  `b_base_maedare` or `b_base_skirt` changes those chains in a cut
 - the use of chain record `+0x28`
 - whether resource nodes are visited in file order, and the order of a hair or
   helmet part's groups relative to the skeleton's groups
