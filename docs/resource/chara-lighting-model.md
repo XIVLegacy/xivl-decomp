@@ -53,8 +53,10 @@ term.
   cube term, a reflection cube term and a specular term. Each is attenuated by
   `1 - sat(length * influence)` where `length` is the Euclidean length of the
   lit colour after the latitude transform (V).
-- The ambient colour handed to the program is not the sum of the ambient lights.
-  It is `(block + running / N) * 0.5` (V, see [Light inputs](#light-inputs)).
+- The ambient colour handed to the program is the per-node ambient sum at scale
+  1.0 (I). The averaging form `(block + running / N) * 0.5` needs an ambient light
+  in the model's own LightSet list (V), which no installed model has, see
+  [Light inputs](#light-inputs).
 
 ## Light inputs
 
@@ -65,7 +67,7 @@ term.
 | `PointLightPositions[i]` | light position | V | same page |
 | `PointLightColors[i]` | `colour * intensity * 1.0` | V | same page |
 | `PointLightParams[i]` | `(-1, -1, +0xE0, +0xE4)`, the program reads z as the decay exponent and w as the radius | V | same page |
-| `ambientLightColor` | `(block16 + running / N) * 0.5` when N is above 0, else `block16`. `block16` starts at `(0, 0, 0, 1)` and gains each type 4 light's `colour * intensity` | V | [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v) |
+| `ambientLightColor` | `block16`, or `(block16 + running / N) * 0.5` when the model's own LightSet list holds a type 4 light. `block16` starts at `(0, 0, 0, 1)` and gains each type 4 light's `colour * intensity` | V | [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v) |
 | `ambientColor` | PRAM row, rgb 0 in all but 5 blocks | V | census below |
 | `modulateColor` | `(node colour rgb, 1.0) * mesh colour rgba`, node colour at node `+0xB0`, mesh colour at draw tag `+0xA0` | V | [Weather, sky and fog path](weather-sky-fog-environment-path.md#from-drawenv-to-the-pixel-programs) |
 | `fogColor` | DrawEnv fog colour when the draw's fog enable (`C+0x4E4`, the complement of PRAM word bit `0x40` per `0x00C3D340`) is on, else the PRAM row `(1, 1, 1, 0)` | V | [Weather fog parameters](weather-fog-parameters.md) |
@@ -74,10 +76,12 @@ term.
 | shadow constants | `shadowColor`, `shadowFadeParam`, `shadowOffset0[4]`, `shadowProjMatrix0..3` | V names, U values | [Model Pixel shadow parameters](../model-pixel-shadow.md) |
 | `EnableShadowFlag` | engine writes `(1, 1, 1, 1)` and zeroes lane x when directional slot 0 is used and lane y when point slot 0 is used. Every decoded program reads `max(1, lane)` so the flag has no effect | V | this page |
 
-The ambient finalize reads the 16 byte block at `C+0x308`, copies it to the
-driver at `0x00C236D4`, divides the running sum by the converted count at
-`0x00C23722` and multiplies by the float at `0x00F62F60`, which is 0.5. All
-three are rows in the manifest.
+The ambient finalize reads the 16 byte block at `C+0x308` and copies it to the
+driver at `0x00C236D4`. Behind the gate at `0x00C236E7` it divides the running sum
+by the converted count at `0x00C23722` and multiplies by the float at
+`0x00F62F60`, which is 0.5. The copy, the divide and the multiply are rows in the
+manifest. The gate and why installed models do not pass it are on the
+[zone lighting page](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
 
 The node colour and tint are written through `ModelObject` slots 51 and 57
 (`0x008DDF80` and `0x008DDFE0`, which store a 16 byte vector at model `+0x90`
@@ -258,7 +262,7 @@ a PRAM-carrying material.
 1. Take the program formulas above as the target and compare against them
    before changing any single term.
 2. Keep every term unclamped until the end and clamp once to the 8-bit target.
-3. Build `ambientLightColor` as `(block + running / N) * 0.5`, `DirLightColors`
+3. Build `ambientLightColor` as the unscaled block, `DirLightColors`
    as `colour * intensity`, and give the vertex term `(1 + vertex point
    lights) * vertex colour` its place in front of the whole lit colour.
 4. Treat shininess as a divisor input: the authored exponent is

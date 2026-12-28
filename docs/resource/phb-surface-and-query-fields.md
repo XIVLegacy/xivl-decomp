@@ -119,7 +119,7 @@ a filter rejects a triangle when any masked bit is set.
 |---|---:|---|---|
 | Camera line | 1 | Bit 0 set | `0x00610E3F` |
 | Camera radius | 1 | Bit 0 set | `0x006137A6` |
-| Line query in `0x008426A0`, purpose unknown | 1 | Bit 0 set | `0x00842940` |
+| [Shade test](../actor/actor-visibility.md#shade-test) line in `0x008426A0` | 1 | Bit 0 set | `0x00842940` |
 | Character proxy settle | 2 | Bit 1 set | `0x007D7A96`, `0x007D7DD2` |
 | Character proxy contact gather | 2 | Bit 1 set | `0x007D715A` |
 | Actor placement line | 2 | Bit 1 set | `0x006611F9` |

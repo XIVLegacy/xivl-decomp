@@ -3,7 +3,8 @@
 A CharaActor is drawn only while a byte of hide bits at actor `+0xE8` is zero.
 The same byte decides whether the actor can be targeted. This page records who
 writes those bits, what keeps a new actor hidden, the alpha ramps, the camera
-distance limit, occlusion culling and what a hidden actor still does.
+distance limit, occlusion culling, a shade test and what a hidden actor still
+does.
 
 ## Binary and method
 
@@ -215,6 +216,36 @@ The count starts at 0, so a new actor stays hidden until a query returns above
 `[C+0x2B5C]+0x54` is 3 and whose value at `+0x58` is 942
 (`0x006650CA..0x006650F2`). Its count is then fixed at `0xFFFF`.
 
+## Shade test
+
+INFERRED: the client darkens a character that stands in an outdoor lane `00`
+with geometry between it and the current sky light.
+
+STATIC. Bit `0x10` of `F+0x24` admits a line query from the actor in
+`0x008426A0`. The query also needs all of these:
+
+- the caller has not forced it off
+- the actor has a controller with a probed DrawEnv
+- actor `+0x110` is nonnull
+- the source name at controller `+0x64` contains `_00` (`0x00FEB188`)
+
+The direction comes from the weather manager through `0x007E2140`. A hit gives
+the colour (0.25, 0.25, 0.25, 0.25) and any other result gives white
+(`0x0084270F..0x00842984`). Each query sets a step of one tenth of the
+difference (10.0 at `0x00F67848`, `0x00842CF8..0x00842D40`). The fade tick
+`0x00842A00` adds the step times its tick argument and stops at the result, so
+the change is linear between queries. The eased colour goes to model slot
+`+0xE4` or `+0xEC`, chosen by a flag from the direction, and the other slot gets
+white (`0x00842DE4..0x00842E00`). One actor is served at a time, through the
+global `0x0134E4C4`.
+
+The constructor sets the bit. Actor setup clears it at `0x00664BC8` for an actor
+that takes the
+[plain light copies](../resource/chara-engine-samplers-and-light-inputs.md#which-actors-take-the-plain-copies),
+so BG object models skip the test. No later instruction that sets it was found,
+so it stays clear if the actor then loads a character model. The search covered
+`+0x1554` displacements and the code at `0x00841F00..0x00843800`.
+
 ## What a hidden actor still does
 
 | Behaviour | Result | Tier |
@@ -257,6 +288,9 @@ not visibility.
 
 ## Open
 
+- The visible strength and timing of the [shade test](#shade-test), the shader
+  inputs that model slots `+0xE4` and `+0xEC` feed, and whether the direction
+  from `0x007E2140` is the sun or the moon.
 - Which call arms bit `0x8000` on an ordinary spawn, and the tick argument's
   unit in a running client.
 - The callers of CharaActor slot 89.
@@ -266,5 +300,6 @@ not visibility.
 ## Reproduction
 
 `ghidra disasm` at `0x008526F0`, `0x007CCCC0`, `0x007CCDF0`, `0x007CCEC0`,
-`0x0058BA91`, `0x006E183C`, `0x0066361E`, `0x00843390`, `0x00842E20`, `0x0065AB90`, `0x008571E0` and
+`0x0058BA91`, `0x006E183C`, `0x0066361E`, `0x00843390`, `0x00842E20`,
+`0x0065AB90`, `0x008426A0`, `0x00842A00`, `0x00842CC0`, `0x008571E0` and
 `0x00664460`.
