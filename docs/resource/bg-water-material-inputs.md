@@ -77,7 +77,10 @@ time, tick, frame, scroll, ripple, anim, mime or distortion. The names with
 `waving`, which are `wavingIndex`, `wavingDirR`, `wavingDirG`, `wavingDirB`, `wavingPowerR`,
 `wavingPowerG` and `wavingPowerB`, appear in the programs of 2 materials,
 `l0f_p0_koux1_1h` and `r0f_bv_kage0_1h1`. The name `mimePercent` appears in
-none. Neither program name is a `mizu` or `nami` material.
+none. Neither program name is a `mizu` or `nami` material. The
+[wind driver](wind-sway.md#order-against-the-material-values) overwrites the
+PRAM values of the waving constants at each draw, including the 0.001 that 13
+installed records carry for `wavingPowerB`.
 
 ## Shader drivers that do not apply (V)
 
@@ -128,8 +131,10 @@ clip classes `RaptureMaterialClip`, `RaptureMaterial2Clip` and the `Lay`
 variants) in 137 files. Those files carry the material parameter names
 `vertexColorBias`, `emissiveColor`, `diffuseColor`, `wavingPowerR`, `wavingPowerG`,
 `wavingPowerB`, the nine `wavingDir*` lanes, `multiDiffuseColor`, `modulateColor`,
-`diffuseScale` and four occlusion colors. None of the 137 files contains the
-byte string `uvofs`, so no layout clip names it. The layout names `uvofs`
+`diffuseScale` and four occlusion colors. The waving names belong to embedded
+[wind curve files](wind-sway.md#models-that-sway), not to a clip. None of the
+137 files contains the byte string `uvofs`, so no layout clip names it. The
+layout names `uvofs`
 motions through the [motion list of a BG node](#motion-list-of-a-bg-node)
 instead. The decoded client Lua registry carries no native that names a
 material, UV or scroll parameter.

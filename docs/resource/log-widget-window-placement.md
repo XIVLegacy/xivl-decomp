@@ -510,9 +510,15 @@ resize mask. For an all-zero BorderThickness, `0x00922632..0x00922676`
 uses uniform edge thickness `8.0 * Window primary +0xC8()`. That getter is
 `0x009222A0`, multiplying `E+0x3E4` by mutable global `0x012E035C`.
 The constant is the double at `0x00F57E48`. It is not an unscaled 5-unit
-margin. The diagonal edge tests and current min/max constraints also affect
-the final mask. Use the final `0x00922530` result to distinguish move from
-resize, with the [move conditions](#conditional-primary-move-of-the-standard-log-window) still required.
+margin. The edge comparisons are strict. A second test with four times that
+band, a 32 by 32 square at scale 1, replaces the edge result at a corner. The
+left and right bits are then cleared when Width is auto or MinWidth equals
+MaxWidth, and the top and bottom bits follow Height. The
+[resize mask](../input/sqwt-pointer-cursor-selection.md#resize-mask) section
+owns the bits, the order of the steps and the direction map. Use the final
+`0x00922530` result to distinguish move from resize, with the
+[move conditions](#conditional-primary-move-of-the-standard-log-window) still
+required.
 
 UNKNOWN. No static point is proven to survive current TabControl, log,
 TextBox and chat-menu construction, retained activation state, clipping,

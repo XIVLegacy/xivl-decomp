@@ -728,9 +728,13 @@ subtree resets the hovered global to the desktop
 MouseEnter `0x0092A790` (own source) requests a skin recompute before its
 handled test. MouseLeave `0x0092A810` (own source) requests recompute 0 when
 unhandled. Whether or not handled, it requests 0 again when the current status
-is 4 (`0x0092A875..0x0092A8A1`). Both bodies call `0x0090F560` with a pointer.
-That this selects a cursor is INFERRED. No keyboard focus request was seen in
-the FrameworkElement, Button or Selector enter and leave bodies.
+is 4 (`0x0092A875..0x0092A8A1`). Both bodies apply a cursor through
+`0x0090F560`. MouseEnter uses the element's Cursor E+`0x1EC`, or Arrow when
+handled. MouseLeave uses the logical parent's. Window PreviewMouseLeave
+`0x00922120` resets the Window's Cursor to Arrow. The conditions are in
+[cursor selection](sqwt-pointer-cursor-selection.md#enter-leave-and-disabled-elements).
+No keyboard focus request was seen in the FrameworkElement, Button or Selector
+enter and leave bodies.
 
 Selector MouseEnter `0x0096FBB0` writes MouseEnteredIndex only when unhandled.
 MouseLeave `0x0096FC40` writes it with no handled test. The value is the row

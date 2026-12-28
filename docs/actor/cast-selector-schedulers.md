@@ -500,7 +500,10 @@ The `emp_emp`, `clw_clw`, `stf_emp` and `swd_emp` banks each hold an MTB entry
 
 STATIC. No scheduler clip requests the loop pose. `0x007B95D0` takes it from the
 chant nibbles of the `0x0144` packed word and installs it in place of the idle
-names `cbnm_id0` and `cbbm_id0`. The
+names `cbnm_id0` and `cbbm_id0`. The replacement is in map 0, which is searched
+before the map 1 of the
+[status pose](status-pose-and-face.md#idle-replacement), so the loop pose hides a
+status idle while it is set. The
 [chant motion consumer](battle-npc-body-parts.md#battle-npc-byte-1-0xf0-model-supplied-chant-motion)
 owns the lookup, the guard priority and the change test. When both chant nibbles
 and both guard bits are zero, the arm at `0x007B96F2` clears both replacements
@@ -525,8 +528,9 @@ the [installed CIBT records](../resource/motion-resource-request.md#installed-ci
 that blend `cbbm_abl_3` and `cbbm_abl_3_can` from `cbbm_abl_2lp`.
 
 STATIC. After an actor's first `0x0144`, the packed word waits in the state ring
-until a [drain](part-break-state-drain.md#the-three-drains) with an equal or
-higher serial applies it. Another actor's later result that lists the caster as a
+until a [drain](part-break-state-drain.md#the-three-record-drains) with an equal
+or higher serial, or the
+[delay drain](part-break-state-drain.md#the-delay-drain), applies it. Another actor's later result that lists the caster as a
 target can also apply it. MEASURED. The kick clip, one of those drains, is at
 frame 30 of `main` in 711 of the 720 pc `mgc/base` banks and at frame 0 in the
 nine 1001 files. No `client/vfx/wsc` or pc `wsc/base` file holds one, so a weaponskill

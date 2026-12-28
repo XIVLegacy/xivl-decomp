@@ -133,7 +133,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Battle NPC body-part state](actor/battle-npc-body-parts.md)
 - [State ring serials and the kick clip drain](actor/part-break-state-drain.md) -
   Which ring entry type carries the breakage byte, the shared serial counter,
-  the three drain callers and the kick clip frames of monster banks.
+  the three record drains, the delay drain and the kick clip frames of monster
+  banks.
 - [Battle Regimen combination and target modes](actor/battle-regimen-combination.md)
 - [Cast timing clock and force override](actor/cast-timing-clock.md)
 - [Crafting presentation routing](actor/crafting-presentation.md)
@@ -181,8 +182,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Paired float getters](actor/paired-float-getters.md)
 - [Actor status controllers](actor/status-controllers.md)
 - [Status-id movement flags](actor/status-movement-flags.md) - The bind, stun,
-  sleep, petrification, flee and stealth flags on the actor, why they stay clear
-  in a live session and the movement lock timers.
+  sleep, petrification, flee and stealth flags on the actor, how a status
+  message reaches them, their effect on the local player and the movement lock
+  timers.
+- [Status pose and face](actor/status-pose-and-face.md) - The status ids that
+  replace the standing idle and the face, the idle replacement maps and their
+  priority, the callers and state gate, and the poison effect.
 - [Lay scheduler member dispatch](actor/lay-scheduler-member-dispatch.md)
 - [Lay scheduler member actor construction](actor/lay-scheduler-member-construction.md)
 - [Lay scheduler member key and publication](actor/lay-scheduler-member-publication.md)
@@ -376,9 +381,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Chat clientbound records](net/chat-clientbound-records.md)
 - [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
-- [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
-  that drain a queued `0x0144`, their gates and action bits, the result-row part
-  reaction, and what a server sends for a part to break.
+- [Part breakage drain gates](net/part-break-drain-gates.md) - The three record
+  routes that drain a queued `0x0144`, their gates and action bits, the result-row
+  part reaction, and what a server sends for a part to break.
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)
 - [Map serverbound 0x0001 application producer](net/periodic-map-0001.md)
@@ -728,6 +733,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Selected floor import and native rendering contract](resource/floor-import-contract.md)
 - [Selected floor material alpha and clipping](resource/floor-material-alpha.md)
 - [Background water material inputs](resource/bg-water-material-inputs.md)
+- [Wind sway of plants and other waving models](resource/wind-sway.md)
 - [Attribute resource and native physics registration](resource/attribute-resource-and-scene-binding.md)
 - [Layout physics shapes: creators, groups, flags and shape words](resource/layout-shape-groups-and-flags.md)
 - [PHB branching tree consumers](resource/phb-branching-tree.md)
@@ -766,7 +772,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Vertical fog enable, curves and blend](resource/vertical-fog-clip-and-enable.md)
 - [ScreenEnv Glare clip and the pixel tail tone constants](resource/screen-env-glare-latitude.md)
 - [Post effect chain, filter enables and target effects](resource/post-effect-chain.md)
-- [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
+- [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md) -
+  Record route, fade object fields, linear ramp, blend factors and the draw
+  position between actor windows and the desktop tree.
 - [Sky layout census and celestial sphere constants](resource/sky-celestial-layout-census.md)
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
 - [Lesser moon orbit and meteor group visibility](resource/sky-lesser-moon-and-meteors.md)
@@ -983,6 +991,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt delivered mouse preview producer](input/sqwt-mouse-preview-producer.md)
 - [Sqwt pointer route to a widget](input/sqwt-pointer-route.md) -
   Hit order, modal and disabled gates, enter and leave, Button and ListBox release.
+- [Sqwt pointer cursor selection](input/sqwt-pointer-cursor-selection.md) -
+  Which cursor the world, Window surface, resize edges, text boxes and other
+  elements apply, and the resize mask.
 - [Character creation menu pointer route](input/sqwt-creation-menu-pointer.md) -
   Menu phase form, open names, Button tags and handlers, pick effects and world
   row gate.

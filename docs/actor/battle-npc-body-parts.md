@@ -681,7 +681,8 @@ The scene dispatcher `0x00662D30` maps subtype `0x3B` through its
 packed word at `+0x00` and calls `0x007BF270` on actor `+0x1110`.
 On first publication that helper applies it through `0x007BB740`.
 Later publications enqueue type 2, drained through
-`0x007BF2E0:0x007BF39E-0x007BF3B7` into the same apply helper.
+`0x007BF2E0:0x007BF39E-0x007BF3B7` or the
+[delay drain](part-break-state-drain.md#the-delay-drain) into the same apply helper.
 The apply helper calls `0x007A8970` at `0x007BB7CC`.
 
 `0x007A8970:0x007A89B0-0x007A8A2A` decodes the low byte into eight
@@ -790,6 +791,8 @@ Consequently, on the same ordered receive/scene route, publish the clear
 30113 is used for that purpose, send the
 `0x0144` clear first, then that result. Sending the clear afterward assigns
 it a newer serial that the earlier result cannot consume on this path.
+It then waits for a later result or the
+[delay drain](part-break-state-drain.md#the-delay-drain).
 This is a client-derived ordering requirement, not an observed recovery
 packet sequence.
 
@@ -799,7 +802,8 @@ packet sequence.
 | 30113 only, bit still set | Requests recovery text; supplies no cleared part state and cannot independently restore the part. |
 | Clear, then a result carrying 30113 | Supplies both recovery state and text in a serial order that permits that result's processing to drain the state. Actual application still requires the relevant action/drain and model resources. |
 
-The drain is not conditional on the text ID being 30113.
+The drain is not conditional on the text ID being 30113. The
+[delay drain](part-break-state-drain.md#the-delay-drain) needs no result at all.
 `0x0065A860:0x0065A88A-0x0065A8BA` passes a result's serial to
 `0x007BF2E0` for its target actors and source actor.
 The action fallback `0x00845FBD -> 0x0065A960 -> 0x0065A860` is one

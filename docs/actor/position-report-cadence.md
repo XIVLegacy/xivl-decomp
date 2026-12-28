@@ -175,7 +175,7 @@ The report block needs:
 | float `H+0x1CC`, or `H+0x1D4` when `H+4` bit 2 is set, above 0 ([lock timers](status-movement-flags.md#lock-timers)) | `0x007AA733..0x007AA752` |
 | local actor and float `H+0x34` above 0 | `0x007AA756..0x007AA76B` |
 | `H+0x1EC` not 0 | `0x007AA76D` |
-| `C+0xB7D` bit `0x02` ([status flags](status-movement-flags.md#flag-bits), INFERRED to stay clear) | `0x007AA778` |
+| `C+0xB7D` bit `0x02` ([status flags](status-movement-flags.md#flag-bits), set by Sleep, Flee, Stun and Petrification) | `0x007AA778` |
 | committed state differs from desired, except 0 to 2 and 2 to 0 | `0x007AA781..0x007AA7A5` |
 | death phase `S+0x5AC` not 0, or committed or desired state 1 or 3 | `0x007A3EA0` |
 | the object at `C+0x1030` [holds a motion](action-motion-movement.md#local-input) (`+0x0C` not -1) that is missing or has a layer time below 5.0 frames | `0x007A8170` |

@@ -305,7 +305,6 @@ was not run against the banks.
 - The screen direction of a positive rotation.
 - Which of the `cibm` tables a live actor holds when several are loaded, and
   the values of monster and NPC tables.
-- The alias maps that `0x007B1960` applies to a name before the lookup.
 - The writers of `H+0x1A8`. A value of 0 or more removes the ramp.
 - Row bytes `+0x28` and `+0x2C`.
 - No live retail session was observed.

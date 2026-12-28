@@ -358,6 +358,26 @@ INFERRED. `0xAF` and `0xC3` are 175 and 195, the D3D9 values of
 draws program 1 with the shader bias of `0x00C5BB70`, and the slope reaches
 the device only through the `0x00C5BCE0` driver.
 
+### Wind in the caster pass
+
+STATIC. The caster draw `0x00C444E0` replaces the pixel program and keeps the
+material's own vertex program, unless context `+0xBA4` holds an override
+(`0x00C419D2..0x00C419DC`). It writes the PRAM defaults through `0x00C3EFD0`
+(`0x00C4472D`) and then runs the model node drivers through `0x00C336C0`
+(`0x00C44739`). A [waving model](wind-sway.md) therefore sways in the shadow map
+too, with its directions multiplied by the light's matrix.
+
+STATIC. The pass `0x00C26580` calls drawable slot `+0x20`, `0x00C39420`
+(`0x00C267E3`). That routine sets the wind at context `+0x788` from the
+drawable's DrawEnv at `+0xF4`. A drawable without one gets the static empty wind
+object `0x01374C70`, which gives no offset. There is no scheduler default here.
+
+The routine does not set the drawable index at context `+0x784`. The only traced
+writer outside the context constructor is `0x00C59BCA` in the main scheduler
+path. INFERRED: every caster of the pass uses the index the context already
+holds, so its R set can differ from the one in its main draw. Whether both paths
+share one context object was not traced.
+
 ## Weather ScreenEnv Shadow section
 
 STATIC. The ScreenEnv applier `0x00A73BE0`, called from `0x007DD3F0` at
@@ -641,7 +661,9 @@ this creator, so M's table is `0x00FBAD6C`. Its cells:
 Each method reads M `+0x08`, calls its virtual `+0x11C` for the model and
 then the model's virtual `+0x148` (`0x006576B0`, model `+0xD8`) for the
 drawable, except `+0x38`, which reads model `+0xD8` directly. So the caster
-bit of a BG model takes getter `+0x80`, bit 2 of byte `+6`.
+bit of a BG model takes getter `+0x80`, bit 2 of byte `+6`. Slot `+0x38` can
+override the [wind set index](wind-sway.md#drawable-index) from byte `+5`.
+MEASURED: that byte is 0 in every installed BG instance and BG unit tree child.
 
 The getter's pointer chain. P's virtual `+0x0C` (`0x008002B0`) forwards to
 virtual `+0x08` of the subobject at P `+4`, and P's virtual `+0x08`
@@ -784,3 +806,4 @@ Reproduce with `ghidra disasm 0x00a58b20 -n 30`,
   UnitTree, whose parent array this page does not trace, and the order of
   the BG setup and drawable creation.
 - Which objects register as receivers.
+- Whether the caster pass and the main scheduler share one draw context.

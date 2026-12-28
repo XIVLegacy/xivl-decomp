@@ -325,8 +325,20 @@ links and dimensions were read from the original section-mapped PE.
 Ghidra instructions on both camera arms and release gates, config
 handoff, mode dispatch and cursor calls were checked against the same
 executable bytes. The live cursor name, actual window route and the
-selected host cursor result remain conditional. Cursor-name writers
-and startup presentation order are separate from this visibility trace.
+selected host cursor result remain conditional. The
+[cursor selection rule](../input/sqwt-pointer-cursor-selection.md) owns
+which name is applied. No traced code applies No, None or Wait. Startup
+presentation order is separate from this visibility trace.
+
+MEASURED. The images were read from the executable's cursor resources:
+
+| Name | Image |
+| --- | --- |
+| Arrow | Gloved hand, index finger pointing up and left |
+| Hand | Open gloved hand, fingers spread |
+| HandGrab | Closed gloved hand |
+| IBeam | Vertical text bar |
+| SizeNESW, SizeNS, SizeNWSE, SizeWE | Double-headed arrow along the named axis |
 
 ## Wheel zoom
 
