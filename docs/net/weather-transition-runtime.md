@@ -730,6 +730,8 @@ cannot be lengthened by increasing opcode `0x000d`'s transition byte.
 
 The `+0x8c` value is not the packet-driven weather fraction. Any diagnostic
 which samples it alone cannot measure a 20- or 180-second packet transition.
+The [roof fade](../resource/weather-layout-effects.md#roof-fade) of weather
+effects is a third value, at `WeatherManager+0x1a0`.
 
 ## Zone-name and micro-area boundary
 
@@ -747,9 +749,11 @@ not a retail boundary table.
 ## Evidence boundary
 
 The binary proves field widths, counter math, queue behavior, and the separate
-spatial fraction. It does not prove which visible components a particular
-layout binds to either transition. The queue contents for rapid changes follow
-from the [erase rule](#which-entry-a-full-queue-erases), but their visual
+spatial fraction. While two weathers are queued in mode 3, the submitted
+[alpha](../resource/weather-layout-effects.md#weather-change-fade) of weather
+layout effects follows the packet fraction. The other visible components that a
+particular layout binds to either transition are not proved here. The queue
+contents for rapid changes follow from the [erase rule](#which-entry-a-full-queue-erases), but their visual
 results were not observed. No live-client observation is required for the
 native claims, and those historical visual outcomes remain unresolved where no
 capture exists.

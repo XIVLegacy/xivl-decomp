@@ -116,6 +116,12 @@ There is no fixed count 23 in this body. Positive counts require a valid
 vector and sufficient storage. `0xFFFFFFFF` cannot match even entry ID
 `0xFFFF`, because the latter is compared as `0x0000FFFF`.
 
+INFERRED: because the ID comes from the queued row, an ID request cannot match
+an entry for an ID that no region row has. The installed table has no 8008 or
+8009 row, so a request for either takes the region's
+[fallback row](weather-layout-effects.md#effects-by-weather), if it has one, and
+is compared by that row's ID instead.
+
 For count zero or negative, or when no entry matches, `0x007FCC63..0x007FCC74`
 calls `0x007FCAD0(C)` only when byte C+`0x45` equals 1. It clears that byte
 only when the helper returns true. It leaves C+`0x46` unchanged. Null Q takes

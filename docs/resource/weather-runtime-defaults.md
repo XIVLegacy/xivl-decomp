@@ -66,7 +66,9 @@ greater than `t`. The Shadow bytes follow the same rule.
 
 `0x007E5160` (`+0x42C`, destination `+0x2C`), `0x007E41D0` (`+0x410`),
 `0x007E5550` (`+0x414`) and `0x007E5C00` (`+0x420`) receive the same
-(new, old, fraction) from `0x007E6690`. Their field arithmetic was not read.
+(new, old, fraction) from `0x007E6690`. The arithmetic of `0x007E5160` is under
+[cube fade](zone-lighting-source-and-time-of-day.md#cube-fade). That of the
+other three was not read.
 
 After its own blends, `0x007E65A0` calls `0x007E6460`, which also runs the
 [spatial fade](../net/weather-transition-runtime.md#independent-spatial-fade).

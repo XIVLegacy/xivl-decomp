@@ -298,10 +298,6 @@ the scheduler default, taken to be the selected lane DrawEnv with its
   runs.
 - Whether anything starts the motions `0x89EE0000` and `0x89EE0001`.
 - Which water placements name their own DrawEnv.
-- Whether the two cubes and the ratio of a
-  [`LayEnvMapClip`](zone-lighting-source-and-time-of-day.md#cube-object-reference)
-  reach slot 0, and their blend law. Only the lane `00` and `01` timelines carry
-  that clip.
 - The identity of the default object bound for an empty slot.
 - Any water-specific reflection or refraction pass. None was found on the path
   above, which does not prove that none exists.

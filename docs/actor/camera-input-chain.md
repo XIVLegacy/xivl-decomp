@@ -94,9 +94,9 @@ stores `30.0` to `+0x43C` (see Blend). The slot read by key 0 is slot 0 and the
 slot read by key 4 is slot 1, so both start at 4.5 units of eye distance before
 the guarded query adjustments of the endpoint producers.
 
-Command 3 (`0x006179B0`) restores the four slots to 4.5 and, for keys 1 and 5,
-`+0x428` to 0.75. The camera element sends event 3 from its default-position
-routine, see Pointer path.
+Command 3 restores the four slots to 4.5 through the
+[reset routine](#reset-and-seats). The camera element sends event 3 from its
+default-position routine, see Pointer path.
 
 Client consequence. The initial chase radius is 4.5. Its look-at height comes
 from [model elements](gameplay-camera-follow-and-lock.md#look-at-vectors).
@@ -128,7 +128,7 @@ are the ones traced to a store or a call.
 | Id | Effect |
 |---:|---|
 | 1 | copies 12 payload bytes to `+0x1BC` (4 words) and `+0x1C4` (dword), then requests key 0 (families 0, 2) or key 1 (families 1, 3) when either of the first two words is nonzero |
-| 3 | reset, see Initial state |
+| 3 | [reset](#reset-and-seats) with flag 1 |
 | 4, 5, 6, 7 | float to `+0x40C`, `+0x1D8`, `+0x42C`, `+0x430` |
 | 16 | set context key |
 | 17 | toggle the TPS and FPS family |
@@ -456,9 +456,10 @@ is the two argument arctangent, which the sign of the pitch and the
 the rows of `0x0060D290`.
 
 STATIC. For any other previous key the slot calls the vtable slot `+0x10`
-`0x007F5B80`. Without an object it stores the float `0x00FF1250` at ctx
-`+0x08` and `-0.1745329` (`0x00FF124C`) at ctx `+0x0C`. With one it stores the
-same float at `+0x08` and the actor heading lane `+4` minus pi at `+0x0C`.
+`0x007F5B80`, the key 2 [seat](#reset-and-seats). Without an object it stores
+`-0.1745329` (`0x00FF1250`) at ctx `+0x08` and `-3.1415927` (`0x00FF124C`) at
+ctx `+0x0C`. With one it stores the same float at `+0x08` and the actor heading
+lane `+4` minus pi at `+0x0C`.
 
 STATIC. Neither the enter slot nor the endpoint producer reads the key 0 eye
 distance. The endpoint producer places the eye at ctx object vector plus slot
@@ -471,6 +472,50 @@ leaves ctx `+0x08` alone, so a wheel notch keeps the seeded pitch.
 UNKNOWN. The identity of the caller that passes the previous key, and the
 value `0x00664100` returns for the 0.5 argument. The client may read the focus
 as the look-at.
+
+## Reset and seats
+
+STATIC. A seat is context vtable slot `+0x10`. It takes the camera and a second
+argument, which the key 0 and key 2 seats do not read. The reset
+`0x006179B0(flag)` calls the seats of keys 9 and 8, then the seat of the
+current key only when `+0x434` is below 4. It writes 4.5 to the four distance
+slots only when the flag is nonzero. For keys 1 and 5 it writes 0.75 to
+`+0x428` with either flag. It writes neither the key `+0x434` nor the blend
+timer `+0x43C`.
+
+Two rel32 callers of the reset were found in the code section. Computed calls
+were not searched.
+
+| Caller | Flag | Distance slots |
+|---|---:|---|
+| Command 3, `0x0061A780` | 1 | restored to 4.5 |
+| Actor record `0x27 {3,type}`, `0x0066323D`, sent by an [arrival](zone-arrival-and-loading-release.md#camera) | 0 | kept |
+
+STATIC. The seats of the plain keys act as follows when a target actor
+resolves. The heading is that of the follow target named below.
+
+| Key | Seat | Effect |
+|---:|---|---|
+| 0 | `0x007F6170` | Eye behind the actor heading at the slot 0 radius and 0.5 (`0x00F62F60`) above the focus of `0x00664100` with argument 0. Writes the candidate and the smoothed eye and focus, and camera `+0x330` and `+0x340`, so the key 0 smoothing does not start from the old place. Clears the downward-probe latch ctx `+0x88` |
+| 2 | `0x007F5B80` | The pitch and yaw of [key 2 entry](#key-2-entry), which put the eye 10 degrees above the key 2 focus and behind the heading. Leaves the distance alone |
+| 1, 3 | `0x007F3690`, `0x007F5190` | View yaw to the actor heading, pitch 0 |
+
+The key 2 endpoint producer then places the eye at the slot 0 distance, applies
+its [queries](camera-endpoint-calculation.md#query-results-and-branch-paths)
+and stores the result without rate smoothing.
+
+STATIC. A changed target also seats. The follow target is the actor that
+`+0x440` names when it resolves, else container `+0xD0`
+(`0x00616380..0x006163A7`). Each camera update that reaches the context code
+compares that pointer with `+0x1D0`. On a difference it stores the pointer and, for a key below 8, calls
+the seat of the current key (`0x00619759..0x006197A7`). This includes the lock
+keys 4 to 7, which the reset skips. Keys 0 and 2 make the same comparison with
+their ctx `+0x04` (`0x007F3BD5..0x007F3BE9`, `0x007F56EA..0x007F56FE`).
+INFERRED. An actor object rebuilt at another address, or after an update that
+saw no target, is therefore seated again while the key is below 8.
+
+Key 0 also seats on a [position jump](camera-held-keys-and-lock-aim.md#position-jump).
+Key 2 has no such test in its tick or its endpoint producer.
 
 ## Follow tick
 

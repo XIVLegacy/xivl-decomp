@@ -72,11 +72,8 @@ argument, `s` is the camera float `+0x1D8` that `0x0060E960` returns, and
    (`0x00F55AD0`), negated first when bit `0x08` of camera byte `+0x1C6` is
    set. `y` is the word `+0x1BE` divided the same way, negated by bit `0x04`
    (`0x007F3D8D..0x007F3DE0`).
-2. Before this step, when the new focus differs from `ctx +0x60` by more than
-   10.0 (`0x00FA95A0`), the method calls context vtable slot `+0x08`, which is
-   `0x007F46A0` in the key 0 vtable (`0x007F3D3F..0x007F3D49`). The effect of
-   that call on these steps was not traced. The method then rebuilds the level
-   eye direction on each update
+2. The [position jump](#position-jump) test runs before step 1. After step 1
+   the method rebuilds the level eye direction on each update
    (`0x007F3F3C..0x007F3FB3`). It subtracts the new focus from the vector at
    `ctx +0x30`, clears the y lane, stores the length at `ctx +0x84` and
    normalizes the vector. `ctx +0x30` is the candidate eye that the previous
@@ -107,8 +104,23 @@ at `0x007F44BC`.
 
 STATIC. Because step 2 starts from the previous candidate eye, a focus that
 moves while no camera word is set drags the level direction behind it on
-updates that do not take the focus-jump call. This is the arithmetic of key 0
+updates that do not take the position jump call. This is the arithmetic of key 0
 alone. It is not a statement about the Wow keys.
+
+### Position jump
+
+STATIC. When the target resolves and its slot `+0x258` returns nonzero
+(`0x007F3BEB..0x007F3C02`), the method reads the actor position through actor
+slot `+0x88` (`0x007F3C0D..0x007F3C21`). It compares that position, not the
+focus, with `ctx +0x60`, which holds the position stored by the previous update
+(`0x007F3D7E`) or by a later seat or entry. When the distance is more than 10.0
+(`0x00FA95A0`), it calls the enter slot `0x007F46A0` with previous key 0
+(`0x007F3D10..0x007F3D49`). No entry arm matches that value, so the call runs
+the full [key 0 seat](camera-input-chain.md#reset-and-seats)
+(`0x007F48E9..0x007F48F2`), which puts the eye behind the actor heading at the
+slot 0 radius. The steps above then continue from that seat in the same update.
+
+### Rotation and signs
 
 STATIC. The rotation builder `0x0060D290` writes the rows `(cos, 0, -sin)`,
 `(0, 1, 0)` and `(sin, 0, cos)`, with the cosine routine `0x009D6280` and the
@@ -175,6 +187,14 @@ actor turns key 0 into key 4 and key 2 into key 6, unless the first-person
 removal of `0x007A3A60` applies. A record with `0xC0000000`, which resolves to
 no actor (INFERRED), turns them back. A changed key starts the
 [context blend](camera-input-chain.md#blend).
+
+STATIC. Entry to key 0 from key 4 or 6 seeds the direction and height from the
+current camera eye, not from the actor heading, and stores the current actor
+position at `ctx +0x60` (`0x007F47C0..0x007F48D2`). Entry to key 2 from key 6
+also [seeds from the eye](camera-input-chain.md#key-2-entry). INFERRED. A lock
+that ends after a warp has moved the actor is therefore not seated by the key
+change. A later [position jump](#position-jump) under key 0, or another
+[seat trigger](camera-input-chain.md#reset-and-seats), can still seat it.
 
 STATIC. `0x00610D30` returns the actor that the same `+0x134` identity names.
 The key 4 method `0x007F7260` reads the view actor and this locked actor and

@@ -44,7 +44,9 @@ parts of the table remain separate records in these counts.
 
 The 22 distinct positive IDs are 8001-8004, 8006-8007, 8010, 8012,
 8014, 8017, 8027-8032, 8065-8069, and 8081. No record has ID 8015
-or 8016; this only bounds this table, not client protocol support.
+or 8016, and none has ID 8008 or 8009. This only bounds this table, not client
+protocol support. The VFX that each layout places are listed on
+[Weather layout effects](weather-layout-effects.md#effects-by-weather).
 Each positive ID has one token spelling in this table:
 
 | IDs | Resource tokens, in ID order |
