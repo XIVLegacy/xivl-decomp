@@ -759,7 +759,8 @@ Each finding records its evidence and the limits of what it establishes.
   room translations and collision extents of regions 202, 204, 205 and 209.
 - [Weather layout resource shape](resource/weather-drawenv-resource-shape.md)
 - [Weather layout effects and roof fade](resource/weather-layout-effects.md) -
-  VFX placed by each weather layout and their indoor and weather change fades.
+  VFX placed by each weather layout, lightning timing and placement, model
+  texture and shader inputs, and the indoor and weather change fades.
 - [Weather, sky and fog environment path](resource/weather-sky-fog-environment-path.md)
 - [Weather fog parameters and fog mix](resource/weather-fog-parameters.md)
 - [Vertical fog enable, curves and blend](resource/vertical-fog-clip-and-enable.md)

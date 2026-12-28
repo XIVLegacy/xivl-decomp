@@ -4,8 +4,8 @@ A standing or posed actor can fidget when its idle-kind 0 bank holds a
 `fxpf_idle` scheduler. The scheduler plays blocks of motion, and a
 `RandomClip` with block transitions picks the next block. No native fidget
 timer was found on that path. This page records the writer of the bank number,
-the request that starts `fxpf_idle`, the authored selection rule, and what
-stops a running fidget.
+the request that starts `fxpf_idle`, the authored selection rule, the blend
+length of fidget motions, and what stops a running fidget.
 
 The bank path table, the idle kind field and the load records are on the
 [idle bank selection](idle-bank-selection.md) page.
@@ -90,7 +90,48 @@ pointer in the image.
 INFERRED. The request is therefore made again after each controller state
 change, eight calls of `0x0065AB90` later, and the queue finds the scheduler by
 name among the banks that the actor has loaded. An actor whose banks hold no
-`fxpf_idle` gets no fidget. Which state posts happen at spawn was not traced.
+`fxpf_idle` gets no fidget.
+
+### Posture changes that post a state
+
+STATIC. Every direct call of the post `0x0065AA70`, and every direct jump to
+it, lies in `0x007A3B43..0x007C1CB4`, the posture code. None was found for a
+turn, an emote or plain movement. The changes that post an id for the selected
+state `S+0x5A8` include:
+
+| Posture change | Post |
+| --- | --- |
+| First publication, phase 1 subphase 5 | `0x007BC237`, ids below |
+| Sit and ground sit, phase 2 | `0x007BC8A3` |
+| Stand, phase 3 | `0x007BCB85` |
+| [Weapon draw and sheathe](locomotion-selection.md#battle-activation-and-deactivation-phases), phases 4 and 5 | subphase 5 of each |
+| KO fall `0x007AC7F0` | `0x007AC882` |
+| [Return from KO](locomotion-selection.md#fall-progression-and-return-to-field), phase 16 | `0x007C1CB4` |
+| Direct commits in phase 0 | such as `0x007C0FC1` with `0xCD` and `0x007C10CA` with `0xCF` |
+
+The posts of phases 1 to 5 and 16 wait for the bank first (`S+0x5B4` bit
+`0x400` clear). The KO fall and the two listed phase 0 commits post without that
+wait.
+
+The first publication posts these ids. Byte map `0x007BC4D8` and table
+`0x007BC494` select them, and any other state posts none.
+
+| Selected state | Id | Selected state | Id |
+| --- | --- | --- | --- |
+| `0x00` | `0xD0` | `0x1E` | `0xDC` |
+| `0x01` | `0xCC` | `0x1F` | `0xDE` |
+| `0x02` | `0xE8` | `0x20` | `0xE0` |
+| `0x03` | `0xCE` | `0x32`, `0x33` | `0xE2` |
+| `0x0B` | `0xD2` | `0x46` | `0xE4` |
+| `0x0D` | `0xD6` | `0x51` | `0xE6` |
+| `0x0E` | `0xD8` | `0x5B` | `0xEA` |
+| `0x0F` | `0xDA` | `0x5C` | `0xEC` |
+
+INFERRED. Because bucket 2 has a
+[limit of 1](chara-scheduler-release.md#limits-and-tick-order), the request
+after a posture change ends the older `fxpf_idle` entry. When the banks then
+loaded hold no `fxpf_idle`, no fidget scheduler runs. The motions of the older
+entry [stay](#what-stops-a-fidget).
 
 ## Selection and timing
 
@@ -171,6 +212,76 @@ So in c001 an unarmed standing actor with no motion pack has no
 data-driven fidget on this path. Other body models were not walked at this
 detail.
 
+## Blend length
+
+STATIC. The [named motion path](../resource/motion-resource-request.md#named-motion-blend-path)
+takes its default blend count from actor `+0x134C`. The constructor stores -1
+there (`0x0065F1F3`, `0x0065F8C4`). The only other store found is `0x0065D270`,
+which the
+[RaptureNqMotionBlendOnOffClip](../resource/cut-scheduler-clip-payloads-ranks-7-13.md#rapturenqmotionblendonoffclip)
+reaches. A nonzero switch stores the clip value and a zero switch stores -1.
+The value stays on the actor after the scheduler ends.
+
+- With a positive count a motion blends in over that many frames. A motion that
+  plays once also starts its blend out that many frames before its end frame or
+  its length.
+- With -1 a motion has full weight at once. A motion that plays once keeps full
+  weight to its end and is then removed, which is a cut.
+- An endless motion does not blend out by itself.
+- A name with fourth character `a` starts with both counts 0. A CIBT record can
+  change them, and a later blend clip replaces its blend out count.
+
+OBSERVED in the 164 c001 banks with `fxpf_idle`:
+
+- 120 hold the blend clip. 116 of them only switch the blend on, banks 1301 to
+  1303 only switch it off, and bank 1055 does both.
+- The 120 records that switch it on hold the value 10 in 110 records, 15 in 7,
+  and 5, 20 and 30 in one each. The clip comes before the first MotionClip in
+  all of the 120 banks but 1011, 1020 and 1152.
+- 44 hold no blend clip: 1000 to 1008, 1018, 1019, 1025 to 1028, 1031, 1035,
+  1036, 1044 to 1046, 1048, 1052, 1056, 1060, 1066, 1070, 1079, 1080, 1082,
+  1093, 1104, 2000, 2002, 2013, 2023, 2027, 2029, 2035, 2053, 2055, 2058, 2061
+  and 2072.
+- None holds a [CIBT resource](../resource/motion-resource-request.md#cibt-blend-records).
+
+INFERRED. On an actor whose count is still -1, the 44 banks cut between
+motions. A count that an earlier bank or cut left on the actor makes them blend.
+
+OBSERVED. The share differs by body model. Each value counts the `fxpf_idle`
+banks and those with the blend clip.
+
+| Body | Banks | With clip | Body | Banks | With clip |
+| --- | ---: | ---: | --- | ---: | ---: |
+| c002 | 161 | 123 | c009 | 154 | 116 |
+| c003 | 158 | 117 | c010 | 3 | 3 |
+| c004 | 161 | 118 | c021 | 136 | 15 |
+| c005 | 158 | 114 | c022 | 145 | 19 |
+| c006 | 159 | 33 | c023 | 143 | 18 |
+| c007 | 158 | 29 | c024 | 137 | 6 |
+| c008 | 158 | 28 | c025 | 137 | 6 |
+
+The clips of the three c010 banks only switch the blend off.
+
+## Substituted posture idle
+
+OBSERVED. Seven c001 banks hold a
+[RaptureNqIdleSetClip](../resource/cut-scheduler-clip-payloads-ranks-14-22.md#rapturenqidlesetclip)
+at tick 0 of the instance 0 block.
+
+| Banks | Idle name |
+| --- | --- |
+| 1012, 1024 | `cbfm_chair_idle` |
+| 1015, 1016, 1017 | `cbfm_id0` |
+| 1054 | `cbfm_rx_chair01` |
+| 1055 | `cbfm_rx_chair02` |
+
+STATIC. The clip maps `cbnm_id0` and `cbbm_id0` to that name only while bit 9
+of actor `+0x2B70` is set. The runtime value of that bit is UNPROVED.
+
+OBSERVED. Banks 1015 to 1017 hold no MTB named `cbfm_id0`. Banks
+`cmn/lib/base/0001` and `cmn/lib/base/0101` hold one, and so do other fidget
+banks. Which of them the lookup reaches, if any, is UNPROVED.
+
 ## Schedulers without a transition
 
 OBSERVED. In 31 of the 32 c001 banks without a transition the played block
@@ -201,11 +312,13 @@ hold four blocks, but their one instance names block 1, so blocks 2 and 3 never
 play.
 
 INFERRED. An endless motion keeps looping until something else ends its item in
-the motion list. A motion that plays once runs to its end or its out frame,
-blends out and uncovers the posture idle, which runs in a
+the motion list. A motion that plays once runs to its end or its end frame and
+uncovers the posture idle, which runs in a
 [separate stack](chara-scheduler-release.md#joints-a-gesture-clip-does-not-key).
-The actor neither resets nor holds the last frame. The result would be the same
-if the scheduler did end, because
+The actor neither resets nor holds the last frame. Banks 1028, 1035, 1036, 1048,
+1052, 1080 and 1093 play one such motion and hold no blend clip, so with a
+[blend count](#blend-length) of -1 the change to the posture idle is a cut. The
+result would be the same if the scheduler did end, because
 [scheduler end leaves these motions alone](chara-scheduler-release.md#motions-at-scheduler-end).
 For the same reason a motion that plays once and outlasts its block runs on into
 the next block.
@@ -236,13 +349,17 @@ STATIC, for the motions:
 | The container's own player actor moves | Full body motions blend out over 10 frames, and `cbfp_` motions stay ([movement](chara-scheduler-release.md#movement-and-the-motion-list)) |
 | Any actor changes its applied movement level or starts a turn | Only `cbem` motions blend out, over 5 frames |
 | Emote or gesture | None. The submit appends an item and retires none |
+| Hit reaction `0x007BA0E0` | None. `0x007ACD60` blends out, over 3 frames, only items with flag `0x80`, which `0x007B1030` sets on the motion of a reaction. A posture change in progress can [refuse the reaction](hit-damage-schedulers.md#guard-and-brace-motion-0x007bb990) |
+| Weapon draw, sheathe or another gated posture change | None. The change waits, as described below |
 | Idle kind change | None directly. The apply `0x006B9600` ends lanes 6, 8 and 9 and then [releases the idle bank](idle-bank-selection.md#writers) |
 | Appearance apply | All removed at once. `0x00665E40` calls the reset `0x00664460` at `0x00665E68`, before it reads the pack number, and the reset clears the whole list (`0x006645FE`, through `0x007ABFA0` to `0x007ABEF0`) |
 | Actor setup `0x00664890` | All removed at once (`0x00664CA9`) |
 | MotionClip abort, slot 2 `0x0082F4F0` | Its own motion blends out (`0x007B0FF0` with force 1) |
 
 Movement does not stop the scheduler, so a later block can start a motion again,
-and that motion gets the same treatment. In the callers read, no path ends a
+and that motion gets the same treatment. The exception is a `cbem` motion, which
+`0x007B9920` refuses while the applied level at actor `+0xCD0` is nonzero and no
+cut has begun (`0x007B9983..0x007B99AC`). In the callers read, no path ends a
 `cbfm_` or `cbfp_` fidget when another actor moves. That is not an exhaustive
 search.
 
@@ -255,24 +372,34 @@ STATIC. A fidget can delay a posture change. The
 [posture phase gate](locomotion-selection.md#guarded-posture-selection-and-commit)
 waits while `0x007AD830` finds a motion that lacks its
 [exempt flags](locomotion-selection.md#ko-pose-request), unless actor `+0xE0` is
-`0x7FFFFFFF`. The fourth name character `p` sets the exempt flag `0x200`. A
-running full body fidget therefore holds the gate, and a `cbfp_` fidget does
-not.
+`0x7FFFFFFF`. The fourth name character `p` sets the exempt flag `0x200` and
+`s` sets `0x800` (`0x007B9AEF..0x007B9B23`). A running or still pending full
+body fidget therefore holds the gate, and a `cbfp_` fidget does not. The gate
+fades nothing, and the posture handlers read give it no timeout. The bank change
+comes after it. A
+[weapon draw](locomotion-selection.md#battle-activation-and-deactivation-phases)
+installs the battle machine in subphase 1 and waits in subphase 2, so the
+posture idle beneath the fidget changes before the wait (INFERRED).
 
 ## Open
 
 - Whether a `0x0144` that arrives before the scene actor exists reaches
   `A+0xC20` later.
-- The controller state posts that a newly spawned actor receives.
 - What the release of bank record `0x33` on an idle kind change does to a
   scheduler or motion that still uses that bank.
 - How a posture change completes while an endless full body fidget runs and the
   actor does not move.
-- When the next type 2 request comes in play, and whether its motion covers or
-  replaces an endless motion of the same name.
-- The exits that running clips get when a type 2 entry is replaced. The wrapper
-  stop `0x00A035F0` requests scheduler state 4. That the clips then get only
-  the exits of a natural end is INFERRED from the teardown `0x00A1F1A0`.
+- Whether endless motions of the same name pile up when a block or a request
+  plays one again. The submit `0x007B8720` has no test for the same name, and no
+  retirement of the older item was found.
+- Whether anything else reaches the clips when a type 2 entry is replaced. The
+  wrapper stop `0x00A035F0` requests scheduler state 4. The state 4 arm of
+  `0x00A1D1F0` calls no clip slot, and the teardown `0x00A1C6E0` calls clip exit
+  slots 3 and 4 only, as a
+  [natural end](chara-scheduler-release.md#motions-at-scheduler-end) does.
+- Indirect writers of actor `+0x134C`, and its value when a bank without a blend
+  clip plays.
+- The runtime value of bit 9 of actor `+0x2B70`.
 - The RandomClip generator seed and stream.
 - Whether any native path plays the `cbnm_id1` and `cbnm_id0_id1` motions of
   bank 0001.
@@ -286,8 +413,14 @@ Check the digest. Disassemble `0x007B82B0`, `[0x00588C50,0x00588D11)`,
 `[0x0065FF46,0x0065FF79)`, `[0x006680F0,0x00668163)`, `0x00798A40`,
 `0x007987F0` and `[0x00A27DE0,0x00A27E8E)`. For the stop rules disassemble
 `0x0065DBF0`, `0x0065C310`, `0x00844C40`, `0x007ABEF0`, `0x007AD830`,
-`0x0082F4F0`, `[0x00664499,0x00664603)` and the call at `0x00664CA9`. Read the 12 byte
+`0x0082F4F0`, `[0x00664499,0x00664603)`, `0x007BA0E0`, `0x007ACD60`,
+`0x007B1030`, `0x007B9920`, `0x00A1D1F0`, `0x00A1C6E0` and the call at
+`0x00664CA9`. For the posts disassemble `[0x007BC15C,0x007BC23C)` and search
+direct calls and jumps to `0x0065AA70`. For the blend length disassemble
+`0x0065D260`, `0x007AD020`, `0x007B8720` and `0x007B9CA0`. Read the 12 byte
 rows at `0x00FE4498` and the pointer at `0x012C45C0`. For the bank counts,
 search each c001 `cmn/fid/base` file for `fxpf_idle`, parse its `SEDBSCB`
 schedulers and read the `@CBIS` records as the scheduler end rules describe.
-Read the MTB entry order from each file's `SEDBRES` directory.
+Read the blend clip words at D+`0x10` and D+`0x14` and the idle set name at
+D+`0x10`. Read the MTB entry order and names from each file's `SEDBRES`
+directory.

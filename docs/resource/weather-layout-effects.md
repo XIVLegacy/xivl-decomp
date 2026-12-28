@@ -1,7 +1,8 @@
 # Weather layout effects and roof fade
 
-Which VFX each installed weather layout places, and how the retail client
-fades them indoors and during a weather change. No client was run.
+Which VFX each installed weather layout places, when and where lightning strikes,
+and how the retail client fades the effects indoors and during a weather change.
+No client was run.
 
 Addresses are VAs in 1.23b `ffxivgame.exe` (15996808 bytes, image base
 `0x00400000`, SHA-256
@@ -80,7 +81,9 @@ No row has ID 8008 or 8009, and no row token names snow. INFERRED: a request
 for an ID that the region lacks takes its
 [fallback row](weather-sky-fog-environment-path.md#rows-are-consumed-by-weathermanager-not-by-the-layout-submit-loop).
 That is 8001 in 45 roots, which starts no rain or lightning. In region 111 it
-is 8010, so 8008 or 8009 starts rain, lightning and clouds there.
+is 8010, so 8008 or 8009 starts rain, lightning and clouds there. The nearest
+thing to snow is `vfx_cam_xmas` under 8027 in region 103. INFERRED from its name
+and its texture name `xmas_tx1s` only.
 
 ## Effect contents
 
@@ -89,10 +92,10 @@ MEASURED from the control modules of each effect file.
 | Effect | Units |
 | --- | --- |
 | Rain | A camera-bound `GenerateTimeArea` spawner of `DrawResource` drops, and a separate `ManyGenerateDrawRainFilter` unit for the streaks |
-| Storm, sand | Two camera-bound `GenerateMaster` spawners, each with one `DrawResource` particle |
+| Storm, sand, `vfx_cam_xmas` | Two camera-bound `GenerateMaster` spawners, each with one `DrawResource` particle |
 | Fog 8017 | Three camera-bound `DrawResource` units, no emitter |
 | Heat 8014 | Two camera-bound `GenerateMaster` units, two turbulence units and four `DrawResource` units |
-| Lightning 8010 | A camera-bound `GenerateTimeVertex` unit and three `DrawResource` units with four models |
+| Lightning 8010, 8032 | A camera-bound `GenerateTimeVertex` spawner with its own spawn model, and three `DrawResource` units with one model each |
 | `vfx_cloud`, `vfx_stom_cloud` | One or two plain `Position3D` `DrawResource` units, no emitter |
 
 The effects of 8006 to 8017 hold no light control module. INFERRED: lightning is
@@ -104,10 +107,82 @@ attachment was found in the data read. Every weather `LaySettings` and VFX
 instance translation is (0, 0, 0). Rotation and scale were not surveyed.
 
 The region 103 weather 8010 cloud, VEFF `0x5D210074`, has constant position
-(0, 120, 0), scale (1.6, 0.27, 1.6) and Y angle 0.175. The cloud models sampled
-(region 101 weathers 8002, 8003, 8006 and 8007, region 103 weathers 8002, 8007
-and 8010) reference three textures each. The rain drop models sampled reference
-one.
+(0, 120, 0), scale (1.6, 0.27, 1.6) and Y angle 0.175.
+
+### Model textures and shader inputs
+
+MEASURED from the texture references and the pixel shader constant tables of the
+models named. A sampler named `_sampler_NN` has a `TexColor` constant, and all
+but the storm leaf also have a `TexMatrix`.
+
+| Model | Textures | Pixel shader inputs besides the `_sampler_NN` set |
+| --- | --- | --- |
+| Clouds | Three: one colour and two normal maps, or two colour and one normal map | `lightDirections[2]`, `lightColors[2]`, `light0bit0`, `light1bit0`, `ambientColor`, `ambientLightColor`, `normalPower`, `multiNormalPower`, `latitudeParam` |
+| Storm `0x898A000C`, sand `0x8987008E`, 8017 fog `0x61A00022` | Two: a base and a distortion lookup | `Texture_lookup_2d_1_texture`, `TextureDist_1_distortion_amount`, `vfxDistortionTex_UVScale`, `vfxDistortionTex_UVScroll`, `latitudeParam`, and `fogColor` except for sand |
+| Storm leaf `0x898A005E`, `vfx_cam_xmas` `0x5D1E00B3` | One | `fogColor`, `latitudeParam` |
+| Bolts `0x5D1E0084`, `0x5D1E0085` | One | `fogColor`, `latitudeParam`, `latitudeMax` |
+| Bolt `0x5D1E0087` | None | `diffuseColor`, `fogColor`, `latitudeParam`, `latitudeMax` |
+
+The cloud textures were read for region 101 weathers 8002, 8003, 8006 and 8007
+and region 103 weathers 8002, 8007 and 8010. The cloud inputs are those of the
+region 101 weather 8007 models `0x898A009E` and `0x898A009F`. The second also
+takes `exLightParam`. The texture roles are INFERRED from the texture and
+sampler names. The rain drop models sampled reference one texture.
+
+## Lightning
+
+The six 8010 layouts and the seven 8032 layouts share one spawn curve. A frame
+here is 5000 ticks, and the
+[random Genesis rules](vfx-generate-emitters.md#random-genesis-graphs) and
+[vertex spawner](vfx-generate-emitters.md#generatetimevertex) apply.
+
+MEASURED. The curve is `2.0692591667 + 0.0278574377 * frame + r`, with amplitude
+1.0 and `r` held in the range 0 to 1. The spawner unit loops every 300000 ticks,
+60 frames.
+
+INFERRED timing, for a density of 1.0 and a loop that repeats:
+
+- The start gives two bolts. It gives three when `r` is at least about 0.931 if
+  the count is first evaluated at time 0, or about 0.903 if one frame in.
+- Then one bolt follows every 35.897 frames, 0.598 seconds at 60 frames per
+  second. Only the offset of this rhythm varies, with `r`. The
+  [loop rewind](vfx-unit-loop-rewind.md#genesis-modules) keeps the unspent count,
+  so the rhythm runs on across loops.
+
+MEASURED placement inputs:
+
+| Input | 8010 | 8032 |
+| --- | --- | --- |
+| Spawn model | `0x5D1E0086`, 105 vertices | `0x898A011D`, 61 vertices |
+| Horizontal distance of its vertices from the origin | 1047.7 to 2273.5 | 0 to 1.0, with a stored scale of about 1324.9 |
+| Height of its vertices | 113.7 to 310.7 | 1.0, with that scale and a stored vector of about (0, -1324.9, 0) |
+| Spawner `Position3DCameraBind` | (0, 180, 0) | (0, 300, 0) |
+| Spawner `Scale3D` | (1.2, 0.5, 1.2) | (2.0, 0.5, 2.0) |
+| Random scale term, value kind 2, range -1 to 0 | (0.1, 0, 0.1) | (0.1, 0, 0.1) |
+
+INFERRED: bolts start from points around the camera and not from world positions.
+For 8010 the points lie about 1150 to 2730 units out and 237 to 335 up. For 8032
+they fill a flat disc of about 2650 units. Its height depends on how the model
+matrix uses the stored vector, which was not traced. The records name one mesh,
+clear both order bytes and hold 2 at `+0x10`, so the vertices come in shuffled
+order without a repeat within a pass, and the camera gate is off. The bolt's own
+`Position3DGenerated` control then adds (0, 205, 0) and a random (0, 200, 0) in
+the range -1 to 1.
+
+MEASURED. A bolt unit ends after 375000 ticks, 75 frames, and has two child units
+of 60 frames. Its [unit flag](vfx-effect-data-body.md#unit-entry-0x38-bytes)
+keeps the root schedule from creating it, so only the spawner does. In VEFF
+`0x5D210073` the main alpha is 0 for the first 7 frames of the bolt and the first
+8 frames of the children. The bolt's main alpha peaks at about 6.9 near frame 12
+and is below 0.2 by frame 21. Two random alpha terms are added:
+
+- One child has a term with amplitude 0.17 to 0.24 in its first 8 frames and range
+  0 to 1. INFERRED: it can show faintly before the flash.
+- The bolt has a term in the range -1 to 1 with an amplitude of 0 until frame 10,
+  about 10.1 there and 0 again by frame 22. Its
+  [value kind](vfx-effect-data-body.md#slot-record-16-bytes) is 2 with a period of
+  40000 ticks, 8 frames. INFERRED: brightness varies within a flash and between
+  bolts.
 
 ## Rain packages outside the three cities
 
@@ -186,10 +261,13 @@ multiplies each child's colour. The step between the two was not traced.
 - The sender and values of world message 106.
 - Serialized instance bits 3 and 8. They are set on nearly all unnamed cloud
   and sky instances and clear on nearly all `cbind_` ones. No reader was traced.
-- Cloud draw order against the sky dome and the world, and the cloud material
-  inputs.
-- Lightning strike placement and spacing. The `GenerateTimeVertex` handler is
-  only INFERRED on the [emitter page](vfx-generate-emitters.md).
+- Cloud draw order against the sky dome and the world, and which lights fill the
+  two cloud light slots.
+- Lightning: whether the [spawner loop](vfx-generate-emitters.md#graph-time-and-the-frame-stage)
+  repeats without end, the time of its first evaluation, the current
+  [density](vfx-generate-emitters.md#density-owner-and-constructed-value) and
+  the axes that the bolt's own offset uses.
+- Whether `vfx_cam_xmas` looks like snow.
 - Whether the numbered sounds in the 8010 layouts are thunder is UNPROVED. See
   [Thunder](music-modes-and-weather-ambience.md#thunder).
 - Per effect use of the `ColorRGBALeafEx`

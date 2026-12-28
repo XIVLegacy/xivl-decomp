@@ -231,6 +231,10 @@ packet are separate events.
 After the slot-85 call, `0x00588E46` rereads the packet dword. That second
 load supplies E+`0x128` and property `0x41` through `0x004D7980`.
 The publication therefore does not use a saved copy of the pre-call value.
+As a CharaActor scene command, `0x41` selects case `0x00663988` (byte table
+`0x00663C08`, jump table `0x00663AE8`), which stores the dword at CharaActor
+`+0x160` (`0x0066398A`). The scheduler clip RaptureGetParamClip
+[reads its low byte](../resource/bgobj-embedded-schedulers.md#effects-behind-a-condition).
 The scalar's native packet-field provenance alone does not establish a
 selected BgPlateActor render-mask invocation.
 
