@@ -534,7 +534,10 @@ OBSERVED over c001 banks.
   of the 52 `liu` bank files holds one `mtb` signature.
 - Over the banks of the script selectors, 130 of 131 MotionClips have flags
   `0x20` and selector byte 1. One has `0xA0` and `0xFF` (phase 2, in
-  `inn_out01`, ended by a KillClip).
+  `inn_out01`, ended by a KillClip). That is bank 4072. A RaptureChantSyncClip
+  holds its clock at frame 1, so its record cannot complete before bank 4073
+  releases the hold. [Other ends](inn-login-pose.md#what-ends-the-hold) can stop
+  it earlier.
 - Over the `cmn/{lib,em1,em2,em3,liu,lil}/base` files that hold a `main`, the
   first transition chain ends for em1 70, em2 5, em3 5, liu 52, lil 13 and lib
   180 files. Six lib mains cycle: banks 2002, 2013, 2023, 2027, 2030 and 4071,
@@ -681,6 +684,12 @@ stops a scheduler or a queue entry.
   requested one (`0x007B015A..0x007B0175`) and at a turn start (`0x007B0673`).
   It blends out over 5 frames only items whose name starts with `cbem` and that
   are not already in blend out.
+
+STATIC. Both call sites of `0x007ADD80` then call `0x007A4FD0` on the component
+at actor `+0x3AC` (`0x007B0182`, `0x007B0680`). It sets every occupied slot of
+the [start and end motions](../resource/rapture-battle-and-look-at-clips.md#start-and-end-motion-slots)
+to state 5, a 5 frame fade from the current weight. `0x007A4FD0` does not test
+the cut begun byte.
 
 ### Joints a gesture clip does not key
 
@@ -900,5 +909,6 @@ thread removal, disassemble `0x00CDAEB0`, `0x00CF0B90`, `0x00CCDBC0` and
 
 For motions at scheduler end and the movement rules, disassemble `0x0082F580`,
 `0x0082F620`, `0x007B0FF0`, `0x0080C550`, `0x008460A0`, `0x007AE2A0`,
-`0x007ADEB0`, `0x007ADD80` and `[0x007AFECF,0x007B017A)`. For the actor reset,
+`0x007ADEB0`, `0x007ADD80`, `0x007A4FD0` and
+`[0x007AFECF,0x007B0187)`. For the actor reset,
 disassemble `[0x00664460,0x006644E9)`.

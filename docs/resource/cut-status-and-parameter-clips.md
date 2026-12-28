@@ -273,6 +273,9 @@ For `cancelchantsyncclip`, token 2 must equal `lib` (`0x00FC0324`),
 ignoring case. Only that match calls `0x00844EF0` at `0x0066162B`,
 ECX=A+`0x2858`, with nearest-first arguments `[0x0C,1]`.
 The literal's spelling does not itself establish cancellation.
+OBSERVED: character bank 4073 holds the text `chara/cancelchantsyncclip/lib`.
+Its write releases the RaptureChantSyncClip hold of bank 4072
+([inn login pose](../actor/inn-login-pose.md#bank-4073)).
 
 ### Component constructor boundary
 

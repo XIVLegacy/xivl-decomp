@@ -248,6 +248,12 @@ must admit the selected slot-2 call. Its server-side method `0x00893E70`
 checks and clears record `+0x21`, calls the post callback with true and
 then calls cleanup `0x00703970` at `0x00893EBA`.
 
+The client-side Block record reaches the same cleanup through its complete slot
+(`0x00893D00`, call `0x00893D4A`) or its cancel slot (`0x00893C80`, call
+`0x00893CE4`), also only with record `+0x21` set. INFERRED: the
+[login event command](../event/login-event-gate.md#cleanup-at-record-end), whose
+page lists the routes to both slots, ends this way.
+
 At `0x007039D6..0x007039DD` the visibility branch requires signed player
 byte `+0x161` to be at least `0x15`. The `0x01A7` case at `0x0058D645` can seed
 pending bytes `+0xC7` and `+0xC8` from native operand bytes 0 and 1
