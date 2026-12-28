@@ -1,13 +1,14 @@
 # Music levels and weather ambience
 
-SetMusic modes 7 through 14 set two different kinds of level. Modes 7 through
-10 pick a volume level stored in the song file, and three installed songs carry
-one. Modes 11 through 14 pick one of four driver wide stringendo values, which
-apply to sounds on bus 8. A mounted player element writes the same file level
-every update. Weather and area ambience has no native sound table. A layout
-clip gates each sound on the DrawEnv name below the camera, an indoor bit, the
-layout name, the time and the selected weather layout. Thunder is a sound
-definition inside some weather layouts.
+SetMusic modes 5 and 6 switch between two mixes of song 5. Modes 7 through 14
+set two different kinds of level. Modes 7 through 10 pick a volume level stored
+in the song file, and three installed songs carry one. Modes 11 through 14 pick
+one of four driver wide stringendo values, which apply to sounds on bus 8. A
+mounted player element writes the same file level every update. Weather and
+area ambience has no native sound table. A layout clip gates each sound on the
+DrawEnv name below the camera, an indoor bit, the layout name, the time and the
+selected weather layout. Thunder is a sound definition inside some weather
+layouts.
 
 The [music control page](../net/music-control-runtime.md) owns the SetMusic
 receiver and its mode table. The
@@ -32,6 +33,8 @@ build `2012.09.19.0001`.
 | A stream with a level block starts at level 0 | STATIC | [Stream levels](#stream-levels) |
 | A level in the same packet as a song that is not loaded does not reach that song | STATIC | [Level sent with a new song](#level-sent-with-a-new-song) |
 | Of the installed sound files, only songs 64, 83 and 91 have a level block, with two levels each | OBSERVED | [Songs with levels](#songs-with-levels) |
+| Modes 5 and 6 request mix state 0 and 1 of a kind 11 sound, and a value sent before the song is loaded is not kept for it | STATIC | [Mix states](#mix-states) |
+| Song 5 is the only installed kind 11 sound | OBSERVED | [Mix states](#mix-states) |
 | Element states 15 and 91 are the mounted states | INFERRED, nameplate string labels and the mounted resolver | [Mounted driver](#mounted-driver) |
 | In those states the element selects level 1 when its float `+0x868` times 30 exceeds speed slot 1, else level 0 | STATIC | [Mounted driver](#mounted-driver) |
 | What stores a nonzero value in `+0x868` | UNPROVED | [Mounted driver](#mounted-driver) |
@@ -144,6 +147,36 @@ flag `0x800` in three sound entries, all with flags `0x801`.
 For these songs mode 7 is the quiet level and mode 8 is full level. Modes 9 and
 10 do nothing. For every other installed song modes 7 through 10 change no
 level. The [song name catalog](music-song-names.md) holds the names.
+
+## Mix states
+
+STATIC. Modes 5 and 6 call `0x004B5710` with 0.0 and 1.0 and time 0
+(`0x004BBCD6`, `0x004BBD0D`). The value reaches the selected handle through
+`0x00443940`, `0x00B53F20` and `0x00B5BFC0`, which calls sound virtual `+0x74`.
+For a MonoSound that virtual passes the value on only when byte `+0x331` is set,
+which marks [kind 11](sscf-sound-records.md#kind-and-runtime-class)
+(`0x00B750D5`). Values 0.0 and 1.0 then request states 0 and 1 of the
+[kind 11 mix](sscf-sound-records.md#kind-11-mix-states), and the change waits for
+the next mark in the song.
+
+INFERRED. Songs are normally
+[loaded whole](sound-stream-codecs.md#whole-or-streamed), which makes song 5 a
+MonoSound. For it, mode 5 selects the mix on channels 0 and 1, and mode 6 the mix
+on channels 2 and 3. For every other installed song the two modes change no
+mix.
+
+STATIC. Both modes first call `request(ID, 0)`, which returns early when the slot
+already holds the song (`0x004B767D..0x004B768A`). They then select
+[stringendo entry 0](#stringendo-levels) (`0x004BBCC4`, `0x004BBCFB`). A mode 5
+or 6 packet with the playing song therefore does not restart it.
+
+STATIC. The value has no parameter cell. With a slot handle of 0 it is dropped
+(`0x00B53F74..0x00B53F79`), and with the handle of the released song it goes to
+that sound if it still exists. A song that is not loaded when the packet arrives
+therefore starts in state 0, as in
+[Level sent with a new song](#level-sent-with-a-new-song). A negative handle
+keeps the value at `+0xB4` of the pending object and the time at `+0xB8`
+(`0x00B29F9D..0x00B29FC4`).
 
 ## Mounted driver
 
@@ -347,7 +380,9 @@ lightning effect names of the same layouts.
   song and restores the earlier one, for example with modes 2 and 3.
 - For songs 64, 83 and 91 send mode 8 for the full mix and mode 7 for the quiet
   mix. A mounted client overrides both with its own speed rule.
-- To start one of these songs at full level, send mode 8 again with the same
+- Mode 6 selects the second mix of song 5 only once the song has a sound. A
+  mode 6 packet that arrives before song 5 is loaded leaves it on the first mix.
+- To start song 64, 83 or 91 at full level, send mode 8 again with the same
   song ID after the client has had time to load it. The first packet may leave
   it at level 0. No traced path reports the end of the load to the server, so
   the delay is CALIBRATION.
@@ -361,5 +396,9 @@ lightning effect names of the same layouts.
   driver always selects level 0.
 - The four nonzero ramp selectors.
 - The `StringendoEffectXA2` processing.
-- Whether retail sends modes 7 through 14, which only a capture can answer.
+- Whether a mode 6 packet that also starts song 5, when the song is already
+  loaded, takes effect at the first mark (UNPROVED). The chain from the play call
+  to the start routine was not followed end to end. A sound that waits for a free
+  bus place requests state 0 when it starts.
+- Whether retail sends modes 5 through 14, which only a capture can answer.
 - The driver parameter behind virtual `+0x24`.

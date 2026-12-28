@@ -119,10 +119,10 @@ uses `timeGetTime`, independently establishing its millisecond interval.
 | 11..14 | Calls `request(ID, 0)`, then calls `0x00B908F0(mode - 11)`. |
 | 15..255 | No operation. |
 
-Modes 5/6 are consistent with muting and unmuting the selected handle, but the
-final parameter's audio meaning is not established by the traced wrappers. The
-mode-7..10 parameter selects a stream level and `0x00B908F0` selects a driver
-stringendo entry, see [music
+Modes 5 and 6 request [mix state](../resource/music-modes-and-weather-ambience.md#mix-states)
+0 or 1 of a kind 11 sound and change no mix of any other sound. Song 5 is the
+only installed sound of that kind. The mode-7..10 parameter selects a stream
+level and `0x00B908F0` selects a driver stringendo entry, see [music
 levels](../resource/music-modes-and-weather-ambience.md#stream-levels). None of
 these numbers is intrinsically a zone, normal, combat, boss, event, or priority
 selector in the inspected body.
@@ -226,7 +226,7 @@ The following inputs remain needed for a historically accurate policy:
 - Which reset/enabling paths occur for the intended session lifecycle, and
   whether retained playback survives each transition.
 - Backend guarantees for pause, resume, stop, playhead restoration, fade
-  units/curves, handle completion, and the external mode parameters.
+  units/curves and handle completion.
 
 A song-ID usage list can supply candidate selection data. Acceptance of
 numeric IDs by this control does not prove a complete historical per-zone

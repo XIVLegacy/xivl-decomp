@@ -82,6 +82,7 @@ STATIC. The constructor writes the following.
 | `+0x434` | literal `1`, replaced by the selection below | `0x0061B7A9` |
 | `+0x438` | `0x0B` | `0x0061B7B3` |
 | `+0x428` | `0.75` from `0x00F5988C` | `0x0061B791` |
+| `+0x42C` | `0.0`, until the first command 6 arrives | `0x0061B799` |
 | `+0x1D8` | `1.0` | `0x0061B684` |
 | `+0x1C4` | byte `0x12` | `0x0061B663` |
 | `+0x1C6` | low nibble cleared | `0x0061B635` |
@@ -129,7 +130,9 @@ are the ones traced to a store or a call.
 |---:|---|
 | 1 | copies 12 payload bytes to `+0x1BC` (4 words) and `+0x1C4` (dword), then requests key 0 (families 0, 2) or key 1 (families 1, 3) when either of the first two words is nonzero |
 | 3 | [reset](#reset-and-seats) with flag 1 |
-| 4, 5, 6, 7 | float to `+0x40C`, `+0x1D8`, `+0x42C`, `+0x430` |
+| 4, 5 | float to `+0x40C`, `+0x1D8` |
+| 6 | float to `+0x42C`, the first person [listener offset](../resource/sound-playback-rules.md#source). `CameraElement` sends its float `+0x13C` (`0x00562663..0x00562684`), which its constructor sets to -2.0 (`0x0056643F`, from `0x00FA5134`) |
+| 7 | float to `+0x430`, the [listener position scale](../resource/sound-playback-rules.md#source) |
 | 16 | set context key |
 | 17 | toggle the TPS and FPS family |
 | 20, 23 | float to `+0x404`, `+0x424` |
@@ -177,9 +180,20 @@ so the chain below is not unconditional.
 
 STATIC. The handlers raise events through `0x004D7980` whose ids equal the
 camera command ids of the previous section, with matching payload sizes (10
-bytes for 0x28, 2 for 0x2A, 12 for 1, 4 for 0x17, 8 for 0x2F). INFERRED. The
-forwarder between the element and slot 157 is not traced, so the identity of
-ids and sizes is the evidence that links them.
+bytes for 0x28, 2 for 0x2A, 12 for 1, 4 for 0x17, 8 for 0x2F).
+
+STATIC. Those records reach the `CameraActor`. The element constructor queues a
+creation message, type `0x0D` with the dword payload `0x0C`, under its own id
+(`0x00566575..0x00566595`). When no actor holds that id, the scene dispatch
+`0x007C93C0` passes the message through `0x007C9110` to the factory
+`0x007A02D0` (`0x007C94A5..0x007C94CF`). The factory selects `0x0079F7E0`
+(table store `0x007A0501`), and that routine calls the `CameraActor`
+constructor `0x0061B5A0` (`0x0079F834`). `0x004D7980` keys each later record
+with the same id and queues it through the same object
+([record path](chara-look-at-consumers.md#record-path)). The ring write
+`0x004E82A0` and read `0x004EB800` keep the order, so the creation precedes
+every command. The dispatch then calls virtual `+0x274`, slot 157, of the actor
+found for the id (`0x007C95D3..0x007C95F2`).
 
 Buttons. The Win32 handler stores bit 1 for `WM_LBUTTONDOWN`, 4 for
 `WM_RBUTTONDOWN` and 2 for `WM_MBUTTONDOWN` (table `0x00D31D9C`, stores at
@@ -671,9 +685,9 @@ the constructor writes `0x12` to `+0x1C4`. With default settings the
 third-person focal value is therefore 18 before and after a command 1
 arrives, which gives `2 * atan(15.0876 / 36)`, about 0.7937 radians. The
 constructor does not write `+0x1C5`, so the offset target is 0 once a command 1
-with the default has arrived. The hop from event 1 to slot 157 stays INFERRED
-as on [pointer path](#pointer-path). What the camera settings widget writes to
-the two keys is not traced.
+with the default has arrived. Event 1 reaches slot 157 by the
+[pointer path](#pointer-path). What the camera settings widget writes to the
+two keys is not traced.
 
 A byte search of `0x0060C000..0x00624000` and `0x007F0000..0x007FA000` for the
 displacement `0x1C4` found the `CameraActor` stores at `0x0061B663` and

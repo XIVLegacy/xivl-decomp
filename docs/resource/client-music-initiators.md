@@ -137,7 +137,7 @@ its owner.
 | Gate | `0x004C3900` | `0x00611D32` cut manager begin, `0x00611E23` cut manager end |
 | Module reset | `0x004B7340` | `0x004D6A5C`, `0x004DB45D`, `0x004DCA7D`, `0x004DCD38`, `0x004DCE7B` |
 
-The mute entry `0x004B5710` has two callers, both in the control body. The
+The mix state entry `0x004B5710` has two callers, both in the control body. The
 [music control page](../net/music-control-runtime.md#consumed-mode-values)
 describes them as modes 5 and 6.
 
