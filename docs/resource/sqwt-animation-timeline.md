@@ -370,8 +370,10 @@ STATIC.
   the start and `SlowDown` at the end only move control X, so they do not change
   the result. INFERRED. `SlowDown` at the start gives Y1 equal to its strength,
   and `SpeedUp` at the end gives Y2 equal to 1 minus its strength.
-- The fraction is quantized to thousandths by truncation
-  (`0x009B4B15..0x009B4B75`).
+- In the cubic arm the fraction is quantized to thousandths by truncation
+  (`0x009B4B15..0x009B4B75`). The linear arm (`0x009B4BB4..0x009B4C5E`) has no
+  such step and scales the elapsed time directly. Bit 0 of `+0x198` selects the
+  arm at `0x009B4B08`.
 - A reversed iteration runs the same curve backward through lane 1. It is not
   eased again from the other end.
 
