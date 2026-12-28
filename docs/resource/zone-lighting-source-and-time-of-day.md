@@ -178,8 +178,10 @@ at C+0x308 (up to its count byte at `+0x150`, enable bytes at `+0x148+i`):
 - Pass 2 walks the C+0x308 block. Type 4 lights add colour*intensity to the
   running ambient and count toward N. Other lights are appended when their
   enable byte `+0x148+i` is zero.
-- The list is then sorted by `+0xF4`, larger first, but only the entries
-  appended by pass 2 (the sort starts at the pass 1 count). LightSet order is
+- The list is then sorted by `+0xF4`, smaller value first, but only the entries
+  appended by pass 2 (the sort starts at the pass 1 count). It is an exchange
+  sort that swaps an entry with a later one only when its own value is strictly
+  larger (`0x00C23873..0x00C238E3`). LightSet order is
   therefore stable.
 - Ambient result: the first 16 bytes of the C+0x308 block, unchanged, unless
   pass 1 met a type 4 light. Only then is it (those bytes + running sum / N) *
@@ -205,8 +207,10 @@ at C+0x308 (up to its count byte at `+0x150`, enable bytes at `+0x148+i`):
   region (`0x00C49060..0x00C490E4`, value I 1.0) and rewritten per draw by the
   scheduler at `0x00C586DF` (C+0xC04, C+0xC0C from the node accessor
   `0x00C2DD50` with w = 1.0) and `0x00C58764`, `0x00C58787` (C+0xC14, C+0xC1C from
-  node `+0x310` when node byte `+0xA0` bit 7 is set). They are per-draw-node
-  tints, not weather values.
+  node `+0x310` when node byte `+0xA0` bit 7 is set). The DrawableObject
+  constructor `0x00C3BFC0` sets that bit (`0x00C3C174`). They are per-draw-node
+  tints, not weather values. The character
+  [shade test](../actor/character-shade-test.md) writes both.
 
 Weather lane order (V from the layout, I for the runtime LightSet keeping it):
 `ltst_NN` lists `main_lght_NN`, `sub_lght_NN`, `amb_lght_NN` in that order, so
@@ -214,6 +218,24 @@ DirLight slot 0 is the main light, slot 1 is the sub light and the ambient
 colour is the amb light. The `ltst_NN` members are slot records of
 (instance group, ordinal) and the ordinals are 1, 2, 3 (4 in `ltst_11`, 9 to
 11 in `ltst_01`) matching the `sgrp_dwev_NN` child ordinals.
+
+INFERRED. A character lit by a weather lane takes its lights from the C+0x308
+block, so the sort applies. MEASURED: every `main_lght_00` and `sub_lght_00`
+node found has priority 200, the layout value copied to `+0xF4`
+([node getters](#node-getters-v)), in the 61 installed files up to 40 MB under
+`data/28`, `29`, `61` and `AB` that hold `sub_lght_00`. Equal values are not
+exchanged, so main stays before sub.
+
+INFERRED: the [zone point lights](#actors-0x007d5750-v) of the same actor follow
+main and sub in the block. Those with a priority of 200 or more leave the pair
+alone. One point light with a smaller value trades places with main, which puts
+sub before main. Two such lights put main first again.
+
+MEASURED: of 842 point light records read in installed layouts up to 60 MB, 71
+have a priority below 200, 767 have 200 and four have 255. The smaller values are
+in `data/28/D9/00/07.DAT`, `data/29/B0/00/02.DAT`, `data/92/1A/00/00.DAT`,
+files `01`, `02` and `08` to `0D` of `data/29/D9/00`, and files `01`, `03` and
+`0C` of `data/61/5A/00`.
 
 ## Zone layout lights
 
@@ -435,6 +457,13 @@ with offset 0 on the main light and 180 on the sub light. The lanes `10`,
 same record shape, with the offsets swapped on `sky` (main 180, sub 0). The
 weather layout `0x615A0010` carries the same pair in its lane `00` and no
 pair in its lanes `10` to `22`, `13` and `14`.
+
+MEASURED over the installed files up to 40 MB. The clips bound to `sky0_sun` and
+`main_lght_00` have offset 0, and those bound to `sky0_moon` and `sub_lght_00`
+have offset 180. All use the angles above, except one `sub_lght_00` record in
+`data/29/B0/00/1F.DAT` with 260 as the second angle. No clip was found bound to
+`sdw0_sun`, a name that 13 of the files hold. Six of those also hold
+`main_lght_00`.
 
 The record fields, Move and the matrix rows are in the
 [SunMoon clip](sky-celestial-layout-census.md#sunmoon-clip-v-0x01060f4c-vtable-enter-0x008d2a40-update-0x008d3990)

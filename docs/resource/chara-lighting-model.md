@@ -83,10 +83,23 @@ by the converted count at `0x00C23722` and multiplies by the float at
 manifest. The gate and why installed models do not pass it are on the
 [zone lighting page](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
 
-The node colour and tint are written through `ModelObject` slots 51 and 57
-(`0x008DDF80` and `0x008DDFE0`, which store a 16 byte vector at model `+0x90`
-and `+0xA0` and forward it to node `+0xB0` and `+0xD0`). Their default for a
-character model, and who calls the setters, are U.
+The node colour and the two tints are written through `ModelObject` slots. The
+tints scale directional slots 0 and 1 only. Point lights and the ambient are not
+multiplied by them (V).
+
+| Slot | Function | Model field | Node field | Context |
+|---|---|---|---|---|
+| 51 (`+0xCC`) | `0x008DDF80` | `+0x90` | `+0xB0`, colour | `modulateColor` |
+| 57 (`+0xE4`) | `0x008DDFE0` | `+0xA0` | `+0xD0`, tint | `C+0xC04`, DirLight slot 0 |
+| 59 (`+0xEC`) | `0x008DE030` | none | `+0x310`, tint | `C+0xC14`, DirLight slot 1 |
+
+The tint setters copy rgb only, and the scheduler sends w as 1.0. The node
+constructors set both tints to 1.0 (`0x00C2EC5A`, `0x00C3C049`) (V). The
+character [shade test](../actor/character-shade-test.md) sets both, and can lower
+one of them to 0.25. In the cloth formulas below, a tint scales that
+light's share of `diffuse` and `spec`. It also lowers `len`, so the factors
+`1 - sat(len * influence)` can rise (I). The default node colour of a character
+model, and who calls slot 51, are U.
 
 ## Vertex program
 
@@ -263,7 +276,7 @@ a PRAM-carrying material.
    before changing any single term.
 2. Keep every term unclamped until the end and clamp once to the 8-bit target.
 3. Build `ambientLightColor` as the unscaled block, `DirLightColors`
-   as `colour * intensity`, and give the vertex term `(1 + vertex point
+   as `colour * intensity * tint`, and give the vertex term `(1 + vertex point
    lights) * vertex colour` its place in front of the whole lit colour.
 4. Treat shininess as a divisor input: the authored exponent is
    `shininess / (s.g^2 - s.g + 0.26)`, so a value of 0.3 is an exponent between
@@ -279,8 +292,8 @@ a PRAM-carrying material.
 - The runtime light colours, intensities, tints and ambient block for a
   character draw in a given zone, weather and hour (curve values are not
   recorded).
-- The default node colour and tint of a character model and the code that sets
-  them.
+- The default node colour of a character model and the code that sets it, and
+  any caller of the tint slots other than the shade test and its weapon copy.
 - Which bit value of the pixel permutation selects `_000`.
 - The runtime values of the shadow constants for a character draw.
 - The texels of the tone ramp and of the two cubes.

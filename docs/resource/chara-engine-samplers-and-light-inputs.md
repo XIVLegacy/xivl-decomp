@@ -525,7 +525,7 @@ bank finishes loading, setup runs again and decides bit 0 from the new base
 model. Bits 1 and 3 start set again.
 
 Setup also clears a flag on plain copy actors that would let a
-[shade test](../actor/actor-visibility.md#shade-test) darken them.
+[shade test](../actor/character-shade-test.md) dim a light on them.
 
 ### Source change fade
 
@@ -717,7 +717,10 @@ own LightSet list, which is
 - Whether any cut reloads a model while its lights are switched off.
 - The virtual callers of CharaActor slot `+0x210`, which also runs setup
   (`0x00666573`), beyond `0x0060F1CA` and `0x0061B369`.
-- The order of main and sub in the two directional slots of a character draw.
+- Whether a character in a weather lane is ever given exactly one point light of
+  priority below 200. If so, sub comes before main in the
+  [light order](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
+  Otherwise main comes first (INFERRED).
 - Whether a lane ambient light is listed both in the DrawEnv light container
   (`+0x328`) and in a slot of its LightEnv (`+0x1A0`). `0x00A82020` can fill both
   (`0x00A821EA`, `0x00A822C4`), and the block would then add it twice.

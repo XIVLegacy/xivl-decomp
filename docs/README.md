@@ -21,8 +21,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Emote and server animation IDs](actor/emote-animation-ids.md)
 - [Actor architecture](actor/architecture.md)
 - [Actor reveal and hide](actor/actor-visibility.md) - The hide reason bits, the
-  hidden state at spawn, fade ramps, camera distance and occlusion limits, the
-  shade test and what a hidden actor still does.
+  hidden state at spawn, fade ramps, camera distance and occlusion limits and
+  what a hidden actor still does.
+- [Character shade test](actor/character-shade-test.md) - The line query toward
+  the sun, the directional light it dims, who is tested, and the service order
+  and fade.
 - [Action motion movement hold, approach and return](actor/action-motion-movement.md) -
   The movement step an action motion skips, the two root motion legs and what
   a server may send meanwhile.

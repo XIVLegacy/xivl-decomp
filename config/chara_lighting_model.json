@@ -1321,7 +1321,7 @@
   },
   "unresolved": [
     "Which pass kind selects the 000 or 001 pixel program: pixel permutation bit 0 is draw context byte +0x770 and the mapping of bit value to program ordinal is not read.",
-    "The value of the draw context node colour and tint (node +0xB0 and +0xD0 through ModelObject slots 51 and 57) for a character model: the default and the callers are not traced.",
+    "The value of the draw context node colour (node +0xB0 through ModelObject slot 51) for a character model: the default and the callers are not traced.",
     "The source of the gamma exponent after device creation: GraphicsManager field +0x44 reaches renderer +0x17C, the user-facing setter is not found.",
     "The runtime values of the shadow constants (shadowColor, shadowFadeParam, shadowOffset0, shadowProjMatrix0..3) for a character draw.",
     "The lightToneMap ramp texels and the lightDiffuseMap and reflectMap cube texels bound to a character draw.",
