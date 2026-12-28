@@ -141,8 +141,11 @@ STATIC. The object runs as a chain of steps stored at object `+0x28`:
    directly. Deactivation (slot 2, `0x00AE0EA0`) installs an empty step.
 2. The capture step `0x00AE14A0` reads the end joint matrix through virtual
    `+0x1C` of the skeleton interface. It stores the translation at `+0x50` and
-   the three rotation rows at `+0x60`, `+0x70` and `+0x80`. It then runs the
-   hold step in the same call.
+   the three rotation rows at `+0x60`, `+0x70` and `+0x80`. The matrix is in
+   [world space](../resource/cloth-chain-dynamics.md#space), because the factory
+   `0x00ACA9C0` gives chain and IK groups the same interface, and `0x00ADD950`
+   stores it at member `+0x20`. The capture step then runs the hold step in the
+   same call.
 3. The hold step `0x00AE11B0` calls the two-bone solver `0x00AEEC00` with the
    captured translation as target, the axis `+0x40` and the member weight
    `+0x18` as blend.
@@ -362,7 +365,6 @@ group would receive the base object. The scanned files hold only group kinds 4
 - The meaning of actor virtual `+0x268`, of bit 1 of actor dword `+0x2830` and
   of bit 2 of the context dword `+0xC0`.
 - The names that reach `0x00A088C0`.
-- The space of the matrices returned by interface virtual `+0x1C`.
 - The Euler order in `0x00AF75E0` and the matrix order of the ankle rotation.
 
 ## Reproduction

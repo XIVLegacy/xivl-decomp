@@ -3,8 +3,9 @@
 A staged action selector with a high byte of `0x6F` or above, other than
 `0x78`, does not go through the bank category table. The client turns its low
 12-bit lane into a name. This page records that name lookup, the cast
-schedulers of the installed resident bank and the schedulers of selected
-installed reaction banks. The [action queue](action-queue.md#staged-type-and-packed-selector-domains)
+schedulers of the installed resident bank, what releases their chant, the
+source of the cast loop pose and the schedulers of selected installed reaction
+banks. The [action queue](action-queue.md#staged-type-and-packed-selector-domains)
 owns the selector split and the earlier dispatch.
 
 ## Identity and method
@@ -204,6 +205,12 @@ that field as the clip track, and the `@CTRK` rows as parent indices that put
 track 7 under track 6, value 1 alone enables the `shoot_` clips. The `@CTRK`
 row layout was not established from a consumer.
 
+MEASURED. No branch tests value 4. The `cast_ws`, `cast_jyu`, `cast_hou`,
+`cast_abi` and `cast_son` schedulers have the same frames. The player cast
+schedulers that start `cas00`, `cas01` or `cas90` hold clips only on tracks 5, 7
+and 10. Two schedulers that start `cas00` or `cas01` hold no IfClip and no
+`shoot_` clip. INFERRED. They are `cast_sou_1` and `cast_sou_2`.
+
 MEASURED. The sound clips of the cast schedulers each store 1 at `D+0x14`,
 volume 1.0 at `D+0x1C`, 0 at `D+0x20` and one resource ID at `D+0x28`. The slot
 is `D+0x18`. The
@@ -280,7 +287,10 @@ STATIC. The direct callers of the setter `0x0080BCD0` are `0x0081DC47` in
 [bucket 12 control request](../resource/cut-status-and-parameter-clips.md#character-bucket-12-control-request)
 at `0x00844FC2`, which writes 1. `0x0081DBD0` and `0x00820290` read a parent
 chant value and write it to each listed child. Their addresses occupy the
-listener cells `0x010117D0` and `0x0101240C`.
+listener cells `0x010117D0` and `0x0101240C`. A rel32 scan of `.text` also finds
+a tail jump to the setter at `0x00843F36`, in a routine at `0x00843F10`. No rel32
+call or jump and no dword in the file names that routine, so no route into it was
+found.
 
 STATIC. RaptureCancelChantSyncClip slot 1 `0x00822BF0` requires byte `D+0x10`
 to be 1. It takes the 16 byte name at `D+0x11` and calls virtual `+0x0C` of
@@ -288,9 +298,10 @@ the object at RaptureActor `+0x9C` with the actor and that name. In the
 `Application::Scene::RaptureActorClipListener` table `0x00FB7AF4` that cell is
 `0x007CE870`. It looks the named scheduler up and, when the returned holder is
 nonnull, calls `0x00634A80` with 1. On this path a cancel therefore releases
-the named chant with value 1. Which object a live actor holds at `+0x9C`, and
-what keeps the `shoot_` track from showing after an interrupt, were not
-traced.
+the named chant with value 1, the value that a `mag_r1` or `mag_l1`
+[completion](#completion-release) writes. Which object a live actor holds at
+`+0x9C`, and what keeps the `shoot_` track from showing after an interrupt, were
+not traced.
 
 ### Queue join
 
@@ -301,8 +312,10 @@ entry in state 0 of the same pass that also passes it supplies its virtual
 `+0x30` value to the remembered entry. Through the remembered entry's `+0x10`
 object, virtual `+0xC8` and then virtual `+0x6C`, the routine reaches the
 chant object and calls `0x0080BCD0` with that value (`0x00845C0A..0x00845C3C`).
+The write needs a nonnull `+0x10` object and nonnull results of both virtuals.
 Only one such write happens per bucket pass, and the pending entry that
-supplied it is not activated by that arm. The `CharaActionQue` method behind
+supplied it is not activated by that arm. The write repeats on every tick while
+both entries stay in those states. The `CharaActionQue` method behind
 `+0x30` is `0x00843E20`. It returns the dword at `+0x08` of the object that
 visual virtual `+0x4C` returns. That object is the staged record copy, and
 `+0x08` is its [route flag](../net/combat-result-element.md#staging). The
@@ -314,10 +327,111 @@ CharaActionQue entry passes. A second `0x6F` result for a running cast therefore
 INFERRED. The join is per bucket, and a `0x6F` cast selector classifies as
 [staged type 8](action-queue.md#staged-type-and-packed-selector-domains). The
 combat result builders `0x0058C7D0` and `0x0058C880` pass fallback type 6 to
-`0x00585800`. A spell result that keeps that fallback would not reach a held
-cast begin through this arm. Monster weaponskill banks release the chant by
-their own cancel clips, and the player route is UNPROVED
-([battle result visibility](battle-result-visibility.md#cast-start-completion-and-interrupt)).
+`0x00585800`. A spell result that keeps that fallback does not itself share a
+bucket with a held cast. Its scheduler adds the entry that does, as the next
+section shows. Monster weaponskill banks release the chant by their own cancel
+clips ([battle result visibility](battle-result-visibility.md#monster-completion)).
+
+### Completion release
+
+STATIC. The enter of a RaptureActionSelectClip reaches `0x00665AE0` with the
+name at `D+0x10` (`0x00820F5A`, `0x006660F5`). After the `cft0` and `cft1`
+compares, that routine searches the name for `mag_r` (`0x00FC0338`), then `mag_l`
+(`0x00FC0340`). On a match it converts the text after the first five characters
+to an integer N and calls `0x0065AE70` on the clip actor with `(0, 0, N)` for
+`mag_r` or `(1, 0, N)` for `mag_l` (`0x00665C78..0x00665CA1`,
+`0x00665D3B..0x00665D5E`).
+
+STATIC. `0x0065AE70` (`0x0065AE70..0x0065AF07`) builds a zeroed staged record on
+the stack. Its first argument picks the hand, its second is the selector low lane
+and its third is the route flag at record `+0x08`.
+
+| First argument | Class | Selector high byte |
+| --- | ---: | --- |
+| 1 | 9 | `0x70` |
+| any other value | 8 | `0x6F` |
+
+The source is the actor's own ID and the serial at `+0x00` stays 0. The record
+goes through `0x00846080` and `0x00845E80` into the controller at actor
+`+0x2858`. No packet or element ring is involved. `0x00845E80` can
+[refuse it](chara-scheduler-release.md#refused-insert): when `0x0065DF20` is true,
+or when `0x0065DF30(1)` is true, because `0x008440A0` exempts only `0x7F`
+selectors of lanes 100 to 199.
+
+STATIC. The new entry stays in state 0, because the name lookup runs only at its
+own start (slot 2, `0x00843DB0`). Behind a running cast entry of the same bucket
+it is the pending entry of the queue join, so the join writes N into the chant
+object of the held cast. Buckets 8 and 9 have a
+[limit of 2](chara-scheduler-release.md#limits-and-tick-order), so the pair does
+not trip the limit pass. Once the released cast entry is gone, the remaining
+entry starts and looks up the placeholder name `*` of lane 0. If that lookup
+fails, slot 3 (`0x00844150`) moves the entry to state 2 on the next tick, which
+ends it.
+
+STATIC. The other caller of `0x0065AE70` with a route found is `0x0065C370`. The
+[death updater](locomotion-selection.md#ko-pose-request) calls it at `0x007BAF17`
+with -1, which inserts value 2 on both lanes. That arm first ends lanes 6, 8 and
+9 and, unless actor `+0xE0` is `0x7FFFFFFF`, returns until lanes 8 and 9 are
+empty, so this insert does not normally meet a held cast. The wrapper
+`0x0065EFA0` also calls `0x0065AE70` (`0x0065EFCA`) and has no reference.
+
+MEASURED. All 720 files of `client/chara/pc/*/act/*/mgc/base/*` hold a
+RaptureActionSelectClip at frame 0:
+
+| Bank numbers | Clip name | Files |
+| --- | --- | ---: |
+| 0001, 0002 | `mag_r1` | 198 |
+| 0003 | `mag_r3` | 99 |
+| 0004, 0005 | `mag_r4` | 189 |
+| 0021, 0022 | `mag_l1` | 90 |
+| 0023 | `mag_l3` | 45 |
+| 0024, 0025 | `mag_l4` | 90 |
+| 1001 | `mag_gm` | 9 |
+
+The c001 `emp_emp` banks 0003 (SHA-256
+`5b17075e70182033c62ca7fa146c01c6fd659e2d396d1b970f856279e757b865`) and 0004
+(`90ef2fa0c0b1009b4ddc314a2ca266602e721f387be89a11c83baf259d3ca317`) hold the
+clip in `main` beside the clips that the
+[0001 bank](#selected-magic-completion-schedulers) has, at the same frames.
+
+MEASURED. The same class in the other completion banks:
+
+| Files | Result |
+| --- | --- |
+| `client/vfx/wsc` (137) | 85 name `mag_r1`, 52 name `Empty` |
+| `client/chara/pc/*/act/*/wsc/base/*` (585) | none holds the class |
+| `client/vfx/itm` (63) | 59 hold it, all named `Empty` |
+| `client/vfx/abl` (178) | 176 hold none, 2 name `Empty` |
+
+In `client/vfx/wsc/0001` (SHA-256
+`76f74e50b94d5975a3fa43dc33486de3dd857591cdc241134dabd14fe218a289`) the clip is
+at frame 0 of the scheduler that starts `sht00` at 0 and `ws_main` at 30.
+
+### Release timing
+
+INFERRED. These frames count on the cast scheduler clock from its resume at frame
+12:
+
+| Offset | Event |
+| ---: | --- |
+| +2 | The chant sound and glow end |
+| +8 | The IfClip takes its branch |
+| +25 | With value 1, the `shoot_` scheduler starts |
+
+Values 3 and 4 end the sound and glow and start no `shoot_` scheduler, under the
+[track reading](#chant-wait-clips-and-the-branch) above. The value is written by
+the first controller tick whose bucket 8 or 9 pass sees the new entry, which
+follows frame 0 of the completion `main`. When the completion comes before the
+cast scheduler reaches frame 12, the value is already set and the wait clears on
+arrival.
+
+STATIC. A cast entry that is never released is ended by the lane watchdog of
+`0x00845430`. Controller counter `+0x230` rises by 1 per tick. A check on every
+16th tick resets it when lanes 8 and 9 are both empty, and a value above 900 ends
+both lanes (`0x00845CFC..0x00845D50`). The counter can already be up to 15 when
+the cast enters. The length of a tick in seconds was not established.
+[Battle result visibility](battle-result-visibility.md#what-ends-a-queued-result-or-cast-entry)
+lists the other triggers that end these lanes.
 
 ### Installed cancel entries
 
@@ -377,7 +491,80 @@ bank. `emp_emp` holds MTB entries `cbbm_abl_3_can` and `cbbm_abls_1` but no
 `cas01`. `clw_clw` and `stf_emp` hold neither `cbbm_abl_3_can` nor
 `cbbm_abls_1`. The `swd_emp` bank has `cas01` and no `cbbm_abls_1` entry.
 The `emp_emp`, `clw_clw`, `stf_emp` and `swd_emp` banks each hold an MTB entry
-`cbbm_abl_2lp`. No `cas` or `sht_can` scheduler of these four banks names it.
+`cbbm_abl_2lp`. No `cas` or `sht_can` scheduler of these four banks names it. The
+[cast loop pose](#cast-loop-pose) selects it by another route.
+
+## Cast loop pose
+
+STATIC. No scheduler clip requests the loop pose. `0x007B95D0` takes it from the
+chant nibbles of the `0x0144` packed word and installs it in place of the idle
+names `cbnm_id0` and `cbbm_id0`. The
+[chant motion consumer](battle-npc-body-parts.md#battle-npc-byte-1-0xf0-model-supplied-chant-motion)
+owns the lookup, the guard priority and the change test. When both chant nibbles
+and both guard bits are zero, the arm at `0x007B96F2` clears both replacements
+through `0x007B49A0` and calls the same refresh `0x007A4130(0)`. The refresh does
+nothing while the posture phase is 1 to 13 or the state machine is outside its
+idle sub-states. The new name then waits for the next idle selection. A second
+call site, `0x007BB901` in `0x007BB880`, passes the cached word again.
+
+MEASURED. All 101 pc files `act/<set>/bid/base/0001` hold one identical block of a
+4-byte header and 30 names of 16 bytes. In c001 `emp_emp` the block is at file
+offset `0x3AA40` and the names start at `0x3AA44`.
+
+| Hand | Chant value | Name |
+| ---: | --- | --- |
+| 1 | 1 | `cbbm_wslp_2lp` |
+| 1 | 2 to 15 | `cbbm_abl_2lp` |
+| 2 | 1 to 15 | `cbbm_abls_2lp` |
+
+INFERRED. This block is the `cibc` payload that the client queries. It has the
+layout of the monster `cibc` tables, but its RES type was not joined. It also fits
+the [installed CIBT records](../resource/motion-resource-request.md#installed-cibt-records)
+that blend `cbbm_abl_3` and `cbbm_abl_3_can` from `cbbm_abl_2lp`.
+
+STATIC. After an actor's first `0x0144`, the packed word waits in the state ring
+until a [drain](part-break-state-drain.md#the-three-drains) with an equal or
+higher serial applies it. Another actor's later result that lists the caster as a
+target can also apply it. MEASURED. The kick clip, one of those drains, is at
+frame 30 of `main` in 711 of the 720 pc `mgc/base` banks and at frame 0 in the
+nine 1001 files. No `client/vfx/wsc` or pc `wsc/base` file holds one, so a weaponskill
+completion drains by another route.
+
+MEASURED. `xivl-captures:studies/cast-result-state-order/derived/events.csv` and
+`xivl-captures:studies/battle-result-backfit/derived/battle-result-rows.csv` hold
+two cast sequences of one source actor and command 27346. In each, a `0x0144` to
+the caster is the subevent directly before the result:
+
+| Frame | Byte `+0x01` | Result selector |
+| ---: | --- | --- |
+| 815 | `0x60` | `0x6F000003` |
+| 822 | 0 | `0x01001065` |
+| 3291 | `0x60` | `0x6F000003` |
+| 3297 | 0 | `0x7F000002` |
+
+INFERRED. `0x60` is hand 1 chant 6, so `cbbm_abl_2lp`. The study assigns no chant
+meaning to the byte, and two sequences do not show that every cast is sent this
+way.
+
+INFERRED. For a spell sent that way, when no earlier record drains the caster:
+
+| Step | Motion | Idle beneath |
+| --- | --- | --- |
+| Cast start | `cas00` plays `cbbm_abl_1` | Becomes `cbbm_abl_2lp` at frame 5 and shows when the start motion ends |
+| Completion | `sht00` plays `cbbm_abl_3` from frame 0 | Returns to normal at frame 30 of `main` |
+| Interrupt | `sht_can0` plays from frame 0 | Returns to normal at frame 20 of `cast_stop_1` |
+
+After a weaponskill completion the idle returns at the damage drain, or when the
+queue entry is stopped or destroyed, at a frame that is not established. The rule
+is the same for every actor and does not read the cast gauge.
+
+INFERRED. Movement by itself ends neither the loop nor the chant. No movement
+routine is among the direct callers that end lanes 8 and 9, and indirect callers
+were not searched. The loop is an idle replacement, so a moving actor would show
+its gait and then the loop again when it stands, until a `0x0144` clears the
+nibble. The watchdog and the other lane
+triggers do not clear the nibble either. No native time bound for the pose was
+found.
 
 ## m011 reaction bank
 
@@ -401,8 +588,21 @@ schedulers that these schedulers start.
 
 - The body of queue virtual `+0x1C`, and which bank answers a cast scheduler
   name at run time.
-- What requests the `2lp` loop motions, what releases a player chant on a
-  completed cast and what ends a cast pose.
+- What keeps `shoot_gen_1` from starting after `cast_stop_1`. `0x007CE870`
+  destroys the named holder right after its write, and that destructor was not
+  followed.
+- The controller tick of the join write relative to frame 0 of the completion
+  `main`. The order of the scheduler update and the controller tick within one
+  frame was not traced.
+- Whether the lane 0 lookup of the remaining client-made entry finds a scheduler.
+- Which actor shows the `shoot_` ActionClip.
+- What releases a cast whose completion bank names `Empty` or holds no select
+  clip. This covers the installed item banks, all `client/vfx/abl` banks and 52
+  `client/vfx/wsc` banks. No `cast_itm` string was found in the resident bank.
+- Whether the client loads the pc name block as its `cibc` resource.
+- The meaning of the chant values beyond the names they select.
+- The unit of the argument 10 that `0x007A4130` passes to the idle state machine,
+  and the blend used when the idle replacement is installed or cleared.
 - The routines `0x00798720` and `0x00798780`.
 
 ## Reproduction
@@ -418,7 +618,15 @@ ghidra disasm 0x00822BF0 -n 40
 ghidra disasm 0x007CE870 -n 55
 ghidra disasm 0x00845430 -n 700
 ghidra x-ref to 0x0080BCD0
+ghidra disasm 0x00665AE0 -n 220
+ghidra disasm 0x0065AE70 -n 40
+ghidra disasm 0x0065C370 -n 20
+ghidra disasm 0x007B95D0 -n 180
+ghidra disasm 0x007A4130 -n 45
 ```
+
+The x-ref list omits the tail jump at `0x00843F36`. Scan `.text` for rel32 calls
+and jumps to find it.
 
 Read the three dwords at `0x012C44D4` and `0x012C4530`, the 20 string
 pointers of each array, the eleven records at `0x00FE4498` and the cell
