@@ -211,12 +211,15 @@ character controller C from CharaActor slot 76 (`+0x130`, which returns actor
 `+0x18`). It passes one byte of M to `0x0061ea10`, which writes it to bit 1 of
 `C+0x58` and calls `0x007d81e0` when that bit changed. The byte is `M+0x4c4`
 when actor+0x2B74 bit 1 is set or `u32(u32(actor+0x2B5C)+0x54)` is not 3, and
-`M+0x4c5` otherwise (`0x0061d500`, `0x0061d520`). The constructor of M sets
+`M+0x4c5` otherwise (`0x0061d500`, `0x0061d520`). The value 3 is the
+[bgobj category](../actor/appearance-path-decoder.md). The constructor of M sets
 both bytes to 1 (`0x0061934a`, `0x00619351`). Setters `0x00614490` and
 `0x0061b3d0` change them.
 
 The [controller installation](chara-engine-samplers-and-light-inputs.md#conditional-character-controller-installation-v-unless-marked)
 describes what bit 1 (mask 2) of `C+0x58` does to the model's light source.
+The two groups and the clip that switches them are under
+[Cut overrides](chara-engine-samplers-and-light-inputs.md#cut-overrides).
 The clip has no restore.
 
 OBSERVED: all 32 records are 0x18 bytes with `+0x10..+0x13` zero,
@@ -309,5 +312,4 @@ same name.
   listener block is UNKNOWN. The listener constructs that block with the reset
   defaults (`0x00a09baa`, `0x00a5be80`). What restores it, or the renderer,
   after a cut is UNKNOWN.
-- The actor category that `u32(actor+0x2B5C)+0x54` = 3 names is UNKNOWN.
 - The base forms of ShadowClip for key bytes below 3 are not tabulated.

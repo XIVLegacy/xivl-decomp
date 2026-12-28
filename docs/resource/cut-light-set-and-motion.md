@@ -139,11 +139,20 @@ total budget:
   point lights use luma * intensity / pow(d, decay), and 0 beyond the radius
   plus the object's bounds radius.
 - Ambient lights skip the rank and add colour * intensity to the ambient sum.
+- A slot reached with the light budget already used is skipped whole, ambient
+  lights included (`0x00C31FE9`).
 - The candidates of a slot are sorted only when they would pass the remaining
   budget or the slot cap (`0x00C322C7..0x00C322E2`). The caps at `0x013092DC`
   are 1, 4, 2, 3, 3 and 1.
 - In that sort the smaller priority number comes first, and equal priorities
   put the larger signed rank first (`0x00C32332..0x00C32376`).
+
+INFERRED. Cut ambient light is not halved. It reaches a draw only through the
+[per-node block](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v),
+because the cut light resources
+[hold no mesh component](model-lightset-source.md#installed-census). That census
+counts all light resources in the tree, 978 in 80 files, where this page counts
+the pairs of the schedulers that use the clip. The two were not reconciled.
 
 ## Light byte +0xF9
 
@@ -158,7 +167,8 @@ node (`0x00C32046..0x00C3207C`, callback stored at `0x00619437`).
 | 2 | 1, and 3 for the category below | kinds `0x14`, `0x15`, 2 and 3, kind `0x11` when `0x0061D520` passes, and a node with no owner whose group name passes a test against `WTR` |
 
 The two kind `0x11` tests are opposites. The one for byte 2 needs bit 1 of
-actor `+0x2B74` clear and `u32(u32(actor+0x2B5C)+0x54)` equal to 3.
+actor `+0x2B74` clear and `u32(u32(actor+0x2B5C)+0x54)` equal to 3, the
+[bgobj category](../actor/appearance-path-decoder.md).
 
 STATIC. Kind `0x14` is the constructor argument of BgObjActor (`0x006234F0`)
 and MapLayoutActor (`0x0062D520`), and `0x15` of BgPlateActor (`0x006235D0`).
@@ -187,8 +197,8 @@ slot 5 when the DrawEnv virtual `+0x38` returns 1 (`0x00A82220..0x00A82236`).
 ## Open conditions
 
 - What fills slot 4.
-- The names of owner kinds 2 and 3 and of character category 3, and the exact
-  comparison of the `WTR` test (`0x007C4D30`).
+- The names of owner kinds 2 and 3, and the exact comparison of the `WTR` test
+  (`0x007C4D30`).
 - What reads the renderer count `+0x950D8`, which the same clip lowers.
 - Whether the motion is sampled in the frame the clip starts.
 - How the two environments of one draw combine when both are given

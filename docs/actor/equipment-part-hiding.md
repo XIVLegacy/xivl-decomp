@@ -244,11 +244,13 @@ only when step 7.1 clears `sleeve`.
 MEASURED. In the file set below, `b_hir_ke_` names occur only in `hir_mdl`
 files. All fourteen occur. No file in the set contains `b_top_sode`.
 
-## Cibb bytes `+0x15` and `+0x16`
+## Cibb bytes `+0x15` to `+0x17`
 
-STATIC. The readers `0x00850E10` and `0x00850E40` return byte `+0x15` and byte
-`+0x16` of the `cibb` record. Both return 0 without a record or when bit 7 of
-byte `+3` is clear. Each has one direct caller.
+STATIC. The readers `0x00850E10`, `0x00850E40` and `0x00850E70` return bytes
+`+0x15`, `+0x16` and `+0x17` of the `cibb` record. All return 0 without a record
+or when bit 7 of byte `+3` is clear. The client
+[sets that bit at load](cibb-pointer-and-record-flag.md#record-lookup-and-flag-write).
+Each reader has one direct caller.
 
 - `+0x15` gates the gear rules above.
 - `+0x16` is read at `0x00664B81` in the actor setup. Its bit 0 becomes bit 21
@@ -257,16 +259,23 @@ byte `+3` is clear. Each has one direct caller.
   [look-at target resolver](chara-look-at-consumers.md). There it admits a
   lookup of node `EID_LOOK_AT1` on the target actor (`0x00853892..0x008538A6`).
   No effect on equipment was found.
+- `+0x17` is read at `0x00664BB1` in the actor setup. A nonzero value gives the
+  actor the
+  [plain weather light and fog copies](../resource/chara-engine-samplers-and-light-inputs.md#which-actors-take-the-plain-copies).
 
 MEASURED. All 316 files of the form `client/chara/<kind>/<model>/skl/0001` were
 read. They hold 315 `cibb` records:
 
-| Kind | Records | `+0x15` nonzero | `+0x16` nonzero |
-|---|---:|---|---|
-| `pc` | 16 | 10, value 1, models `c001` to `c010` | 0 |
-| `mon` | 96 | 1, value 1 | 11, value 1 |
-| `wep` | 111 | 0 | 0 |
-| `bgobj` | 92 | 0 | 0 |
+| Kind | Records | `+0x15` nonzero | `+0x16` nonzero | `+0x17` nonzero |
+|---|---:|---|---|---|
+| `pc` | 16 | 10, value 1, models `c001` to `c010` | 0 | 0 |
+| `mon` | 96 | 1, value 1 | 11, value 1 | 0 |
+| `wep` | 111 | 0 | 0 | 0 |
+| `bgobj` | 92 | 0 | 0 | 92, value 1 |
+
+The file without a record is that of `bgobj` model `b001`. The `skl/0000` files
+hold 19 more records with the same split of `+0x17`: 1 in all 3 `bgobj` records,
+0 in 10 `pc` and 6 `mon` records.
 
 The one `mon` model with `+0x15` nonzero is `m917`. The six `pc` models with 0
 are `c021` to `c025` and `c999`. With these records the gate skips the gear
@@ -375,7 +384,7 @@ STATIC. Two readers cut the same face word lane to different widths.
 Verify the executable hash. Disassemble `0x006BB080..0x006BDAD1`,
 `0x006B6B90..0x006B6C22`, `0x006306A0..0x006306CB`, `0x00630660..0x00630699`,
 `0x006BE5E0`, `0x0062E370`, `0x00C3AE20`, `0x00C3B180`, `0x00C3B630`,
-`0x00AC93A0`, `0x00AC95D0`, `0x00850E10..0x00850E64` and
-`0x00664B77..0x00664B9B`. Read the pointer tables at `0x012BF374..0x012BF40B`
+`0x00AC93A0`, `0x00AC95D0`, `0x00850E10..0x00850E94` and
+`0x00664B77..0x00664BC8`. Read the pointer tables at `0x012BF374..0x012BF40B`
 and the dwords at `0x00FD3FD0`. For the data, unpack the block at the offset
 above with its width table and run the steps in order.

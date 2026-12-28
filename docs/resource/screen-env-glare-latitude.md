@@ -677,29 +677,27 @@ inputs, not observed pixels. LatitudeMin is 0.0153 and LatitudeMax 0.5000, so
 | sub, per channel | 0.0006 | 0.188 |
 | ambient | (0.044, 0.095, 0.092) | same |
 
-INFERRED, for a surface that faces the main light with a full ramp value, half
-the ambient, `modulateColor` and `glareLdrScale` at 1.0, the 0.75 scale divided
+INFERRED, for a surface that faces the main light with a full ramp value, the
+[unscaled ambient](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v),
+`modulateColor` and `glareLdrScale` at 1.0, the 0.75 scale divided
 back out and no other term:
 
 | Result | Base | Character copy |
 |---|---|---|
-| Toned value of a white albedo, before the 8-bit clamp | (3.13, 3.00, 3.39) | (1.26, 1.24, 1.39) |
-| Lowest albedo that reaches 250 of 255 | (0.320, 0.334, 0.296) | (0.784, 0.796, 0.710) |
-
-With the ambient unscaled, the blue threshold of the character copy is about
-0.67.
+| Toned value of a white albedo, before the 8-bit clamp | (3.17, 3.10, 3.48) | (1.30, 1.34, 1.49) |
+| Lowest albedo that reaches 250 of 255 | (0.316, 0.323, 0.288) | (0.757, 0.739, 0.666) |
 
 MEASURED. The third 128 by 256 DXT1 image of
 `client/chara/pc/c001/kao/f001/fac_tex2/0000` has mean rgb
-(0.604, 0.500, 0.438) and a largest blue of 144 of 255. 88.3 percent of its
+(0.604, 0.500, 0.438) and a largest blue of 144 of 255. 88.8 percent of its
 texels pass all three base thresholds and none pass the character thresholds.
-The same image of `f002`, `f005`, `f007` and `f008` gives 88.4, 84.7, 86.5 and
-89.6 percent against 0.0. These are shares of texels, not of screen pixels.
+The same image of `f002`, `f005`, `f007` and `f008` gives 88.9, 85.1, 87.2 and
+90.8 percent against 0.0. These are shares of texels, not of screen pixels.
 INFERRED by order: this image is the face colour map `c001f001f_fac_d`, the
 third texture name in the file.
 
 INFERRED. With the character copy the brightest blue texel of `f001` reaches
-about 0.77 from the main and halved ambient terms. The sub light, cube, specular
+about 0.83 from the main and ambient terms. The sub light, cube, specular
 and point light terms and a colour factor above 1 add to that, so some pixels
 can still reach white.
 

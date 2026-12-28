@@ -202,6 +202,11 @@ identifies t as a serialized version nor the masked dword as an allocation
 size. It leaves EAX=P on the nonnull-R0 paths and ends with `ret 4` at
 `0x00850C5F`; B is not read in this extent.
 
+MEASURED. The bit is clear in every installed file. Bytes `+1` to `+3` are zero
+in all 334 `cibb` records of the `skl` files under
+`client/chara/{pc,mon,wep,bgobj}`. Each record is `0x44` bytes with byte 0 = 0
+or `0x54` bytes with byte 0 = 1, so each has the length its test asks for.
+
 ## Conditional cleanup and unresolved bindings
 
 At `0x008524C0`, the selected slot-0 extent tests bit 0 of the entry stack

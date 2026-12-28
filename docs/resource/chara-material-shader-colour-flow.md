@@ -134,8 +134,8 @@ by record flag bit and slot byte, not by name (V, same page).
 * Findings specific to this page: `latitudeParam` takes the form
   `(1.0, 0.0, ...)` when `0x00C47F80` returns true and the scale `x` is above 1.
   `ambientLightColor` is built from list lights whose type word (`+0xDC`) is 4
-  (ambient), colour times intensity (I: averaged and scaled by the float `0.5`
-  at `0x00F62F60`).
+  (ambient), colour times intensity. INFERRED: no installed model reaches the
+  averaging and 0.5 scale of that routine.
 * `VertexLightShaderDriver` vftable `0x010D3BB0`, slots `0x00C20EA0`,
   `0x00C22A90`. Shadow constants come from `ShadowMapShaderDriver`
   (init `0x00C675E0`, see [model-pixel-shadow.md](../model-pixel-shadow.md)).

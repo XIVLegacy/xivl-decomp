@@ -181,11 +181,19 @@ at C+0x308 (up to its count byte at `+0x150`, enable bytes at `+0x148+i`):
 - The list is then sorted by `+0xF4`, larger first, but only the entries
   appended by pass 2 (the sort starts at the pass 1 count). LightSet order is
   therefore stable.
-- Ambient result: when N > 0 it is (first 16 bytes of the C+0x308 block +
-  running sum / N) * 0.5 (`0x00F62F60`). When N is 0 it is the block's 16 bytes
-  unchanged. Those 16 bytes are the per-node block at node `+0x134`, seeded
-  to (0, 0, 0, 1.0) and summed with the node's type 4 lights, see
+- Ambient result: the first 16 bytes of the C+0x308 block, unchanged, unless
+  pass 1 met a type 4 light. Only then is it (those bytes + running sum / N) *
+  0.5 (`0x00F62F60`). The test is a flag byte set in pass 1 (`0x00C234FF`) and
+  read at `0x00C236CF`. Pass 2 raises N and does not set it. Those 16 bytes are
+  the per-node block at node `+0x134`, seeded to (0, 0, 0, 1.0) and summed with
+  the node's type 4 lights, see
   [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v).
+- INFERRED: no installed character or zone model reaches the averaging step,
+  because their LightSet lists are
+  [empty](model-lightset-source.md#installed-census). Zone geometry takes its
+  ambient at 1.0 whichever DrawEnv or light container its node holds.
+- `VertexLightShaderDriver` `0x00C22A90` copies the same 16 bytes to its ambient
+  constant unscaled (`0x00C22CD1..0x00C22D08`).
 - `0x00C222A0` walks the list in order. Type 1 lights take DirLight slot 0,
   then slot 1 and on up to slot 3 where the shader declares the handles, each
   as colour*intensity on all four lanes (`0x00C20B80`), w zeroed, times 1.0
@@ -637,6 +645,8 @@ INFERRED: those clips fade from the last key toward the key 0 cube until frame
 
 ## Unknown
 
+- Which DrawEnv and light container a zone geometry node holds at `+0xF4` and
+  `+0xF0`, and so which ambient it receives.
 - The sampler sRGB state during the cube fade.
 - Whether the DrawEnvs of layouts other than `0x29B0000F` and `0x615A0010`
   reference the cube that their clip targets. One that does not keeps its

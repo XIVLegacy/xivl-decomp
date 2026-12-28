@@ -266,6 +266,29 @@ establishes accepted VertexLight, which is a separate driver. Actual material/
 candidate/driver dispatch, current table/context and lifetime joins remain
 conditions. No GPU submission or visible light contribution is established.
 
+### Installed census
+
+MEASURED. No installed model supplies a LightSet to this list. The scan covered
+every file of each tree.
+
+| Tree | Files with a `WRB` and one `LTCD` | Lights and LightSets in them | `MINS` lists | Entries in them |
+|---|---:|---:|---:|---:|
+| `client/chara` | 9,643 | 0 | 6,616 | 0 |
+| `data` | 9,969 | 0 | 11,539 | 0 |
+
+`client/vfx`, `client/script` and `client/sqwt` hold no `WRB`, `LTCD` or `MINS`.
+In `client/cut`, 978 `LTCD` blocks in 80 files do hold lights. Each is followed
+by an empty `MICT`, and the tree has no `MINS`, so they supply no mesh component.
+The [cut light page](cut-light-set-and-motion.md) owns those resources.
+
+STATIC. The one append found is `0x00C501CC`, fed by the `MINS` byte list and
+skipped at count 0 (`0x00C50184..0x00C501D9`). The search covered direct calls,
+direct jumps and the function's address in the file. An append through a
+computed address would not show.
+
+INFERRED. The component LightSet list is empty for every draw of an installed
+`client/chara` or `data` model.
+
 ## Selected VertexLight source
 
 For the published body profile's zero lightCount/light0bit0 handles,
