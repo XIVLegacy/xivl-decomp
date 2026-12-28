@@ -286,7 +286,8 @@ the object of that row. There is no blend. Exit and end jump to the base methods
 (`0x00DF9130`, `0x00DF9140`). The saved wind object is copied back in the
 destructor (`0x00DF83B0..0x00DF83FB`), so the wind stays changed until the clip
 object is destroyed. The key `LayWindParamClip` occurs in no installed layout
-([layout clip page](layout-scheduler-clips.md)).
+([layout clip page](layout-scheduler-clips.md)). The installed wind presets and
+their effect on models are on the [wind sway page](wind-sway.md#curve-files).
 
 ## Sound clips
 

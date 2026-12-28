@@ -278,10 +278,11 @@ byte +`0x3A` is zero. With the zero argument it otherwise copies the four
 floats to object +0, +`0x10` and +`0x20`, stores zero floats at +`0x30` and
 +`0x34`, clears bytes +`0x38` and +`0x39` and sets byte +`0x3B`. The same
 global object receives the fade of the
-[plane fade scene record](plane-fade-scene-record.md#controller-update).
-INFERRED: the four floats are a red, green, blue and alpha screen fade colour
-that is applied without a transition time. The actor ordinal has no effect on
-this route.
+[plane fade scene record](plane-fade-scene-record.md#fade-object), which owns the
+fields, the enable byte +`0x3A` and the draw. The four floats are the colour of
+a full target quad, applied without a transition time, and the fourth is its
+alpha. INFERRED: the first three are red, green and blue in that order. The
+actor ordinal has no effect on this route.
 
 ## PushPopClip
 
@@ -528,9 +529,8 @@ actor ordinal is updating.
   formats as a string.
 - The actor virtuals +`0xAC` and +`0xA8` that PushPopClip saves and restores
   through character listener slots 7 and 8.
-- The reader of the four floats that `0x00A59960` stores, and so their
-  channel order, the meaning of object byte +`0x3A` at global `0x01365560`,
-  and the format of the `fcr` curve resource.
+- The order of red, green and blue in the first three floats that
+  `0x00A59960` stores, and the format of the `fcr` curve resource.
 - The role of the embedded object at ScheduleActor +`0x70` and of
   `0x00A1BF60`, and the identity of the elements that the start routine
   passes to `0x00A1BC60`.

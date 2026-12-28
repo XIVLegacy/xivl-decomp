@@ -175,8 +175,11 @@ The same position native also
 
 No main state for a lying or sleeping pose was identified: the
 [idle kind table](idle-bank-selection.md#writers) has none that loads one. The
-[lying pose at a login](inn-login-pose.md) is a scheduler motion. The
-pose of the Sleep status was not traced.
+[lying pose at a login](inn-login-pose.md) is a scheduler motion.
+
+STATIC. The Sleep status uses neither. It replaces the standing idle with
+`cbnm_wekid_2lp` or `cbbm_wekid_2lp` and requests the face `cfxf_die`
+([status pose and face](status-pose-and-face.md)).
 
 ## Weapon draw and sheathe
 

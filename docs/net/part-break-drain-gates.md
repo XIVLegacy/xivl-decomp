@@ -1,8 +1,10 @@
 # Part breakage drain gates
 
 A `0x0144` that arrives after an actor's first publication is queued on the
-actor and is not applied until a drain reaches its serial. This page records the
-gates of every drain route, the two action bits of the per-frame route, the
+actor and is not applied until a drain reaches its serial or the
+[delay drain](../actor/part-break-state-drain.md#the-delay-drain) empties the
+queue. This page records the gates of every record drain route, the two action
+bits of the per-frame route, the
 part reaction that a result row can request, and what a server sends so that a
 part visibly breaks.
 
@@ -26,9 +28,10 @@ INFERRED is a stated join. UNKNOWN is not traced. No client ran.
 
 ## Route summary
 
-Every route ends in `0x007BF2E0(component, serial, flag)` on the component at
+Every record drain ends in `0x007BF2E0(component, serial, flag)` on the component at
 actor `+0x1110`. The serial is the first dword of a combat result record. The
-flag has no effect on a type 2 entry, which carries the breakage byte.
+flag has no effect on a type 2 entry, which carries the breakage byte. The delay
+drain `0x007BF4D0` takes no serial and needs no result record.
 
 | Route | Entry to the drain | Actors drained |
 | --- | --- | --- |
@@ -320,7 +323,8 @@ applies the word again through `0x007BB740` (`0x007BB8CB..0x007BB8D3`). It then
 zeroes the lane mask `+0x60` and runs `0x007A8970` once more
 (`0x007BB8E7..0x007BB8F3`). So an applied word survives a model load, and
 activation retries a presentation that a missing resource skipped. A word that
-is still queued is not affected.
+is still queued is applied later in the same activation, by the delay drain
+(`0x00664D2F`).
 
 No text, status icon or popup call was traced on the type 2 path. The callees
 of `0x007A5380` and of the `+0xB39` dispatch were not followed for that.
@@ -333,7 +337,9 @@ executed.
 1. Send `0x0144` for the monster with breakage bit `0x80 >> (part - 1)` set for
    part 2 to 8, keeping the other fields of the word and the mode byte. If this
    is the actor's first publication it applies at once and no drain is needed.
-2. Otherwise send a result (`0x0139` to `0x013C`) after it that names the
+2. Otherwise the word applies when the delay ends, a nominal 10 s after the last
+   publication that armed it. To apply it earlier, send a result (`0x0139` to
+   `0x013C`) after it that names the
    monster either as the sub-event source or as a row target. Its class must be
    0 to 25, and see route 2 for a refused class 0 entry. A result sent before
    the `0x0144` has a lower serial and cannot drain it. Through routes 1 and 2
@@ -359,8 +365,8 @@ For recovery, clear the bit in step 1 and keep step 2. Value 2 in bits 19 and
 - The meaning of parameter `+0x0B`.
 - Whether retail sent the reaction fields for parts 2 to 8. No capture shows
   one.
-- Which of the three routes drained the captured `30112` breaks, and any
-  observed recovery.
+- Which of the three routes, or the delay drain, applied the captured `30112`
+  breaks, and any observed recovery.
 - Whether an activated monster can lack the resource at a drain. Nothing
   traced retries that before the next changed word or activation.
 

@@ -828,7 +828,8 @@ retained request `0x012DFA64` enters the software cursor's show test at
   `0x0091A977..0x0091A98B`. `0x0090F560` then requests whether the cursor
   Visibility byte at `+0x158` equals 2 (`0x0090F57D..0x0090F58B`). UI
   MouseEnter and MouseLeave handlers can also refresh the cursor through
-  that helper (`0x0092A7C8`, `0x0092A7F6`, `0x0092A857`).
+  that helper (`0x0092A7C8`, `0x0092A7F6`, `0x0092A857`), as
+  [cursor selection](../input/sqwt-pointer-cursor-selection.md) records.
 - The [camera drag](../actor/camera-input-chain.md#cursor-visibility-during-camera-drag)
   and [screenshot mode](../input/screenshot-capture-route.md) use `0x0090ED80`,
   which writes the retained byte and calls `0x0090EBC0`. Their admitted

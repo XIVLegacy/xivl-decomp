@@ -23,9 +23,10 @@ Owners of the neighboring facts:
 
 | Claim | Tier | Section |
 |---|---|---|
-| Every traced weather blend is `old + (new - old) * t`, with `t` the packet weather fraction, old the first queue record and new the last | STATIC | [Operands](#operands) |
+| Every traced weather blend of continuous values is `old + (new - old) * t`, with `t` the packet weather fraction, old the first queue record and new the last | STATIC | [Operands](#operands) |
 | Light colour, intensity, ScreenEnv floats and Shadow floats all use that fraction, not the 60 frame spatial fraction | STATIC | [Operands](#operands) |
 | Discrete DrawEnv and Shadow fields switch to the new value when `t` reaches 0.5 | STATIC | [Operands](#operands) |
+| Wind directions blend with `t`, while wind power curves switch when the wind clock wraps | STATIC | [Wind during a fade](#wind-during-a-fade) |
 | The ScreenEnv blend writes into the same-named object of the Sky layout, and that object replaces the queried one in the position holder | STATIC | [ScreenEnv override map](#screenenv-override-map) |
 | Without a same-named Sky object the holder keeps an unblended ScreenEnv of the oldest weather | INFERRED | [ScreenEnv override map](#screenenv-override-map) |
 | A load through the pending-region path with ID 0 queues the region's first nonzero type 0 weather ID, unless a type 0 child has ID 0 | STATIC for the path, INFERRED that login takes it | [Before the first packet](#before-the-first-packet) |
@@ -62,7 +63,8 @@ virtual predicate, `+0x9C` for the first group and `+0xB4` for the next.
 
 For discrete DrawEnv state, `0x008CB09E..0x008CB0CC` reads the enable byte of
 both operands and keeps the old one while the float `0.5` at `0x00F62F60` is
-greater than `t`. The Shadow bytes follow the same rule.
+greater than `t`. The Shadow bytes follow the same rule. The wind power curves
+do not, see [wind during a fade](#wind-during-a-fade).
 
 `0x007E5160` (`+0x42C`, destination `+0x2C`), `0x007E41D0` (`+0x410`),
 `0x007E5550` (`+0x414`) and `0x007E5C00` (`+0x420`) receive the same
@@ -72,6 +74,18 @@ other three was not read.
 
 After its own blends, `0x007E65A0` calls `0x007E6460`, which also runs the
 [spatial fade](../net/weather-transition-runtime.md#independent-spatial-fade).
+
+### Wind during a fade
+
+STATIC. `0x008CB080` passes the wind objects of the DrawEnvs to `0x008DF380`
+(`0x008CB228`). The wind base vector and each set direction blend as
+`old + (new - old) * t` through `0x007E9E40`.
+
+The power curves do not blend (`0x008DF210`). At `t` 0 the old curves play and
+at `t` 1 the new ones. In between, the destination takes the new curves on the
+update where its clock wraps, which is when the previous time is greater than
+the current one (`0x008DF2A6..0x008DF2C0`), and keeps them. The clock is on the
+[wind page](wind-sway.md#clock).
 
 ## ScreenEnv override map
 

@@ -183,6 +183,11 @@ STATIC. All eight direct callers and the values they pass:
 | Target cursor `0x005634D0` | Cursor child `+0x0C` | Null | Cursor child `+0xA0` |
 | Target cursor `0x00563B1F` | Argument, stored at `+0x0C` afterwards | Null | Cursor child `+0xA0` |
 
+INFERRED, for a peer that reaches its own window actor. These windows are drawn
+in the actor pass, so the
+[plane fade](../resource/plane-fade-scene-record.md#draw-position) covers them
+and desktop windows lie over them.
+
 The key is the first argument of the element constructor `0x0058B4E0`, which
 passes it to the ExpPopup constructor `0x00797460` at `0x0058B7A4`. The
 popup constructor stores it at `+0x04` (`0x007974B2`). The countdown

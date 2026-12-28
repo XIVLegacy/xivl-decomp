@@ -99,9 +99,10 @@ returns the stored node pointer and later getters read through it.
 | `+0x1C` | `0x00AB55F0` | Returned by slot 40. No caller was traced |
 | `+0x20`, `+0x24` | `0x00AB5600`, `0x00AB5610` | Returned by slots 42 and 44. Used only when the entry count is 0 |
 
-Entry dword 0 is a resource name. Slot 9, `0x00AB5D50`, requests it with type
-token `btm` (`0x00AB5E14..0x00AB5E2A`, token cell `0x010A2038`). Slots 41 and 43
-return entry dwords `+4` and `+8`.
+Entry dword 0 is a key into the layout's resource table, not a file name. Slot
+9, `0x00AB5D50`, requests it with type token `btm` (`0x00AB5E14..0x00AB5E2A`,
+token cell `0x010A2038`). Slots 41 and 43 return entry dwords `+4` and `+8`, the
+payload offset and byte size of an embedded copy of the same `SEDBmtb` file.
 
 `0x00AB58D0`, called by the resource setter `0x00AB5AA0` at `0x00AB5B44`, builds
 the wind draw object from these fields. The object comes from slot 6 of the
@@ -119,12 +120,19 @@ the wind draw object from these fields. The object comes from slot 6 of the
 The DrawEnv initializer looks up each wind reference and passes the DrawEnv
 object to wind slot 51, `0x0061FF20`, which stores it at interface `+0x60`
 (`0x00A822DD..0x00A82360`). A wind reference count above 1 takes a diagnostic
-branch at `0x00A822E8`.
+branch at `0x00A822E8`, and DrawEnv slot 29, `0x00A81A60`, asserts a count of at
+most 1. That method sets the wind base vector to the instance rotation applied
+to (0,0,1), times the instance scale (`0x00A817D0`).
 
 All 197 retail nodes hold the string `0` at `+0x1C`, null at `+0x20` and 0 at
-`+0x24`. The entry count is 4 on 171 nodes and 1 on 26. Entry dwords `+4` and
-`+8` are 0 in every entry. INFERRED: retail wind works only through the named
-resources.
+`+0x24`. The entry count is 4 on 171 nodes and 1 on 26. Every entry name has one
+`btm` row in the layout's resource table. In 45 nodes, 162 of the 710 entries
+also hold a nonzero `+4` and `+8`. Those embedded files are byte-identical to
+the named resources. Example: the first entry of the node in layout `0x03E70009`
+has offset 26064 and size 1067. The dwords are 0 in the other entries.
+
+[Wind sway](wind-sway.md) owns the curve files and what the wind does to a
+model.
 
 ### CubeMap
 
@@ -356,7 +364,7 @@ The effect controller is `AlphaOcclusionController` (vtable `0x01125950`). It
 submits two queries in `0x00D87740` (`0x00D8778A`, `0x00D877C9`), one with an
 `OcclusionBoundaryMatrixAABB` and one with an `OcclusionBoundaryLookAtAABB`. The
 two integers that [the effect alpha
-step](vfx-leaf-distance-ramps-and-cull.md#lerp-object) divides are the dwords at
+step](vfx-leaf-distance-ramps-and-cull.md#occlusion-alpha) divides are the dwords at
 `+4` of these two query handles. The numerator is the handle at controller
 `+0x08`, submitted with the matrix box at `+0x14`. The denominator is the handle
 at `+0x78`, submitted with the look-at box at `+0x84`. Layout occluders feed

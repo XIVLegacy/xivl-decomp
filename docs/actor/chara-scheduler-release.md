@@ -827,7 +827,9 @@ and the command 4 arm at `0x00663339`), `0x00846080`, `0x00845E80`,
 calls to `0x007A3EA0` and `0x007A3EE0` and for the state offsets `+0x5A9`,
 `+0x5AA`, `+0x5AC`, `+0xB39` and `+0xB3C`. The only KO predicate call reached is
 under `0x007BA190`, called from the command 67 arm (`0x006639B4`), which is not
-command 4. The state reads on the route are copies of actor byte `+0xB39` into
+command 4. The [other callers](status-pose-and-face.md#callers) of `0x007BA190`
+are the state ring drains, the posture commit, the death updater and
+activation. The state reads on the route are copies of actor byte `+0xB39` into
 the visual bundle (insert `0x00845F2B`, and `0x00845DA5` on the class 0 command
 3 route). Virtual, indirect and deeper callees are not covered.
 

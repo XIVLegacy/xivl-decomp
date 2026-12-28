@@ -292,7 +292,7 @@ Three writers open a window on `H+0x1E0` besides the reset, which clears it.
 |---|---:|---|
 | Target setter `0x007A76C0` | 30 | flat distance to a new target above 30.0 |
 | Posture commit `0x007BA850`, store at `0x007BACAA` | 150 (float `0x00FE816C`) | each commit of a selected main state on an actor with `C+0xE0` not `0x7FFFFFFF`, outside a cut, with `C+0x2B78` bit 0 clear |
-| `0x007A4550`, called at `0x007C2A77` | 90 (3.0 s times 30, `0x00FA7AD8` and `0x00FA7B18`) | a branch of the status controller update `0x007C2170` at `C+0x1110`. Its condition was not traced |
+| `0x007A4550`, called at `0x007C2A77` | 90 (3.0 s times 30, `0x00FA7AD8` and `0x00FA7B18`) | a branch of the [result drain](hit-damage-schedulers.md#result-drain-0x007c21b0) `0x007C21B0` at `C+0xFC0`. Its condition was not traced |
 
 The same commit routine sets the hold state and bit 4 of `H+4` for some states,
 see [hold](#deceleration).
@@ -370,9 +370,11 @@ The [state table](locomotion-selection.md#motion-state-tables) supplies
 `cbnm_01f_stp_ls` and `cbnm_02f_stp_ls`, respectively. Before lookup,
 `0x008AA100` calls `0x007B1960` on `C+0x590` at `0x008AA54D`.
 It copies the first alias hit from helper maps `+0x320` then `+0x32C`,
-or the original name after two misses. The level 0 arm leaves this
-lookup buffer empty. Actual Cibm resource selection, alias results and
-stop-row values remain OPEN. The [MTB clip lengths](locomotion-bank-census.md)
+or the original name after two misses. The
+[calls that fill the maps](status-pose-and-face.md#idle-replacement) pass only the
+idle names as keys, so neither stop name is replaced. The level 0 arm leaves this
+lookup buffer empty. Actual Cibm resource selection and stop-row values remain
+OPEN. The [MTB clip lengths](locomotion-bank-census.md)
 describe a separate input.
 
 ### Deceleration
@@ -469,7 +471,7 @@ Keep as AUTHORED or CALIBRATION:
 - The wall-clock length of a step (CALIBRATION; 1/30 s is INFERRED only) and
   the frame clock that supplies `dt`.
 - The numeric arrival radius is CALIBRATION until the selected Cibm stop rows
-  and aliases are known. The reset value is 0.0.
+  are known. The reset value is 0.0.
 - The stop profile. The common retail case INFERRED to land on the target on the
   next playback step. An eased stop is AUTHORED.
 - Level change ramps (30 steps, 10 steps, easing 0.5) are INFERRED branch
@@ -486,10 +488,10 @@ Keep as AUTHORED or CALIBRATION:
 
 - The tick base of the frame clock, which the
   [delta unit](chara-turn-chase.md#delta-unit) infers.
-- The installed Cibm resource selection and runtime aliases. The
+- The installed Cibm resource selection. The
   [timing page](locomotion-timing-and-turn-rate.md#installed-player-rows) holds
   the player stop rows.
 - The consumer of `C+0x46C`.
-- The condition on the `0x007A4550` call in `0x007C2170`.
+- The condition on the `0x007A4550` call in `0x007C21B0`.
 - The smoothing from `+0x588` to `+0x58C` and the reader of the `E+0xB0` copy.
 - No live retail session was observed.

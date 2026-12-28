@@ -167,6 +167,19 @@ IsHitTestVisible false at `0x0056A803` and SqwtDrawOrder 1.0 at
 owns that separate Visual property. A selected draw-order request does not
 prove that this Window is attached or topmost in a current Desktop.
 
+STATIC. Native code requests higher orders on other elements. The software mouse
+cursor and the `Sqwt::Input::AnchorElement` get
+[200.0](plane-fade-scene-record.md#draw-position) (`0x004DC35C..0x004DC374`).
+Order 1.1 (`0x00FEB19C`) is requested at `0x0086C941`, `0x0087A00A`,
+`0x0088D463` and `0x0088DB6E`, for the world selection help, patch dialog base,
+waiting window and boot dialog. Order 1.5 (`0x00FA2CB4`) is requested at `0x0054A55F` for the
+candidate list. This list is not complete, and orders set by scripts were not
+surveyed in full.
+
+INFERRED, for an attached form. It is drawn over the
+[plane fade](plane-fade-scene-record.md#draw-position) and over windows that
+keep the initial draw order 0, and under the software mouse cursor.
+
 ## Reproduction and visible boundary
 
 Verify the five installed file identities and decode the four SQEX documents
