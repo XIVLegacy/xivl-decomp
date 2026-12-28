@@ -26,8 +26,10 @@ Class names come from the
 [RTTI catalog](../../config/ffxivgame.rtti.json).
 
 STATIC marks a fact read from instructions or referenced data. INFERRED marks a
-reading of such facts. MEASURED marks a read of installed files. All results are
-static. No client was run and no output was heard.
+reading of such facts. MEASURED marks a read of installed files. Channel
+measurements use an offline ffmpeg decode of the first 20 s of each file, mapped
+back to stream order from the ffmpeg Vorbis layout. All results are static. No
+client was run and no output was heard.
 
 ## Update order
 
@@ -72,15 +74,42 @@ matrix at actor `+0x250` (`0x0061822E..0x00618261`) and hands the result to the
 listener (`0x006185B1..0x006185DB`). The working eye is `+0x310`, see
 [camera transform inputs](../actor/camera-transform-inputs.md).
 
-With no followed object the view matrix is used unchanged
-(`0x006182BF..0x006182CD`). Otherwise the context key at `+0x434` selects the
-rule.
+With no followed object the view matrix is used unchanged, so the listener is at
+the eye for every key (`0x006182BF..0x006182CD`). Otherwise the context key at
+`+0x434` is tested first, and only other keys reach the test of `+0x448` bit 0.
+That bit is the [cutscene takeover](../actor/camera-scripted-control.md#cutscene-takeover)
+bit. A first person key therefore keeps its offset while the bit is set.
 
 | Context key | Listener |
 |---|---|
 | 1, 3, 5, 7 | view matrix composed with a translation of (0, 0, `+0x42C`) (`0x006182D3..0x00618379`) |
 | any other, with bit 0 of `+0x448` clear | view rotation with a moved origin, below |
 | any other, with that bit set | view matrix unchanged (`0x0061837E..0x00618385`) |
+
+STATIC. Keys 1, 3, 5 and 7 are the
+[first person contexts](../actor/camera-input-chain.md#context-keys). `+0x42C` is a
+distance along the view Z axis. The `CameraElement` constructor stores -2.0, from
+`0x00FA5134`, at element `+0x13C` (`0x0056643F`). Element slot 6 sends it as camera
+command 6 (`0x00562663..0x00562684`), and the command stores it at `+0x42C`
+(`0x0061A863..0x0061A865`). The [view basis](../actor/camera-transform-inputs.md#view-basis-and-packed-matrix)
+has negative Z ahead, so on its ordinary branch the offset is straight behind the
+eye:
+
+```text
+listener = eye - 2.0 * normalize(target - eye)
+```
+
+- The eye is the working eye `+0x310`. The offset follows pitch and yaw, and the
+  orientation stays that of the camera.
+- This branch reads neither the scale `+0x430` nor the followed position
+  (`0x006182F1..0x00618379`).
+- The `CameraActor` constructor stores 0.0 (`0x0061B799`). Until the first
+  command 6 the listener is at the eye.
+- A key change takes effect at once, also while the eye still moves in a blend.
+
+INFERRED. The value stays -2.0 in normal play. The only other writer found for
+element `+0x13C` is the setter `0x0055C6E0`, which has no rel32 caller and no
+address dword.
 
 STATIC. The moved origin is `0x0061838B..0x006184DF`. P is the position that
 slot `+0x88` of the followed object returns, and d is the 3D distance from the
@@ -324,6 +353,20 @@ these factors (`0x00B83D00`, `0x010B32A0`, `0x010B32B8`). It does not normalize.
 | left | 0.89 | 0.11 | 0.58 | 0.385 | 0.92 | 0 |
 | right | 0.11 | 0.89 | 0.58 | 0.385 | 0 | 0.92 |
 
+INFERRED. These are the (left, right) factors of each channel of a voice with
+several channels, before gain and without parameter bit 4. The six-channel row
+depends on the default matrix, see [Voice channels](#voice-channels).
+
+| Voice | 0 | 1 | 2 | 3 | 4 | 5 | 6 and 7 |
+|---|---|---|---|---|---|---|---|
+| 4 channels | (0.89, 0.11) | (0.11, 0.89) | (0.92, 0) | (0, 0.92) | | | |
+| 6 channels, not kind 11 | (0.89, 0.11) | (0.11, 0.89) | (0.58, 0.58) | (0.385, 0.385) | (0.92, 0) | (0, 0.92) | |
+| 8 channels | (0.89, 0.11) | (0.11, 0.89) | (0.58, 0.58) | (0.385, 0.385) | (0.92, 0) | (0, 0.92) | (0, 0) |
+
+For a six-channel kind 11 voice, channels 0, 2 and 4 each have (0.89, 0.11) and
+channels 1, 3 and 5 each have (0.11, 0.89), times the
+[weight of their pair](sscf-sound-records.md#kind-11-mix-states).
+
 INFERRED. These (left, right) gains of a one-channel voice are computed from the
 constants above, before the volume and any rear attenuation.
 
@@ -346,13 +389,52 @@ STATIC. The channel count of the voice selects the use of the matrix.
 |---:|---|
 | 1 | the matrix above |
 | 2 | left channel at azimuth - 0.5 and right channel at azimuth + 0.5, 45 degrees to each side, each with the same spread and its own LFE 0.3. Parameter bit 1 is cleared first, so its case above does not apply (`0x00B88B0A..0x00B88C0C`) |
-| 4 | no angles or spread, channels go to FL, FR, RL and RR at 1.0 (`0x00B89176..0x00B89264`) |
-| 8 | no angles or spread, channels 0 to 5 go to outputs 0 to 5, and 6 and 7 to outputs 6 and 7 only with parameter bit 4 (`0x00B893CF`) |
+| 4 | no angles or spread, channels go to FL, FR, RL and RR at the voice volume `+0x14` (`0x00B89176..0x00B89264`) |
+| 8 | no angles or spread, channels 0 to 5 go to outputs 0 to 5 at the voice volume `+0x14`, and 6 and 7 to outputs 6 and 7 only with parameter bit 4 (`0x00B893CF`) |
 | 3, 5, 6, 7 | no matrix is set here |
 
 With parameter bit 4 a four-channel voice also sends 0.32 of each front channel
 and 0.48 of each rear channel to the height channel on its side (`0x010B4228`,
 `0x010B4220`).
+
+STATIC. The arms for four and eight channels read neither CenterFac nor parameter
+bits 0, 1 and 3, so the early cases above do not apply to them. Voice setup stores
+1.0 at `+0x14` (`0x00B87FE0..0x00B88017`). Voice creation can replace it from the
+track (`0x00B8AF2A..0x00B8AF3C`). Voice creation also submits the four-channel
+routing at 1.0 itself, before any pan call (`0x00B8B387..0x00B8B48C`).
+
+STATIC. No traced matrix call applies to a six-channel voice outside
+[kind 11](sscf-sound-records.md#kind-11-mix-states). The direct setter
+`0x00B887E0` is reached from the kind 11 routines and from voice creation, which
+uses it only for four channels and some two-channel voices. The voice format is
+16-bit PCM with a channel count and no speaker mask
+(`0x00B8838C..0x00B883C9`).
+
+INFERRED. A six-channel voice outside kind 11 therefore uses the default XAudio2
+matrix. By the public channel conventions that sends channels 0 to 5 to FL, FR,
+C, LFE, RL and RR at 1.0. The XAudio2 library was not read.
+
+INFERRED. Position pan does not apply to voices of four, six or eight channels.
+Distance attenuation does, because it uses the source voice volume and not the
+matrix (`0x00B884B0`). [Rear attenuation](#rear-attenuation) does not once the
+voice is live.
+
+MEASURED. The installed containers whose first stream has more than two channels
+all use codec 6. Values are in stream channel order, and medians where a row
+covers several files.
+
+| Channels | Files | Buses | Observation |
+|---:|---:|---|---|
+| 4 | 435 | 5 | channels 0/1 correlate at 0.10 and 2/3 at 0.15, every other pair at 0.01 or less |
+| 6 | 84 | 11 | channels 0/1 correlate at 0.72, channels 2 to 5 are silent or nearly silent |
+| 6 | 1, `data/8A/E2/00/00.DAT` | 2 | channels 2 and 3 are silent, channels 0, 1, 4 and 5 are loud |
+| 6 | 1, `data/07/FE/00/05.DAT`, kind 11 | 1 | pairs 0/1, 2/3 and 4/5 correlate at 0.31, 0.06 and 0.29, every cross pair is within 0.04 of zero |
+| 8 | 6 | 11 | channel 2 is nearly silent, channel 3 has the largest share of energy below 200 Hz, channels 6/7 are a quiet pair |
+
+INFERRED. The four-channel files fit a front pair and a rear pair. The
+eight-channel files fit FL, FR, C, LFE, RL and RR for channels 0 to 5. The bus 2
+file fits that order by its silent channels 2 and 3. The bus 11 six-channel files
+test only the front pair.
 
 ### Sound kinds and entry flags
 
@@ -360,7 +442,8 @@ STATIC. The [sound kind](sscf-sound-records.md#kind-and-runtime-class) and the
 entry flags change the call in `0x00B6A380`.
 
 - Kinds 6, 8 and 10 use zero for all three floats. Their parameter block still
-  applies. Kind 11 gets no pan call.
+  applies. Kind 11 gets no pan call. Its matrix goes out without the volume
+  factor `+0x14` (`0x00B887E0..0x00B8885C`).
 - Entry flag bit 6 (virtual `+0x14C`, `0x00B70F60`) also gives zeros while Pro
   Logic IIz is enabled (`0x00B8E8B0`).
 - Entry flag bit 3 (virtual `+0x148`, `0x00B70F50`) keeps new angles out of the
@@ -700,6 +783,15 @@ numbers 0 to 162, all below 1000. They form 1182 distinct sound numbers.
 - The angle routines of PointDirSound, SurfaceSound, DirectionSound and
   AmbientSound.
 - InteriorFac of the sound banks outside those three directories.
+- The default XAudio2 matrix of a six-channel voice (UNPROVED), and whether a
+  six-channel sound takes the voice creation branch with reverb destinations
+  (`0x00B8B053..0x00B8B0C9`). That branch sets the voice volume `+0x14` to 0 and
+  relies on later matrix calls.
+- Whether the Vorbis decoder of the client keeps the stream channel order. The
+  measured orders above assume it (INFERRED).
+- Whether parameter bit 4 is ever set for the installed eight-channel sounds, and
+  whether an installed four or eight channel sound gets a volume `+0x14` other
+  than 1.0.
 - The result on a device with more than two channels, and the level after the
   mastering voice and its limiter.
 - Which of its two candidate gains `0x00B2C090` takes from the direct path and
@@ -710,6 +802,11 @@ numbers 0 to 162, all below 1000. They form 1182 distinct sound numbers.
   sound of its list has a higher priority. Otherwise it returns 0, or 1 after it
   stops others with time 0. No rel32 call, jump or address dword names it.
 - The writers of the fade in fields `+0x120` and `+0x124`.
+- Calls to the setter `0x0055C6E0` through a register or a computed pointer.
+- Which eye `CameraActor` holds during a cut, and so where a first person listener
+  stands in the scene of a cut.
+- The first person listener with an active local view adjustment, `+0x46C` above
+  0, or a degenerate look direction.
 - Whether the object that the listener moves toward is always the followed
   character.
 - The track allocation of the sound classes with several tracks when too few

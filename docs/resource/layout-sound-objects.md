@@ -321,7 +321,9 @@ table at `0x00FA47B8`. That function converts the value to double, divides
 it by 100.0 (`0x00F55AD0`), and on a change stores it at `+0x160` and sets
 byte `+0x16C` (`0x005625D5..0x0056260F`). With that byte set it posts
 message 7 through `0x004D7980` and clears the byte
-(`0x005627C1..0x005627EB`). The receiver of that message is not traced.
+(`0x005627C1..0x005627EB`). `CameraActor` receives it as
+[camera command 7](../actor/camera-input-chain.md#pointer-path) and stores the
+float at `+0x430` (`0x0061A87F..0x0061A881`).
 [Listener source](sound-playback-rules.md#source) records where the
 `SQEX::CDev::Engine::Sd::Layout::ListenerManager` (`0x010AC64C`) position comes
 from.
@@ -397,7 +399,6 @@ set.
   obstruction and the panning angles.
 - The writers of the selector and of the groups and their weights.
 - When the obstruction interpolator target changes.
-- The receiver of camera message 7.
 - Whether a finished one shot starts again.
 
 Reproduce with decodes of `[0x00AB2F50,0x00AB2FA0]`,
