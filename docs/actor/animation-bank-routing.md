@@ -107,7 +107,9 @@ with Ghidra CLI disassembly. `0x006320C0(k, path, ..)` loads into record
 
 So when the effect bank and a character bank both load and both hold `main`,
 the `main` of the effect bank runs and that of the character bank does not.
-When only one holds `main`, that one runs.
+When only one holds `main`, that one runs. OBSERVED: `client/vfx/lib/0059` holds
+no `main`, only `inn_login_vfx`, which the `main` of character bank 4072 names
+([inn login pose](inn-login-pose.md#effect-bank-59)).
 
 Each accepted root, of either bank, is also published to the loading actor's
 resource lookup

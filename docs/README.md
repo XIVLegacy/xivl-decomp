@@ -77,6 +77,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Indexed float storage and clamp](actor/indexed-float-clamp.md)
 - [Facing and posture triggers](actor/facing-and-posture-triggers.md) - Which
   input turns, seats, draws or hides an actor and whether a packet is needed.
+- [Inn login pose](actor/inn-login-pose.md) - The lying pose a dream code starts,
+  the chant release that begins the get-up and what loses the pose.
 - [Camera context registration and selection](actor/camera-context-selection.md)
 - [CameraActor transform input path](actor/camera-transform-inputs.md)
 - [Key-2 camera endpoint calculation](actor/camera-endpoint-calculation.md)

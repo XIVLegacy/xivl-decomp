@@ -285,8 +285,10 @@ STATIC. The direct callers of the setter `0x0080BCD0` are `0x0081DC47` in
 `0x0081DBD0`, `0x00820307` in `0x00820290`, `0x00634AA6` in the thunk
 `0x00634A80`, the reset above, the queue join at `0x00845C3C` below and the
 [bucket 12 control request](../resource/cut-status-and-parameter-clips.md#character-bucket-12-control-request)
-at `0x00844FC2`, which writes 1. `0x0081DBD0` and `0x00820290` read a parent
-chant value and write it to each listed child. Their addresses occupy the
+at `0x00844FC2`, which writes 1. An installed pair on that last route is bank
+4073, which releases the ChantSync hold of bank 4072
+([inn login pose](inn-login-pose.md#bank-4073)). `0x0081DBD0` and `0x00820290`
+read a parent chant value and write it to each listed child. Their addresses occupy the
 listener cells `0x010117D0` and `0x0101240C`. A rel32 scan of `.text` also finds
 a tail jump to the setter at `0x00843F36`, in a routine at `0x00843F10`. No rel32
 call or jump and no dword in the file names that routine, so no route into it was

@@ -471,8 +471,10 @@
     "posture_witness_files": 10,
     "capture_pairs": 2,
     "native_emote_selector_joins": 0,
-    "merged_selector_values": 243,
+    "merged_selector_values": 244,
     "resource_composition_candidates": 2,
+    "native_literal_candidates": 2,
+    "resource_scheduler_candidates": 3,
     "source_calls_sha256": "0f9cffd225bee1f552254db57488b4f4e66c616dab37204991b49382a244b351",
     "excluded_namespaces": {
       "_runCharaSchedulerAgainstTarget": 9,
@@ -6378,6 +6380,63 @@
         "sha256": "680b284cab28f6f48c65c654fdef998b64e8a7268819dd4f10bb9b9b9a95516d"
       },
       "qualification": "Standing c001 character motion plus authored item parent; static composition, no runtime success claim"
+    },
+    "E278": {
+      "origin": "native_literal",
+      "source": "xivl-decomp:docs/actor/inn-login-pose.md",
+      "native_vas": [
+        "0x006F34F6"
+      ],
+      "qualification": "MyPlayer slot 30 literal for signed code 0x16 and above except 0x23; static site, no runtime success claim"
+    },
+    "E279": {
+      "origin": "native_literal",
+      "source": "xivl-decomp:docs/actor/inn-login-pose.md",
+      "native_vas": [
+        "0x006F352B"
+      ],
+      "qualification": "MyPlayer slot 30 literal for codes 0x15 and 0x23; static site, no runtime success claim"
+    },
+    "E280": {
+      "origin": "resource_scheduler",
+      "source": "xivl-decomp:docs/actor/inn-login-pose.md",
+      "files": [
+        {
+          "path": "client/chara/pc/c001/act/cmn/lib/base/4072",
+          "bytes": 96400,
+          "sha256": "b0c152cf310c9c814ed21690276df63f092add6d26714a03ecace55b0b107238"
+        }
+      ],
+      "qualification": "Character bank 4072 main clip list; no runtime success claim"
+    },
+    "E281": {
+      "origin": "resource_scheduler",
+      "source": "xivl-decomp:docs/actor/inn-login-pose.md",
+      "files": [
+        {
+          "path": "client/chara/pc/c001/act/cmn/lib/base/4073",
+          "bytes": 1248,
+          "sha256": "170ef56808bd5a9c292821c135f3928a632d2a42c228bd2a050001bb0b78fa98"
+        }
+      ],
+      "qualification": "Character bank 4073 main clip list; no runtime success claim"
+    },
+    "E282": {
+      "origin": "resource_scheduler",
+      "source": "xivl-decomp:docs/actor/inn-login-pose.md",
+      "files": [
+        {
+          "path": "client/chara/pc/c001/act/cmn/lib/base/4072",
+          "bytes": 96400,
+          "sha256": "b0c152cf310c9c814ed21690276df63f092add6d26714a03ecace55b0b107238"
+        },
+        {
+          "path": "client/vfx/lib/0059",
+          "bytes": 112432,
+          "sha256": "46117ba78ae401cf5d0bf32bfec6202fdf40ab08a2f5ac04d57ebe1f854c053d"
+        }
+      ],
+      "qualification": "Character bank 4072 main and the effect bank 59 scheduler inn_login_vfx it names; no runtime success claim"
     }
   },
   "selectors": [
@@ -9080,19 +9139,47 @@
       "character_field": 4072,
       "effect_field": 0,
       "name_tier": "UNKNOWN",
-      "meaning": "Unknown presentation meaning",
+      "meaning": "c001 bank 4072 main holds cbem_bed_out_1 until its chant release, then plays cbem_bed_out_2; no effect bank",
       "origins": [
+        "native_literal",
+        "resource_scheduler",
         "script_literal"
       ],
       "evidence": [
-        "E106"
+        "E106",
+        "E279",
+        "E280"
       ],
       "source_callers": {
         "count": 1,
         "sha256": "d008a84286e570532e815a35ce2cbc8e2cf895cbcf6ee38789c5834757742664"
       },
       "proof_tiers": [
+        "STATIC_NATIVE_LITERAL",
+        "STATIC_RESOURCE_SCHEDULER",
         "STATIC_SOURCE_LITERAL"
+      ]
+    },
+    {
+      "value": 83787835,
+      "hex": "0x04FE803B",
+      "enum_identifier": "Selector04FE803B",
+      "category": 4,
+      "character_field": 4072,
+      "effect_field": 59,
+      "name_tier": "UNKNOWN",
+      "meaning": "c001 bank 4072 main holds cbem_bed_out_1 until its chant release, then plays cbem_bed_out_2 with effect bank 59 scheduler inn_login_vfx",
+      "origins": [
+        "native_literal",
+        "resource_scheduler"
+      ],
+      "evidence": [
+        "E278",
+        "E282"
+      ],
+      "proof_tiers": [
+        "STATIC_NATIVE_LITERAL",
+        "STATIC_RESOURCE_SCHEDULER"
       ]
     },
     {
@@ -9103,18 +9190,21 @@
       "character_field": 4073,
       "effect_field": 0,
       "name_tier": "UNKNOWN",
-      "meaning": "Unknown presentation meaning",
+      "meaning": "c001 bank 4073 main holds no motion and sends the chant release chara/cancelchantsyncclip/lib",
       "origins": [
+        "resource_scheduler",
         "script_literal"
       ],
       "evidence": [
-        "E107"
+        "E107",
+        "E281"
       ],
       "source_callers": {
         "count": 2,
         "sha256": "a4a89d23d8cb9598485208ac4ac94ec03e021bfef77e3ad9887b50084b755803"
       },
       "proof_tiers": [
+        "STATIC_RESOURCE_SCHEDULER",
         "STATIC_SOURCE_LITERAL"
       ]
     },

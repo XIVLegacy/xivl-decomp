@@ -31,7 +31,7 @@ EMOTE_ROWS_SHA256 = "1b6a747cc28d920023c17df85beb0f224142d4693bcddbbefaa89e43b39
 # Updating a section requires reviewing its pins, locators and qualifications.
 REVIEWED_SECTIONS = {
     "inputs": "e2fc68639443d89676c602bf7787c31748b890156c73e1bcb1186e9fd263f13d",
-    "evidence": "5d58e22fab6b19b9fd0ef7e502170c71a10982c4eacf58759cb1a29eab2ec152",
+    "evidence": "2c9dffdccfdc769f09f7ba1d3f11440084aa0746b3f6454b3750597c6908c5c6",
     "resources": "188aec2205fd1eb31af1d7b57e0937061d5923153983eb01368f2781be570c39",
     "capture_pairs": "9af81191b4e2b8df4db88fffc960322f975a0dfb4fb00d3df92c3d26b471cec3",
     "dynamic_standard_calls": "f23a599af3cb97db1a44e7668c96cb95c76bc53e0bf1f29b0e1cbc2eb3648880",
@@ -54,6 +54,17 @@ TIERS = {
     "native_resource_route": "STATIC_RESOURCE_ROUTE",
     "capture": "OBSERVED_CAPTURE_PAIR",
     "resource_composition": "STATIC_RESOURCE_COMPOSITION",
+    "native_literal": "STATIC_NATIVE_LITERAL",
+    "resource_scheduler": "STATIC_RESOURCE_SCHEDULER",
+}
+# Scheduler contents of the inn login pose banks, without a visual name.
+SCHEDULER_MEANINGS = {
+    0x04FE8000: "c001 bank 4072 main holds cbem_bed_out_1 until its chant release, "
+    "then plays cbem_bed_out_2; no effect bank",
+    0x04FE803B: "c001 bank 4072 main holds cbem_bed_out_1 until its chant release, "
+    "then plays cbem_bed_out_2 with effect bank 59 scheduler inn_login_vfx",
+    0x04FE9000: "c001 bank 4073 main holds no motion and sends the chant release "
+    "chara/cancelchantsyncclip/lib",
 }
 CATEGORY_NAMES = (
     "cmn mgc sys etc lib emt em1 em2 em3 em4 kao glx gly cbi mgc pop cft btl "
@@ -227,7 +238,9 @@ def _validate(document: dict, errors: list[str]) -> None:
         "capture_pairs": 2,
         "native_emote_selector_joins": 0,
         "resource_composition_candidates": 2,
-        "merged_selector_values": 243,
+        "native_literal_candidates": 2,
+        "resource_scheduler_candidates": 3,
+        "merged_selector_values": 244,
         "excluded_debug_standard_calls": 3,
     }.items():
         require(coverage[key] == expected, f"coverage drift: {key}")
@@ -464,7 +477,7 @@ def _validate(document: dict, errors: list[str]) -> None:
                 )
 
     selectors = document["selectors"]
-    require(len(selectors) == 243, "merged selector coverage drift")
+    require(len(selectors) == 244, "merged selector coverage drift")
     require(
         len({r["value"] for r in selectors}) == len(selectors),
         "duplicate selector uint",
@@ -508,6 +521,8 @@ def _validate(document: dict, errors: list[str]) -> None:
         ("native_resource_route", 55),
         ("capture", 2),
         ("resource_composition", 2),
+        ("native_literal", 2),
+        ("resource_scheduler", 3),
     ]:
         require(
             sum(origin in r["origins"] for r in selectors) == count,
@@ -580,6 +595,13 @@ def _validate(document: dict, errors: list[str]) -> None:
             require(
                 row["name_tier"] == "RESOURCE_COMPOSITION",
                 "composition name qualification required",
+            )
+        elif "resource_scheduler" in origins:
+            require(
+                row["name_tier"] == "UNKNOWN"
+                and row["enum_identifier"] == f"Selector{value:08X}"
+                and row["meaning"] == SCHEDULER_MEANINGS.get(value),
+                "scheduler contents cannot prove a visual name",
             )
         else:
             require(
@@ -764,6 +786,9 @@ def verify_client(document: dict, root: Path) -> None:
         if item["origin"] == "resource_composition":
             for key in ("character", "effect"):
                 authenticate(root / item[key]["path"], item[key])
+        elif item["origin"] == "resource_scheduler":
+            for pin in item["files"]:
+                authenticate(root / pin["path"], pin)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -813,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
         print(emit_csharp(document), end="")
     else:
         print(
-            "emote/animation catalog: 55 emotes, 34 categories, 243 partial selectors validated"
+            "emote/animation catalog: 55 emotes, 34 categories, 244 partial selectors validated"
         )
         if checks:
             print("Authenticated: " + "; ".join(checks))
