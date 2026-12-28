@@ -993,7 +993,7 @@ Each finding records its evidence and the limits of what it establishes.
   Focus commit writes, form resolution, header attachment, show focus step and
   the unproved links.
 - [Sqwt Window raise links](input/sqwt-window-raise-links.md) -
-  Script keyboard focus route, focus within bit across a Hide, modal
+  Script keyboard focus route, focus after a hide, close or detach, modal
   registration effects and the links each raise route still needs.
 - [AddressListNamingWidget name box text entry](input/address-list-naming-text-entry.md) -
   Character restriction of the name boxes, the keyboard focus they need, the

@@ -658,10 +658,13 @@ owns the property. When false, these Window handlers mark the event handled:
 | PreviewMouseLeave | 62 | `0x00922120` |
 | PreviewKeyDown | 37 | `0x009221F0` |
 | PreviewKeyUp | 35 | `0x009221C0` |
+| Text input preview (name INFERRED) | 28 | `0x00922220` |
+| Pad preview (name INFERRED) | 30 | `0x00922250` |
 
 These events tunnel, so descendants see them handled. The window still takes the
 hit. Nothing here passes the point to a lower window. Wheel slots are not among
-these overrides.
+these overrides. The handlers do not test visibility, so the gate also applies to
+[keys while a hidden window holds focus](sqwt-window-raise-links.md#keys-while-a-hidden-window-holds-focus).
 
 Window MouseLeftButtonDown `0x00922950` acts only on an unhandled event whose
 original source is the window (drag or resize start, a conditional preferred
