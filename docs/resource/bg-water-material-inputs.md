@@ -1,15 +1,18 @@
 # Background water material inputs
 
 What the installed water materials feed their shader programs, which client
-drivers can reach them and that no writer of a time varying input is found.
+drivers can reach them, and how layout motions move their UV offsets.
 Static read of the pinned install and `ffxivgame.exe` (SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
 `0x00400000`, all addresses are VAs). Counts and shapes only.
 Tiers: V = verified from file bytes or instructions, I = inferred, U = unknown.
+Where the labels are written out, STATIC is V from instructions, MEASURED is V
+from installed files and INFERRED is I.
 Context pages: [pram-packed-render-state.md](pram-packed-render-state.md),
 [body-shader-constant-join.md](../actor/body-shader-constant-join.md),
 [sky-celestial-layout-census.md](sky-celestial-layout-census.md),
-[appearance-color-rows.md](../actor/appearance-color-rows.md).
+[appearance-color-rows.md](../actor/appearance-color-rows.md),
+[mtb-layer-playback.md](mtb-layer-playback.md).
 
 ## Method
 
@@ -18,6 +21,8 @@ Context pages: [pram-packed-render-state.md](pram-packed-render-state.md),
   observations below name the bytes they rest on.
 - Ghidra 12.1.4 string, cross-reference and memory queries over the executable.
 - A byte search of the install `data` tree for ASCII names.
+- A local parser over the installed motion files, layouts and models, for the
+  motion, node and sampler record counts.
 
 ## Water materials (V)
 
@@ -53,13 +58,12 @@ other than the Float4 differs between a water material and a rock material.
 The mizu and nami materials carry nonzero values on some lanes and zero on
 others. The nonzero magnitudes are mostly 0.02 or less, and a few lanes hold
 whole numbers (2.0, 1.0, -1.0 and 30.0 on uvofs0 lanes, 1.0 on others, 1.328881
-on one). Several magnitudes in the probe logs are exact reciprocals: 0.003333333
-(1/300), 0.001666667 (1/600) and 0.01666667 (1/60). That is a pointer for the
-unit question below and does not settle it. The `rock*` and `ent*` materials carry zero. A whole number is a no-op
-under a repeating sampler, so the whole-number lanes read as static offsets or
-as unit fields and nothing in the record or the program says which (U). The
-default-record writer reads PRAM values at draw time and uploads them
-without change for the body table (`0x00C3DF50`, `0x00C3E8B0`, see
+on one). The `rock*` and `ent*` materials carry zero. These values are fixed
+offsets, not rates. A [motion](#motion-writer) replaces the lanes it names (the
+join to the material is I), and the other lanes keep them. A whole number is a
+no-op under a repeating sampler. The default-record writer reads PRAM values at
+draw time and uploads them without change for the body table (`0x00C3DF50`,
+`0x00C3E8B0`, see
 [body-shader-constant-join.md](../actor/body-shader-constant-join.md#names-material-records-and-bbox)).
 That the zone materials take the same writer is I, since the same material
 application `0x00C3EE71` serves them and no zone-specific branch was read.
@@ -125,31 +129,180 @@ variants) in 137 files. Those files carry the material parameter names
 `vertexColorBias`, `emissiveColor`, `diffuseColor`, `wavingPowerR`, `wavingPowerG`,
 `wavingPowerB`, the nine `wavingDir*` lanes, `multiDiffuseColor`, `modulateColor`,
 `diffuseScale` and four occlusion colors. None of the 137 files contains the
-byte string `uvofs`, so no layout clip names it. The decoded client Lua
-registry carries no native that names a material, UV or scroll parameter.
+byte string `uvofs`, so no layout clip names it. The layout names `uvofs`
+motions through the [motion list of a BG node](#motion-list-of-a-bg-node)
+instead. The decoded client Lua registry carries no native that names a
+material, UV or scroll parameter.
 
 ## Mutable parameter route (V)
 
 `MaterialInstanceNode` vtable `0x010D646C` slot 4 is `0x00C3F310`, a setter by
 name with a component letter, and `0x00C3EA90` applies the mutable entries
 each draw ([body-shader-constant-join.md](../actor/body-shader-constant-join.md#names-material-records-and-bbox),
-[appearance-color-rows.md](../actor/appearance-color-rows.md)). A producer
-that called this setter every frame with a `uvofs` name could animate the
-offset. No caller that passes such a name was found, and the executable holds
-no string a caller could pass for it.
+[appearance-color-rows.md](../actor/appearance-color-rows.md)). The executable
+holds no lane name such as `uvofs0Y` to pass to it. The curves of installed
+motion files carry such names, and the section below gives their route.
+
+## Motion writer
+
+STATIC. The per-frame writer is the motion layer sampler. For a layer that is
+not additive ([layer byte `+0x90`](mtb-layer-playback.md) bit 0 clear),
+`0x00E01530` calls `0x00E0B720` for each enabled unit, which calls
+`0x00E0A000`. The additive branch calls `0x00E0B7D0` instead and was not traced
+to a material. `0x00E0A000` walks a list of targets. For each curve it evaluates
+the curve at the layer time (curve slot `+0x0C`), reads the curve name (curve
+slot `+0x04`) and passes both to target slot `+0x10` through a register-indirect
+call at `0x00E0A0FA`. In the `MaterialInstanceNode` vtable that slot is the
+setter `0x00C3F310`.
+
+INFERRED. The target of a water curve is the model's `MaterialInstanceNode`.
+The binder `0x00E09130` finds a target for each curve section by name, with a
+case-insensitive compare in `0x00A3B390` or through `0x00A3B600`. It then
+queues through `0x00E0B950` every curve whose name `0x00E09410` does not
+recognise. The slot layout, lane names and installed material names fit this
+target. The code that registers material nodes in the searched set was not
+read.
+
+STATIC. In that setter the value replaces the PRAM lane and is not added to it.
+A new override record starts from the PRAM Float4 (`0x00C3CEE0`) and the setter
+replaces one lane. `MaterialInstanceNode::Apply` `0x00C3ECA0` applies the PRAM
+defaults first and the override records afterwards through `0x00C3EA90`. The
+depth path `0x00C3EFD0` makes the same call at `0x00C3F08C`.
+
+STATIC. On this route a material moves only when a started motion names it, only
+on the named lanes, and only for parameters it has as a PRAM record. The setter
+stores nothing for a missing name.
+
+## Motion list of a BG node
+
+STATIC. A BGChip or BGParts node holds a list reference at `+0x14`, a count at
+`+0x18` and a signed default index at `+0x1C`. Each entry is 12 bytes.
+
+| Entry field | Meaning |
+|---|---|
+| `+0x00` | Motion name reference |
+| `+0x04` dword | Time offset in motion frames, used when flag bit 0 is set |
+| `+0x08` byte | Not traced |
+| `+0x09` flag byte | Bit 0 selects the global-time variant, bit 1 randomises the offset |
+
+STATIC. Setup `0x00A97420` (BGChip) or `0x00A98330` (BGParts) walks every entry
+and needs a non-null model object.
+
+- Bit 0 clear: the motion is registered, and started only when the default
+  index is zero or greater.
+- Bit 0 set: `0x00A96D50` (BGParts `0x00A97C60`) registers and starts the motion
+  whatever the default index holds. An index of zero or greater only issues a
+  second play request.
+
+## Motion clock
+
+STATIC. An entry with bit 0 clear starts at time 0 when the instance is set up
+(`0x00ABA970`, `0x00ABA830`). It then follows the ordinary
+[layer time advance](mtb-layer-playback.md#time-advance) at rate 1.0, which is
+30 motion frames per second of elapsed time and not a count of drawn frames.
+Looping is on, with the [wrap rule](mtb-layer-playback.md#loop-and-clamp) of
+that page.
+
+STATIC. An entry with bit 0 set uses a `GlobalTimeMotionInfo`. The property
+routine `0x00A96F70` (property virtual `+0x24`, `0x00A96FE0`) calls `0x00ABAA80`
+for each such entry, which sets the motion time in frames to
+`30 * (clock + offset * 300000 / 30) / 300000`. The clock comes from slot 9
+(`0x00A92350`) of the layout world at `0x0136578C`, which reads the global time
+object at world `+0x38`. For `RaptureLayoutWorldGlobalTime` (vtable
+`0x00FBFA4C`) the clock is 0 at construction (`0x006530D0`), grows by the passed
+delta at each update and is masked with `0x7FFFFFFF` (`0x00653140`).
+
+STATIC. The time setter `0x006291C0` reduces a non-negative time with
+`fmod(time, end + 1.0)`, where `end` is the layer end frame (`0x00A726E0`,
+`0x00E00E70`). A global-time motion therefore repeats every `end + 1` frames.
+Times from `end` up to `end + 1` then pass through the wrap rule, which gives
+`2 * (time - end)` for start 0.
+
+INFERRED. The Rapture class is the object at world `+0x38`, and its update delta
+is in 1/300000 s.
+
+## Installed water motions
+
+MEASURED. 86 installed files, all standalone `SEDBmtb`, carry `uvofs` lane
+curves. All have header scalar 30.0, and their end frames range from 149 to
+6400. The most common are 3199 (39 files), 600 (12) and 3200 (9). They hold 528
+`uvofs` lane curves: 336 of type 3 (`FixedCurve16`), 99 of type 4
+(`LinearCurve16`) and 93 constants. All four parameters occur, on X and Y lanes
+only. The curves name `mizu*`, `nami*`, `wate*`, `wtr*` and `ktei*` materials.
+
+MEASURED. On all 435 non-constant lanes the last key value minus the first is a
+whole number within 0.002, so the first and last keys give the same picture
+under a repeating sampler. Scrolling lanes move by whole tiles and swaying
+lanes return to their start.
+
+| File | Material | End frame | Lanes |
+|---|---|---:|---|
+| `data/61/AA/00/13.DAT` | `f0f_c0_mizu1_uv` | 600 | `uvofs0X` constant 2.0. Linear: `uvofs0Y` 0 to -2, `uvofs1X` 0 to -2, `uvofs1Y` 0 to 2, `uvofs2X` 0 to 2, `uvofs2Y` 0 to 1 |
+| `data/61/AA/00/16.DAT`, `data/61/AA/00/1E.DAT` | `f0t_b0_mizu2_uv`, `_f0t_b0_mizu2_uv` | 600 | Only `uvofs1Y`, 0 to 10 |
+| `data/89/92/00/0A.DAT` | `s0f_c0_nami1_uv` | 300 | Sway: `uvofs0Y` 0, 0.1, 0 and `uvofs1Y` 0, -0.05, 0 |
+| `data/89/92/00/06.DAT` | `s0f_c0_mizu1_uv` | 3200 | Moving lanes shift one tile per loop. `uvofs2X` and `uvofs3Y` stay 0 |
+
+MEASURED. Layout rows tagged `btm` reference 84 of the 86 motions. The other
+two are `0x89EE0000` and `0x89EE0001`. 1227 BG nodes in 72 layouts use one, with
+one motion entry each. These are layout nodes, and placed instances were not
+counted.
+
+- Flag bit 0 is set on 824 entries and clear on 403. Entry dword `+0x04` is 0 on
+  all.
+- The default index is 0 on 1225 nodes and -1 on 2 (`data/28/D9/00/00.DAT` node
+  `0x20C74` and `data/28/D9/00/05.DAT` node `0x19DB28`). Both -1 nodes have flag
+  bit 0 set, so setup still starts their motion.
+- On 1225 nodes the model contains every material name the motion animates. On
+  the other 2 (`data/29/D9/00/05.DAT` node `0x110EB0` and `data/29/D9/00/07.DAT`
+  node `0x4708C`) it contains none.
+- Within one layout no model key is used with two different motions or flag
+  values.
+
+## Environment map of the water samplers
+
+The water pixel programs declare the samplers `reflectMap` and
+`lightDiffuseMap`, and the material sampler records carry the name
+`DrawEnv00Texture_0` for both (V). STATIC. That name is not looked up. The bind
+routine `0x00C402B0` selects a DrawEnv slot by
+[record flag bit and slot byte](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v).
+
+MEASURED. The 783 distinct models used by the nodes above hold 1854 sampler
+records with a DrawEnv texture name at record `+0x20`. All 1854 have flag byte
+`0xA0`, argument 0 and slot 0. Another 1854 occurrences of the name are not at
+that record position and were not counted as records.
+
+STATIC. The layout initializer `0x00A82020` fills the slots from the
+[environment-map object](zone-lighting-source-and-time-of-day.md#cube-object-reference)
+of the DrawEnv node. The concrete type that supplies the textures is unresolved.
+Other writers copy another DrawEnv's slots or assign pooled entries. The draw
+uses the DrawEnv at node `+0xF4`, or the
+[scheduler default](chara-engine-samplers-and-light-inputs.md#same-machinery-for-actors-and-terrain-v-unless-marked)
+when that is null. When both are null, `0x00C58310` leaves the previous DrawEnv
+in place. BG setup `0x00AA97C0` (BGChip) and `0x00AAA920` (BGParts) install a
+DrawEnv on the model when the `+0x00` reference of the
+[instance property record](map-layout-open-fields.md#nine-descriptor-node-bg-instance-property)
+is non-null and its lookup succeeds.
+
+INFERRED. At a zone draw both samplers share one cube. It comes from the
+placement's own DrawEnv when its property record names one, and otherwise from
+the scheduler default, taken to be the selected lane DrawEnv with its
+`envmap_NN` cube.
 
 ## Not established (U)
 
-- The writer that changes `uvofs0` to `uvofs3` of a `mizu` or `nami` material
-  over time, if one exists. The direct string, layout and Lua routes above are
-  closed. Callers of the setter `0x00C3F310` reached through register-indirect
-  calls were not enumerated.
-- The unit of the stored values per second or per frame, and the clock a
-  writer would use.
-- Whether retail scrolls these materials at all. The PRAM values alone give a
-  fixed offset.
-- Any water reflection or refraction pass. The pixel programs of the water
-  materials declare the samplers `reflectMap` and `lightDiffuseMap`, and the
-  material sampler records bind both to the name `DrawEnv00Texture_0`, a
-  draw-environment texture. What fills that texture and whether a
-  water-specific pass writes it were not traced (U).
+- The code that registers a model's `MaterialInstanceNode` objects in the target
+  set searched by `0x00E09130`.
+- Whether the additive branch `0x00E0B7D0` of `0x00E01530` also writes material
+  lanes.
+- The caller that runs `0x00A96F70` for global-time entries and how often it
+  runs.
+- Whether anything starts the motions `0x89EE0000` and `0x89EE0001`.
+- Which water placements name their own DrawEnv.
+- Whether the two cubes and the ratio of a
+  [`LayEnvMapClip`](zone-lighting-source-and-time-of-day.md#cube-object-reference)
+  reach slot 0, and their blend law. Only the lane `00` and `01` timelines carry
+  that clip.
+- The identity of the default object bound for an empty slot.
+- Any water-specific reflection or refraction pass. None was found on the path
+  above, which does not prove that none exists.
+- Water motion in a running client. No execution was observed.

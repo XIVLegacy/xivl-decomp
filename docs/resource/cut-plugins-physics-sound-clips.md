@@ -169,10 +169,13 @@ where the other classes call the base exit `0x00A21000`.
 | IKInstance | `0x010A91B8` | `0x00ACAFE0`, same as virtual `+4` | `0x00ACB000`, same as virtual `+8` |
 
 STATIC. The base bodies for enable, virtual `+4` (`0x00AD6570`) and `+8`
-(`0x00AD6650`), use bit 0 of the same byte. INFERRED: "draw" is the application
-of the simulated result to the joints, because the chain step requests joint
-output only when byte `+0xAE` is nonzero and byte `+0xAF` separately runs the
-solver. So a chain with draw off keeps simulating.
+(`0x00AD6650`), use bit 0 of the same byte.
+
+STATIC. The chain step requests [joint output](cloth-chain-dynamics.md#joint-output)
+only when byte `+0xAE` is nonzero, and byte `+0xAF` separately runs the solver. So
+once byte `+0xAE` is clear, a chain with the solver on keeps simulating and
+writes no joint. A timed draw off still writes joints until its blend is done.
+INFERRED: "draw" is the application of the simulated result to the joints.
 
 ### RapturePhysicsEnableDrawClip
 

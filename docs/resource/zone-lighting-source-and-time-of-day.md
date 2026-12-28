@@ -462,7 +462,7 @@ cubes are filled by the layout initializer `0x00A82020` from CubeMapBaseObject
 (inputs `drawEnvCubeMap`, `drawEnvBlendRatio`).
 
 The sampler side of the cube bind, with slot 0 read by every `chara`
-material record, is in
+environment record, is in
 [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v).
 
 ### DrawEnv node references
@@ -532,7 +532,10 @@ Cube shapes from the installed weather bundles (counts): 128x128 RGBA8 cube,
 ## Unknown
 
 - Which code samples the two cubes and ratio that `LayEnvMapClip` stores,
-  and whether they reach slot 0, which every character material record reads.
+  and whether they reach slot 0. Every counted
+  [character environment record](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v)
+  and [water sampler record](bg-water-material-inputs.md#environment-map-of-the-water-samplers)
+  reads that slot.
 - The source of the distance fade position and the order of the fade
   against a timeline clip's intensity write.
 - The caller of kind 2 `0x007E6A30`, and the pass selection of a BG model with

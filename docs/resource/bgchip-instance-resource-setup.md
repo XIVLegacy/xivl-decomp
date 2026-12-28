@@ -165,7 +165,9 @@ a one-element candidate array containing the primary resource.
 The alternate null-resource branch at `0x00A63200` enumerates resources
 through model `+0xD0` slots 2 and 3. It does not produce the array for the
 non-null primary-resource branch above. The BGChip property's later
-`0x00A97420` additional-resource setup likewise is not that array producer.
+`0x00A97420` additional-resource setup, which walks the
+[motion list](bg-water-material-inputs.md#motion-list-of-a-bg-node) of the node,
+likewise is not that array producer.
 
 The [selected floor model trace](floor-model-render-path.md) follows this
 initializer into drawable construction, mesh buffers and guarded submission.

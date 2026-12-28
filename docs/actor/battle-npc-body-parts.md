@@ -440,6 +440,10 @@ following continuation of `0x007BB740 -> 0x007B95D0`:
 | `0x007B976E-0x007B97E9` | On success, passes that name to `0x007B9420` for slot 0 keys `cbnm_id0` and `cbbm_id0`, strings `0x00FE758C` and `0x00FE7598`, then calls the guarded motion refresh `0x007A4130(0)`. A failed lookup skips these calls. |
 | `0x007B97F2-0x007B97FB` | Caches the new chant/guard values even after a failed lookup. A subsequent part-bit-only change therefore does not retry the same chant here. |
 
+The [cast loop pose](cast-selector-schedulers.md#cast-loop-pose) section covers the
+arm for zero chant and guard fields, a second call site of `0x007B95D0`, and a
+name block of the same layout in the player `bid/base/0001` banks.
+
 The resource type is established by `0x0065B530:0x0065B557-0x0065B5A5`:
 it queries actor virtual `+0x188` for type `0x63696263` (`cibc`), constructs
 `0x008522A0` with the result and stores the helper at `+0x2B14`.
