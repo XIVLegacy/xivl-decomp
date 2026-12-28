@@ -98,8 +98,13 @@ The other remover is the element destructor `0x0058E860`, which calls
 `0x0058E720` (`0x0058E8FE`). That routine loops the 26 bucket rings and calls
 `0x0058DBE0` (`0x0058E80E`) for their records. Destroying the CharaActor action
 controller deletes every entry (`0x008453C0 -> 0x008450B0`), so each posts
-`0x58`, and delivery needs the element still registered. The checker keeps a raw
-element pointer.
+`0x58`, and delivery needs the element still registered. The actor reset
+`0x00664460` makes the same deletion through controller slot 1
+(`0x00664499..0x006644E7`, cell `0x0103E46C`). Its direct calls are `0x00665E68`
+in the [appearance apply](appearance-dirty-apply.md), `0x006661D9` and
+`0x0066653D`. The entry destructor stops a wrapper that is present through its
+virtual `+0x34` (`0x00843D32..0x00843D3E`). The checker keeps a raw element
+pointer.
 [Actor removal and waiting threads](#actor-removal-and-waiting-threads) records
 what the element destructor does to waiting threads. The runtime result of a
 receiver that is absent at call time was not observed.
@@ -263,8 +268,8 @@ layer has a timeout is UNKNOWN.
 
 ### What releases a loading entry
 
-The releasers found are a later insert of the same class, controller teardown
-and element destruction.
+The releasers found are a later insert of the same class, the actor reset,
+controller teardown and element destruction.
 
 - STATIC. A later insert of the same class. The limit pass (limit 1) marks the
   oldest entry when its state is 1. Stop `0x008441B0` does nothing with a null
@@ -274,8 +279,8 @@ and element destruction.
   (`0x00843D80`), which calls `0x00632740` on it. `0x00632740` was not
   followed. The limit pass is skipped while `0x007A4100` is true
   ([limits and tick order](#limits-and-tick-order)).
-- STATIC. Action controller teardown, where delivery needs the element still
-  registered, and element destruction
+- STATIC. The actor reset and action controller teardown, where delivery needs
+  the element still registered, and element destruction
   ([who releases a record](#who-releases-a-record)).
 
 ### How a load failure is reported
@@ -401,9 +406,10 @@ lane ending. Its direct callers are `0x0065AF10` (lanes 8 and 9), the thunk at
 lane 5 or 12 to 17.
 [Battle result visibility](battle-result-visibility.md#what-ends-a-queued-result-or-cast-entry)
 lists what reaches them, `0x00844EF0` signals a lane through `0x0080BCD0`, and indirect writers of
-the state dword were not searched exhaustively. Whether movement or combat
-cancels a gesture is UNKNOWN. No timeout was found for class 5 or classes 12 to
-17 in the layers that [loads that do not call
+the state dword were not searched exhaustively. Movement can
+[blend out the motion](#movement-and-the-motion-list) of a gesture. Whether
+movement or combat ends its queue entry is UNKNOWN. No timeout was found for
+class 5 or classes 12 to 17 in the layers that [loads that do not call
 back](#loads-that-do-not-call-back) covers.
 
 STATIC. [Locomotion selection](locomotion-selection.md#initial-ko-pose-and-publication)
@@ -481,11 +487,26 @@ to 4002, it passes the float 1.35 (`0x0103E460`) to the wrapper (byte table
 `0x0084464C`, and category 4 goes through `0x00843FF0`). That this is a clock
 rate is INFERRED. Categories 1 and `0x12` take `0x0060B5D0`, which was not read.
 
-A looping MotionClip (`u8(D+0x14)` bit 6) does not hold scheduler time. Its
-slot 3 `0x0082F580` calls `0x007B0FF0` on the actor object at `+0x4C0` with the
-clip byte `+0x45` and 0 only when bytes `+0x45` and `+0x44` are both nonzero and
-its virtual tests pass. That byte `+0x44` is the loop flag is a decompiler
-reading.
+### Motions at scheduler end
+
+STATIC. Ending a MotionClip does not by itself end its motion. Scheduler end
+(`0x00A1E820`, and the list teardown `0x00A1C6E0`) runs slots 3 and 4 of every
+clip in state 2 whose phase is 0 or 2.
+
+- Slot 3 `0x0082F580` calls `0x007B0FF0` on the actor object at `+0x4C0` with
+  the clip byte `+0x45` and 0 only when bytes `+0x45` and `+0x44` are both
+  nonzero and its virtual tests pass. Byte `+0x44` is
+  [flags bit 6](../resource/cut-scheduler-clip-payloads.md#motionclip).
+  `0x007B0FF0` then still declines when item flag `0x100` is set
+  (`0x007B1019`).
+- Slot 4 `0x0082F620` asks only when bit 2 of parameter byte `+0x08` is set. The
+  initializer `0x0080C550` clears that bit. The one write found on the scheduler
+  start paths is `0x008461B8` in `0x008460A0`, whose one listed caller is
+  `0x006633B3`.
+
+So where that bit is clear, a MotionClip with flags `0x20` or `0xA0` ends with
+its scheduler and leaves its motion running. The same holds when a `0x20` clip
+ends by its own duration.
 
 ## Installed gesture schedulers
 
@@ -608,9 +629,8 @@ list (`0x007B8720`, object at actor `+0x4C0`). The item layer value (virtual
 `+0x7C`) is `0x50 + 3 * (list dword +0x10)`, plus `0x40` when the fourth
 character of the motion name is not `m`. The blend in count is actor
 `+0x134C`, or 0 when the fourth character is `a`, and CIBT records override it.
-In `0x007B8720` no blend out of older items was seen, but other calls with the
-first motion object (`0x0084B070`, `0x00849E80`, `0x00849900`, `0x0065BF30`)
-were not traced, so whether an older item is retired at insert is UNKNOWN.
+`0x007B8720` retires no older item. When items are removed, `0x007AE2A0`
+renumbers the layers by the same rule.
 
 For layers filled by `0x00DFCA80`, the
 [fixed motion calculator](../resource/mtb-fixed-motion-calculator.md) writes only
@@ -637,8 +657,30 @@ while weighted in, `cbfp_` clips layer over pairs 1, 7 and 9, and `cbfa_` clips
 are additive on a few joints.
 
 UNKNOWN: the quaternion product operand order, the default blend length, motion
-handling when a gesture is replaced, root motion and behaviour while the actor
-walks.
+handling when a gesture is replaced, and root motion.
+
+### Movement and the motion list
+
+STATIC. Two routines blend out items of the list when an actor moves. Both do
+nothing while `0x0065A580`, the
+[cut begun byte](remote-actor-chase-gate.md#gate-predicates), is nonzero. Neither
+stops a scheduler or a queue entry.
+
+- `0x007ADEB0` runs from the movement update `0x007AFD90` at `0x007AFF91`, only
+  for the container's own player actor (`0x0065A500` true) and only when the
+  requested level `H+0x1A0` is still nonzero after the movement gates. With
+  `H+0x1B8` equal to 1, the update can return before this call while bit 0 of
+  `H+0x04` is clear (`0x007AFEF3..0x007AFF25`). An item in state 0 goes to
+  blend out over 10 frames when its flags `0x2`, `0x4`, `0x200` and `0x400` are
+  clear and its motion time, truncated to a whole frame at 30 per second, is
+  above 10. It therefore qualifies from frame 11. Flag `0x4` marks a fourth name
+  character other than `m`, `0x200` marks `p` and `0x400` marks `a`. An item
+  with flag bit 16 takes another test in place of the flag tests
+  (`0x007ADEFD..0x007ADF13`).
+- `0x007ADD80` runs for any actor when the applied level differs from the
+  requested one (`0x007B015A..0x007B0175`) and at a turn start (`0x007B0673`).
+  It blends out over 5 frames only items whose name starts with `cbem` and that
+  are not already in blend out.
 
 ### Joints a gesture clip does not key
 
@@ -651,10 +693,8 @@ other rows in the unread sample helpers is INFERRED.
 
 Which bank lies underneath:
 
-- STATIC. Named submit `0x007B8720` appends an item, and no retire of older
-  items was seen in it
+- STATIC. Named submit `0x007B8720` appends an item and retires none
   ([named motion blend path](../resource/motion-resource-request.md#named-motion-blend-path)).
-  Other calls were not traced.
 - STATIC. Idle and gait use a separate motion stack (update `0x007B34B0`), whose
   push and update retire the older items of that stack
   ([blend state and weight](locomotion-selection.md#blend-state-and-weight)).
@@ -825,7 +865,7 @@ pose is UNKNOWN.
   `+0x13A`.
 - The picture of a gesture on a knocked out actor and the main state that a
   given KO commits.
-- Movement or combat cancel.
+- Whether movement or combat ends a gesture's queue entry.
 - The retail resolver and the weapon set posture fallback.
 
 ## Reproduction
@@ -857,3 +897,8 @@ For the load listener, disassemble `[0x00631C70,0x00631E1C)`, `0x00631370`,
 `0x00632440`, `0x006323D0`, `0x00631320`, `0x00798900` and `0x00844396`. For
 thread removal, disassemble `0x00CDAEB0`, `0x00CF0B90`, `0x00CCDBC0` and
 `[0x00CF1B50,0x00CF1D48)`.
+
+For motions at scheduler end and the movement rules, disassemble `0x0082F580`,
+`0x0082F620`, `0x007B0FF0`, `0x0080C550`, `0x008460A0`, `0x007AE2A0`,
+`0x007ADEB0`, `0x007ADD80` and `[0x007AFECF,0x007B017A)`. For the actor reset,
+disassemble `[0x00664460,0x006644E9)`.

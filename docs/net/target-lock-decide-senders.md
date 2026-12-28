@@ -529,7 +529,7 @@ of its arguments are `UNKNOWN`.
 | `0x0075C6B0` | Select the requested object, lock 1, restore the previous object through select. Each select is skipped for a negative `+0xB8`. | `_setLockonTarget` through `0x006E5DC0`, and `_aimCameraTutorial` callback `0x006E6F60` at `0x006E7013` | STATIC |
 | `0x0075C720` | Lock 0 only when `+0xC0` is not `0xC0000000`. | `_setLockonTarget` with a non-character argument, and `_cancelAimCameraTutorial` callback `0x006E7050` at `0x006E70F9` | STATIC |
 | `0x004DAF00` | Lock 0 at `0x004DAF59` without the wrapper test, then select null for the current index when it is not negative, then clear and set state byte `+0xA0`. | `0x004DB5B0` and `0x004DC690` | STATIC |
-| `0x00563920` | Lock 0 when the argument object resolves from `+0xC0`, then select null on every cursor whose target is the argument. | Eight direct sites in `0x004DAC20`, `0x00563E60`, `0x00585E20`, `0x00587880`, `0x005882B0`, `0x00588A20`, `0x0058B260` and `0x0058E860` | STATIC |
+| `0x00563920` | Lock 0 when the argument object resolves from `+0xC0`, then select null on every cursor whose target is the argument. | Eight direct sites in `0x004DAC20`, `0x00563E60`, `0x00585E20`, `0x00587880`, `0x005882B0`, `0x00588A20`, `0x0058B2A0` and `0x0058E860`. The site at `0x0058B2CB` runs for every [`0x00CE` of a non-local actor](../actor/zone-arrival-and-loading-release.md#arrivals-of-other-actors) | STATIC |
 | `0x00563E60` | Calls `0x00563920` for a cursor target beyond a distance test and calls lock 0 at `0x00564139` when a squared distance exceeds `+0xD0`. | Slot 6 of the `TargetElement` primary vtable, once per frame | STATIC, see [the distance release](#the-distance-release) |
 
 The `_aimCameraTutorial` and `_cancelAimCameraTutorial` registrars at

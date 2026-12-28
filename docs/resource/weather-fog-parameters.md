@@ -303,6 +303,12 @@ so the boolean means the followed position is outdoors.
 `dwev_1` and `dwev_2` blend runs for an outdoor viewer after the spatial fade
 has finished.
 
+V. Both viewer-driven passes, the spatial fade `0x007E4690` and `0x007E49E0`,
+write only fog, to the blocks at DrawEnv `+0x08` of
+[tree fields](#character-and-vfx-fog-copies) `+0x70` and `+0x74`. The light sets
+of those fields are not changed. So the viewer's lane can alter the fog of
+another actor but not its lane lights.
+
 ## Clip plugin
 
 ### Classes (V)
@@ -446,8 +452,12 @@ DrawEnv objects to 1 and writes their entry 0:
 V. The call at `0x007E913E` hands `0x007E7C50` the layout's `+0x3D0` tree
 (getter `0x0083A740`), and `0x007E7C50` passes the same five node fields to
 `0x008CB370` (`0x007E7CFC..0x007E7D2C`), which builds the five clones of the
-blend work set. I: the plugin OnIdle has already written the `+0x64` entry, and character draws
-use the character copy. The selection for background and effect draws is on
+blend work set. I: the plugin OnIdle has already written the `+0x64` entry.
+
+V. An actor's controller takes the character copies unless a flag selects the
+plain ones, see
+[Ordinary actor light and DrawEnv source](chara-engine-samplers-and-light-inputs.md#ordinary-actor-light-and-drawenv-source-v-unless-marked).
+The selection for background and effect draws is on
 [vertical fog enable, curves and blend](vertical-fog-clip-and-enable.md#weather-change-and-no-clip).
 
 ## Clear colour
@@ -470,7 +480,6 @@ weather layouts to the clear colour was found. The clear colour source is U.
   Sky programs were not walked.
 - Why the `dwev_1` and `dwev_2` blend in `0x007E49E0` is separate from
   `0x007E4CA0`.
-- Which character draws take each DrawEnv clone, and which VFX colour form
-  [applies](#character-and-vfx-fog-copies).
+- Which VFX colour form [applies](#character-and-vfx-fog-copies).
 - The value role of dword 7 of an entry, which no function writes.
 - The clear colour producer and the key reader.

@@ -338,9 +338,9 @@ Its three 60-byte color records at file offsets `0x358`, `0x3ac`, and
 and `35c39fd6e413c5fa246fd8a1c20a15a8f1e286c2f5bf23a531e10094c43b2423`.
 They are `RaptureCharaColorFadeClip` records: zero alpha at start 0, a later
 1.8/1.8/1.7 color target with alpha 1, and a later white target with alpha 1,
-respectively. Raw timeline units do not establish wall-clock visibility or
-combat targeting. The historical Chain Bearer arrival type and selector
-remain unknown.
+respectively. Their start frames and durations are in
+[POP color clips](zone-arrival-and-loading-release.md#pop-color-clips). The
+historical Chain Bearer arrival type and selector remain unknown.
 
 Row 15 of the 12-byte category table at VA `0x00FE32D8` is at VA
 `0x00FE338C` (file offset `0x00BE338C`) with bytes
@@ -504,6 +504,12 @@ that does not return early advances the stage bits.
 | 13 | `0x0058a69c` | local: counts `+0xea` down to 0, then calls `0x00589030` |
 | 14 | `0x0058a6e6` | posts `0x27 {2,type}` |
 | 15 | `0x0058a72e` | writes `0xffff` to `+0xe4` and 0 to `+0xe6`. Local: calls `0x00586fb0` with element `+0x7c` (`0x0058a778`) |
+
+An element that is not local passes each stage that acts only for the local
+element with no wait or action. The call that runs stage 0 also passes stage 1
+(`0x0058a1dd..0x0058a1df`), and every other stage takes one call. The section
+[arrivals of other actors](zone-arrival-and-loading-release.md#arrivals-of-other-actors)
+records its pacing and appearance.
 
 The [stage-6 map readiness path](../net/seam-layout-staging.md#arrival-readiness-before-region-consumption)
 records the separate stage-2 timer/fade completion, stage-4 keyed reply,

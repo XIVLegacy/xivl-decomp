@@ -4,7 +4,8 @@ A standing or posed actor can fidget when its idle-kind 0 bank holds a
 `fxpf_idle` scheduler. The scheduler plays blocks of motion, and a
 `RandomClip` with block transitions picks the next block. No native fidget
 timer was found on that path. This page records the writer of the bank number,
-the request that starts `fxpf_idle`, and the authored selection rule.
+the request that starts `fxpf_idle`, the authored selection rule, and what
+stops a running fidget.
 
 The bank path table, the idle kind field and the load records are on the
 [idle bank selection](idle-bank-selection.md) page.
@@ -143,13 +144,13 @@ OBSERVED in c001 `cmn/fid/base`:
 - Every block instance of those 125 schedulers has a transition, so they do not
   end by themselves. Their conditions use only operators 1 and 2 and test a
   RandomClip of the same block.
-- 32 of the other 39 have one block instance and no transition, so the
-  scheduler ends after one block (20,000 ticks in 28 of them). Clips still
-  running are then [ended](chara-scheduler-release.md#when-a-scheduler-ends).
-  What pose the actor keeps afterwards is UNKNOWN.
+- 32 of the other 39 have one block instance and no transition. The block is
+  20,000 ticks long in 28 of them. A clip
+  [holds each of them](#schedulers-without-a-transition) before the block end.
 - 136 MotionClips in the 164 banks have flags `0xA0` and selector byte `0xFF`,
   which sets [phase 2](../resource/cut-scheduler-clip-payloads.md#motionclip),
-  so duration does not end them. The other 358 have flags `0x20`.
+  so duration does not end them. The other 358 have flags `0x20`, which asks
+  for play count 0 whatever the selector byte is, so the motion plays once.
 - Banks 1009, 1015, 1016 and 1041 share one three instance form. The base block
   draws `[1, 3)` and goes to one of two other blocks. Each of those draws again
   and goes to the third block or back to the base block, each with one half.
@@ -170,14 +171,108 @@ So in c001 an unarmed standing actor with no motion pack has no
 data-driven fidget on this path. Other body models were not walked at this
 detail.
 
+## Schedulers without a transition
+
+OBSERVED. In 31 of the 32 c001 banks without a transition the played block
+holds a RaptureChantSyncClip. It starts at tick 10,000 of the 20,000 tick
+blocks and 10,000 ticks before the end of the others. Bank 2029 instead holds a
+ClipSyncClip at tick 10,000 that lists its endless MotionClip. Banks 1035 and
+1036, which have a transition, also hold a RaptureChantSyncClip in their one
+played block. No other c001 bank with a transition does.
+
+INFERRED. These schedulers do not end by themselves:
+
+- A RaptureChantSyncClip
+  [holds scheduler time](cast-selector-schedulers.md#chant-wait-and-release)
+  until the chant dword is nonzero. No writer of a nonzero value was found on
+  the `fxpf_idle` route. A later type 2 request
+  [joins](cast-selector-schedulers.md#queue-join) with the dword at its record
+  `+0x08`, which is 0 for this request.
+- The [ClipSyncClip](../resource/cut-scheduler-clip-payloads.md#clipsyncclip)
+  of bank 2029 waits for a clip that does not reach state 3 or 4.
+
+The same hold keeps banks 1035 and 1036 from taking their transition.
+
+OBSERVED. 27 of the 32 banks play an endless full body motion (flags `0xA0`,
+selector `0xFF`, fourth name character `m`). Banks 1028, 1048, 1052, 1080 and
+1093 play only motions that run once. Bank 1002 plays an endless
+`cbfm_chair_idle`, and bank 1052 plays `cbfm_hiza_up` once. Banks 1301 to 1303
+hold four blocks, but their one instance names block 1, so blocks 2 and 3 never
+play.
+
+INFERRED. An endless motion keeps looping until something else ends its item in
+the motion list. A motion that plays once runs to its end or its out frame,
+blends out and uncovers the posture idle, which runs in a
+[separate stack](chara-scheduler-release.md#joints-a-gesture-clip-does-not-key).
+The actor neither resets nor holds the last frame. The result would be the same
+if the scheduler did end, because
+[scheduler end leaves these motions alone](chara-scheduler-release.md#motions-at-scheduler-end).
+For the same reason a motion that plays once and outlasts its block runs on into
+the next block.
+
+## What stops a fidget
+
+The scheduler and its motions stop separately. The motions are items of the
+list at actor `+0x4C0`
+([layering](chara-scheduler-release.md#layering-of-gesture-motions)).
+
+STATIC, for the scheduler. The request is a type 2 entry in bucket 2, whose
+[limit is 1](chara-scheduler-release.md#limits-and-tick-order). A later type 2
+insert is the only replacement found. An appearance apply also ends the entry,
+because its actor reset
+[deletes every queue entry](chara-scheduler-release.md#who-releases-a-record).
+The direct callers of the lane ender
+`0x00844C40` pass lanes 6, 8 and 9 only, and buckets are independent, so an
+emote (class 5) or a gesture (classes 12 to 17) does not end the entry.
+Indirect writers of the entry state were not searched exhaustively. The request
+has serial 0, and entry destruction removes motions by serial only for a nonzero
+serial (`0x0065DC14`, `0x0065C316`), so ending the entry alone leaves the
+motions.
+
+STATIC, for the motions:
+
+| Event | Effect on fidget motions |
+| --- | --- |
+| The container's own player actor moves | Full body motions blend out over 10 frames, and `cbfp_` motions stay ([movement](chara-scheduler-release.md#movement-and-the-motion-list)) |
+| Any actor changes its applied movement level or starts a turn | Only `cbem` motions blend out, over 5 frames |
+| Emote or gesture | None. The submit appends an item and retires none |
+| Idle kind change | None directly. The apply `0x006B9600` ends lanes 6, 8 and 9 and then [releases the idle bank](idle-bank-selection.md#writers) |
+| Appearance apply | All removed at once. `0x00665E40` calls the reset `0x00664460` at `0x00665E68`, before it reads the pack number, and the reset clears the whole list (`0x006645FE`, through `0x007ABFA0` to `0x007ABEF0`) |
+| Actor setup `0x00664890` | All removed at once (`0x00664CA9`) |
+| MotionClip abort, slot 2 `0x0082F4F0` | Its own motion blends out (`0x007B0FF0` with force 1) |
+
+Movement does not stop the scheduler, so a later block can start a motion again,
+and that motion gets the same treatment. In the callers read, no path ends a
+`cbfm_` or `cbfp_` fidget when another actor moves. That is not an exhaustive
+search.
+
+INFERRED, with the higher layer value on top. A full body fidget runs on beneath
+an emote and shows again when the emote has blended out. A `cbfp_` fidget gets
+`0x40` more than a full body emote, so for ordinary list lengths it stays above
+the emote on the rows that it keys.
+
+STATIC. A fidget can delay a posture change. The
+[posture phase gate](locomotion-selection.md#guarded-posture-selection-and-commit)
+waits while `0x007AD830` finds a motion that lacks its
+[exempt flags](locomotion-selection.md#ko-pose-request), unless actor `+0xE0` is
+`0x7FFFFFFF`. The fourth name character `p` sets the exempt flag `0x200`. A
+running full body fidget therefore holds the gate, and a `cbfp_` fidget does
+not.
+
 ## Open
 
 - Whether a `0x0144` that arrives before the scene actor exists reaches
   `A+0xC20` later.
 - The controller state posts that a newly spawned actor receives.
-- What pose remains after a `fxpf_idle` without transitions ends.
-- The action queue lane rules for a category `0x7F` request, and what stops a
-  running `fxpf_idle` when the actor moves, emotes or changes idle kind.
+- What the release of bank record `0x33` on an idle kind change does to a
+  scheduler or motion that still uses that bank.
+- How a posture change completes while an endless full body fidget runs and the
+  actor does not move.
+- When the next type 2 request comes in play, and whether its motion covers or
+  replaces an endless motion of the same name.
+- The exits that running clips get when a type 2 entry is replaced. The wrapper
+  stop `0x00A035F0` requests scheduler state 4. That the clips then get only
+  the exits of a natural end is INFERRED from the teardown `0x00A1F1A0`.
 - The RandomClip generator seed and stream.
 - Whether any native path plays the `cbnm_id1` and `cbnm_id0_id1` motions of
   bank 0001.
@@ -189,8 +284,10 @@ Check the digest. Disassemble `0x007B82B0`, `[0x00588C50,0x00588D11)`,
 `[0x006638A4,0x006638CC)`, `0x007A5260`, `0x007A48F0`,
 `[0x00665E40,0x00665F56)`, `[0x0065AB90,0x0065AC6E)`,
 `[0x0065FF46,0x0065FF79)`, `[0x006680F0,0x00668163)`, `0x00798A40`,
-`0x007987F0` and `[0x00A27DE0,0x00A27E8E)`. Read the 12 byte rows at
-`0x00FE4498` and the pointer at `0x012C45C0`. For the bank counts, search each
-c001 `cmn/fid/base` file for `fxpf_idle`, parse its `SEDBSCB` schedulers and
-read the `@CBIS` records as the scheduler end rules describe. Read the MTB
-entry order from each file's `SEDBRES` directory.
+`0x007987F0` and `[0x00A27DE0,0x00A27E8E)`. For the stop rules disassemble
+`0x0065DBF0`, `0x0065C310`, `0x00844C40`, `0x007ABEF0`, `0x007AD830`,
+`0x0082F4F0`, `[0x00664499,0x00664603)` and the call at `0x00664CA9`. Read the 12 byte
+rows at `0x00FE4498` and the pointer at `0x012C45C0`. For the bank counts,
+search each c001 `cmn/fid/base` file for `fxpf_idle`, parse its `SEDBSCB`
+schedulers and read the `@CBIS` records as the scheduler end rules describe.
+Read the MTB entry order from each file's `SEDBRES` directory.
