@@ -371,7 +371,9 @@ M slot 141 `0x0061C790` runs these steps when M+`0x1E4` is nonzero and the
 byte M+`0x1EC` is clear (`0x0061C793..0x0061C80F`):
 
 1. When byte M+`0x1C1` is 0 it calls the result producer `0x0061A0B0`.
-2. It calls PC slot 3, then `0x00614490(1)`, `0x0061B3D0(1)` and `0x006173B0`.
+2. It calls PC slot 3, then `0x00614490(1)`, `0x0061B3D0(1)` and `0x006173B0`,
+   which [restore the weather light](cut-weather-light-override.md#end-and-skip)
+   and remove the cut's actors.
 3. When byte M+`0x1C1` is 0 it calls the end routine `0x00611D60` and clears
    the word. Otherwise it sets byte M+`0x1EE` and clears the word.
 
@@ -536,8 +538,7 @@ excluded.
   second argument byte is nonzero and stores its first argument, or M+`0x168`
   when that is zero, at M+`0x174`. Its one call site `0x00613952` was not
   traced.
-- `0x00614490`, `0x0061B3D0`, `0x006173B0`, `0x0061C640` and `0x0055D990` in
-  the teardown.
+- `0x0061C640` and `0x0055D990` in the teardown.
 - Which input sends case 2 of M slot 157 with which operand, beyond the skip
   path on the ferry page.
 

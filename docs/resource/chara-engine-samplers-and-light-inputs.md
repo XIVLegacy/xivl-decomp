@@ -573,9 +573,12 @@ switches bits 1 and 3 of `C+0x58` for two groups of CharaActors:
 | BG object | Category 3 with that bit clear | cut manager `+0x4C5` | `0x0061B3D0` |
 
 [RaptureLightActorClip](cut-scheduler-light-shadow-clips.md#rapturelightactorclip)
-moves one actor between the groups. The BG object setter also switches the
-background light override of the weather manager (`0x007E0790`). Neither setter
-writes bit 0, so a plain copy actor stays plain in a cut.
+moves one actor between the groups. For value 0 the BG object setter also
+installs an empty LightSet on all map scenery, layout effects and sky models and
+leaves their DrawEnv in place, and for value 1 it restores them. The
+[cut weather light override](cut-weather-light-override.md) page covers the
+scenery result, the restore and the cuts that use it. Neither setter writes bit
+0, so a plain copy actor stays plain in a cut.
 
 While bit 1 is clear the installer empties the controller's light container and
 still gives it to the model (`0x007D8213..0x007D8242`). The light copy
@@ -610,7 +613,9 @@ MEASURED over the 77 installed records, in 37 files. The key byte is 0 in the
 | `0x07`, `0x0F`, `0x1D`, `0x21`, `0x25`, `0x2F`, `0x39` | 1 each | By the bit table |
 
 The cut manager teardown `0x0061C790` sets bit 1 again for both groups on its
-normal arm (`0x0061C7CA..0x0061C7D7`) and does not call the setters of bit 3.
+normal arm (`0x0061C7CA..0x0061C7D7`), which a skip also takes, and does not
+call the setters of bit 3. It then
+[removes the cut's actors](cut-weather-light-override.md#end-and-skip).
 `0x0061C4B0` also writes bit 1 as 1 for both groups.
 A controller rebuilt during a cut starts with bits 1 and 3 set. No code that
 applies the cut values to it again was found.
@@ -675,7 +680,9 @@ Sources, in order of the routine:
 2. `LightEnv::GetLightList` (`0x00C31E30`, magic `0x4C544556` at `+4`) on the
    object at node `+0x290`.
 3. `GetLightList` on the LightEnv embedded at DrawEnv `+0x1A0` (`0x00C1F350`)
-   of the DrawEnv selected as above (I for that selection).
+   of the DrawEnv selected as above (I for that selection). Installed layouts
+   put no light there, see
+   [DrawEnv node references](zone-lighting-source-and-time-of-day.md#drawenv-node-references).
 
 Ambient lights of 2 and 3 take a second route. `GetLightList` sums their colour
 times intensity into an accumulator (`0x00C3209B..0x00C3215A`), and `0x00C69CD0`,
@@ -721,9 +728,6 @@ own LightSet list, which is
   priority below 200. If so, sub comes before main in the
   [light order](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
   Otherwise main comes first (INFERRED).
-- Whether a lane ambient light is listed both in the DrawEnv light container
-  (`+0x328`) and in a slot of its LightEnv (`+0x1A0`). `0x00A82020` can fill both
-  (`0x00A821EA`, `0x00A822C4`), and the block would then add it twice.
 - What ambient the fallback DrawEnv adds. When the node's DrawEnv differs from
   it, the call at `0x00C62CAA` reads the light environments of both.
 - The callback at `0x01374E78`, called with the node at `0x00C62ADB`. No writer

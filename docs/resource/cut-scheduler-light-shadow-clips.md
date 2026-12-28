@@ -220,10 +220,31 @@ The [controller installation](chara-engine-samplers-and-light-inputs.md#conditio
 describes what bit 1 (mask 2) of `C+0x58` does to the model's light source.
 The two groups and the clip that switches them are under
 [Cut overrides](chara-engine-samplers-and-light-inputs.md#cut-overrides).
-The clip has no restore.
+
+STATIC. Flag 1 moves a category 3 actor from the BG object group to the
+character group, and flag 0 moves it back. An actor of another category stays in
+the character group. The move applies the new group's light value at once, but
+not its DrawEnv value. It also makes the actor take cut lights of type 2 instead
+of type 1, by the [light byte](cut-light-set-and-motion.md#light-byte-0xf9)
+filter. The clip has no end action, so the move lasts until another such clip or
+the actor's removal.
 
 OBSERVED: all 32 records are 0x18 bytes with `+0x10..+0x13` zero,
-`u8(D+0x14)` = 1 and key byte 0.
+`u8(D+0x14)` = 1 and key byte 0, so none moves an actor back. They are in 10
+cuts:
+
+| Cut | Records | Block | Start in the block |
+| --- | ---: | ---: | --- |
+| `gc010740` | 1 | 50 | 0.03 s |
+| `man0g020` | 5 | 1 | 0.13 s |
+| `man0l010` | 2 | 1, 5 | 0.17 s, 4.97 s |
+| `man0l020` | 1 | 1 | 0.17 s |
+| `man0l030` | 1 | 1 | 0.17 s |
+| `man0l040` | 1 | 1 | 0.30 s |
+| `man0u010` | 2 | 1 | 0.37 s |
+| `man2g000` | 12 | 1 | 0.30 s in 11, 0.40 s in 1 |
+| `man2l030` | 6 | 1 | 0.13 s |
+| `sum6w020` | 1 | 50 | 0.03 s |
 
 ## LightAddClip
 
@@ -313,3 +334,5 @@ same name.
   defaults (`0x00a09baa`, `0x00a5be80`). What restores it, or the renderer,
   after a cut is UNKNOWN.
 - The base forms of ShadowClip for key bytes below 3 are not tabulated.
+- The categories of the actors that the RaptureLightActorClip records name, and
+  so how many of them change group.

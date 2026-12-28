@@ -28,9 +28,11 @@ Weather lights are not Lua or per-zone constants. They are layout objects
 weather layouts, one layout per weather resource. The client blends the queued
 weather layouts by the packet-driven weather fraction, and drives every
 timeline in each layout with one scalar, the Eorzea time-of-day phase. The
-draw then reads the resulting light nodes through a LightEnv light list. Zone
+draw then reads the resulting light nodes through a LightSet, not through a
+LightEnv (I), see [DrawEnv node references](#drawenv-node-references). Zone
 layouts also carry their own lights, see
-[Zone layout lights](#zone-layout-lights).
+[Zone layout lights](#zone-layout-lights). A cut can
+[take the weather light away](cut-weather-light-override.md) from scenery.
 
 ## Resource path
 
@@ -508,6 +510,7 @@ V (file, structure-only read of the 287 installed layouts).
 
 | Node offset | Target |
 |---|---|
+| `+0x10`, count `+0x14` | The light sources of the DrawEnv's LightEnv. The count is 0 in all 1654 nodes |
 | `+0x18`, count `+0x1C` | A run of references to `InstanceObject` nodes |
 | `+0x20` | `FogObject` |
 | `+0x24` | `LightSetObject` |
@@ -515,6 +518,10 @@ V (file, structure-only read of the 287 installed layouts).
 | `+0x30` | `ScreenEnvBaseObject` |
 
 The float at `+0x34` is 500.0 in all 1654 nodes. Its use is U.
+
+The initializer `0x00A82020` fills the LightEnv only when the count at `+0x14`
+is nonzero (`0x00A821FB..0x00A82208`, getter `0x00A81450`). So the lights of
+installed weather and zone DrawEnvs reach a draw only through the LightSet (I).
 
 ### Cube object reference
 
@@ -674,8 +681,10 @@ INFERRED: those clips fade from the last key toward the key 0 cube until frame
 
 ## Unknown
 
-- Which DrawEnv and light container a zone geometry node holds at `+0xF4` and
-  `+0xF0`, and so which ambient it receives.
+- Which weather DrawEnv the lookup gives a zone geometry node, and so which
+  ambient it receives. The node takes that DrawEnv and
+  [its own copy of the light set](cut-weather-light-override.md#value-1) in
+  weather modes 1 to 3.
 - The sampler sRGB state during the cube fade.
 - Whether the DrawEnvs of layouts other than `0x29B0000F` and `0x615A0010`
   reference the cube that their clip targets. One that does not keeps its

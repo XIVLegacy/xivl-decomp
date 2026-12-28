@@ -179,7 +179,8 @@ Kind `0x11` is
 INFERRED. Type 1 therefore lights scenery owned by an actor and characters of
 category 3. Type 2 lights the other characters and every weapon, and no
 scenery. A type 3 clip on a category 3 actor writes byte 2, which refuses the
-weapons of that actor.
+weapons of that actor. What scenery keeps while its weather light is off is on
+the [cut weather light override](cut-weather-light-override.md) page.
 
 ## The four counters
 
@@ -188,10 +189,13 @@ STATIC. The counters are suppression counts. `0x01374C60`, `0x01374C68` and
 `0x01374C58`, and the list builder skips a slot with a nonzero count
 (`0x00C31F83`). A nonzero `0x01374E74` skips the light set pass of `0x00C628F0`
 (`0x00C629D1`). A clip with flag bit 0 clear raises all four at its start and
-lowers them at its end, so slots 0, 1 and 3 stay. OBSERVED: 8 records do so.
+lowers them at its end, so slots 0, 1 and 3 stay. OBSERVED: 8 records do so, in
+[6 cuts](cut-weather-light-override.md#second-route-lightaddclip-bit-0).
 
 STATIC. `0x00A82020` puts the light sets of a layout DrawEnv in slot 2, or in
 slot 5 when the DrawEnv virtual `+0x38` returns 1 (`0x00A82220..0x00A82236`).
+No installed layout DrawEnv
+[lists a light for it](zone-lighting-source-and-time-of-day.md#drawenv-node-references).
 `0x00D6E110` uses slot 0 or 3 by a source byte (`0x00D6E204..0x00D6E214`).
 
 ## Open conditions
