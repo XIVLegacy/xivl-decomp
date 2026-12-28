@@ -15,6 +15,7 @@ and the player detail window.
 | The player bar operator writes one icon only. It writes no HP, MP, TP, level or name | STATIC |
 | Every close command of the own profile operator saves: Close, Cancel and the close button | STATIC |
 | Selector trees have three check modes: many, one or none, exactly one | STATIC |
+| No server reply, saved setting or packet handler that fills the own profile was found | STATIC |
 
 ## Identity and method
 
@@ -321,13 +322,83 @@ Slot 10 does this:
   of the primary region cannot be cleared.
 - The comment is replaced.
 
-The profile then goes out as map request `0x01DC` through `0x00874570`. The copy
+The profile then goes out as map request `0x01DC` through `0x00874570`. The send
+is attempted on every save, with no comparison against the old values. The copy
 replaces the own profile only when that call returns nonzero
-(`0x00693473..0x0069347F`). The packet is on the
+(`0x00693473..0x0069347F`). A nonzero return means local admission and not proof
+that bytes left the client. The packet is on the
 [wire contract page](https://github.com/XIVLegacy/xivl-client-structs/blob/main/docs/search-recruitment-wire-contract.md)
 and the send gate on
 [player search requests](../net/player-search-request-lifetime.md#admission-of-a-new-request).
 The window closes in either case.
+
+### Own profile object
+
+The own profile is one static object of `0xE0` bytes at `0x013430F8`. The row in
+the Search window, this window and the `0x01DC` request all use it.
+
+| Offset | Content | Writers besides the reset |
+| ---: | --- | --- |
+| `+0x00` | name | Search setup, from the name plate label of the element `0x004D86D0` returns. INFERRED: the own player |
+| `+0x54` | comment | save |
+| `+0xA8` | raw status | save |
+| `+0xAC` | preferred class vector | save |
+| `+0xBC` | current class | class Reply `0x00691540` |
+| `+0xC0` | class level map | class Reply |
+| `+0xCC` | primary region | none |
+| `+0xD0` | region mask, bits 0 to 3 | save |
+| `+0xD4` | location | Search setup, from the application `+0x04` dword of [SetMap `0x0005`](../net/seam-layout-staging.md) |
+| `+0xD8` | grand company | none |
+| `+0xDC` | party byte | Search setup, 1 when the group list `0x00578540` has another member. INFERRED: the party |
+
+Search setup is `0x00691F30`, which runs at each open of the Search window. The
+location value is for display and is not part of the request.
+
+Reset `0x00691E80` empties the name and comment and sets raw status 1. It zeroes
+current class, location, grand company and the party byte. The primary region
+becomes dword `+0x20` of the options object and the mask becomes its bit alone.
+INFERRED: that dword is the client language, 0 Japanese, 1 English, 2 German and
+3 French. The class vector and the level map are not cleared. The reset runs
+only inside Search setup, in two cases:
+
+- Byte `0x01342BF9` is 0. `0x00690410` clears it for the first form constructed
+  and in the PhaseGame constructor, so the first Search open of a game phase
+  resets the profile.
+- The [deferred `+0x798` gate](../net/s2c-018d-client-consumer.md#deferred-0x798-gate)
+  of `0x018D` holds.
+
+An ordinary second open keeps the comment, status, classes and regions.
+
+The `0x01DE` consumer `0x004D0DA0` copies its record to `+0x2170` of another
+object and not here. The accessor of that copy and the matching `0x01DB` sender
+have no caller and no stored pointer. No path was found that asks a server for
+the own profile. The first save of a game phase therefore starts from the reset
+values and not from a stored profile.
+
+With the reset values untouched the request carries an empty comment, the mask
+bit of the primary region for values 0 to 3, status 1 and the current class as
+the only preferred class. The class is 0 before the first class Reply. A nonzero
+party byte makes the status 2. The own status rows offer only 1 and 3.
+
+### Own row of the Search window
+
+Row 0 of `XmlDataMaker_PcSearchListPlayer` shows the own profile. Writer
+`0x00690900` sets every attribute except the comment and `0x00691270` sets the
+comment. The result rows use the same two functions with another data maker.
+
+| Write site | When | Comment written |
+| --- | --- | --- |
+| `0x0069313B..0x0069316B` | every Search setup, before any search reply | yes |
+| `0x0069168D..0x006916A8` | every class Reply | no |
+| `0x00693484..0x006934B4` | save, when `0x00874570` returns nonzero | yes |
+
+INFERRED: a change of zone or party while the Search window stays open does not
+change the row, because the location and party writers run only in setup. The
+grand company group of the own row is always Hidden, because nothing found
+writes that field.
+
+Selection on `ListBox_PlayerInformation` opens child index 4, this window. The
+handler `0x006904D0` tests no readiness byte and no reply state.
 
 ## PcSearchSelectWidget
 
@@ -471,7 +542,11 @@ and place names. The client data itself only gives numbers here.
 - UNKNOWN: the callers and purpose of slots 33 to 39 and 41.
 - UNKNOWN: who sets flag `0x20000000`, and who reads flag `0x10000000`.
 - UNKNOWN: whether two forms of one operator name can be live together.
-- UNKNOWN: the writers of the own profile location at `+0xD4`.
+- UNPROVED: a computed or indirect use of the own profile object, of the
+  `0x01DB` sender `0x00874750` or of the `0x01DE` record accessor `0x004BBE90`.
+  Direct calls, jumps and stored absolute addresses were searched.
+- UNPROVED: how the original server treated a `0x01DC` record. No sample of that
+  request exists in the capture set.
 - UNKNOWN: the art of icons 946 to 950, and which physical state each move state
   value stands for. The report page owns the state values.
 - The PcSearch command slots are covered on the search page and not repeated.
