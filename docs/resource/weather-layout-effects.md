@@ -127,7 +127,9 @@ The cloud textures were read for region 101 weathers 8002, 8003, 8006 and 8007
 and region 103 weathers 8002, 8007 and 8010. The cloud inputs are those of the
 region 101 weather 8007 models `0x898A009E` and `0x898A009F`. The second also
 takes `exLightParam`. The texture roles are INFERRED from the texture and
-sampler names. The rain drop models sampled reference one texture.
+sampler names. The rain drop models sampled reference one texture. INFERRED:
+the clouds lose the weather part of their light and ambient inputs under the
+[cut weather light override](cut-weather-light-override.md).
 
 ## Lightning
 

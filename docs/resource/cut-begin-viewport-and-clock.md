@@ -89,6 +89,9 @@ at `+0x114` and passes `u32(result+0x78)` to `0x0060FFC0` with ECX set to
 `W = u32(A+0x158)`. `0x0060FFC0` saves `u8(W+0x1A7)`, `u32(W+0x1A8)` and the
 16 bytes that `0x007E03C0` returns into its own record, then calls
 `0x007E0410` on W with a pointer to the literal 1 (`0x00610023..0x0061002B`).
+`W+0x1A7` is the background light value and `W+0x1A8` the light set that
+overrides scenery, see
+[Cut weather light override](cut-weather-light-override.md#end-and-skip).
 
 `0x007E0410` stores the pointed dword at `[ECX+0xF4]`. Its three callers are
 `0x0061002B` (the begin path above), `0x00610094` and `0x0062CE9A`. The call

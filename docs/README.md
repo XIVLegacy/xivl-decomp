@@ -837,6 +837,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler light and shadow clips](resource/cut-scheduler-light-shadow-clips.md) -
   LightAddClip, the three shadow clips and RaptureLightActorClip.
 - [Cut light sets and their motion](resource/cut-light-set-and-motion.md)
+- [Cut weather light override](resource/cut-weather-light-override.md) - how a
+  cut turns weather light off for scenery, how it returns, and which cuts do so.
 - [Near and far view range pairs](resource/view-range-pairs.md)
 - [Cut scheduler equipment and weapon clips](resource/cut-scheduler-equip-and-weapon-clips.md)
 - [Cut begin viewport flag and time-of-day switch](resource/cut-begin-viewport-and-clock.md)
