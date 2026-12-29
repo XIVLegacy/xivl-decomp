@@ -150,8 +150,9 @@ re-shows a widget only when its `visibleFlag` is true.
 OBSERVED. `DesktopWidget.setDesktopModeDetail(mode, level)`
 (`desktopwidget_connector.lua:8550-9003`) sets a flag per mode and ends by
 calling `setStaticForceVisible(14, flag)` (`8971`), then
-`getStaticWidget(14):setDrawPriority(...)` (`8976`), then
-`sendDesktopCommand("RaptureCommands.LogControlPressKeyCancel")` (`8998`). The
+`getStaticWidget(14):setDrawPriority(...)` (`8976`), then `changeFocusedWidget`
+on the Desktop ([effect on an open chat line](../script/chat-log-window-and-nameplate.md#desktop-modes)),
+then `sendDesktopCommand("RaptureCommands.LogControlPressKeyCancel")` (`8998`). The
 flag that feeds static widget 14 is true for modes `16`, `61` and `63`, and
 false for modes `0`, `1`, `8`, `32`, `62`, `120`, `126` and `127`.
 

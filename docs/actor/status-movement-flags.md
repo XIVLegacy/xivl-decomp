@@ -90,7 +90,10 @@ only `0x04`: the displacement is dropped while turning and reports continue.
 Charm sets only `0x01`. Heavy and Doom set no flag. Stealth limits the actor to
 walk or idle.
 
-INFERRED: a bound player who holds a direction runs in place.
+INFERRED: a bound player who holds a direction runs in place. A bound player on
+auto-run can still turn and still release it, because the
+[auto-run turn routine](auto-run-latch.md#per-frame-update) does not test these
+flags.
 
 ## Array writers
 

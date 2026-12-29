@@ -308,7 +308,8 @@ and the script read.
 - A change of focus within can raise the window and raise Activated or
   Deactivated. The `WINBasisWithTitle` template turns both into script
   commands. The script reactions of the old and new focus owners are not
-  traced here.
+  traced here. The log window has its own
+  [reaction](../script/chat-log-window-and-nameplate.md#chat-line-on-focus-loss).
 - The [standard LeftClick MoveFocus binding](sqwt-pointer-route.md#standard-leftclick-movefocus-binding)
   can run during bubbling MouseDown after the press request. For an
   admitted row 251, MoveFocus uses the low byte of integer device X.

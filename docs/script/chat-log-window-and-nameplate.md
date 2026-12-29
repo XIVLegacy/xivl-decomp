@@ -83,6 +83,139 @@ Settings widgets are `LogSettingWidget`, `LogColorListWidget` (36 color buttons
 `\widget_c\LogSettingWidget.form` at `0x00F9A9FC`, `LogColorListWidget` at
 `0x00F9A764` and `LogColorSettingWidget` at `0x00F9A8F8`.
 
+### Input history
+
+Observed in the decoded `logwidget.lua`, whose carrier is in the
+[main menu route input](main-menu-command-route.md#input-and-method).
+`saveInputHistory` ignores an empty line and a line equal to the newest entry.
+`setInputHistoryCache` keeps 20 lines in `TextBlock_Histroy1` to
+`TextBlock_Histroy20` and shifts them down when they are full.
+`UILuaCommands.SetHistory` 1, bound to Up, recalls the newest entry first.
+
+### Chat line on focus loss
+
+No client ran, so every end to end result in this section is Inferred from code
+and files. An open chat line closes when the Sqwt keyboard focus leaves the log
+window. A target change, a camera drag and a Windows focus message do not move
+that focus by themselves.
+
+Observed. The chain has these links:
+
+1. The [focus commit](../input/sqwt-press-focus-script-query.md#focus-commit)
+   stores the new holder.
+2. The [window sample](../resource/sqwt-window-trigger-order.md) `0x00926870`
+   compares IsKeyboardFocusWithin with IsActive (E+`0x3B6` mask `0x20`) at
+   `0x009268EA`, and `0x009238A0` raises Deactivated when IsActive becomes false
+   (`0x00923A88..0x00923AB1`).
+3. The Deactivated EventTrigger of `LogWidget.tpl` runs
+   `UILuaCommands.Deactivated`, scrolls both log controls to the bottom and
+   writes the [hit filters](../resource/sqwt-tab-scroll-text-parts.md#logwidget-declared-hit-filters).
+   It does not change the visibility of the input box.
+4. The script arm calls `saveInputHistory` with the chat text only when
+   `work.index` is 1, and then always
+   [`setDeactiveBatch`](main-menu-command-route.md#chat-activation). It makes no
+   send call. `processUICommandCancel` saves the text without that index test,
+   unless `Grid_ChatMenu` holds the focus.
+5. `setDeactiveBatch` ends with `cancelFocus`. Its native arm selects another
+   focus only while the focus is still inside the log
+   ([FocusOrderToBottom](../input/sqwt-window-raise-links.md#focus-after-a-hide-close-or-detach)),
+   so it does not take the keyboard back from the new holder.
+
+The unsent text is therefore cleared from the box and is in the history unless
+one of the two rules above skips it. No Activated or Shown handler restores it.
+A later `RaptureCommands.Chat` opens an empty box, or one with `/` for parameter
+191.
+
+`setDeactiveBatch` does not call `hideChatInput`, whose only call in this script
+is in `init` for log index 2. What the player still sees follows from the
+template (Observed as markup, Inferred as a result):
+
+- `Border_chatWindow` takes the opacity `FloatData.Value0`, which the script sets
+  from the transparency setting.
+- `Log.FadeOut` runs when `IntData.Value3`, the event hide value, is 0, the auto
+  hide time is not 0, the window opacity is 1 and the focus is outside. It fades
+  `Border_fadeOut`, the selected log content, `Button_ChatInput` and
+  `TextBox_ChatInput` to opacity 0 over 0.2 s, after a delay bound to
+  `IntData.Value0`, and then turns their hit tests off. The form sets that value
+  to 60 and `setAutoHideTime` overwrites it while `work.autoHideEnable` is true.
+- A new log line raises LogChanged, which runs `Log.FadeIn` and brings the box
+  back to opacity 1. It does not restore the text.
+- With an auto hide time of 0 the empty box stays visible.
+
+#### Which actions close the line
+
+| Action | Result (Inferred) | Basis |
+|---|---|---|
+| Left press on the empty world | Closes on the press | A query with no window hit returns the desktop (`0x0091A59B..0x0091A5AF`), and the [desktop press arm](../input/sqwt-pointer-route.md#focus-on-press) requests focus on it |
+| Left press on an actor | Closes on the same press, whether or not the actor becomes the target | Actors are not Sqwt windows. The pick `0x004DA510` runs later, in the [target command handler](../net/target-command-handler.md) |
+| Tab | Stays open. Opens the completion list when its module is ready | [Keys in the open box](#keys-in-the-open-box) |
+| Main target change | Stays open | `_onTargetChanged` moves focus only from an ActionMenuWidget that holds it, and TargetParameterWidget has Focusable False |
+| Target decide | Can close | `_onTargetDecided` starts the talk command for a talkable target, or shows ActionMenuWidget and focuses it |
+| Right drag | Stays open | Only left press slot 43 holds a focus arm. The [right button arm](../actor/camera-input-chain.md#pointer-path) `0x0055CC90` calls slot `+0x3C` (`0x0055CD35`), not the focus slot `+0x38`. No decoded form or template names RightClick or MouseRightButton |
+| Press on another window | Closes when the [press arm](../input/sqwt-pointer-route.md#focus-on-press) finds a recipient outside the log, else stays open | Of 252 forms, not counting `.sd`, 68 declare Focusable False on the Window, among them MiniMapWidget, PlayerParameterWidget, TargetParameterWidget, PartyParameterWidget and SystemTrayWidget. A focusable control inside such a window can still take the focus |
+| Press on a window behind a modal | Closes unless the blocker is the log | `0x00923D10` focuses the blocker (`0x00923D9D..0x00923DAE`) |
+| The game window loses and regains the Windows focus | Stays open with its text | [Windows focus](#windows-focus) |
+| An event that runs `_onPreEvent` | Closes when the event starts | [Desktop modes](#desktop-modes) |
+
+#### Keys in the open box
+
+Observed. The KeyDown body `0x0066BB40` of the box takes Tab for the completion
+list and marks the event handled (`0x0066BCB3`) when the module returns a list.
+The [routed Tab opening](https://github.com/XIVLegacy/xivl-client-structs/blob/14d9964eb983c25852e5147e1fb2a59254a42fb0/docs/autotranslate-selection-contract.md#routed-tab-opening-and-escape-dismissal)
+owns the stages. The query `0x00C9D1C0` returns null at once only when module
+byte `+0x14` is 0, and returns the display list for an empty filter. Inferred:
+with a ready module Tab opens the list even in an empty box, and neither changes
+the target nor closes the line.
+
+Observed. On the standard key sheet Tab is bound to
+`RaptureCommands.ChangeTargetNext` (row 67) and `TabControl.NextTabItem`
+(row 1039). Inferred: these can run when completion does not take Tab. Neither
+was shown to close the line.
+
+Observed. When modifier mask `0x0B` at `0x01356FC8` is clear, the base KeyDown
+`0x0097A380` marks 0 to 9, A to Z, codes `0x60` to `0x6F`, Backspace, Space and
+Insert handled (`0x0097A3BD..0x0097A462`). Inferred: function keys and modifier
+chords can still reach the target commands of the desktop.
+
+#### Windows focus
+
+Observed. The window procedure `0x00401C20` answers `WM_ACTIVATE` with
+`ClipCursor(NULL)` on deactivation, `SetPriorityClass` and the
+[master gain](../input/system-configuration-consumers.md#window-activation-and-master-gain)
+(`0x00401D51..0x00401DA7`). `WM_SETFOCUS`, `WM_KILLFOCUS` and `WM_ACTIVATEAPP`
+reach `DefWindowProcW`. On an inactive `WM_ACTIVATE` the mouse body
+`0x00D31C30` releases held buttons (`0x00D31D58..0x00D31D92`) and the keyboard
+body `0x00D317E0` calls its key release routine (`0x00D31805..0x00D31A23`).
+Neither requests Sqwt focus.
+
+Inferred. The procedure has no `WM_MOUSEACTIVATE` arm, so Windows should deliver
+the click that reactivates the window. On the 3D world that click then closes
+the line as any other press does.
+
+#### Desktop modes
+
+Observed. `_onPreEvent` [orders mode 16](../event/npcsay-window-chain.md#what-shows-and-hides-the-window).
+`setDesktopModeDetail` ends with `changeFocusedWidget` on the Desktop and then
+the key wait cancel. The arms of modes 8, 16, 32, 61, 62, 63, 120, 126 and 127
+reach that end. Modes 1 and 64 return before it.
+
+- Mode 16 has level 2. While the current level is 3 or higher, as in a cutscene
+  mode, it is stored and moves no focus.
+- Request leaves never reach `_onPreEvent`, so such an event closes the line only
+  when another step moves the focus. `commandContent` and `commandJudgeMode`
+  [order mode 32](../input/user-macro-runner.md#what-stops-a-macro), which has the
+  same end.
+- Mode 16 keeps both log windows enabled and sets no event hide. Modes 62 and
+  127 hide both logs. Modes 61 and 63 keep them enabled and set event hide, which
+  fades the log.
+- Mode 16 forces NpcSayWidget visible before the Desktop focus call, and
+  `npcsaywidget.lua` makes no focus call. Inferred: the Desktop holds the
+  keyboard at the end of the mode change.
+- A shown window can
+  [request focus](../input/sqwt-press-focus-script-query.md#window-show-focus-step)
+  only when it is Focusable. AskWidget, CommonAskWidget, ActionMenuWidget and
+  NpcSayWidget are. PublicInformDialogWidget and WarningDialogWidget are not.
+
 ## 3. Channel colors and tab configuration
 
 Observed: the `Application::Misc::GameConfig` constructor `FUN_004C4750`
@@ -291,8 +424,30 @@ does not establish the first visible state of an ordinary NPC.
    `_setNameplate` argument shape).
 5. The meaning of displayType `0x1D` in the login capture recorded in
    `xivl-opcodes:data/s2c_0003_wire_layout.json`.
+6. For the chat line on focus loss:
+   - The live result of every case, and the frame on which the script arm runs
+     after the focus change.
+   - The live desktop input bit, which is
+     [constructed true](../input/sqwt-pointer-route.md#window-input-gate), and
+     whether another handler marks the left press handled first.
+   - What Tab does when the completion module is not ready, and whether the Tab
+     of Alt and Tab reaches the box.
+   - Live delivery of function keys and modifier chords to the target commands,
+     and of the click that reactivates the window.
+   - The focus recipient of each control in each window, including runtime
+     Focusable writes, and which windows opened by Request events or commands
+     take the keyboard.
+   - The time unit of the auto hide delay.
+   - What an uncommitted input method composition does when only the Windows
+     focus is lost.
 
 ## Reproduction
+
+For the chat line, disassemble the ranges cited in
+[Chat line on focus loss](#chat-line-on-focus-loss), decode `LogWidget.tpl` and
+read `logwidget.lua` and the desktop connector by function name. For the
+Focusable count, read the root element of each `.form` under
+`client/sqwt/widget`.
 
 For the visibility paths, verify the PE identity above and disassemble
 the cited addresses with LLVM objdump 21 in x86 mode. Resolve the
