@@ -342,7 +342,8 @@ takes the DrawEnv for a node from node `+0xF4`, or the scheduler default at
 scheduler `+0x10` when that is null. It stores the choice at `C +0xC38`. A
 character model and a terrain piece take the same path, so the cube a
 character samples is the cube of whichever DrawEnv the scheduler selects for
-that node.
+that node. A BGChip or BGParts node holds the DrawEnv of
+[its own layout name](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
 
 Setters on `SQEX::CDev::Engine::Fw::SceneObject::ModelObject` (vftable
 `0x0109CE2C`) and `Application::Scene::RaptureModelObject` (vftable

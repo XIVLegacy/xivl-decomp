@@ -311,6 +311,46 @@ through the service (`0x00958EF8`, `0x00956BC0`).
    handled.
 5. The base handler runs.
 
+### Enter and line breaks
+
+STATIC. A TextBox edit adds a line break only with `AcceptsReturn`, bit `0x20` of
+`+0x370`. The property descriptor is `0x0135DC94` (name at `0x01074AE4`,
+`0x00F251E0`), and the constructor clears the bit (`0x0097D3E9`).
+
+1. The KeyDown handler `0x0097A380` tests for keys `0x0D` and `0x0A`
+   (`0x0097A3D0..0x0097A3D8`). It gets there only with the event unhandled and no
+   bit of `0x0B` set in the modifier dword `0x01356FC8`.
+2. Unless the box is read-only, bit `0x20` of `+0x371`, it offers the one-byte
+   text `0x0A` to virtual `+0x120` (`0x0097A409..0x0097A446`).
+3. It marks the event handled only when `AcceptsReturn` is set
+   (`0x0097A459..0x0097A462`).
+
+With `AcceptsReturn` clear, virtual `+0x11C` cuts any inserted text at its first
+CR or LF (`0x00958CDA..0x00958D4C`, the two characters are at `0x0106EBE4`). A
+text that starts with one is not cut but refused, before the selection is erased
+(`0x00958D62..0x00958D6E`, `0x00958764..0x00958772`). Enter therefore changes
+nothing in such a box, and this handler leaves its key event unhandled.
+
+Among the 620 `.form` and 482 `.tpl` files decoded from the installed
+`client/sqwt` directory, only the `LinkshellNamingWidget` and
+`SupportDeskGMCallWidget` forms declare `AcceptsReturn`.
+
+### MaxLength in bytes
+
+STATIC. Bit `0x04` of `+0x197C` selects the byte mode of `0x0095B3F0`
+(`0x0095B48F..0x0095B4E0`). Its room formula is that of
+[paste](../resource/sqwt-tab-scroll-text-parts.md#current-plain-row-paste-capacity),
+except that the composition bytes do not count:
+
+```text
+room = MaxLength - (document count - composition bytes) + 1
+```
+
+`0x0097A370` returns the composition bytes, `+0x1738`. A room below 1 drops the
+text, and a text of at most room bytes is inserted whole. INFERRED: for a single
+plain row the document count includes one terminal unit, so a limit of `384b`
+holds 384 bytes.
+
 ### Caret and marks
 
 `0x0095B970` works only when control byte `+0x15D` has bit `0x20`. With
@@ -485,8 +525,10 @@ request is reachable, but no keyboard opens and no text comes back from it.
   the key name `ImeModeChange` at `0x012E2E00`.
 - The MaxLength arms inside `0x0095B3F0` were not reduced to a rule for a result
   that is longer than the free space.
-- The form files were not read, so the per-form use of the two InputMethod
-  properties and the layout of the candidate window are not listed.
+- UNKNOWN: what other bindings do with an Enter key event that a TextBox without
+  `AcceptsReturn` leaves unhandled.
+- The per-form use of the two InputMethod properties and the layout of the
+  candidate window are not listed.
 - No pointer handler for picking a candidate was found in the candidate window
   constructor. A handler attached by the form was not excluded.
 - UNKNOWN: what the string at `+0x60` of the `RaptureTextBox` document holds

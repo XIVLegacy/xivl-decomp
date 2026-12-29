@@ -1049,8 +1049,8 @@ Each finding records its evidence and the limits of what it establishes.
   the names nothing handles.
 - [Text input services and the IME path](input/text-input-services.md) -
   TextService slots, the TSF or IMM32 candidate source, IME window messages,
-  composition in the TextBox, per-control enabling, the candidate window and
-  the inert software keyboard.
+  composition in the TextBox, the Enter and line break rule, per-control
+  enabling, the candidate window and the inert software keyboard.
 - [Debug windows, debug callbacks and shell commands](input/debug-windows-and-shell-commands.md) -
   Which developer surfaces retail can reach: element types 16 to 19, the empty
   shell command container, `_onDebugInput`, `_onCutScenePreview` and the `//`

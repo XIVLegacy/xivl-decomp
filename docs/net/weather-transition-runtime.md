@@ -725,8 +725,10 @@ separate static questions.
 `0x007e64c3..0x007e6536` advances a separate spatial DrawEnv fraction at
 `WeatherManager+0x8c` by `deltaFrames * 0.0166666675`. It completes in 60
 native frames, approximately two seconds, and does not read the packet
-duration. Local lighting or fog changes driven by this fraction therefore
-cannot be lengthened by increasing opcode `0x000d`'s transition byte.
+duration. It drives only the distance fog of `dwev_1` and `dwev_2` lanes, see
+[Viewer lane change](../resource/weather-fog-parameters.md#viewer-lane-change).
+That fog fade therefore cannot be lengthened by increasing opcode `0x000d`'s
+transition byte.
 
 The `+0x8c` value is not the packet-driven weather fraction. Any diagnostic
 which samples it alone cannot measure a 20- or 180-second packet transition.

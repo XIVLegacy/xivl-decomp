@@ -301,13 +301,46 @@ so the boolean means the followed position is outdoors.
 `0x007E6460` calls `0x007E49E0` at `0x007E658F` only when WeatherManager
 `+0x8C` is at least 1.0 and the name at `+0x90` is not empty. So the extra
 `dwev_1` and `dwev_2` blend runs for an outdoor viewer after the spatial fade
-has finished.
+has finished. It writes the blended fog of the lane named at `+0x90`
+(`0x007E4BD3..0x007E4C5C`).
 
 V. Both viewer-driven passes, the spatial fade `0x007E4690` and `0x007E49E0`,
-write only fog, to the blocks at DrawEnv `+0x08` of
+write only distance fog, to the blocks at DrawEnv `+0x08` of
 [tree fields](#character-and-vfx-fog-copies) `+0x70` and `+0x74`. The light sets
 of those fields are not changed. So the viewer's lane can alter the fog of
-another actor but not its lane lights.
+scenery and of another actor but not their lane lights.
+
+### Viewer lane change
+
+Scenery draws with field `+0x70` of
+[its own lane](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
+The viewer's lane changes the distance fog of `dwev_1` and `dwev_2` lanes only:
+
+| Viewer goes | Fog of the `dwev_1` and `dwev_2` lanes |
+|---|---|
+| Outdoor to indoor | Fades over 60 frames from the held fog to each lane's own fog |
+| Indoor to outdoor | Fades over 60 frames from the held fog to the fog of the outdoor lane entered |
+| Outdoor to outdoor | Takes the fog of the new lane at once, or after a fade that is still running |
+| Indoor to indoor | No change |
+
+V. `0x007E7480` stores the new lane name at `+0x90` on every call, before the
+class tests (`0x007E74BA..0x007E74C3`). When the viewer goes indoors it puts the
+old, outdoor name back (`0x007E7588..0x007E7595`). It starts the fade only on a
+change between outdoor and indoor, and only when the name at `+0x90` is in the
+blended set (`0x007E759A..0x007E75F0`).
+
+V. For each lane with `dwev_1` or `dwev_2` in its name
+(`0x007E764B..0x007E766D`), `0x007E7480` calls `0x007E0F60` twice with 60.0
+(`0x00FC0B74`) to build the steps. They start from the held fog of `+0x70` and
+`+0x74`. The targets are the fog of `+0x64` and `+0x68`, in the lane's own node
+when the viewer goes indoors and in the outdoor lane's node when the viewer goes
+outdoors (`0x007E767F..0x007E768F`). The counter is the
+[spatial fade](../net/weather-transition-runtime.md#independent-spatial-fade).
+
+V. A `dwev_0` lane never takes the fog of another lane. While the fraction is
+below 1.0, `0x007E4CA0` passes a flag that makes `0x008CB080` skip the distance
+fog blend for every lane (`0x007E4E46..0x007E4E61`, `0x008CB083`), so a `dwev_0`
+lane holds its fog for the length of the fade.
 
 ## Clip plugin
 
@@ -478,8 +511,8 @@ weather layouts to the clear colour was found. The clear colour source is U.
 - Which render passes end with `+0x4E4` or `+0x4E5` set, so which draws mix
   fog at all, beyond the [per pass writes](#per-pass-fog-enable-writes).
   Sky programs were not walked.
-- Why the `dwev_1` and `dwev_2` blend in `0x007E49E0` is separate from
-  `0x007E4CA0`.
+- Whether the old name at controller `+0xC0` is cleared on a map change, and so
+  whether the first lane of a new map can start a spatial fade.
 - Which VFX colour form [applies](#character-and-vfx-fog-copies).
 - The value role of dword 7 of an entry, which no function writes.
 - The clear colour producer and the key reader.

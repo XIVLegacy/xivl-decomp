@@ -152,10 +152,12 @@ query are `0xD` and `0xB` (I for what they mean).
   [roof fade](weather-layout-effects.md#roof-fade).
 - `0x007E7480(new, old)` sets WeatherManager `+0xE4` to 2 when the new name
   contains `dwev_0` and the old one contains `dwev_1` or `dwev_2` (entering
-  outdoors), to 1 for the reverse (entering indoors) and to 0 otherwise. The
-  60 frame spatial fade at `+0x8C` is the separate counter in the
-  [runtime page](../net/weather-transition-runtime.md#independent-spatial-fade).
-  What `+0xE4` drives next is I.
+  outdoors), to 1 for the reverse (entering indoors) and to 0 otherwise. A
+  nonzero value restarts the 60 frame spatial fade at `+0x8C`, the separate
+  counter in the
+  [runtime page](../net/weather-transition-runtime.md#independent-spatial-fade),
+  and selects its fog target, see
+  [Viewer lane change](weather-fog-parameters.md#viewer-lane-change).
 - A becomes the holder's current object at `+0x1C` (previous in `+0x18`).
   I: it is a ScreenEnv, see
   [Position query](#position-query-0x007db9c0). Its name (vtable `+0x08`) is
@@ -166,7 +168,7 @@ query are `0xD` and `0xB` (I for what they mean).
   object name. Which object names key this map was not traced.
 - The two layouts being blended (`0x007E4CA0`, `0x007E4690`) are matched by the
   same exact names, so a lane is a DrawEnv name (`dwev_00 01 10 11 12 20 21 22`
-  in the weather layouts).
+  in the `fst_f0` weather layouts, with other sets elsewhere).
 
 So the lane name is the name of B, the layout object selected at the queried
 position, and it is matched by exact name equality against the weather
@@ -174,12 +176,15 @@ layout. A collision triangle does not spell that name. It carries an index
 that the owning layout maps to one of its DrawEnv objects, see
 [DrawEnv index lookup](#drawenv-index-lookup). The prefixes
 `dwev_0`, `dwev_1`, `dwev_2` only classify transitions (`0x007E7480`), the
-outdoor flag of `0x007E6460` and a fog parameter pass over the `dwev_1` and
-`dwev_2` entries in `0x007E49E0` (I for its purpose, call structure in
-[Weather fog parameters and fog mix](weather-fog-parameters.md#weather-blend-v-call-structure-i-fraction)). No default lane name is
+outdoor flag of `0x007E6460` and a pass in `0x007E49E0` that gives the `dwev_1`
+and `dwev_2` entries the fog of the viewer's outdoor lane, see
+[Weather fog parameters and fog mix](weather-fog-parameters.md#viewer-lane-change). No default lane name is
 read anywhere. When the query returns nothing, `+0x1C` keeps its previous value
 (before the first hit, see below). The literal `dwev_21` in `0x007E4690`
-feeds a compare whose result is unused (U). What the replaced DrawEnv does to
+feeds a compare whose result is unused (U). This lane is the viewer's. Scenery
+is lit by the lane that
+[its own record names](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
+What the replaced DrawEnv does to
 the zone's own lights is in
 [Zone lighting source and time of day](zone-lighting-source-and-time-of-day.md#zone-layout-lights).
 
@@ -383,11 +388,9 @@ payload to its LaySettings node
   page, and which values the time clips override. The fog entry fields are in
   [Weather fog parameters and fog mix](weather-fog-parameters.md).
 - The clear colour producer and default.
-- Which DrawEnv a zone BG draw node holds at node `+0xF4`, or takes from the
-  scheduler default at `+0x10`
-  ([node selection](chara-engine-samplers-and-light-inputs.md#same-machinery-for-actors-and-terrain-v-unless-marked)).
-  The followed position selects the controller's environment and the indoor
-  flag. This page does not show that it selects the fog of every zone draw.
+- What the default DrawEnv holds, which
+  [scenery without a DrawEnv name](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set)
+  takes.
 - The sky gradient producer (FCurve payload). SunMoon placement is on the
   [sun and moon orientation page](sun-moon-orientation.md).
 - What, if anything, reads the key table of a weather layout.

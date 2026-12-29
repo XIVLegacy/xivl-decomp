@@ -288,10 +288,12 @@ DrawEnv on the model when the `+0x00` reference of the
 [instance property record](map-layout-open-fields.md#nine-descriptor-node-bg-instance-property)
 is non-null and its lookup succeeds.
 
-INFERRED. At a zone draw both samplers share one cube. It comes from the
-placement's own DrawEnv when its property record names one, and otherwise from
-the scheduler default, taken to be the selected lane DrawEnv with its
-`envmap_NN` cube.
+STATIC. In weather modes 1 to 3 the weather DrawEnv of the same name
+[replaces that layout DrawEnv](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
+A placement whose record names none takes the default DrawEnv.
+
+INFERRED. At a zone draw both samplers share one cube, from the DrawEnv that the
+placement holds.
 
 ## Not established (U)
 
@@ -302,7 +304,9 @@ the scheduler default, taken to be the selected lane DrawEnv with its
 - The caller that runs `0x00A96F70` for global-time entries and how often it
   runs.
 - Whether anything starts the motions `0x89EE0000` and `0x89EE0001`.
-- Which water placements name their own DrawEnv.
+- Which DrawEnv names the water placements hold. The
+  [name census](zone-lighting-source-and-time-of-day.md#installed-drawenv-names)
+  does not count water separately.
 - The identity of the default object bound for an empty slot.
 - Any water-specific reflection or refraction pass. None was found on the path
   above, which does not prove that none exists.
