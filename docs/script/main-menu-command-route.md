@@ -189,7 +189,7 @@ Its selected `Style_TextBox` in `LogWidget.tpl` lines 264 to 267 dispatches
 `UILuaCommands.PressEnter` with `Text2` as the string operand. The
 [LogWidget assets](../resource/sqwt-tab-scroll-text-parts.md#logwidget-declared-hit-filters)
 pin the carriers. In `client/script/n1635q/yv3n1635q.le.lpb`, SHA-256
-`d99be24e3e64e9d105b25b722d119ee349c5f9244ddd4f2e1f048c32355ad7`,
+`d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7`,
 `setKeyboardFocusToChatInput` `main/f26` PCs 0 to 10 requires that the
 focused widget equals the receiver before requesting textbox focus.
 `processUICommandDefault` `main/f2` PCs 0 to 29 passes nonempty input to
@@ -287,6 +287,8 @@ text write or prefill on this arm. The standard textbox declares no
 `setDeactiveBatch`, whose `main/f32` PCs 14 to 27 clear textbox text,
 hide the chat menu, reset history indices and cancel focus. Int 191, the
 default slash binding, alone requests append of `/` (`main/f62` PCs 80 to 85).
+[Chat line on focus loss](chat-log-window-and-nameplate.md#chat-line-on-focus-loss)
+records what else ends the input.
 `appendStringForChatControl` `main/f7` PCs 0 to 24 rechecks widget focus
 and reads the current fixed text before concatenation at PC 9. It sends
 `ApplicationCommands.ImeOff` for the slash literal. The prefill follows

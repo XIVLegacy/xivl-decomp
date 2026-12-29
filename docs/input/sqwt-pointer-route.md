@@ -920,7 +920,14 @@ state byte at `+0x3E0` at that time are not recorded on this page.
 
 STATIC. The left press focus arm runs `0x0092EA10` only when the event is
 unhandled and the element is the original source. Window input cell
-`0x0106A040` (slot 43) holds that generic arm `0x0092EB90`.
+`0x0106A040` (slot 43) holds that generic arm `0x0092EB90`. The live desktop
+class RaptureElementContainer holds it too (cell `0x00F91268`).
+
+STATIC. For the desktop at `0x01356E10` the arm requests focus on the desktop
+itself through slot `+0x38` (`0x0092EA13..0x0092EA2D`, cell `0x00F911F4` to
+`0x0091E3E0`). On the paths read this request is not redirected. The desktop is
+its own route key (`0x0091C370`) and its selector slot `+0x68` (cell
+`0x00F91224` to `0x0091A140`) returns the desktop for mode `0x0F`.
 
 STATIC. `0x0092EA3E` casts the element from FrameworkElement (type descriptor
 `0x01269E8C`) to Window (`0x01269E20`). When the cast succeeds, the arm asks
@@ -1227,6 +1234,10 @@ directions locally.
 | Cancel, Left, on the Window | AddressListSub |
 | SetHistory, Up and Down, on the chat TextBox | Log |
 | Operate, Left and Right | UserMacroIconList |
+
+MEASURED. In AddressListWidget and IgnoreListWidget, `Button_Previous` and
+`Button_Next` declare IsTabStop False. INFERRED from the tab stop rule of the
+search: only the ListBox bindings or the pointer turn the page.
 
 INFERRED for QuestDetailWidget. Each of its two footer Grids carries the
 [line scroll bindings](https://github.com/XIVLegacy/xivl-client-data/blob/767e502e6ee8735c8d1ba9087a93eac24eca5d71/docs/sqwt-quest-detail-scroll-bindings.md)

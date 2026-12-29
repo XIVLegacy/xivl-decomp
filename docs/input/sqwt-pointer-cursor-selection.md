@@ -61,6 +61,11 @@ A change of the property is applied at once only when the element is the
 preferred pointer target, or the hovered one when there is no preferred target
 (`0x0092DC31..0x0092DC51`, test `0x0091C4F0`).
 
+MEASURED. In the installed executable the cursor groups 130 to 137 each hold one
+32 by 32 image at 8 bits, and none has a masked pixel with a nonblack colour. No
+retail pointer image therefore inverts the screen. The names of the groups are in
+the [hardware cursor table](../actor/camera-input-chain.md#hardware-cursor-table).
+
 ## World and Desktop
 
 STATIC. The Desktop mouse feed `0x0091A6B0` applies Arrow when the first routed

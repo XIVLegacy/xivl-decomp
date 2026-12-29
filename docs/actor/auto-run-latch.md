@@ -197,6 +197,11 @@ calls are `0x007A4610`, the actor's virtual `+0x94`, `0x0042FDC0`,
 `0x007AA5B0` and `0x007B04A0`. The tail at `0x00665A9B` calls
 `0x007AFD90`.
 
+The only gate of the turn routine `0x007AA5B0` is slot 1 of the object at
+`H+0x2D4` (`0x007AA5C7..0x007AA5E8`). It then rotates `H+0xC0` and copies it to
+`H+0x190`. It has no test of the
+[status flag byte](status-movement-flags.md#flag-readers) `C+0xB7D`.
+
 ## Reading
 
 INFERRED from the arms and the update.

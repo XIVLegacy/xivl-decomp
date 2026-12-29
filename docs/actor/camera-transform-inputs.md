@@ -253,8 +253,19 @@ previousFocus) - 1.5, 0, 1)`. This selection uses eligibility
 even if each query misses. The other path keeps the base rate
 (`0x007F44C4..0x007F4599`). The previous vectors are the
 retained values at context `+0x20` and `+0x40` at this block.
-The earlier discontinuity path at `0x007F3C79..0x007F3D0C` can
-refresh those values before interpolation.
+Before that block, three separate tests can drop the smoothing. Each
+passes when its distance is above 10.0 (`0x00FA95A0`), and each then
+copies `+0x50` to `+0x40` and `+0x30` to `+0x20` (STATIC):
+
+| Distance measured | Range |
+| --- | --- |
+| Smoothed eye `+0x20` to the previous actor position `+0x60` | `0x007F3C47..0x007F3C8A` |
+| Smoothed focus `+0x40` to the previous candidate focus `+0x50` | `0x007F3C8E..0x007F3CC9` |
+| Smoothed eye `+0x20` to the previous candidate eye `+0x30` | `0x007F3CCD..0x007F3D0C` |
+
+The new candidates are stored only later, so the copied pair is the one of
+the previous update. The [position jump](camera-held-keys-and-lock-aim.md#position-jump)
+test follows these three.
 
 At `0x007F45A7..0x007F4679` the worker moves context rate
 `+0x7C` halfway to that target. For finite inputs the interpolation

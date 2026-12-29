@@ -207,6 +207,13 @@ The CIBT record `all` of these clips has count 10, curve 2 and flag 0. The recor
 monster banks. In 31 `cbbm` and 30 `cbnm` monster records `all` has 20 and `out`
 has 40.
 
+STATIC. The `out` record does not act on the status idle. Its lookup
+`0x00851D80` has [one direct caller](../resource/motion-resource-request.md#cibt-blend-records),
+in `0x007B8720`. The restart runs `0x008BF770`, `0x008B2610` (calls `0x008B27E0`
+and `0x008B2832`), `0x007B9030` and `0x007B7700` (call `0x007B9396`), which reads
+only `0x00851E00` (`0x007B7978`). A status idle therefore ends by the record of
+the incoming motion.
+
 In c001 and m021 the `cbnm_wekid_2lp` motion carries its own face clip
 `cfxf_ouch` with fade 10, and the `cbbm_wekid_2lp` motion carries none.
 

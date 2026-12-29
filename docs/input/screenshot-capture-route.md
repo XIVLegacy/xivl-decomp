@@ -82,7 +82,8 @@ No chunk and no markup file opens a widget by the name `ScreenShotWidget`.
 STATIC. The key names `PrintScreen` and `Snapshot` are two entries of the
 general key name table at `0x0106CEE4`. They are not specific to this feature.
 
-The window procedure keyboard function `0x00D317E0` maps a virtual key below
+The keyboard function `0x00D317E0`, called by the window callback `0x00D31AC0`
+(`0x00D31AE2`), maps a virtual key below
 `0xB0` through the byte table at `0x0130E1C8` (`0x00D315D0`). The table maps
 `0x2C` to `0x2C` and `0x91` (Scroll Lock) to `0x81`. On `WM_KEYUP` and
 `WM_SYSKEYUP` (`0x00D31947`) an engine key code `0x2C` first ORs bit 2 into
