@@ -95,8 +95,9 @@ STATIC. The setter stores 1 and a null pointer through `0x007E0790` and calls
 `0x007E0D20`, which refreshes every instance at once. With weather mode
 W `+0x158` at 0 an instance returns to the layout's own DrawEnv. In modes 1 to
 3 it takes the weather DrawEnv with the name of its layout DrawEnv, and its own
-copy of that weather DrawEnv's light set (`0x00807B90`, `0x00807B40`). Without
-a match it keeps the layout DrawEnv and its own copy stays empty
+copy of that weather DrawEnv's light set (`0x00807B90`, `0x00807B40`), as in
+[Scenery DrawEnv and light set](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
+Without a match it keeps the layout DrawEnv and its own copy stays empty
 (`0x00807BDF`, `0x00807B51`). W `+0x1A6` then requests a point light refresh at
 a later weather manager draw (`0x007E6DB0` to `0x007E6C00`). That refresh also
 restarts the
@@ -127,6 +128,10 @@ zone point lights. These paths reach it:
     nonzero
   - `0x007E9160`, with a pending weather
   - `0x0083B1B0`, slot 20 of `MapLayoutWeather` (vtable `0x0103D0BC`)
+
+The viewer's [lane query](weather-sky-fog-environment-path.md#lane-selection-by-spatial-drawenv-name)
+`0x007DCDF0` and lane change `0x007E7480` contain no direct call to these
+refreshes.
 
 UNPROVED: whether any of these undoes the override during an installed cut.
 

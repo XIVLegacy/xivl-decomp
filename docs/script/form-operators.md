@@ -301,6 +301,10 @@ of the window through `0x0091DDC0`.
 | Cancel | `TextBox_Comment` | request focus on `Border_Comment`. The window stays open |
 | Cancel | any other | slot 10 |
 
+The installed form gives `TextBox_Comment` a MaxLength of `384b` and no
+`AcceptsReturn`, so
+[Enter adds no line](../input/text-input-services.md#enter-and-line-breaks).
+
 Slot 10 (`0x0068F780`) saves and closes. No command of this operator discards.
 The deferred close arm of the base slot 40 would close without a save, because
 it skips slot 10 and this class has no slot 7. No setter call for it was found.
@@ -319,7 +323,7 @@ Slot 10 does this:
 - Preferred classes are cleared. Each checked class row appends its selector, in
   row order. With none checked, the current class at profile `+0xBC` is used.
 - Each region row with a selector other than -1 sets or clears its bit. The bit
-  of the primary region cannot be cleared.
+  of the primary region cannot be cleared (`0x0086F770`).
 - The comment is replaced.
 
 The profile then goes out as map request `0x01DC` through `0x00874570`. The send
@@ -378,7 +382,8 @@ values and not from a stored profile.
 With the reset values untouched the request carries an empty comment, the mask
 bit of the primary region for values 0 to 3, status 1 and the current class as
 the only preferred class. The class is 0 before the first class Reply. A nonzero
-party byte makes the status 2. The own status rows offer only 1 and 3.
+party byte makes the status 2 (`0x0086F833..0x0086F84A`). The own status rows
+offer only 1 and 3.
 
 ### Own row of the Search window
 
@@ -422,6 +427,11 @@ Default captions: mode 5 `@11003`. Mode 6 `@11006` when all rows are checked,
 else `@11057`. Mode 7 by primary region 0 to 3 `@11069`, `@11070`, `@11072`,
 `@11071`, and `none` above 3. The marker shows or collapses the
 `TextBlock_ThreePoint` of the label. In mode 5 it always collapses.
+
+The mode 7 repaint (`0x0068F840`) works on a copy of the own profile. It sets the
+region mask to the primary region alone (`0x0086F970`), adds the bit of each
+checked row and paints 1.0 or 0.2 from the result (`0x0068F8AE..0x0068F905`). The
+label of the primary region therefore stays at 1.0 when its row is unchecked.
 
 The PcSearch operator answers the same callback for its own selectors. That side
 is on

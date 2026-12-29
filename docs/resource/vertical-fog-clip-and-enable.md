@@ -95,15 +95,19 @@ vertical fog, because its alpha is 0.
 
 STATIC. Between two weathers each of the four vectors is old + (new - old) * t,
 with the t of the distance fog and light blend (`0x008CB230..0x008CB333`,
-`0x007E9E40`). The blend also runs when the distance fog blend is skipped.
+`0x007E9E40`). The blend also runs when the distance fog blend is skipped, as in
+the fade of a [viewer lane change](weather-fog-parameters.md#viewer-lane-change).
+That fade writes no vertical fog.
 
 STATIC. The clones that `0x0083BBE0` builds at tree node `+0x68` to `+0x74` do
 not copy the four vectors. The clip writes the original at `+0x64`. The weather
 work set copies all five through `0x008CB370` and blends its `+0x70` from the
 `+0x64` of its sources (`0x007E4E68..0x007E4E9D`). Background models ask for
 index 3, which is node `+0x70` (`0x008073C0`, `0x007E4600`), and effects for
-index 0, 1 or 2 (`0x00807770`). INFERRED: zone models in the work set therefore
-draw with the blended clip values.
+index 0, 1 or 2 (`0x00807770`), each under
+[its own DrawEnv name](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
+INFERRED: zone models in the work set therefore draw with the blended clip
+values.
 
 ## Open conditions
 

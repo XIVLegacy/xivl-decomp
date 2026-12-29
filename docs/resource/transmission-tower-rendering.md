@@ -548,8 +548,11 @@ compares names against `dwev_0`, `dwev_1`, and `dwev_2` family substrings
 `0x007dce65`-`0x007dce8c` detects a changed spatial-object pointer, obtains
 that object's name through vtable offset `0xa4`, and passes the name into
 registration. This is a name-family classifier and a selected-object path,
-not a static choice of the Tower's `dwev_20` or `dwev_00`. The selected
-spatial object and active exact suffix remain unobserved historically.
+not a static choice of the Tower's `dwev_20` or `dwev_00`. It gives the lane of
+the viewer. BGChip and BGParts instances use the
+[DrawEnv name of their own record](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
+The selected spatial object and active exact suffix remain unobserved
+historically.
 
 The native `RaptureMaterial2Clip` implementation gives an independent ABI for
 weather material overrides. Initialization at `0x00835250` resolves an

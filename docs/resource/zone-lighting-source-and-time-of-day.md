@@ -31,7 +31,9 @@ timeline in each layout with one scalar, the Eorzea time-of-day phase. The
 draw then reads the resulting light nodes through a LightSet, not through a
 LightEnv (I), see [DrawEnv node references](#drawenv-node-references). Zone
 layouts also carry their own lights, see
-[Zone layout lights](#zone-layout-lights). A cut can
+[Zone layout lights](#zone-layout-lights). Each scenery instance is lit by the
+weather lane that its own record names, not by the viewer's lane, see
+[Scenery DrawEnv and light set](#scenery-drawenv-and-light-set). A cut can
 [take the weather light away](cut-weather-light-override.md) from scenery.
 
 ## Resource path
@@ -268,7 +270,73 @@ has its own DrawEnv/LightEnv sources. The selected VertexLight branch reads
 that separate block, as qualified in the
 [driver source finding](model-lightset-source.md#selected-vertexlight-source).
 No universal weather-versus-zone light replacement/addition rule for every
-draw follows from these distinct paths.
+draw follows from these distinct paths. The rule for BGChip and BGParts is the
+next section.
+
+## Scenery DrawEnv and light set
+
+STATIC. Each BGChip or BGParts instance draws with the weather DrawEnv that has
+the name of its own layout DrawEnv, if there is one, and with its own copy of
+that DrawEnv's light set. The viewer's lane is not an input, so scenery light
+neither fades nor switches when the viewer crosses into another lane.
+
+1. `0x00807B90` gets the layout DrawEnv of the instance from `0x00807690`,
+   which resolves the `+0x00` reference of the
+   [instance property record](map-layout-open-fields.md#nine-descriptor-node-bg-instance-property)
+   (`0x008075B0`).
+2. It passes the name to slot `+0x14` of the instance interface
+   (`0x00807BCB..0x00807BDC`). In the BG interface (vtable `0x00FF3F5C`) that is
+   `0x008073C0`, which calls `0x007E4600` with index 3 (`0x00807436`). The result
+   is [tree field](weather-fog-parameters.md#character-and-vfx-fog-copies)
+   `+0x70`, the plain copy.
+3. Slot `+0x08` (`0x00807480`) installs the match, or the layout DrawEnv when
+   there is none (`0x00807C0D`).
+4. `0x00807B40` copies the light set of the match into the instance's own
+   container, and slot `+0x0C` (`0x00807970`) installs it
+   (`0x00807C37..0x00807C47`). Without a match the copy is empty. While the
+   [cut override](cut-weather-light-override.md) is on, slot `+0x0C` gets null
+   instead (`0x00807C1E..0x00807C58`).
+
+This is the path for weather modes 1 to 3. Mode 0 and the refresh callers are on
+the [cut override page](cut-weather-light-override.md#value-1).
+
+STATIC. An instance without a layout DrawEnv takes the default DrawEnv from
+`0x00624370` (`0x00807BE7..0x00807BFF`). It has no match, so its light copy is
+empty too.
+
+STATIC. Layout effects look up their own DrawEnv name too, through `0x00807770`
+with index 0, 1 or 2, which is tree field `+0x64`, `+0x68` or `+0x6C`. The
+[passes that follow the viewer](weather-fog-parameters.md#viewer-lane-change)
+write only `+0x70` and `+0x74`, so they do not change these effects. The effect
+interface (vtable `0x00FF3F40`) takes no default DrawEnv, because its slot 0
+(`0x005C5C80`) returns 0.
+
+The viewer's lane still changes two inputs of scenery: the
+[distance fog of indoor lanes](weather-fog-parameters.md#viewer-lane-change) and
+the [ScreenEnv values](screen-env-glare-latitude.md#lane-change-smoothing) of the
+whole screen.
+
+### Installed DrawEnv names
+
+MEASURED in the 78 map layouts under `data/28`, `29`, `61`, `A0` and `AB` that
+hold BG property records. The table counts references to those records from
+`InstanceObject` nodes: 221231 from BGParts and BGChip instances and 135502 from
+the child rows of unit tree instances. Many references share a record, and there
+are 92863 distinct records. The kind of the child was not checked.
+
+| Name | References | Name | References |
+|---|---:|---|---:|
+| `dwev_00` | 172918 | `dwev_20` | 1949 |
+| `dwev_01` | 15739 | `dwev_21` | 5240 |
+| `dwev_10` | 2400 | `dwev_22` | 1270 |
+| `dwev_11` | 78119 | `dwev_23` | 74 |
+| `dwev_12` | 69610 | `dwev_sky` | 6 |
+| `dwev_13` | 7568 | No name | 325 |
+| `dwev_14` | 1515 | | |
+
+46 of the layouts use more than one name, and 30 mix outdoor (`dwev_0N`) and
+indoor (`dwev_1N`, `dwev_2N`) names. The town layout `0x29B00001` holds 4415
+`dwev_00`, 978 `dwev_01`, 147 `dwev_10`, 68 `dwev_21` and 7 unnamed references.
 
 ## Zone point light route
 
@@ -681,10 +749,10 @@ INFERRED: those clips fade from the last key toward the key 0 cube until frame
 
 ## Unknown
 
-- Which weather DrawEnv the lookup gives a zone geometry node, and so which
-  ambient it receives. The node takes that DrawEnv and
-  [its own copy of the light set](cut-weather-light-override.md#value-1) in
-  weather modes 1 to 3.
+- What the default DrawEnv holds, which scenery without a DrawEnv name takes.
+- How scenery looks when the weather has no DrawEnv of its name. It keeps its
+  layout DrawEnv with an
+  [empty light set](cut-weather-light-override.md#what-the-draw-loses-and-keeps).
 - The sampler sRGB state during the cube fade.
 - Whether the DrawEnvs of layouts other than `0x29B0000F` and `0x615A0010`
   reference the cube that their clip targets. One that does not keeps its

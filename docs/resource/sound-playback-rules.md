@@ -191,6 +191,48 @@ load is taken to run in a normal session. The setting is `dolby_iiz`, whose stor
 default is 0 (`xivl-client-structs:docs/user-config-store-contract.md`, Group 3).
 The default therefore stores pan mode 1.
 
+#### Module plays on a 3D bus
+
+STATIC. A cached module play, `0x004429D0`, calls driver slot `+0x34`
+(`0x00E39910`), which passes the literal flag word 1 to the create routine
+`0x00E39460` (`0x00E39932`). With flag `0x10` clear and a bank held in memory,
+the bus mode selects the layout call. `0x00B573A0` reads the mode from bus byte
+`+0x0A`, bit 0, which the parser sets for `3D` (`0x00B67F1D..0x00B67F2C`).
+
+| Bus mode | Call | Record |
+|---|---|---|
+| 3D (`0x00E39638..0x00E3968D`) | `0x00E37E70`, then `0x00B31470` | the [table C record](sscf-sound-records.md#table-c-record) of the container (`0x00B3154C..0x00B31560`), changed as below |
+| 2D (`0x00E396DF..0x00E3971F`) | `0x00E37EB0`, then `0x00B31600` | a default record of type 3 |
+
+The 3D call works on a copy of the record. It writes the bank and the entry,
+sets bit 5 of byte `+0x04` and divides InteriorFac by 0.3
+(`0x00B31573..0x00B315A7`, constant `0x00FB7DE0`). Byte `+0x0C` and CenterFac keep
+the values of the file.
+
+Both calls go to the layout factory `0x00B30420`. The 2D call also sets bit 3 of
+sound `+0xA4` (`0x00B316F1`, `0x00B2E600`), and the 3D call does not. The
+[point update](layout-sound-objects.md#point-update) skips the distance rule and
+with it `0x00B2A840` when that bit is set.
+
+STATIC. The module play then sets the position (`0x00443A10`). A position whose
+squared length is below 0.0001 (`0x00F67200`) sets the same bit instead
+(`0x00443AB8..0x00443AC2`). Such a play has no distance rule, no rear attenuation
+and zero angles, also on a 3D bus.
+
+MEASURED. A Python standard-library read of the first sound entry and table C
+record of the 34666 installed `SEDBSSCF` files that hold a stream gives 34355
+files on the 3D buses 2, 3, 5, 6 and 7. Bit 3 of record byte `+0x0C` is clear and
+CenterFac is 0 in all of them except 425 files on bus 3, the `VOICE` bus. Those
+425 have the bit set and CenterFac 1.0. Each of the two values alone rules out
+rear attenuation.
+
+INFERRED. The type byte of these records is 3, so the factory builds a
+PointSound. While the pan mode is nonzero, rear attenuation therefore reaches
+effect and voice sounds of a module play at a position that passes the length
+test above. The exceptions are those 425 voice files and, once the voice is live,
+sounds that do not pass the channel test. The class is joined from the file type
+byte and the factory table and was not seen on a live object.
+
 ### Distance filter
 
 STATIC. `0x00B2A6F0` acts only with bit 6 of record byte `+0x0C` set. It

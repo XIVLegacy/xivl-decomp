@@ -186,11 +186,13 @@ the [pixel driver](#pixel-driver-constants-v).
 Over the 16 weather DATs each lane has a ScreenEnv and a Glare object, see
 [the census below](#weather-dependence-v).
 
-## Lane change smoothing (I)
+## Lane change smoothing
 
-When the object at controller `+0x1C` differs from the one at `+0x18`,
-`0x007DD3F0` sets the fraction at controller `+0x14` to 0 and calls
-`0x007DBEF0` with 60.0 (`0x00FC0B74`). That function stores
+Tiers here are I unless marked. When the object at controller `+0x1C` differs
+from the one at `+0x18`, `0x007DD3F0` sets the fraction at controller `+0x14` to
+0 and calls `0x007DBEF0` with 60.0 (`0x00FC0B74`). V: the test compares the two
+objects and has no outdoor or indoor condition (`0x007DD431..0x007DD452`). That
+function stores
 `(P[+0x08] - P[+0x0C]) / 60.0` per field into a delta block at controller
 `+0x10`. While the fraction is below 1.0 the controller calls `0x007DAA60`,
 which adds `delta * dt` to the block at `+0x0C`, then adds `dt * (1/60)`
@@ -202,9 +204,16 @@ block at `+0x08` over the block at `+0x0C`. `dt` is
 The interpolation is linear per field, so `P[0]` and `P[1]` fade linearly and
 the derived `x` and `y` below do not. Within one object the clip curves are
 sampled directly each tick and no fade applies. The unit of `elapsed`, and
-therefore the fade duration, is U. Which source assigns the objects at
-controller `+0x18` and `+0x1C` is U, and the resource shape page states that a
-DrawEnvObject binds its ScreenEnv.
+therefore the fade duration, is U. V: `0x007DCDF0` moves the object at `+0x1C` to
+`+0x18` and stores at `+0x1C` the one its position query returns, or the object
+that `0x007E4630` finds under the same name (`0x007DCEBD..0x007DCF11`), see
+[lane selection](weather-sky-fog-environment-path.md#lane-selection-by-spatial-drawenv-name).
+
+The faded values belong to the whole screen, among them tone, glare and the
+[Shadow section](projection-shadow-map.md#weather-screenenv-shadow-section). So
+scenery shows this change of the viewer's lane, although its
+[light](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set)
+does not follow that lane.
 
 Slot 8 `0x007DD560` pushes the block at controller `+0x0C` through
 `0x00A5AF60` with mask `~(+0x2C)` when byte `+0x86` has bit 2 or bit 3 set, then
@@ -792,8 +801,7 @@ filter programs are U.
 - The role of `0x00C88320`, called with `G+0x4C` and `G+0x5C` on ECX
   `G+0x12C`, and the writer of the `GlareFilter` byte `+0x44`.
 - The unit of `elapsed` in controller slot 7 and so the duration of the lane
-  fade, the roles of controller `+0x30` and `+0x86`, and the
-  source of the objects at `+0x18` and `+0x1C`.
+  fade, and the roles of controller `+0x30` and `+0x86`.
 - The effect of record fields `+0x34` and `+0x38` (`sz` and `rx`) and the
   consumer of `P[0x4D]`.
 - The Latitude section pointer in the ScreenEnv records of the weather DATs.

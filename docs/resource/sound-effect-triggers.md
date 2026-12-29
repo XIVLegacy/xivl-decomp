@@ -832,9 +832,11 @@ STATIC. A cached module play uses a bank held in memory: the load completion
 `0x00443390` of `Component::Sound::SoundCacheSound` registers the file through
 `SoundDriver` slot `+0x10` (`0x00E37C70`). On a 2D bus the play makes a layout
 `PointSound` (`0x00E39460`, `0x00B31600`), whose update `0x00B4A4A0` asks the
-driver for the sound, and `0x00E38E50` creates it. The handle that the next play
-overwrites is two dwords, and the driver gets no call for it. These routes let
-a later play end an earlier sound:
+driver for the sound, and `0x00E38E50` creates it. A 3D bus takes the layout call
+`0x00B31470` instead, see
+[module plays on a 3D bus](sound-playback-rules.md#module-plays-on-a-3d-bus).
+The handle that the next play overwrites is two dwords, and the driver gets no
+call for it. These routes let a later play end an earlier sound:
 
 - Rule record. `0x00E38E50` takes the record that bits 16 to 31 of the entry
   attribute word select (`0x00B87D70`). It calls the rule routine `0x00B59AB0`,

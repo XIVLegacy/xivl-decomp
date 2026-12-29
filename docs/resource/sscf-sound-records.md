@@ -67,8 +67,10 @@ them, so a table C record is a layout sound record of type 3. The manager
 copies the same `0x80` bytes for that type and builds a PointSound.
 
 STATIC. The create routine `0x00E39460` fetches the record and reads its byte
-`+0x0D` (`0x00E395DC..0x00E39618`). The byte is 0 in every installed file. The
-readers of the other record fields were not traced.
+`+0x0D` (`0x00E395DC..0x00E39618`). The byte is 0 in every installed file. On a
+3D bus `0x00B31470` copies the record, changes some fields and creates a layout
+sound from the copy, see
+[module plays on a 3D bus](sound-playback-rules.md#module-plays-on-a-3d-bus).
 
 ### Bank number at `+0x36`
 
@@ -409,7 +411,8 @@ Both revisions agree with the reader rules above. No installed entry has kind 3,
 
 - The meanings of entry flag bits 0 to 6 and 9 are not established.
   Only bits 0, 3, 10 and 11 occur in the files.
-- The readers of table C fields other than `+0x0D` are not traced.
+- Readers of table C fields outside the create routine and the 3D layout call are
+  not traced.
 - The use of streamless containers is not established.
 - The search for a sender of mix state 2 covers rel32 calls and stored pointers.
   A call target computed at run time would escape it.
