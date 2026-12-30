@@ -39,6 +39,11 @@ Neighbouring owners:
   interfaces expose matching array storage, but the concrete lookup return
   and serialized resource identity remain unresolved. Other observed slot
   writers copy another DrawEnv's pointer or assign weather-pool entries (V).
+- Each character controller selects its light set and DrawEnv from the ground
+  under its own actor, or from an override name, and fades between sources over
+  60 frames, see
+  [Ordinary actor light and DrawEnv source](#ordinary-actor-light-and-drawenv-source-v-unless-marked)
+  (V).
 - The per-node ambient block that seeds the draw ambient colour is the 16
   bytes at node `+0x134`, seeded to (0, 0, 0, 1.0) and summed with the node's
   type 4 lights (V).
@@ -294,13 +299,13 @@ return, establish loader ordering or select a serialized resource. The
 [binding boundary](draw-env-texture-binding-boundary.md#conditional-source-and-runtime-storage-joins)
 retains those joins and limitations. Other observed writers copy a pointer
 or assign an entry of a pooled list. `Leap` for the DrawEnv fog parameters (`0x007D4E30`) copies the
-source's 32 slot pointers rather than blending them. (I: `0x007E6300` assigns
-weather blend render targets, since it is reached only from the weather
-manager function `0x007E8910`.) The string
-`WeatherManager::LeapEnvMapTexture` is pushed at `0x007E673C` in `0x007E6690`
-ahead of a call to `0x009FC74A`, and the call to `0x007E5160` follows before
-the paired call to `0x009FC750` (I: a profiler marker pair). The cube
-render pass itself is not traced. `DrawEnvCubeBlendShaderDriver` (RTTI vftable `0x010F8E1C`) has an init at
+source's 32 slot pointers rather than blending them. The entries that
+`0x007E6300` assigns are the render targets of the
+[cube fade](zone-lighting-source-and-time-of-day.md#cube-fade), which mixes the
+time slices and the queued weathers.
+
+`DrawEnvCubeBlendShaderDriver` is not part of that fade and does not read the
+clip fields. The class (RTTI vftable `0x010F8E1C`) has an init at
 `0x00C67E50` resolving the constants `drawEnvCubeMap` and `drawEnvBlendRatio`
 (strings `0x010F8DB4`, `0x010F8DC4`) and an apply at `0x00C67EA0`. The apply
 reads `C +0xC3C`, `C +0xC40` and `C +0xC44`, requires the ratio strictly
@@ -325,8 +330,9 @@ read as strings from the file:
 (I: the three-digit suffixes of the `f0f_fine_` names read as Eorzea hours 0,
 5, 6, 12, 18 and 19 scaled by 10.) The class strings `LayEnvMapClip`
 (`0x010A0EDC`, RTTI `.?AVLayEnvMapClip@Clip@Scheduler@Cut@External@Default@Lay@Engine@CDev@SQEX@@`
-at `0x012F3278`) and the `EnvironmentMapDrawEnvObject` layout class exist. The rule by which the clip
-selects or blends a time slice is U.
+at `0x012F3278`) and the `EnvironmentMapDrawEnvObject` layout class exist. The
+clip's key pair and ratio are under
+[Cube object reference](zone-lighting-source-and-time-of-day.md#cube-object-reference).
 
 ## Same machinery for actors and terrain (V unless marked)
 
@@ -336,7 +342,8 @@ takes the DrawEnv for a node from node `+0xF4`, or the scheduler default at
 scheduler `+0x10` when that is null. It stores the choice at `C +0xC38`. A
 character model and a terrain piece take the same path, so the cube a
 character samples is the cube of whichever DrawEnv the scheduler selects for
-that node.
+that node. A BGChip or BGParts node holds the DrawEnv of
+[its own layout name](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set).
 
 Setters on `SQEX::CDev::Engine::Fw::SceneObject::ModelObject` (vftable
 `0x0109CE2C`) and `Application::Scene::RaptureModelObject` (vftable
@@ -392,7 +399,8 @@ container. The mask-2-set path first clears the model slot and only later
 installs the embedded address under both gates. The DrawEnv argument is
 embedded storage at `C+0x6E0`, not the selected pointer `[C+0x6D8]`.
 Helper `0x007D6180` follows that installation with `C+0xB38`, `C+0x6E0`
-and receiver `[C+0x6DC]`. Its population and blending semantics are U.
+and source `[C+0x6DC]`. It computes the
+[fade steps](#ordinary-actor-light-and-drawenv-source-v-unless-marked).
 
 `0x007D85D0` provides a conditional source-change caller. It takes a separate
 actor argument and requires that actor's `+0x11C` model return to be nonnull.
@@ -443,10 +451,189 @@ Alias writes, callbacks, replacement, partial construction and lifetime remain
 conditions. This is not an exhaustive writer search or an observation of
 field equality at an arbitrary update.
 
-The same-character spatial-query-to-installation join, authoritative containing
-environment, current actor position, work-set readiness, initialization,
-lifetime and selected cube remain U. This static call chain does not establish
-a live ordinary character session or a rendered lighting result.
+Work-set readiness, lifetime and the selected cube remain U. This static call
+chain does not establish a live ordinary character session or a rendered
+lighting result.
+
+## Ordinary actor light and DrawEnv source (V unless marked)
+
+The controller update `0x007D8AF0` probes the ground under its own actor. The
+rays and the second cast are on the
+[ground material page](footstep-detector-and-ground-material.md#ground-material).
+Each cast that hits stores the DrawEnv named by the hit triangle at `C+0x130`,
+or null when the triangle names none. A missed cast leaves `C+0x130`
+unchanged (`0x007D8929..0x007D898E`).
+
+The probe is wanted when the actor position or heading differs from the saved
+one, or when the collision record of the last hit no longer resolves
+(`0x007D8B51..0x007D8C28`). With an unchanged actor and a -1 at `C+0x94` or
+`C+0x98` it is not. The position and heading are saved after a probe only when
+byte `C+0xA2` is nonzero, bit 2 of `C+0x58` is set and `C+0x60` equals `C+0x94`
+(`0x007D8C76..0x007D8CB1`). A countdown in bits 8 to 14 of the word at `C+0x20`
+admits one of every 4 wanted probes, or every one when actor `+0xE0` is
+`0x7FFFFFFF`. Updates past the entry gates without a probe still call
+`0x007D85D0` (`0x007D8D1E`), so the held values keep following the source.
+
+`0x007D85D0` looks up the name of the probed DrawEnv, or the override name at
+`C+0x84` when it is not empty, in the blended set of the weather manager. Bit 0
+of `C+0x58` selects the copies, as indices of `0x007D3B70`
+(`0x007D3BED..0x007D3C0F`) and fields of the
+[DrawEnv tree node](weather-fog-parameters.md#character-and-vfx-fog-copies):
+
+| Bit 0 | `C+0x6D8` | `C+0x6DC` | Copies |
+|---|---|---|---|
+| clear | index 4, `+0x74` | index 1, `+0x68` | character |
+| set | index 3, `+0x70` | index 0, `+0x64` | plain |
+
+When the name or the weather manager is missing, the probed DrawEnv itself is
+the source. It is null when only an override name is held. With no probed
+DrawEnv and no override name, a controller that already took a source keeps its
+held values without following (`0x007D8614..0x007D865D`).
+
+The constructor clears bits 0 and 2 of `C+0x58` and sets bits 1 and 3
+(`0x007D4A4F..0x007D4A56`). In that state, once a source is held, the installer
+gives the model its embedded light container and DrawEnv, both filled from the
+character copies. The light part of those copies is on the
+[light curve page](weather-light-curve-container-shape.md#character-and-effect-light-copies-v).
+
+### Which actors take the plain copies
+
+BG object models (`chara/bgobj`) take the plain copies. `pc`, `mon` and `wep`
+models take the character copies. The choice is byte `+0x17` of the `cibb`
+record of the actor's own base model, counted on
+[Cibb bytes](../actor/equipment-part-hiding.md#cibb-bytes-0x15-to-0x17).
+
+STATIC. Actor setup `0x00664890` rebuilds the `cibb` reader at actor `+0x2B10`
+(`0x006648B0`). With a reader it calls actor slot `+0x1EC` with 0, and then with
+1 when the byte is nonzero (`0x00664B77..0x00664BC6`). That slot, `0x007CD650`,
+writes bit 0 of `C+0x58` and does nothing without a controller. Without a reader
+the new controller keeps bit 0 clear. The one bit selects both the light source
+and the DrawEnv and fog source (`0x007D868E..0x007D86E4`).
+
+MEASURED. `bgobj` model `b001` has no `cibb` record, so its actor stays on the
+character copies.
+
+STATIC. A `bgobj` appearance is
+[category 3](../actor/appearance-path-decoder.md) of a CharaVisual owned by a
+CharaActor. Mode 3 of that visual casts its owner to CharaActor and calls setup
+with no category test on the call (`0x006BE4B4..0x006BE4D6`). The map class
+BgObjActor (vtable `0x00FBA6DC`) is a separate case. Its slot `+0x130` returns
+null, so it has no controller for slot `+0x1EC` to write.
+
+STATIC. Each setup destroys the old controller and builds a new one through slot
+`+0x110` (`0x00664981`, `0x007CD387..0x007CD42A`). When an applied appearance
+bank finishes loading, setup runs again and decides bit 0 from the new base
+model. Bits 1 and 3 start set again.
+
+Setup also clears a flag on plain copy actors that would let a
+[shade test](../actor/character-shade-test.md) dim a light on them.
+
+### Source change fade
+
+- On a changed `C+0x6D8` pointer `0x007D85D0` runs the installer and sets the
+  fraction at `C+0x1490` to 0, or to 1 when there was no earlier source or an
+  override name is set (`0x007D8758..0x007D878B`). The test compares pointers, not the
+  outdoor or indoor class of the lane.
+- Per-frame steps are (target - held value) / 60.0 (`0x00FC0B74`). The fog and
+  wind target is `C+0x6DC` through `0x007D6180`, and the light targets are the
+  lights of the `C+0x6D8` light set through `0x007D6A50`
+  (`0x007D8294..0x007D830B`). A change during a fade starts from the values held
+  at that moment.
+- The frame count of an update is ticks * 30 / 300000
+  (`0x007D85E2..0x007D8602`), and the fraction grows by 0.0166667 per frame
+  (`0x00FEE2B8`), so a fade takes 60 frames, or 2 seconds. `0x007D6F60` steps
+  light colour, intensity, position and direction linearly and apart
+  (`0x007D3C80`). Cube pointers are copied, not blended.
+- The steps keep the target sampled at the start of the fade. When the fraction
+  would pass 1 it becomes 1 (`0x007D87A8..0x007D87C7`), and from that update on
+  the controller copies the `C+0x6D8` source, which follows time of day and
+  weather.
+
+`0x007D8340` reinstalls the same source and sets the fraction to 0, so a fade
+can restart with no lane change. `0x007E6C00` calls it for every actor that has
+a controller. WeatherManager OnDraw (`0x007E6DB0`) is one of its callers and
+reaches it when the bytes `+0x1A5` and `+0x1A6` are set and `0x007E2020` passes.
+OnUpdate sets `+0x1A6` when it builds a new blend set, and `0x007E0D20` sets it
+for several other callers.
+
+`0x007D8360` clears the sources, the probed DrawEnv and the held and override
+names, sends null to the model's DrawEnv slot, and to its light slot when bit 1
+is set, and invalidates the saved position. The next source then applies at
+once. `0x00629FF0` calls it for the actors and is reached from the map change
+routine `0x0062D1C0`.
+
+### Cut overrides
+
+`RaptureDrawEnvNameClip` (`0x00829E30`) writes or clears the override name at
+`C+0x84` through `0x0065F090`. `RaptureBgLightTargetClip` (`0x00818770`)
+switches bits 1 and 3 of `C+0x58` for two groups of CharaActors:
+
+| Group | Members | Bit 1 value | Setter |
+|---|---|---|---|
+| Character | Visual category not 3, or bit 1 of actor `+0x2B74` set | cut manager `+0x4C4` | `0x00614490` |
+| BG object | Category 3 with that bit clear | cut manager `+0x4C5` | `0x0061B3D0` |
+
+[RaptureLightActorClip](cut-scheduler-light-shadow-clips.md#rapturelightactorclip)
+moves one actor between the groups. For value 0 the BG object setter also
+installs an empty LightSet on all map scenery, layout effects and sky models and
+leaves their DrawEnv in place, and for value 1 it restores them. The
+[cut weather light override](cut-weather-light-override.md) page covers the
+scenery result, the restore and the cuts that use it. Neither setter writes bit
+0, so a plain copy actor stays plain in a cut.
+
+While bit 1 is clear the installer empties the controller's light container and
+still gives it to the model (`0x007D8213..0x007D8242`). The light copy
+`0x007D84B0` and the point light pick `0x007D5750` return early (`0x007D84E4`,
+`0x007D5789`). The container then holds no weather main, sub or ambient light
+and no zone point light. Bit 3 gates the DrawEnv and fog instead.
+
+The flag dword of `RaptureBgLightTargetClip` is at record `+0x14`
+(`0x008187B9..0x00818883`):
+
+| Bit | Meaning |
+|---|---|
+| 0 | Apply to the character group |
+| 1 | Light value (bit 1 of `C+0x58`) of the character group |
+| 2 | Apply to the BG object group |
+| 3 | Light value of the BG object group |
+| 4 | A character light value of 0 also clears bit 3 of `C+0x58` |
+| 5 | A BG object light value of 0 also clears bit 3 of `C+0x58` |
+
+Otherwise bit 3 of `C+0x58` is set for an applied group. Bits 4 and 5 are read
+when key entry byte `+4` is 1. With key byte 0 both count as set.
+
+MEASURED over the 77 installed records, in 37 files. The key byte is 0 in the
+`0x07` and `0x0F` records and 1 in the others:
+
+| Flags | Records | Effect |
+|---|---:|---|
+| `0x3D` | 36 | Characters lose weather light and DrawEnv, BG objects keep both |
+| `0x35` | 19 | Both groups lose both |
+| `0x2D` | 10 | Characters lose weather light and keep DrawEnv, BG objects keep both |
+| `0x3F` | 5 | Both groups keep both |
+| `0x07`, `0x0F`, `0x1D`, `0x21`, `0x25`, `0x2F`, `0x39` | 1 each | By the bit table |
+
+The cut manager teardown `0x0061C790` sets bit 1 again for both groups on its
+normal arm (`0x0061C7CA..0x0061C7D7`), which a skip also takes, and does not
+call the setters of bit 3. It then
+[removes the cut's actors](cut-weather-light-override.md#end-and-skip).
+`0x0061C4B0` also writes bit 1 as 1 for both groups.
+A controller rebuilt during a cut starts with bits 1 and 3 set. No code that
+applies the cut values to it again was found.
+
+INFERRED: in ordinary play an actor whose `cibb` byte `+0x17` is 0 or missing is
+lit by the character copies of the main, sub and ambient lights of the weather
+lane under its own position, blended between weathers, plus up to two nearby
+[zone point lights](zone-lighting-source-and-time-of-day.md#actors-0x007d5750-v).
+During a fade it holds a step between its earlier values and that source. This
+assumes a hit is held, the name exists in the blended set, and the constructor
+flags and empty override name are unchanged.
+
+No tone or exposure input that belongs to characters alone was found. The tail
+constants come from the draw context, see
+[Pixel driver constants](screen-env-glare-latitude.md#pixel-driver-constants-v),
+and [Character diffuse at noon](screen-env-glare-latitude.md#character-diffuse-at-noon)
+gives a worked case of the character copies.
 
 ## Per-node light list and ambient seed (V)
 
@@ -471,7 +658,7 @@ resolves the 16 byte base of the block the pixel driver reads, see the
 [draw-time light list](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
 
 Fill, through `0x00C69D20(light, flag)` (called at `0x00C62A35`, `0x00C62BB4`,
-`0x00C62CF4`):
+`0x00C62CF4`, its only direct callers):
 
 | Light type (`+0xDC`) | Observed operation |
 |---|---|
@@ -494,7 +681,14 @@ Sources, in order of the routine:
 2. `LightEnv::GetLightList` (`0x00C31E30`, magic `0x4C544556` at `+4`) on the
    object at node `+0x290`.
 3. `GetLightList` on the LightEnv embedded at DrawEnv `+0x1A0` (`0x00C1F350`)
-   of the DrawEnv selected as above (I for that selection).
+   of the DrawEnv selected as above (I for that selection). Installed layouts
+   put no light there, see
+   [DrawEnv node references](zone-lighting-source-and-time-of-day.md#drawenv-node-references).
+
+Ambient lights of 2 and 3 take a second route. `GetLightList` sums their colour
+times intensity into an accumulator (`0x00C3209B..0x00C3215A`), and `0x00C69CD0`,
+a jump to the four-lane add `0x0061CE60`, adds it to the block (`0x00C62B77`,
+`0x00C62CBA`). Neither route scales the ambient.
 
 For 2 and 3 the routine computes a pair of 16 byte vectors with `0x0062E180`
 (`this` node `+0x70`, input node `+0x30`) and passes it as argument 2. It also
@@ -509,19 +703,36 @@ flag taken from a returned bit mask (I for the mask).
 The pixel driver Apply (`0x00C22DD0`) then reads `C +0x308`: the count at block
 `+0x150`, the slot pointers from block `+0x30` at stride `0x24`, the enable
 bytes at block `+0x148 + i`, and the first 16 bytes (copied at
-`0x00C236D4`). The `0.5` and `/N` ambient formula applied to those bytes is
-owned by the zone lighting page. (I: pass 2 of that page never meets a type 4
-slot for a block built here, because `0x00C69D20` adds type 4 lights into the
-16 bytes and never stores them in a slot.)
+`0x00C236D4`). I: pass 2 of the
+[draw-time rules](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules)
+never meets a type 4 slot for a block built here, because `0x00C69D20` adds type
+4 lights into the 16 bytes and stores no slot for them.
+
+INFERRED: character draws take this ambient sum at 1.0, in ordinary play and in
+a cut. The `/N` and `0.5` step of that page needs a type 4 light in the model's
+own LightSet list, which is
+[empty in every installed model](model-lightset-source.md#installed-census).
 
 ## Unknowns
 
-- Which cube slice the weather layout selects at a given Eorzea hour, and the
-  blend law of `LayEnvMapClip` between slices.
 - Which cube the zone DrawEnv supplies when no weather lane matches, and
   which element is `CubeMapBaseObject` index 0 for a given layout.
-- Which code calls the slot 37 and slot 46 setters for a character model, and
-  what default DrawEnv a character draw gets before that.
+- Which scheduler default DrawEnv a character draw takes while its model slot
+  is null.
+- Whether the point lights picked for an actor use their character copy.
+- Which light a cut actor shows while bit 1 of `C+0x58` is clear. It depends on
+  the cut light environment.
+- Whether any cut reloads a model while its lights are switched off.
+- The virtual callers of CharaActor slot `+0x210`, which also runs setup
+  (`0x00666573`), beyond `0x0060F1CA` and `0x0061B369`.
+- Whether a character in a weather lane is ever given exactly one point light of
+  priority below 200. If so, sub comes before main in the
+  [light order](zone-lighting-source-and-time-of-day.md#draw-time-light-list-and-rules).
+  Otherwise main comes first (INFERRED).
+- What ambient the fallback DrawEnv adds. When the node's DrawEnv differs from
+  it, the call at `0x00C62CAA` reads the light environments of both.
+- The callback at `0x01374E78`, called with the node at `0x00C62ADB`. No writer
+  was found.
 - Which render pass runs `DrawEnvCubeBlendShaderDriver`, and the writer of
   `C +0xC44`.
 - The pass choice between `_000` and `_001` and which bit value selects

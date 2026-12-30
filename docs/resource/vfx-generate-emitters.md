@@ -23,9 +23,10 @@ apply here. Addresses are virtual addresses of the pinned `ffxivgame.exe`.
 
 ## What the install uses
 
-The census counts control nodes and the effects that hold at least one. The
-install holds 1,069 effects of version `0x1d` and 722 of them hold an emitter
-control.
+The census counts control nodes and the effects that hold at least one. It covers
+the banks below `client/vfx`, which hold 1,069 effects of version `0x1d`. 722 of
+them hold an emitter control. The effects in the DAT files under `data/`, such as
+those of the [weather layouts](weather-layout-effects.md), are not in it.
 
 | Control | Nodes | Effects |
 |---|---:|---:|
@@ -138,7 +139,7 @@ number already emitted at `+0x0c`. STATIC, `0x00becfa0` and `0x00bed1b0`.
 
 | Rule | Where | Fact |
 |---|---|---|
-| Gate | `0x00becfdd`, `0x00bed1bb` | A nonzero dword at `[[value +0x04] +0x10]` makes the burst routine store the constant term and the elapse routine store `N(x)` into `+0x00`, and both emit no event. The meaning of that dword is UNKNOWN, and this page and the math below take it as zero. |
+| Gate | `0x00becfdd`, `0x00bed1bb` | A nonzero dword at `[[value +0x04] +0x10]` makes the burst routine store the constant term and the elapse routine store `N(x)` into `+0x00`, and both emit no event. The dword is the link to a random value, whose routine then emits the events. See [random Genesis graphs](#random-genesis-graphs). |
 | First update | `0x00becfc0` | A degree 0 first segment emits the truncated constant term. |
 | Entering a segment | `0x00becfc0` | A degree 0 segment emits the truncated constant term minus the number emitted. A segment of degree 1 or 2 emits nothing here. |
 | Degree 1 | `0x00bed5c9`, `0x00bed774` | The peak count is `c0 + c1 * x` for `c1 > 0` and `c0 + c1 * max(x - span, 0)` otherwise. |
@@ -180,9 +181,31 @@ that the float arithmetic left short. A sample is `t0:d2[1, 1.4478, -0.0807]
 t40000:d2[10, 0, 0]`, which emits 10 events in 8 frames. The sure and the plain
 form differ in the buffer that holds the events. The two buffers belong to the
 GenesisManager `0x00bd4cf0` and the module id bit `0x10` selects the sure one.
-INFERRED. The capacity of the plain buffer is UNKNOWN. The random graph variants
-`RandomPolynomialGenesis` (1 binding) and `RandomPolynomialSureGenesis` (4
-bindings) use other routines that are not read.
+INFERRED. The capacity of the plain buffer is UNKNOWN.
+
+### Random Genesis graphs
+
+A Genesis slot whose [random index](vfx-effect-data-body.md#slot-record-16-bytes)
+is not `0xff` adds a `RandomPolynomialGenesis` or `RandomPolynomialSureGenesis`
+binding to its standard one. STATIC:
+
+- The builder stores the standard value object at `+0x10` of the random value
+  object and the reverse (`0x00bf6bc0`, `0x00bf7070`). The second store is the
+  dword that the gate above tests.
+- The count is `N(x) + amplitude(x) * r`. `N(x)` is the value that the standard
+  routine stored and the amplitude is the random graph (`0x00bf3d80`,
+  `0x00bf3df0`).
+- For value kind 0, `r` is drawn once when the value is constructed
+  (`0x00bf3d20`, `0x00bf3f80`) and then held. Slot byte `+0x05` gives its range:
+  0 is -1 to 1, 1 is 0 to 1 and 2 is -1 to 0 (`0x00bf3ed0`).
+- `0x00bf3b10` emits `trunc(count - emitted)` events with one shared age and
+  adds that number to the emitted count. It has no peak search. It runs from the
+  elapse routine `0x00bf3d80`. The construct and segment routines only store the
+  count.
+
+The census holds 1 `RandomPolynomialGenesis` and 4 `RandomPolynomialSureGenesis`
+bindings. A separate count over 920 effects in the DAT files under `data/` found 18
+and 86, in 18 and 61 effects. Two units there could not be read.
 
 ## Event handlers
 
@@ -196,7 +219,7 @@ parameter block, a flag and the age (`0x00bdb780`). The handlers of the emitters
 | `GenerateMaster` | `+0x9c` | `0x00d6ad10` | Spawn one child when the chance passes. |
 | `GenerateTime` | `+0x9c` | `0x00d6b380` | Spawn one child at the emitter. |
 | `GenerateTimeArea` | `+0x9c` | `0x00d6b540` | Spawn one child on a random shell. |
-| `GenerateTimeVertex` | `+0x9c` | `0x00d6b890` | Spawn one child at a model vertex. INFERRED. |
+| `GenerateTimeVertex` | `+0x9c` | `0x00d6b890` | Spawn one child at a [model vertex](#generatetimevertex). |
 | `ManyGenerateUnitTime` | `+0x9c` | `0x00d79bb0` | Count one particle with a chance. |
 
 None of the handlers uses the age. A handler of a node that has no child unit
@@ -555,6 +578,43 @@ Slot records at file `0x11C0/0x11D0` select the
 constant speed `0.0010000000474974513` and acceleration `0.0`.
 These authored inputs leave live density, RNG state and event time open.
 
+### GenerateTimeVertex
+
+STATIC, from Ghidra and Capstone disassembly. Descriptor `0x013127a8` slot
+`+0x9c` selects handler `0x00d6b890`.
+
+1. Return when the spawn model is missing or the child pointer at record `+0x0c`
+   is null.
+2. Apply the [density test](#density-owner-and-constructed-value) `0x00e3a100`,
+   then the camera gate `0x00d9a6b0` when bit 0 of record `+0x10` is set.
+3. Read the current vertex of the spawn model (`0x00d98bb0`) and transform it by
+   the matrix of its model node. The direction is the normalized result.
+4. Create one child (`0x00e3a3c0`), apply the coordinate transform of the first
+   group 0 receiver and send the same payload to groups 0, 1 and 2. Without a
+   group 0 receiver nothing is sent.
+5. Step to the next vertex (`0x00d99500`). An early return, a failed gate, vertex
+   read or child creation skips this step.
+
+| Record offset | Width | Field |
+|---|---:|---|
+| `+0x00` | 12 | Camera gate: near, far and the chance beyond far |
+| `+0x0c` | 4 | Child pointer |
+| `+0x10` | 1 | Bit 0 enables the camera gate. Bit 1 rebuilds the mesh order when every mesh is used |
+| `+0x14` | | Model reference |
+| `+0x34` | 4 | Mesh name pointer. An empty name uses every mesh of the node, any other name only that mesh |
+| `+0x39` | 1 | 0 shuffles the mesh order |
+| `+0x3a` | 1 | 0 shuffles the vertex order |
+
+The vertex choice is a shuffle without replacement. `0x00d99350` fills an index
+list and, for a clear order byte, swaps each entry with a random one from the
+[shared generator](#random-source). `0x00d993f0` builds both lists at setup
+(`0x00d6b7d0`). The step takes the next vertex of the mesh, then the next mesh
+with a new vertex list. After the last mesh, bit 1 of `+0x10` rebuilds the mesh
+order too. With the bit clear the mesh order restarts unchanged and the vertex
+list is still rebuilt. A named mesh is a list of one (`0x00d98b43`).
+
+The [lightning effects](weather-layout-effects.md#lightning) use this control.
+
 ## ManyGenerate batches
 
 The census finds 181 units that carry `ManyGenerateFormSphere`,
@@ -610,8 +670,9 @@ other draw controls are UNKNOWN.
    `x = (time - segment start) / 5000`. Walk the segments one start at a time with
    signed starts.
 3. For every Genesis binding of a unit keep a segment index and an emitted count.
-   Emit nothing while the gate dword at `[[value +0x04] +0x10]` is nonzero (its
-   meaning is UNKNOWN, treat it as zero). Each update emits
+   A binding with a random graph follows the
+   [random Genesis rules](#random-genesis-graphs) instead. For the others each
+   update emits
    `trunc(peak - emitted)` events per sub-interval with the peak rules above, and
    `trunc(c0 - emitted)` when a degree 0 segment is entered or first read. Deliver
    each event once to the control that owns the slot.
@@ -640,10 +701,10 @@ with literal values.
 * The frame delta, the unit time scale and the order in which a spawned child is
   first updated are UNKNOWN. The same holds for the random time scale that the
   UnitNode constructor `0x00bcd8c0` applies in some modes.
-* The model vertex area, the weighted child list, the distance scale of the area,
-  the `GenerateTimeVertex` handler and the matrix to angle conversion remain
-  unexpanded. The `GenerateTimeArea` shell covers Euler selector 4. The internals
-  of matrix helper `0x00420200` and the other Euler selectors remain open.
+* The model vertex area, the weighted child list, the distance scale of the area
+  and the matrix to angle conversion remain unexpanded. The `GenerateTimeArea`
+  shell covers Euler selector 4. The internals of matrix helper `0x00420200` and
+  the other Euler selectors remain open.
 * The distance based calc of `GenerateMaster` (block kind 2) is not used by the
   install and not decoded.
 * The calc of `ContinualPolygonNormal`, the matrix controls that compose the
@@ -651,8 +712,10 @@ with literal values.
   are not read.
 * The plain event buffer capacity is UNKNOWN. The density owner has the
   constructed value above. Its current value and intervening writes remain open.
-* The census describes one 1.23b installation. It does not show which effects the
-  client plays.
+* A Genesis slot with a random value kind other than 0 is not covered. The time
+  of the first Genesis evaluation after a unit starts is not traced.
+* The census describes the `client/vfx` tree of one 1.23b installation. It does
+  not show which effects the client plays.
 
 ## Verification
 

@@ -209,12 +209,14 @@ Float32X3 and Float32X4 plus the forms Genesis and SureGenesis.
 | Polynomial | 49 | same six forms |
 
 The manifest holds all 49 used entries with their words and code pointers. The
-installed effects use only the Polynomial shape. The 51,929 unit graph records
-split into 12 modules: StandardPolynomialFloat32X3 18,318, Float32 10,580, X4
+effects under `client/vfx` use only the Polynomial shape. Their 51,929 unit graph
+records split into 12 modules: StandardPolynomialFloat32X3 18,318, Float32 10,580, X4
 7,888, X2 7,519, SureGenesis 1,231 and Genesis 191, and
 RandomPolynomialFloat32X3 3,799, X2 1,910, X4 278, Float32 210, SureGenesis 4
 and Genesis 1. INFERRED from the install. The Genesis forms count events, see the
-[emitters page](vfx-generate-emitters.md#genesis-graphs).
+[emitters page](vfx-generate-emitters.md#genesis-graphs). Its
+[random Genesis section](vfx-generate-emitters.md#random-genesis-graphs) also
+counts the random Genesis graphs of the DAT effects under `data/`.
 
 ## Boundaries
 

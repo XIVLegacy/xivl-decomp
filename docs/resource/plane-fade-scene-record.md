@@ -2,7 +2,9 @@
 
 The client path from the fade record to the
 `Application::Scene::Actor::System::GameManagerActor::PostEffectController::PlaneFade`
-filter. The Lua fade natives and the record's sender arguments are in
+filter, and the engine fade object that draws the plane. The plane covers the
+3D world and every window attached to an actor. It is drawn before the desktop
+window tree. The Lua fade natives and the record's sender arguments are in
 `xivl-client-structs:docs/fade-actor-group-native-contract.md`.
 
 ## Evidence identity
@@ -68,18 +70,127 @@ reaches `0x006140C0` at `0x00619B3A` when camera byte `+0x480` is nonzero.
 Rel32 calls or jumps to `0x006140C0` also stand at `0x00614DC6`,
 `0x006158F3`, `0x00616301`, `0x0061731D` and `0x006177FD`.
 
-INFERRED. The global object is the engine fade object that the filter hands
-its target to, and `0x00A59920` reports that its fade finished. Its class was
-not established.
+## Fade object
+
+STATIC. The object at `0x01365560` is G4 of the
+[frame task phase table](../script/frame-task-phase-table.md#record-owners).
+Its constructor `0x00A59FB0` stores it there (`0x00A5A082`) and links two task
+records, `DRAW_PLANE_FADE` at priority 72 with target `0x00A59B90` and
+`UPDATE_FADE` at priority 464 with target `0x00A59A40`. No RTTI names its class.
+
+| Offset | Field |
+| ---: | --- |
+| `+0x00` | Current colour, four floats |
+| `+0x10` | Start colour, four floats |
+| `+0x20` | Target colour, four floats |
+| `+0x30` | Duration in seconds, float |
+| `+0x34` | Elapsed seconds, float |
+| `+0x38` | Byte, the ramp has finished |
+| `+0x39` | Byte, the draw task has run since the ramp finished |
+| `+0x3A` | Byte, enable. The setter does nothing while it is 0 |
+| `+0x3B` | Byte, a fade is active |
+
+STATIC. The initializer `0x00A59D90`, called directly after the constructor at
+`0x00A47ECD`, zeroes the colours and times and sets the enable byte to 1
+(`0x00A59E2B`). No other writer of that byte was searched for.
+
+### Ramp
+
+STATIC. Both entries, `0x00A59F30` for the filter and `0x00A59F70` with
+duration 0 for the
+[cut fade clip](cut-plugins-script-clips.md#fadescreenclip), reach the setter
+`0x00A59960`.
+
+- The duration is ticks / 300000.0 seconds (`0x00F67020`). A frame count `n` in
+  record 0 therefore lasts `n / 30` seconds.
+- A new fade starts from the current colour. When the current fourth float is
+  0.0, it starts from the first three floats of the target with a fourth float
+  of 0.0 (`0x00A599A9..0x00A599D1`).
+- A duration of 0 or less sets the current colour to the target at once
+  (`0x00A599EC..0x00A59A15`).
+- The update `0x00A59A40` adds the frame time to the elapsed time and
+  interpolates each of the four floats linearly
+  (`0x00A59AD2..0x00A59B7C`).
+
+STATIC. Completion takes two steps. The update sets `+0x38` when the ramp
+reaches 1.0 or the duration is 0 (`0x00A59ACB`). The next run of the draw task
+then sets `+0x39` (`0x00A59C5A..0x00A59C5F`), the byte that the controller
+reads. This step also runs when the quad is skipped. Draw tasks run before
+update tasks in a frame, so completion is not reported in the frame whose
+update ends the ramp.
+
+### Drawing
+
+STATIC. The draw task `0x00A59B90` draws one quad through `0x00425CD0`
+(`0x00A59C52`) in the current colour. The quad starts at (0, 0) and has the
+full current target width and height, `0x01328FA0` and `0x01328FA4`. The fourth
+float is the alpha.
+
+| Fourth float | Effect |
+| --- | --- |
+| 0.0 | No quad (`0x00A59BA7`) |
+| Below 1.0 | Blending on. Colour factors source alpha and inverse source alpha, alpha factors one and zero (`0x00A59BBA..0x00A59BF3`, factor table `0x00F596E0`) |
+| 1.0 or more | Blending off (`0x00A59BFD`) |
+
+The task calls no blend operation setter (`0x0041D010`). That the operation in
+force is add is INFERRED.
+
+INFERRED. The first three floats are red, green and blue in that order.
+
+## Draw position
+
+STATIC. The [frame order](../script/frame-task-phase-table.md#frame-order) walks
+draw priorities in ascending order. The rows that place the plane are:
+
+| Priority | Draw |
+| ---: | --- |
+| 32 | Models |
+| 36 | Scene actors, and in WindowActor slot 136 the windows attached to them |
+| 42 | [Post effects](post-effect-chain.md#frame-phase-and-order) |
+| 64 | Composite and cross fade |
+| 72 | Plane fade |
+| 73 | Movie, then the desktop window tree in WindowActor slot 139 |
+
+The plane therefore covers every window that slot 136 draws and does not dim
+the desktop tree. The
+[WindowActor frame methods](sqwt-draw-commands.md#order-of-children-and-windows)
+own the slot split.
+
+INFERRED for the place of each window, which assumes the window actor or
+desktop attachment that its own page leaves conditional:
+
+| Surface | Against the plane |
+| --- | --- |
+| [Name plates, target cursors, damage plates and the level-up, EXP, link and countdown popups](../script/popup-entry-gate.md#attach-helper-0x0054af00) | Below |
+| Ordinary windows, chat, talk text and captions | Above |
+| [NowLoading form](nowloading-indicator-animation.md#separate-native-opacity-timer), draw order 1.0 | Above |
+| Software mouse cursor, draw order 200.0 | Above, and above NowLoading |
+
+STATIC for the software cursor facts. `0x0090F125..0x0090F134` sets its draw
+order from the global `0x012DFA68`. The file value is 2.0, but the
+`RaptureElementContainer` constructor `0x004DBF40` replaces it with 200.0
+(`0x00FA1250`) through `0x0090ED30` (`0x004DC36B..0x004DC374`). That setter also
+updates a cursor that already exists, and this is its only direct call.
+
+STATIC. Slot 10 of `Sqwt::DesktopWindow` and of `RaptureElementContainer`,
+`0x00919F10`, stores the `MouseElement` at desktop `+0x454` and adds it as a
+child (`0x00919F90`). In hardware
+[cursor mode](../input/screenshot-capture-route.md#the-mouse-cursor) the client
+calls `SetCursor`, outside the frame.
+
+The filter setter `0x00612400` (one caller, `0x00819124`) and the cut fade clip
+end in this one object (STATIC), as does the sender `0x005606B0` under the
+receiver identity above (INFERRED). All of them share this position.
 
 ## Unresolved
 
-- Where the engine fade object draws in the frame, and whether it draws before
-  or after the [name plate window](../actor/window-actor-anchor-producer.md)
-  draw, are UNKNOWN. The filter path above does not settle which pixels the
-  fade covers.
-- The meaning of the four floats as colour and alpha stays INFERRED, as the
-  fade contract states.
+- The live attachment of the NowLoading form and of the software cursor to the
+  desktop tree that slot 139 draws was not observed. The live link of each
+  attached window to its own WindowActor was not observed either.
+- Whether the target is written with sRGB conversion during the plane draw was
+  not traced, so the exact brightness inside a ramp is UNKNOWN.
+- Whether the post effects change the attached windows drawn before them was
+  not examined.
 - The route of message `0x19` back to the element was not traced. The fade
   contract above records that `0x0055DA80` clears the sender's `+0x244` byte
   on the argument `0x19`. That the update's message is that argument is

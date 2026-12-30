@@ -114,9 +114,10 @@ kept. This slot has no rise limit.
 
 ## Open
 
-- UNPROVED: the values of `C+0x1104`, byte `C+0x1109` and bit 2 of `C+0xB7D` for
-  the local player after a zone arrival or a server placement. No store
-  addressed as a register plus `0x1109`, and no wider store covering that byte,
+- UNPROVED: the values of `C+0x1104` and byte `C+0x1109` for the local player
+  after a zone arrival or a server placement. Bit 2 of `C+0xB7D` follows the
+  [status ids](status-movement-flags.md#ids-and-flags) that the actor holds. No
+  store addressed as a register plus `0x1109`, and no wider store covering that byte,
   was found. A store through the pointer of an embedded object would not show
   in that search.
 - UNPROVED: that activation has run for the local player, with no later clear of

@@ -209,6 +209,14 @@ object T and the adjustment and sublist are 0.
 | T `+0x530`, B | 408 + 3 | `UPDATE_CAMERA_RAPTURE` `0x00F92194` | `0x004E8B50` |
 | T `+0x558`, B | 518 + 1 | `INTERVAL_DEBUG_MENU_RAPTURE` `0x00F921AC` | `0x004E8A20` |
 
+STATIC. The `DRAW_RAPTURE_WORLD_RAPTURE` target `0x004E8AB0` draws the
+[movie player](../resource/vfx-qix-remainder-and-movie-player.md#drawing) when
+T `+0x42C` is nonzero. It then calls RaptureWorld slot 9 (`0x0060C220`) at
+`0x004E8B0F`, which draws the
+[desktop window tree](../resource/sqwt-draw-commands.md#order-of-children-and-windows).
+Both come directly after the
+[plane fade](../resource/plane-fade-scene-record.md#draw-position).
+
 The `UPDATE_AI_RAPTURE` record and its place in the actor update are covered by
 the [retained ordinary update order](../resource/footstep-detector-and-ground-material.md#retained-ordinary-update-order).
 With the 48 table names this gives 53 `UPDATE_` names. The `.rdata` scan for
@@ -247,7 +255,7 @@ names.
 | G1 | `0x00A56E30` | `0x00A47BF8`, 0x168 bytes | stores itself at `0x01365550` |
 | G2 | `0x00A5C580` | `0x00A47C7E`, 0x88 bytes | |
 | G3 | `0x00A58510` | `0x00A47D04`, 0xC8 bytes | stores itself at `0x01365554` |
-| G4 | `0x00A59FB0` | `0x00A47E90`, 0x90 bytes | |
+| G4 | `0x00A59FB0` | `0x00A47E90`, 0x90 bytes | stores itself at `0x01365560` (`0x00A5A082`). It is the [plane fade object](../resource/plane-fade-scene-record.md#fade-object) |
 | G5 | `0x00A5A930` | `0x00A47F12`, 0x68 bytes | |
 | P | `0x0060DC80` | `0x0060DE2D` | holds two records only. Their receiver is the constructor argument |
 

@@ -23,6 +23,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Actor reveal and hide](actor/actor-visibility.md) - The hide reason bits, the
   hidden state at spawn, fade ramps, camera distance and occlusion limits and
   what a hidden actor still does.
+- [Character shade test](actor/character-shade-test.md) - The line query toward
+  the sun, the directional light it dims, who is tested, and the service order
+  and fade.
 - [Action motion movement hold, approach and return](actor/action-motion-movement.md) -
   The movement step an action motion skips, the two root motion legs and what
   a server may send meanwhile.
@@ -61,6 +64,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Foot fixation, foot placement and hip IK](actor/foot-placement-and-hip-ik.md)
 - [Face default motions and the blink](actor/face-default-and-blink.md)
 - [Face word lane accessors](actor/face-word-lane-accessors.md)
+- [Equipment part hiding and shape selection](actor/equipment-part-hiding.md)
 - [Face expression stack, blink hold and lip object](actor/expression-stack-and-lip-object.md)
 - [Chara turn, visibility, floating offset and marker consumers](actor/chara-turn-and-field-consumers.md)
 - [Server heading records 0x00D4 and 0x00D5](actor/heading-records-d4-d5.md)
@@ -76,6 +80,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Indexed float storage and clamp](actor/indexed-float-clamp.md)
 - [Facing and posture triggers](actor/facing-and-posture-triggers.md) - Which
   input turns, seats, draws or hides an actor and whether a packet is needed.
+- [Inn login pose](actor/inn-login-pose.md) - The lying pose a dream code starts,
+  the chant release that begins the get-up and what loses the pose.
 - [Camera context registration and selection](actor/camera-context-selection.md)
 - [CameraActor transform input path](actor/camera-transform-inputs.md)
 - [Key-2 camera endpoint calculation](actor/camera-endpoint-calculation.md)
@@ -118,15 +124,17 @@ Each finding records its evidence and the limits of what it establishes.
   suppress it, its position and heading sources, the two single reports and
   the send queue that thins them.
 - [Zone arrival types and loading screen release](actor/zone-arrival-and-loading-release.md) -
-  The self 0x00CE spawn type effects, how position and heading reach the local
-  actor, the paths that end or strand Now Loading and the CutScene reload.
+  The 0x00CE spawn type effects of the local actor and of other actors, the POP
+  color clips, how position and heading reach the local actor, the paths that
+  end or strand Now Loading and the CutScene reload.
 - [Non-player appearance census](actor/non-pc-appearance-census.md)
 - [Atomos and Deepvoid presentation](actor/atomos-deepvoid-presentation.md)
 - [Actor battle regimen](actor/battle-regimen.md)
 - [Battle NPC body-part state](actor/battle-npc-body-parts.md)
 - [State ring serials and the kick clip drain](actor/part-break-state-drain.md) -
   Which ring entry type carries the breakage byte, the shared serial counter,
-  the three drain callers and the kick clip frames of monster banks.
+  the three record drains, the delay drain and the kick clip frames of monster
+  banks.
 - [Battle Regimen combination and target modes](actor/battle-regimen-combination.md)
 - [Cast timing clock and force override](actor/cast-timing-clock.md)
 - [Crafting presentation routing](actor/crafting-presentation.md)
@@ -174,8 +182,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Paired float getters](actor/paired-float-getters.md)
 - [Actor status controllers](actor/status-controllers.md)
 - [Status-id movement flags](actor/status-movement-flags.md) - The bind, stun,
-  sleep, petrification, flee and stealth flags on the actor, why they stay clear
-  in a live session and the movement lock timers.
+  sleep, petrification, flee and stealth flags on the actor, how a status
+  message reaches them, their effect on the local player and the movement lock
+  timers.
+- [Status pose and face](actor/status-pose-and-face.md) - The status ids that
+  replace the standing idle and the face, the idle replacement maps and their
+  priority, the callers and state gate, and the poison effect.
 - [Lay scheduler member dispatch](actor/lay-scheduler-member-dispatch.md)
 - [Lay scheduler member actor construction](actor/lay-scheduler-member-construction.md)
 - [Lay scheduler member key and publication](actor/lay-scheduler-member-publication.md)
@@ -215,6 +227,8 @@ Each finding records its evidence and the limits of what it establishes.
 - [Group and SharedWork system](event/group-shared-work-system.md)
 - [Group information callback fire sites](event/group-information-callbacks.md)
 - [_onUpdateMember fire sites](event/on-update-member-fire-sites.md)
+- [Group shared work table names and client-only tables](event/group-client-save-and-temp-tables.md)
+- [Cutscene cancel callbacks and event admission teardown](event/cutscene-cancel-fire-and-admission-teardown.md)
 - [Order receiver retry timing and order type 4](event/order-retry-timing-and-order-type-4.md)
 - [Event type to executor class selection](event/event-type-executor-classes.md)
 - [Event condition binding state](event/event-condition-binding-state.md)
@@ -336,6 +350,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Lua parameter and item list packers](net/lua-parameter-packers.md)
 - [Tag 0x0D record and the event request check word](net/tag-0d-record-and-request-crc.md)
 - [Item registry and command list residual callers](net/item-registry-residual-callers.md)
+- [Recruitment and search text transforms and key provenance](net/recruitment-and-search-key-transforms.md)
+- [Target state inputs and decide-time senders](net/target-state-inputs.md)
+- [Hamlet result receivers: opcode binding and row labels](net/hamlet-result-opcode-binding.md)
 - [Actor receiver overrides with their own opcode switches](net/actor-receiver-override-switches.md)
 - [s2c 0x0176 and 0x0190 lookup entry](net/s2c-0176-0190-lookup-entry.md)
 - [NetworkModule accessor and request sender gate 0x004D7460](net/request-sender-gate.md)
@@ -366,9 +383,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Chat clientbound records](net/chat-clientbound-records.md)
 - [Chat connection lifecycle and control records](net/chat-connection-lifecycle.md)
 - [Combat result element path](net/combat-result-element.md)
-- [Part breakage drain gates](net/part-break-drain-gates.md) - The three routes
-  that drain a queued `0x0144`, their gates and action bits, the result-row part
-  reaction, and what a server sends for a part to break.
+- [Part breakage drain gates](net/part-break-drain-gates.md) - The three record
+  routes that drain a queued `0x0144`, their gates and action bits, the result-row
+  part reaction, and what a server sends for a part to break.
 - [Repeated SetMap and the layout loading byte](net/seam-layout-staging.md)
 - [Map low-opcode pair staging](net/low-opcode-pair-staging.md)
 - [Map serverbound 0x0001 application producer](net/periodic-map-0001.md)
@@ -438,6 +455,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Boot version check and patch list](net/boot-version-check-and-patch-list.md)
 - [Boot, updater, login and game process hand-off](net/boot-login-game-handoff.md)
 - [Login window host contract](net/login-host-contract.md)
+- [Sqex::Http client in the game executable](net/sqex-http-client.md)
 - [Lobby dial refusal, error 15001 details and error text suffix](net/lobby-dial-refusal-and-error-text-suffix.md)
 - [Lobby reply errors and the name confirmation screen](net/lobby-reply-error-classification.md)
 - [Lobby character operation request and reply](net/lobby-character-operation.md)
@@ -666,6 +684,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt pad help, language and PSN custom controls](resource/sqwt-custom-icon-controls.md) -
   How IntData.Value0 becomes an icon ID, how values accumulate, and why the
   PSN labels stay hidden.
+- [User data files: macros, creation saves and their encoding](resource/user-data-files.md) -
+  The `mcr0` macro stream, the `.cmb` name rules and field map, SimpleString
+  and ShuffleString rules, bad file behaviour and what reaches the server.
+- [User and system config store files](resource/user-config-store-files.md) -
+  Directories, startup and login order, encoding, parser and serializer rules,
+  missing and damaged file handling, save triggers and write method of
+  config.sys, game, ui and the .cmb slots.
+- [Log module page store, log files and the UI string table](resource/log-module-page-store.md) -
+  LogModule ring of 20 pages of 60 lines, read and eviction rules, the
+  `log/%08x.log` file format and its loss cases, and the RaptureStringTable
+  pending text queues.
+- [Text macro encoder and placeholder replacement](resource/text-macro-encoder.md) -
+  Tag registry, grammar, operand and integer encoding, errors and callers of
+  the tag notation compiler, and the replacement rules of
+  `_replaceMacroCodeString`.
 - [Font backend selection](resource/font-backend-selection.md) -
   BitmapFont or OsFont choice, FontSize scaling, `@N` sizes and missing
   glyphs.
@@ -702,6 +735,7 @@ Each finding records its evidence and the limits of what it establishes.
 - [Selected floor import and native rendering contract](resource/floor-import-contract.md)
 - [Selected floor material alpha and clipping](resource/floor-material-alpha.md)
 - [Background water material inputs](resource/bg-water-material-inputs.md)
+- [Wind sway of plants and other waving models](resource/wind-sway.md)
 - [Attribute resource and native physics registration](resource/attribute-resource-and-scene-binding.md)
 - [Layout physics shapes: creators, groups, flags and shape words](resource/layout-shape-groups-and-flags.md)
 - [PHB branching tree consumers](resource/phb-branching-tree.md)
@@ -732,11 +766,17 @@ Each finding records its evidence and the limits of what it establishes.
 - [Private-area region layouts](resource/private-area-region-layouts.md) -
   room translations and collision extents of regions 202, 204, 205 and 209.
 - [Weather layout resource shape](resource/weather-drawenv-resource-shape.md)
+- [Weather layout effects and roof fade](resource/weather-layout-effects.md) -
+  VFX placed by each weather layout, lightning timing and placement, model
+  texture and shader inputs, and the indoor and weather change fades.
 - [Weather, sky and fog environment path](resource/weather-sky-fog-environment-path.md)
 - [Weather fog parameters and fog mix](resource/weather-fog-parameters.md)
+- [Vertical fog enable, curves and blend](resource/vertical-fog-clip-and-enable.md)
 - [ScreenEnv Glare clip and the pixel tail tone constants](resource/screen-env-glare-latitude.md)
 - [Post effect chain, filter enables and target effects](resource/post-effect-chain.md)
-- [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md)
+- [Fade record and the PlaneFade filter](resource/plane-fade-scene-record.md) -
+  Record route, fade object fields, linear ramp, blend factors and the draw
+  position between actor windows and the desktop tree.
 - [Sky layout census and celestial sphere constants](resource/sky-celestial-layout-census.md)
 - [Sun and moon node orientation](resource/sun-moon-orientation.md)
 - [Lesser moon orbit and meteor group visibility](resource/sky-lesser-moon-and-meteors.md)
@@ -795,8 +835,11 @@ Each finding records its evidence and the limits of what it establishes.
 - [Rapture background and environment clips](resource/rapture-bg-environment-clips.md)
 - [Cut::Plugins motion, label, constraint and position clips](resource/cut-plugins-motion-constraint-clips.md)
 - [Cut::Plugins schedule actor classes and model lifetime clips](resource/cut-plugins-actor-classes.md)
+- [Cut scheduler core classes](resource/cut-scheduler-core-classes.md)
 - [Rapture battle and look-at clips](resource/rapture-battle-and-look-at-clips.md)
 - [Cutscene runtime owners and listeners](resource/cutscene-runtime-owners.md)
+- [Cut Plugins render clips](resource/cut-plugins-render-clips.md)
+- [Cut Plugins physics, wind, sound and culling clips](resource/cut-plugins-physics-sound-clips.md)
 - [Cut Plugins script-facing clips](resource/cut-plugins-script-clips.md)
 - [Cut scheduler status and parameter clips](resource/cut-status-and-parameter-clips.md)
 - [Cut scheduler track gate, RandomClip and register clips](resource/cut-track-gate-random-and-register-clips.md)
@@ -808,6 +851,10 @@ Each finding records its evidence and the limits of what it establishes.
 - [Cut scheduler actor and utility clips](resource/cut-actor-utility-clips.md)
 - [Cut scheduler light and shadow clips](resource/cut-scheduler-light-shadow-clips.md) -
   LightAddClip, the three shadow clips and RaptureLightActorClip.
+- [Cut light sets and their motion](resource/cut-light-set-and-motion.md)
+- [Cut weather light override](resource/cut-weather-light-override.md) - how a
+  cut turns weather light off for scenery, how it returns, and which cuts do so.
+- [Near and far view range pairs](resource/view-range-pairs.md)
 - [Cut scheduler equipment and weapon clips](resource/cut-scheduler-equip-and-weapon-clips.md)
 - [Cut begin viewport flag and time-of-day switch](resource/cut-begin-viewport-and-clock.md)
 - [Cut clip alternate clock writes](resource/cut-clip-clock-writes.md)
@@ -859,6 +906,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [PE layout](resource/pe-layout.md)
 - [PE resource and data directory census](resource/pe-resource-and-directory-census.md)
 - [Process startup, main loop and shutdown order](resource/process-startup-order.md)
+- [Main phase manager and phase transitions](resource/main-phase-manager.md)
+- [BootupActor, BootupElement and the BootupManager form loaders](resource/bootup-actor-loaders.md)
+- [Direct3D 9 device shell](resource/d3d9-device-shell.md)
+- [Thread inventory and render worker pool](resource/thread-inventory.md)
+- [Sqex::File file and directory helper layer](resource/sqex-file-layer.md)
+- [Debug output and assert sinks](resource/debug-output-and-assert-sinks.md)
 - [Updater argument envelope and patch apply steps](resource/updater-apply-steps.md)
 - [Resource path producer](resource/resource-path-producer.md)
 - [Native seasonal resource selection](resource/native-seasonal-resource-selection.md)
@@ -945,6 +998,9 @@ Each finding records its evidence and the limits of what it establishes.
 - [Sqwt delivered mouse preview producer](input/sqwt-mouse-preview-producer.md)
 - [Sqwt pointer route to a widget](input/sqwt-pointer-route.md) -
   Hit order, modal and disabled gates, enter and leave, Button and ListBox release.
+- [Sqwt pointer cursor selection](input/sqwt-pointer-cursor-selection.md) -
+  Which cursor the world, Window surface, resize edges, text boxes and other
+  elements apply, and the resize mask.
 - [Character creation menu pointer route](input/sqwt-creation-menu-pointer.md) -
   Menu phase form, open names, Button tags and handlers, pick effects and world
   row gate.
@@ -963,7 +1019,7 @@ Each finding records its evidence and the limits of what it establishes.
   Focus commit writes, form resolution, header attachment, show focus step and
   the unproved links.
 - [Sqwt Window raise links](input/sqwt-window-raise-links.md) -
-  Script keyboard focus route, focus within bit across a Hide, modal
+  Script keyboard focus route, focus after a hide, close or detach, modal
   registration effects and the links each raise route still needs.
 - [AddressListNamingWidget name box text entry](input/address-list-naming-text-entry.md) -
   Character restriction of the name boxes, the keyboard focus they need, the
@@ -991,6 +1047,21 @@ Each finding records its evidence and the limits of what it establishes.
 - [Screenshot capture route](input/screenshot-capture-route.md) -
   Native key codes, element request state, actor file write, chat line and the
   unproved links.
+- [User macro runner](input/user-macro-runner.md) -
+  How the shipped `MacroCommand.fire` script starts, steps, spaces, waits and
+  stops a user macro, and why the native macro module only stores text.
+- [RaptureCommands without a visible effect](input/rapture-ui-commands.md) -
+  Descriptors, raisers and handlers of FocusLogWindow, BattleAlt, ShowForm,
+  ChainTimerStart, TPSCameraMemorize, the target Hide and Close families and
+  the names nothing handles.
+- [Text input services and the IME path](input/text-input-services.md) -
+  TextService slots, the TSF or IMM32 candidate source, IME window messages,
+  composition in the TextBox, the Enter and line break rule, per-control
+  enabling, the candidate window and the inert software keyboard.
+- [Debug windows, debug callbacks and shell commands](input/debug-windows-and-shell-commands.md) -
+  Which developer surfaces retail can reach: element types 16 to 19, the empty
+  shell command container, `_onDebugInput`, `_onCutScenePreview` and the `//`
+  chat commands behind the GM rank.
 - [Widget command admission and completion](script/widget-command-completion.md)
 - [Widget native property entry](script/widget-property-entry.md)
 - [Materia command callback boundary](script/materia-command-dispatch.md)
@@ -1002,6 +1073,12 @@ Each finding records its evidence and the limits of what it establishes.
 - [Multi-key async sheet load and Excel language listeners](script/sheet-async-load-and-language-listeners.md)
 - [Lua class descriptor tables and native name resolution](script/lua-class-descriptor-residue.md)
 - [Script control lifecycle states, key allocation and work memory pools](script/control-lifecycle-and-key-allocation.md)
+- [Work descriptor residual slots: dump, swap, alternate store and member walk](script/work-descriptor-residual-slots.md)
+- [Waiting callback dispatcher, thread types and cancel checker](script/waiting-dispatcher-and-thread-types.md)
+- [Lua stack operator table and return marshalling](script/stack-operator-table.md)
+- [Lua error raise helpers and ErrorHandler slot survey](script/lua-error-raise-and-handler-slots.md)
+- [CharaBase presentation natives](script/chara-presentation-natives.md)
+- [Actor placement and scheduler target natives](script/actor-placement-natives.md)
 - [Yielding text lookup and its resume path](script/yielding-text-lookup.md)
 - [Command admission records](script/command-admission-records.md)
 - [PlayerBase leftover natives](script/player-leftover-natives.md)
@@ -1100,6 +1177,11 @@ Each finding records its evidence and the limits of what it establishes.
   name search and parent link rules.
 - [Character popup entry gate and attachment](script/popup-entry-gate.md) -
   The desktop and shutdown test, the element name rule, colours and number.
+- [Chat display type map: colour, layout and tabs](script/chat-display-type-map.md) -
+  Complete map from the 16-bit display type of a log line to its text row,
+  colour slot or literal colour, layout and default tabs, with types that have
+  no row, type 0x1D, the unread per-type queues, the received-name completion
+  byte 0x0132F818 and text id 0x0E98.
 
 ## Type notes
 

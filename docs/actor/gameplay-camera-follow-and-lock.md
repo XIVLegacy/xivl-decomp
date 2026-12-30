@@ -26,7 +26,7 @@ Names used below: `ctx` is the context object, `cam` the `CameraActor`, `C` a
 |---|---|---|
 | Neither the key 0 nor the key 4 update calls `0x007A4610` or reads the actor rotation slot directly. Neither turns toward the player's heading by a follow rule of its own | STATIC | [Follow while walking](#follow-while-walking) |
 | Ordinary `MoveCharacter` walking does not set the follow predicate `0x007A4610` | INFERRED, indirect writes are not excluded | [Follow predicate](#follow-predicate) |
-| Camera command `0x29`, the middle drag, is another writer of that predicate and moves the actor | STATIC, the element to receiver hop is INFERRED | [Middle drag steering](#middle-drag-steering) |
+| Camera command `0x29`, the middle drag, is another writer of that predicate and moves the actor | STATIC, by the [pointer path](camera-input-chain.md#pointer-path) | [Middle drag steering](#middle-drag-steering) |
 | Key 0 blends the two interest elements by the previous level eye distance | STATIC | [Key 0 focus](#key-0-focus) |
 | The focus heights come from model elements, not from a constant in the context code | STATIC | [Look-at vectors](#look-at-vectors) |
 | Key 4 focus lies on the line from the locked actor's point to the player's head point, at weight 0.3 to 0.85 | STATIC | [Key 4 placement](#key-4-placement) |

@@ -21,7 +21,7 @@ block set, and what the layout element keeps across a seam SetMap. It builds on
 | The repeated self `0x00CA` finds slot 2 true | INFERRED, no replacement writer is shown to run at a map change | [Self element](#self-element) |
 | At the seam SetMap, L `+0x94` is the incoming region and `+0xBC` is clear | INFERRED, depends on an earlier consumption for that region | [Region and byte](#region-and-byte) |
 | A staged region with no consuming arrival stays staged until a consumer or reset runs | STATIC for direct stores | [Unconsumed stage](#unconsumed-stage) |
-| Camera behaviour at a seam | UNPROVED | [Camera and streaming](#camera-and-streaming) |
+| The camera carries on unchanged across a seam | INFERRED, rests on both seam joins and the dropped self `0x00CE` | [Camera and streaming](#camera-and-streaming) |
 
 ## Evidence identity
 
@@ -296,15 +296,33 @@ and one deferred release per manager update.
 
 INFERRED. With the self element kept and its `0x00CE` dropped, the focus does
 not jump and no arrival stage runs, so a seam is ordinary walking for layout
-residency. Camera state across a seam is UNPROVED. No camera write was traced
-from SetMap or `0x00CA`.
+residency.
+
+INFERRED, on the same assumptions. None of the traced
+[camera seat triggers](../actor/camera-input-chain.md#reset-and-seats) fires at
+a seam.
+
+- The kept self element leaves the followed actor object in place.
+- The dropped `0x00CE` posts no record `0x27 {3,type}`, so the reset does not
+  run.
+- The actor walks on, so the key 0
+  [position jump](../actor/camera-held-keys-and-lock-aim.md#position-jump) test
+  stays below 10.0.
+
+The camera key, direction, height or pitch, distance, smoothing state and
+target therefore continue as in ordinary walking. The layout stays, so the same
+geometry answers the camera queries. In the direct callers of the view actor
+command sender `0x004D7660`, no path from SetMap or `0x00CA` to container
+`+0xD0` was found. If the self join fails, a type 1 arrival
+[seats an unlocked camera](../actor/zone-arrival-and-loading-release.md#camera)
+behind the heading.
 
 ## Open
 
 - The runtime values of L `+0x94` and `+0xBC` and the self implementation at a
   seam. A memory read or trace at a crossing settles them.
 - Which arrival type the login sequence uses on a given server stream.
-- Camera state across a seam.
+- Live camera state at a crossing, which was not observed.
 - The callers of `0x00613AA0` and `0x00613AD0`, and the record values that
   make a cut clip pass a nonzero mode 5 flag. A scan of the file found no
   relative call, relative jump or stored dword that targets `0x00613AA0`,

@@ -832,9 +832,11 @@ STATIC. A cached module play uses a bank held in memory: the load completion
 `0x00443390` of `Component::Sound::SoundCacheSound` registers the file through
 `SoundDriver` slot `+0x10` (`0x00E37C70`). On a 2D bus the play makes a layout
 `PointSound` (`0x00E39460`, `0x00B31600`), whose update `0x00B4A4A0` asks the
-driver for the sound, and `0x00E38E50` creates it. The handle that the next play
-overwrites is two dwords, and the driver gets no call for it. These routes let
-a later play end an earlier sound:
+driver for the sound, and `0x00E38E50` creates it. A 3D bus takes the layout call
+`0x00B31470` instead, see
+[module plays on a 3D bus](sound-playback-rules.md#module-plays-on-a-3d-bus).
+The handle that the next play overwrites is two dwords, and the driver gets no
+call for it. These routes let a later play end an earlier sound:
 
 - Rule record. `0x00E38E50` takes the record that bits 16 to 31 of the entry
   attribute word select (`0x00B87D70`). It calls the rule routine `0x00B59AB0`,
@@ -913,15 +915,17 @@ enumerated.
 STATIC. `0x007969D0(kind)`, thiscall with ECX the object at actor `+0xE0C`:
 
 - returns at once unless `0x0091A1B0` answers nonzero and `0x00919D30`
-  answers zero (`0x00796A0D..0x00796A21`). Neither predicate was read.
+  answers zero (`0x00796A0D..0x00796A21`). See the
+  [popup entry gate](../script/popup-entry-gate.md#the-gate).
 - keeps one widget per kind in the dword at `this+0x10+4*kind`. A null slot
   allocates `0x48` bytes through `0x009D1B35`, constructs them through
   `0x0096E4D0`, stores the result and registers it through `0x0096B3C0`
   with the dword at `[0x0134C910]+4` (`0x00796A38..0x00796A7C`).
-- on that first creation only, passes the element name `EID_NAME`
-  (`0x00FE211C`) and the vector `(0, y, 0, 1.0)` to `0x0054AF00`, with `y`
-  the float -0.15 at `0x00FE22D0` for kind 0 and 0.15 at `0x00FE22CC` for
-  any other kind, and 1.0 the float at `0x00F54F70`
+- on that first creation only, takes the element name `EID_NAME` (`0x00FE211C`),
+  replaces it with a nonempty `StringData.Value0` of the root Window
+  (`0x00796B43..0x00796B61`), and passes the name and the vector
+  `(0, y, 0, 1.0)` to `0x0054AF00`, with `y` the float -0.15 at `0x00FE22D0` for kind 0 and
+  0.15 at `0x00FE22CC` for any other kind, and 1.0 the float at `0x00F54F70`
   (`0x00796AFF..0x00796BB3`).
 - then raises a command on the widget by its UTF-16 name:
   `RankUpAnime.Popup` (`0x00FE2128`) for kind 0, `LevelUpAnime.Popup`
@@ -961,10 +965,11 @@ decoded with `xivl extract-resource`:
 
 INFERRED. Message `0x8475` raises kind 0 and so plays the `@10502` Label
 with the tinted sparkle, and message `0x846E` raises kind 1, the `@10501`
-Label. The widget is attached once, by `0x0054AF00`, at an element named
-`EID_NAME` with a vertical offset of -0.15 or 0.15. The meaning of the
-other arguments of `0x0054AF00`, the role of the form's `EID_BODY_DYN`, the
-two gates and the text of `@10501` and `@10502` are not established here.
+Label. The widget is attached once, by `0x0054AF00`, at the element
+`EID_BODY_DYN` that the form declares, with a vertical offset of -0.15 or 0.15.
+The [attach helper](../script/popup-entry-gate.md#attach-helper-0x0054af00)
+section gives the other arguments. The text of `@10501` and `@10502` is not
+established here.
 
 ## Reachability
 
@@ -1288,15 +1293,12 @@ A reimplementation of the UI sound path may rely on the following.
 
 - Markup event-to-action joins beyond the selected declarations above.
 - The client unit of `Volume` 100 on two markup actions.
-- The speaker matrix of 3D placement, after the angles on
-  [Panning](sound-playback-rules.md#panning).
 - Resource ID sources of the action table play and the clip play.
 - The footstep argument roles and the writers of the gate flag.
 - The meaning of the creation keys of slot 22 and any in-world voice rule.
 - The order of the first command 0x20 against the Voice window, and the stop
   effect of module slots 7 and 6.
 - The record kinds, opcodes and capture frequency behind the message sounds, and the sources of the drain filter flag and selector.
-- The two gates of `0x007969D0`, the argument roles of `0x0054AF00` and the
-  default value from `0x004055D0`.
+- The default value from `0x004055D0`.
 - Module slot 4 callers that hold their own request object, beyond the module
   getter census and an immediate scan.

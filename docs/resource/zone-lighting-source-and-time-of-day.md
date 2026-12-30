@@ -28,9 +28,13 @@ Weather lights are not Lua or per-zone constants. They are layout objects
 weather layouts, one layout per weather resource. The client blends the queued
 weather layouts by the packet-driven weather fraction, and drives every
 timeline in each layout with one scalar, the Eorzea time-of-day phase. The
-draw then reads the resulting light nodes through a LightEnv light list. Zone
+draw then reads the resulting light nodes through a LightSet, not through a
+LightEnv (I), see [DrawEnv node references](#drawenv-node-references). Zone
 layouts also carry their own lights, see
-[Zone layout lights](#zone-layout-lights).
+[Zone layout lights](#zone-layout-lights). Each scenery instance is lit by the
+weather lane that its own record names, not by the viewer's lane, see
+[Scenery DrawEnv and light set](#scenery-drawenv-and-light-set). A cut can
+[take the weather light away](cut-weather-light-override.md) from scenery.
 
 ## Resource path
 
@@ -178,14 +182,24 @@ at C+0x308 (up to its count byte at `+0x150`, enable bytes at `+0x148+i`):
 - Pass 2 walks the C+0x308 block. Type 4 lights add colour*intensity to the
   running ambient and count toward N. Other lights are appended when their
   enable byte `+0x148+i` is zero.
-- The list is then sorted by `+0xF4`, larger first, but only the entries
-  appended by pass 2 (the sort starts at the pass 1 count). LightSet order is
+- The list is then sorted by `+0xF4`, smaller value first, but only the entries
+  appended by pass 2 (the sort starts at the pass 1 count). It is an exchange
+  sort that swaps an entry with a later one only when its own value is strictly
+  larger (`0x00C23873..0x00C238E3`). LightSet order is
   therefore stable.
-- Ambient result: when N > 0 it is (first 16 bytes of the C+0x308 block +
-  running sum / N) * 0.5 (`0x00F62F60`). When N is 0 it is the block's 16 bytes
-  unchanged. Those 16 bytes are the per-node block at node `+0x134`, seeded
-  to (0, 0, 0, 1.0) and summed with the node's type 4 lights, see
+- Ambient result: the first 16 bytes of the C+0x308 block, unchanged, unless
+  pass 1 met a type 4 light. Only then is it (those bytes + running sum / N) *
+  0.5 (`0x00F62F60`). The test is a flag byte set in pass 1 (`0x00C234FF`) and
+  read at `0x00C236CF`. Pass 2 raises N and does not set it. Those 16 bytes are
+  the per-node block at node `+0x134`, seeded to (0, 0, 0, 1.0) and summed with
+  the node's type 4 lights, see
   [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v).
+- INFERRED: no installed character or zone model reaches the averaging step,
+  because their LightSet lists are
+  [empty](model-lightset-source.md#installed-census). Zone geometry takes its
+  ambient at 1.0 whichever DrawEnv or light container its node holds.
+- `VertexLightShaderDriver` `0x00C22A90` copies the same 16 bytes to its ambient
+  constant unscaled (`0x00C22CD1..0x00C22D08`).
 - `0x00C222A0` walks the list in order. Type 1 lights take DirLight slot 0,
   then slot 1 and on up to slot 3 where the shader declares the handles, each
   as colour*intensity on all four lanes (`0x00C20B80`), w zeroed, times 1.0
@@ -197,8 +211,10 @@ at C+0x308 (up to its count byte at `+0x150`, enable bytes at `+0x148+i`):
   region (`0x00C49060..0x00C490E4`, value I 1.0) and rewritten per draw by the
   scheduler at `0x00C586DF` (C+0xC04, C+0xC0C from the node accessor
   `0x00C2DD50` with w = 1.0) and `0x00C58764`, `0x00C58787` (C+0xC14, C+0xC1C from
-  node `+0x310` when node byte `+0xA0` bit 7 is set). They are per-draw-node
-  tints, not weather values.
+  node `+0x310` when node byte `+0xA0` bit 7 is set). The DrawableObject
+  constructor `0x00C3BFC0` sets that bit (`0x00C3C174`). They are per-draw-node
+  tints, not weather values. The character
+  [shade test](../actor/character-shade-test.md) writes both.
 
 Weather lane order (V from the layout, I for the runtime LightSet keeping it):
 `ltst_NN` lists `main_lght_NN`, `sub_lght_NN`, `amb_lght_NN` in that order, so
@@ -206,6 +222,24 @@ DirLight slot 0 is the main light, slot 1 is the sub light and the ambient
 colour is the amb light. The `ltst_NN` members are slot records of
 (instance group, ordinal) and the ordinals are 1, 2, 3 (4 in `ltst_11`, 9 to
 11 in `ltst_01`) matching the `sgrp_dwev_NN` child ordinals.
+
+INFERRED. A character lit by a weather lane takes its lights from the C+0x308
+block, so the sort applies. MEASURED: every `main_lght_00` and `sub_lght_00`
+node found has priority 200, the layout value copied to `+0xF4`
+([node getters](#node-getters-v)), in the 61 installed files up to 40 MB under
+`data/28`, `29`, `61` and `AB` that hold `sub_lght_00`. Equal values are not
+exchanged, so main stays before sub.
+
+INFERRED: the [zone point lights](#actors-0x007d5750-v) of the same actor follow
+main and sub in the block. Those with a priority of 200 or more leave the pair
+alone. One point light with a smaller value trades places with main, which puts
+sub before main. Two such lights put main first again.
+
+MEASURED: of 842 point light records read in installed layouts up to 60 MB, 71
+have a priority below 200, 767 have 200 and four have 255. The smaller values are
+in `data/28/D9/00/07.DAT`, `data/29/B0/00/02.DAT`, `data/92/1A/00/00.DAT`,
+files `01`, `02` and `08` to `0D` of `data/29/D9/00`, and files `01`, `03` and
+`0C` of `data/61/5A/00`.
 
 ## Zone layout lights
 
@@ -236,7 +270,73 @@ has its own DrawEnv/LightEnv sources. The selected VertexLight branch reads
 that separate block, as qualified in the
 [driver source finding](model-lightset-source.md#selected-vertexlight-source).
 No universal weather-versus-zone light replacement/addition rule for every
-draw follows from these distinct paths.
+draw follows from these distinct paths. The rule for BGChip and BGParts is the
+next section.
+
+## Scenery DrawEnv and light set
+
+STATIC. Each BGChip or BGParts instance draws with the weather DrawEnv that has
+the name of its own layout DrawEnv, if there is one, and with its own copy of
+that DrawEnv's light set. The viewer's lane is not an input, so scenery light
+neither fades nor switches when the viewer crosses into another lane.
+
+1. `0x00807B90` gets the layout DrawEnv of the instance from `0x00807690`,
+   which resolves the `+0x00` reference of the
+   [instance property record](map-layout-open-fields.md#nine-descriptor-node-bg-instance-property)
+   (`0x008075B0`).
+2. It passes the name to slot `+0x14` of the instance interface
+   (`0x00807BCB..0x00807BDC`). In the BG interface (vtable `0x00FF3F5C`) that is
+   `0x008073C0`, which calls `0x007E4600` with index 3 (`0x00807436`). The result
+   is [tree field](weather-fog-parameters.md#character-and-vfx-fog-copies)
+   `+0x70`, the plain copy.
+3. Slot `+0x08` (`0x00807480`) installs the match, or the layout DrawEnv when
+   there is none (`0x00807C0D`).
+4. `0x00807B40` copies the light set of the match into the instance's own
+   container, and slot `+0x0C` (`0x00807970`) installs it
+   (`0x00807C37..0x00807C47`). Without a match the copy is empty. While the
+   [cut override](cut-weather-light-override.md) is on, slot `+0x0C` gets null
+   instead (`0x00807C1E..0x00807C58`).
+
+This is the path for weather modes 1 to 3. Mode 0 and the refresh callers are on
+the [cut override page](cut-weather-light-override.md#value-1).
+
+STATIC. An instance without a layout DrawEnv takes the default DrawEnv from
+`0x00624370` (`0x00807BE7..0x00807BFF`). It has no match, so its light copy is
+empty too.
+
+STATIC. Layout effects look up their own DrawEnv name too, through `0x00807770`
+with index 0, 1 or 2, which is tree field `+0x64`, `+0x68` or `+0x6C`. The
+[passes that follow the viewer](weather-fog-parameters.md#viewer-lane-change)
+write only `+0x70` and `+0x74`, so they do not change these effects. The effect
+interface (vtable `0x00FF3F40`) takes no default DrawEnv, because its slot 0
+(`0x005C5C80`) returns 0.
+
+The viewer's lane still changes two inputs of scenery: the
+[distance fog of indoor lanes](weather-fog-parameters.md#viewer-lane-change) and
+the [ScreenEnv values](screen-env-glare-latitude.md#lane-change-smoothing) of the
+whole screen.
+
+### Installed DrawEnv names
+
+MEASURED in the 78 map layouts under `data/28`, `29`, `61`, `A0` and `AB` that
+hold BG property records. The table counts references to those records from
+`InstanceObject` nodes: 221231 from BGParts and BGChip instances and 135502 from
+the child rows of unit tree instances. Many references share a record, and there
+are 92863 distinct records. The kind of the child was not checked.
+
+| Name | References | Name | References |
+|---|---:|---|---:|
+| `dwev_00` | 172918 | `dwev_20` | 1949 |
+| `dwev_01` | 15739 | `dwev_21` | 5240 |
+| `dwev_10` | 2400 | `dwev_22` | 1270 |
+| `dwev_11` | 78119 | `dwev_23` | 74 |
+| `dwev_12` | 69610 | `dwev_sky` | 6 |
+| `dwev_13` | 7568 | No name | 325 |
+| `dwev_14` | 1515 | | |
+
+46 of the layouts use more than one name, and 30 mix outdoor (`dwev_0N`) and
+indoor (`dwev_1N`, `dwev_2N`) names. The town layout `0x29B00001` holds 4415
+`dwev_00`, 978 `dwev_01`, 147 `dwev_10`, 68 `dwev_21` and 7 unnamed references.
 
 ## Zone point light route
 
@@ -379,15 +479,16 @@ centre is half the sum of the model bounds from the model's `+0x88` method
 its object's `+0x7C` method and a centre from `+0x30..+0x3C` of its `+0x60`
 object (`0x007E6BBA`), not identified further.
 
-### Actors `0x007D5750` (V for the call, I for its holder)
+### Actors `0x007D5750` (V)
 
 `0x007D5750`, called from `0x007D85D0` and `0x007D8340`, runs while bit 1
 of byte `+0x58` is set. It calls `0x007E5D10` (`0x007D5816`) on the manager
 from `0x007E02F0` with the destination at holder `+0x6A0`, the centre from
 `0x007D4450` (the position from the holder's `+0x74` object through
 `0x00AFA220` plus (0, 1.0, 0, 0)), kind 4, layout 0, the owner layout from
-`0x007D43A0(0)`, count 2 and an empty seed set. I: the holder is the
-screen environment controller that also selects the DrawEnv lane.
+`0x007D43A0(0)`, count 2 and an empty seed set. The holder is the
+actor's own character controller, which also holds its
+[light source](chara-engine-samplers-and-light-inputs.md#ordinary-actor-light-and-drawenv-source-v-unless-marked).
 
 ### Point light rank (V)
 
@@ -427,6 +528,13 @@ same record shape, with the offsets swapped on `sky` (main 180, sub 0). The
 weather layout `0x615A0010` carries the same pair in its lane `00` and no
 pair in its lanes `10` to `22`, `13` and `14`.
 
+MEASURED over the installed files up to 40 MB. The clips bound to `sky0_sun` and
+`main_lght_00` have offset 0, and those bound to `sky0_moon` and `sub_lght_00`
+have offset 180. All use the angles above, except one `sub_lght_00` record in
+`data/29/B0/00/1F.DAT` with 260 as the second angle. No clip was found bound to
+`sdw0_sun`, a name that 13 of the files hold. Six of those also hold
+`main_lght_00`.
+
 The record fields, Move and the matrix rows are in the
 [SunMoon clip](sky-celestial-layout-census.md#sunmoon-clip-v-0x01060f4c-vtable-enter-0x008d2a40-update-0x008d3990)
 section. STATIC: in clip mode 4, `0x008D3170` orients the node from its orbit
@@ -456,12 +564,11 @@ Renderer::DrawEnv holds a name pointer at `+0x410` and envmap pointer slots at
 `+0x35C + 4*i`, i < 32 (`0x00C20410`). Weather::DrawEnv (ctor `0x008CAF80`,
 0x558 bytes) is cloned five times by `0x008CB370` for the blend work set. Env
 cubes are filled by the layout initializer `0x00A82020` from CubeMapBaseObject
-(`+0xAC` index getter `0x008D5980`). Weather blend `0x007E6690` also renders
-`LeapEnvMapTexture` (D3DPERF label) through `DrawEnvCubeBlendShaderDriver`
-(inputs `drawEnvCubeMap`, `drawEnvBlendRatio`).
+(`+0xAC` index getter `0x008D5980`). Weather blend `0x007E6690` also draws
+faded cubes for them, see [Cube fade](#cube-fade).
 
 The sampler side of the cube bind, with slot 0 read by every `chara`
-material record, is in
+environment record, is in
 [Chara engine samplers and light inputs](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v).
 
 ### DrawEnv node references
@@ -471,6 +578,7 @@ V (file, structure-only read of the 287 installed layouts).
 
 | Node offset | Target |
 |---|---|
+| `+0x10`, count `+0x14` | The light sources of the DrawEnv's LightEnv. The count is 0 in all 1654 nodes |
 | `+0x18`, count `+0x1C` | A run of references to `InstanceObject` nodes |
 | `+0x20` | `FogObject` |
 | `+0x24` | `LightSetObject` |
@@ -478,6 +586,10 @@ V (file, structure-only read of the 287 installed layouts).
 | `+0x30` | `ScreenEnvBaseObject` |
 
 The float at `+0x34` is 500.0 in all 1654 nodes. Its use is U.
+
+The initializer `0x00A82020` fills the LightEnv only when the count at `+0x14`
+is nonzero (`0x00A821FB..0x00A82208`, getter `0x00A81450`). So the lights of
+installed weather and zone DrawEnvs reach a draw only through the LightSet (I).
 
 ### Cube object reference
 
@@ -497,43 +609,163 @@ V (file, structure-only read). In `0x29B0000F` each lane DrawEnv
 `envmap_11` `f0d_11_00`, `envmap_12` `f0d_12_00`, `envmap_20` and
 `envmap_21` `f0i_21_00`, and `envmap_22` `f0i_22_00`.
 
-V (file). Only the lane `00` and `01` timelines bind a `LayEnvMapClip`, to
-`envmap_00` and `envmap_01`. Its payload is a u32 2,400,000, the target
-name, a count 9 and nine pairs of a u32 key in tenths of an Eorzea hour and
-a cube object name: 0 `f0f_fine_000`, 30 `f0f_fine_000`, 50
-`f0f_fine_050`, 61 `f0f_fine_060`, 100 `f0f_fine_120`, 140 `f0f_fine_120`,
-179 `f0f_fine_180`, 190 `f0f_fine_190` and 210 `f0f_fine_000`. In
-`0x615A0010` the clip on `envmap_00` has the same keys naming the
-`w0f_fine_` objects.
+V (file). In `0x29B0000F` only the lane `00` and `01` timelines bind a
+`LayEnvMapClip`, to `envmap_00` and `envmap_01`. Other layouts also bind it to
+other `envmap_NN` objects, see [the clip census](#cube-clip-census). Its payload
+is a u32 2,400,000, the target name, a count 9 and nine pairs of a u32 key in
+tenths of an Eorzea hour and a cube object name: 0 `f0f_fine_000`, 30
+`f0f_fine_000`, 50 `f0f_fine_050`, 61 `f0f_fine_060`, 100 `f0f_fine_120`, 140
+`f0f_fine_120`, 179 `f0f_fine_180`, 190 `f0f_fine_190` and 210 `f0f_fine_000`.
+In `0x615A0010` the clip on `envmap_00` has the same keys naming the `w0f_fine_`
+objects.
 
-I. Slot 0 of a lane DrawEnv is the cube of its own `envmap_NN` object. The
-clip swaps the outdoor cubes over the day in lanes `00` and `01` only, so an
-indoor lane such as `21` keeps `f0i_21_00`.
+I. The initializer gives slot 0 of a lane DrawEnv the cube of its own
+`envmap_NN` object. In lanes `00` and `01` of `0x29B0000F` the
+[cube fade](#cube-fade) replaces it. An indoor lane such as `21` has no clip
+there.
 
 V. The clip OnIdle (`0x00A13800`, slot 2 of `LayEnvMapClip` vftable
 `0x010A107C`) computes a frame number `(int)(ticks / frameLength + 0.5)`,
 takes the key at or before it and the next key from the map at clip `+0x5C`,
-and stores `(frame - k0) / (k1 - k0)` as a float at `+0x3C`. It stores the
+and stores `(frame - k0) / (k1 - k0)` as a float at `+0x3C`. A clip time equal
+to the timeline length gives frame 0 (`0x00A138B5..0x00A138BA`). It stores the
 objects of the two keys at `+0x44` and `+0x48`. The ratio is linear and steps
 once per frame, 10010 ticks by default. When the search for the next key
-passes the last key it restarts at key 0 (`0x00A13999`). I: the keys 0 to 210
-with frames 0 to 240 per day are tenths of an Eorzea hour, and the wrap span
-after key 210 is invisible because key 210 and key 0 name the same cube. The
-reader of `+0x3C`, `+0x44` and `+0x48` was not traced.
+passes the last key it restarts at key 0 (`0x00A13999`). The begin method
+`0x00A12E80` also adds the first key again one cycle later, see
+[base classes without a key](cut-plugins-render-clips.md#base-classes-without-a-key). I: the keys 0 to 210
+with frames 0 to 240 per day are tenths of an Eorzea hour. After the last key
+below 240 the pair is that key and the first key one cycle later. Here both name
+the same cube, so that span shows no change. At frame 240 the pair is the entry
+at 240 and key 0, with ratio 0.
 
 Cube shapes from the installed weather bundles (counts): 128x128 RGBA8 cube,
 8 mips, 524820 bytes (9 per layout, names `f0f_<weather>_`, `f0d_`, `f0i_`),
 64x64 one-mip cube, 98464 bytes (`env_00_de`, `env_01_de`, keys
 `0x615F0000`, `0x615F0015`).
 
+### Cube fade
+
+STATIC. The client draws a linear mix of up to four cubes into a cube of its
+own: the two keys of the clip in the newest queued weather and the two keys in
+the oldest.
+
+1. Each weather resource keeps its `LayEnvMapClip`s in the map at `+0x42C`
+   (getter `0x0083A7B0`), keyed by the target name at clip `+0x6C`.
+2. The manager update `0x007E91D0` calls `0x007E78D0`. With a nonempty queue
+   that calls `0x007E6690` with the newest and oldest resource and the weather
+   fraction. With two or more queued and a fraction of 1 it first drops older
+   entries.
+3. Under the marker `WeatherManager::LeapEnvMapTexture`, `0x007E6690` calls
+   `0x007E5160` with the destination map at manager `+0x2C`, the new and old
+   clip maps and the fraction (`0x007E673C..0x007E6766`). When the new resource
+   is not ready, the old one serves both sides with fraction 0. When the old one
+   is not ready, no cube is drawn on that update.
+4. `0x007E5160` reads the ratio (`0x00A12930`), current-key cube (`0x00A12950`)
+   and next-key cube (`0x00A12960`) of both clips (`0x007E5252..0x007E52A7`).
+   It walks the three maps in step to the end of the shortest and compares no
+   names, so clips pair by sorted position.
+5. `0x007E1A20` repeats per texture index and reaches `0x00C95800`, which names
+   itself `GRC::BlendTexture`. For a cube, `0x00C95470` draws once per face and
+   mip level of the destination.
+
+With the weather fraction `t` and the new and old clip ratios `rn` and `ro`, the
+pixel program `0x00F5B800` writes on all four channels:
+
+    new = rn * newNext + (1 - rn) * newCurrent
+    old = ro * oldNext + (1 - ro) * oldCurrent
+    out = t * new + (1 - t) * old
+
+The inputs are `k1 = (t, 1 - t, 0, 1)`, `k2 = (rn, 1 - rn, ro, 1 - ro)` and
+`bias`, the mip index, used as the explicit sample level. There is no easing.
+With one weather queued both sides are the same clip and only the key ratio
+matters.
+
+STATIC. The sources are sampled with point minification and magnification and a
+linear mip filter (`0x00C95977..0x00C95A06` through `0x0041CD00`). The level
+bias is 0, 0.5 or 1.0 for the value 0, 1 or 2 of
+[`0x01329888`](chara-engine-samplers-and-light-inputs.md#sampler-state-block-and-lod-bias-v),
+and for 2 the largest level is also skipped (`0x0041BE40`). INFERRED: value 0
+copies mip to mip. The others read a shifted level if the explicit level sample
+honours the bias, which that section leaves open. Which value an installation
+uses is UNPROVED. Depth test, alpha test, alpha blending, scissor test and
+culling are off (`0x00C95879..0x00C958BA`).
+
+INFERRED. The mix works on stored texture values, not linear light. The program
+has no gamma step, the pass sets no sRGB switch, and none of the 21 recorded
+calls of the sampler state setter `0x004236A0` sets the sRGB state. A write that
+bypasses that setter is not excluded.
+
+#### From the faded cube to the DrawEnv slot
+
+STATIC. `0x007E8E90` creates one destination per texture index of each clip
+target name when the blend work is built. The description comes from the
+current-key cube, with format codes `0x18` to `0x1A` replaced by 4
+(`0x008CB880`). The sixteen-byte identity at texture `+0x20` comes from the
+target cube (`0x00A12940`). A rebuild through `0x007E9400` releases the
+destinations (`0x007E7060`) and writes new pointers.
+
+STATIC. The build step `0x007E90F0` copies the DrawEnvs of the base layout at
+manager `+0x68`, with their 32 slots, into work DrawEnvs. `0x007E8910` passes
+five of them per lane name to `0x007E6300`. That routine needs at least one
+filled slot and compares the identity of every filled slot with the destination
+of the same index, clip by clip. A filled slot past the cube count fails the
+clip. The first clip that matches writes its destinations into slots 0 upward
+(`0x007E6442`). A work DrawEnv that matches no clip keeps its copied slots.
+
+STATIC. The slot pointers are written at the build and the cube contents are
+redrawn on each update that reaches the blend. The per-update DrawEnv blend
+`0x008CB080` writes no slot, and `0x007D6180` and `0x007D4E30` copy slot
+pointers. INFERRED: between rebuilds, whatever draws with a work DrawEnv or a
+copy of it sees the fade without a new slot write.
+
+INFERRED. In lanes `00` and `01` of `0x29B0000F` the replaced slot is slot 0,
+because each lane DrawEnv references the object that its clip targets and the
+two targets name distinct cubes. Every counted
+[character environment record](chara-engine-samplers-and-light-inputs.md#sampler-records-and-the-engine-bind-v)
+and [water sampler record](bg-water-material-inputs.md#environment-map-of-the-water-samplers)
+reads that slot.
+
+### Cube clip census
+
+MEASURED over the installed DAT files of at most 4,000,000 bytes. 132 files hold
+212 `LayEnvMapClip`s.
+
+| Target | Clips | Target | Clips |
+|---|---|---|---|
+| `envmap_00` | 136 | `envmap_12` | 5 |
+| `envmap_01` | 44 | `envmap_20` | 2 |
+| `envmap_10` | 5 | `envmap_21` | 9 |
+| `envmap_11` | 5 | `envmap_22` | 6 |
+
+The most common key list, in 90 clips, is 0, 30, 50, 61, 100, 140, 179, 190 and
+210. Another 41 clips have only key 0, and nine have an authored key 240.
+
+MEASURED. The last key names a different cube than key 0 in 28 clips: all 22
+with keys 0, 50, 60, 120, 180 and 190, all 4 with keys 0, 50, 60, 120 and 180,
+the one with keys 0, 130, 131, 132 and 133, and one with the most common list.
+INFERRED: those clips fade from the last key toward the key 0 cube until frame
+240.
+
 ## Unknown
 
-- Which code samples the two cubes and ratio that `LayEnvMapClip` stores,
-  and whether they reach slot 0, which every character material record reads.
+- What the default DrawEnv holds, which scenery without a DrawEnv name takes.
+- How scenery looks when the weather has no DrawEnv of its name. It keeps its
+  layout DrawEnv with an
+  [empty light set](cut-weather-light-override.md#what-the-draw-loses-and-keeps).
+- The sampler sRGB state during the cube fade.
+- Whether the DrawEnvs of layouts other than `0x29B0000F` and `0x615A0010`
+  reference the cube that their clip targets. One that does not keeps its
+  copied cube.
+- Which DrawEnv a lane without a cube clip draws with after a weather change.
+  The per-update blend does not rewrite its slots, so its work DrawEnv may keep
+  the cube of the layout it was built from.
+- Whether two weathers that can be queued together have different clip target
+  lists, which would pair unlike clips.
 - The source of the distance fade position and the order of the fade
   against a timeline clip's intensity write.
-- The holder of `0x007D5750`, the caller of kind 2 `0x007E6A30`, and the
-  pass selection of a BG model with point lights.
+- The caller of kind 2 `0x007E6A30`, and the pass selection of a BG model with
+  point lights.
 - The file byte offsets of the fields inside a `FogObject` record.
 - The euler order of layout instance rotations on lights. The state before the
   first weather packet is on the

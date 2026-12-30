@@ -189,7 +189,7 @@ Its selected `Style_TextBox` in `LogWidget.tpl` lines 264 to 267 dispatches
 `UILuaCommands.PressEnter` with `Text2` as the string operand. The
 [LogWidget assets](../resource/sqwt-tab-scroll-text-parts.md#logwidget-declared-hit-filters)
 pin the carriers. In `client/script/n1635q/yv3n1635q.le.lpb`, SHA-256
-`d99be24e3e64e9d105b25b722d119ee349c5f9244ddd4f2e1f048c32355ad7`,
+`d99be24e3e64e9d105b25b722d119ee349c5f9244ddddf4e2e1f048c32355ad7`,
 `setKeyboardFocusToChatInput` `main/f26` PCs 0 to 10 requires that the
 focused widget equals the receiver before requesting textbox focus.
 `processUICommandDefault` `main/f2` PCs 0 to 29 passes nonempty input to
@@ -287,6 +287,8 @@ text write or prefill on this arm. The standard textbox declares no
 `setDeactiveBatch`, whose `main/f32` PCs 14 to 27 clear textbox text,
 hide the chat menu, reset history indices and cancel focus. Int 191, the
 default slash binding, alone requests append of `/` (`main/f62` PCs 80 to 85).
+[Chat line on focus loss](chat-log-window-and-nameplate.md#chat-line-on-focus-loss)
+records what else ends the input.
 `appendStringForChatControl` `main/f7` PCs 0 to 24 rechecks widget focus
 and reads the current fixed text before concatenation at PC 9. It sends
 `ApplicationCommands.ImeOff` for the slash literal. The prefill follows
@@ -944,9 +946,11 @@ OBSERVED. `widgetbaseclass_common` `close` (`main/f38` PCs 0 to 6) disables
 input, calls `processClosing()`, then calls `_delete()`. The base
 `processClosing` (`main/f39`) returns immediately and Community has no
 override. The Lua chain requests native deletion directly. The [WidgetBase delete override](https://github.com/XIVLegacy/xivl-client-structs/blob/8a8930c6da61d1ff8b3d442fe169396805394d23/docs/fade-actor-group-native-contract.md#widget-delete-override)
-records the conditional native delete paths. The elapsed time from the
-request to the finalizer and the delivery of any Window Closing event on
-this path remain untraced.
+records the conditional native delete paths. The
+[form destructor](../input/sqwt-window-raise-links.md#script-side) calls the
+native Window Close. The join from the delete request to that destructor is
+INFERRED. The elapsed time from the request to the finalizer and the live
+delivery of the Window Closing event remain untraced.
 
 OBSERVED. `widgetbaseclass` `_onFinalize` (`main/f4` PCs 0 to 19) first
 calls the superclass. For a non-Desktop widget whose initialization is
@@ -1007,7 +1011,7 @@ that bound at `0x008E92C0`. Thus the two selected 16x16 sources supply a
 layout input for this contentless Button. A 16x16 arranged box is conditional
 on unit scale, zero effective HitMargin and available layout. It is not a
 fixed physical hit box. Right/Top alignment and Margin then apply in the
-first title row. The [pointer rectangle](../resource/sqwt-number-input-button-frames.md#frame-drawing)
+first title row. The [pointer rectangle](../resource/sqwt-number-input-button-frames.md#painted-dimensions-and-point-containment)
 uses the arranged box and Visual clip at `0x0092B70A..0x0092B79A`, without
 paint overhang.
 

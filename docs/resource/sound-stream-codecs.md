@@ -65,7 +65,7 @@ other ids have no installed input.
 
 ## Codec 6 head
 
-When bit 0 of the auxiliary chunk count is set, one auxiliary chunk precedes
+When bit 0 of the stream header byte at `+0x1C` is set (`0x00B7A170`), one auxiliary chunk precedes
 the codec head. `0x00B7A170` then adds the chunk length to the usual head
 offset `0x20`. The client reads these fields of the head:
 

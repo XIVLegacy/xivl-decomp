@@ -170,10 +170,14 @@ STATIC. `0x007D8080` starts with a budget of 5. It calls the dispatcher
 
 - Proxy slot 4 `0x007D8EA0` returns `0.1 * radius`. The segment limit is twice
   that, 0.1.
+- The cut is greedy: pieces of the full limit, then the remainder
+  (`0x007D7895..0x007D78EB`). A displacement of 0.1667 gives 0.1 and 0.0667.
 - Each segment goes to the resolver `0x007D70D0` with its own copy of the
   budget.
 - A resolver result of true (the segment was cancelled) stops the remaining
-  segments. Segments already committed stay.
+  segments. Segments already committed stay. The cancelled segment's reduced
+  budget becomes the shared budget (`0x007D7985..0x007D7989`), so the closing
+  settle sweep starts with fewer retries.
 - A segment whose budget reaches 0 sets the shared budget to 0. `0x007D8080`
   then writes the saved starting position back to `B`, discarding every
   segment of this move (`0x007D8127..0x007D814C`).
@@ -221,7 +225,8 @@ this query does not collide actors with each other. Mounting is covered on the
 STATIC, `0x007D70D0`. Each contact record holds a point at `+0x00`, a normal at
 `+0x10` and a penetration depth at `+0x20`. The depth is signed, see
 [handoff to the resolver](capsule-contact-generators.md#handoff-to-the-resolver-0x00b05fc0). `v` is the working displacement,
-`m` the normalized displacement at entry, `up = (0, 1, 0)`, `h` the height of
+`m` the normalized displacement at entry of this level (a recursive level
+enters with the reduced displacement), `up = (0, 1, 0)`, `h` the height of
 the contact point above the current position, and `s` the float at rigid body
 record `+0x60`. Proxy `+0x38 = c` and `+0x3C = radius * c`.
 
@@ -263,7 +268,9 @@ After the list:
   displacement. After a child cancels, this is the input from before this
   level's adjustments, not `v`.
 - A level holding a contact that is not ground-like, at least `2s` deep, does
-  not write after a child returns true and returns true itself.
+  not write after a child returns true and returns true itself. Only a contact
+  that passed the skip test in step 1 marks the level this way
+  (`0x007D7586`, `0x007D764D`).
 - With a changed `v` and no budget left, the level writes nothing and returns
   false.
 

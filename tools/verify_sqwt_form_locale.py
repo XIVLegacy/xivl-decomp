@@ -505,12 +505,12 @@ def verify(document: dict | None = None, text: str | None = None) -> list[str]:
         or "replace every / in P with \\" not in contract[3]
         or "two dots" not in contract[4]
         or "request id -1" not in contract[6]
-        or "read as written" not in contract[7]
+        or "gets no token and names its file as written" not in contract[7]
         or ".sd" not in contract[8]
     ):
         errors.append("contract changed")
     questions = document.get("open", [])
-    if len(questions) != 7 or not all(
+    if len(questions) != 5 or not all(
         item.get("label") in LABELS - {"STATIC"} for item in questions
     ):
         errors.append("open questions changed")
@@ -627,7 +627,7 @@ def mutation_test() -> list[str]:
         (("census", "localizedOther", "le.spk"), 141),
         (("contract", 3), "Test P with the token of L inserted before .form."),
         (("contract", 7), "A Source reference inside a form takes the token."),
-        (("open", 6, "label"), "UNKNOWN"),
+        (("open", 4, "label"), "UNKNOWN"),
         (("source", "binarySha256"), "0" * 64),
     ]:
         changed = copy.deepcopy(document)

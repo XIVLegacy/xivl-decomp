@@ -3,8 +3,7 @@
 This page records two things that stop a chara from moving on the client. One
 is a byte of flags that the client derives from a 20-slot status id array on the
 actor. The other is a pair of countdown timers in the movement helper. It also
-records what reaches the status array, because the only command that fills it
-has no live sender.
+records how a status message reaches the array.
 
 Binary: `ffxivgame.exe`, SHA-256
 `9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
@@ -25,8 +24,8 @@ unit of the [slot-142 timestep](chara-turn-chase.md#delta-unit).
 | Bit `0x04` stops local input movement and bit `0x08` stops the local turn | STATIC | [Flag readers](#flag-readers) |
 | Bit `0x02` suppresses the periodic position report | STATIC | [Flag readers](#flag-readers) |
 | Bit `0x10`, the Stealth ids, is the walk-only `lock` input of the locomotion selector | STATIC | [Flag readers](#flag-readers) |
-| The array is zeroed at construction and filled only by actor commands `0x43` and `0x44`, and the only poster of those commands has no caller | STATIC for the scanned stores and references | [Array writers](#array-writers) |
-| A live retail actor therefore holds an empty array, so these flags stay clear | INFERRED | [Array writers](#array-writers) |
+| Each s2c `0x0177` and `0x0179` queues all 20 ids on the target actor, and a later drain copies them to the array | STATIC | [Array writers](#array-writers) |
+| Sleep, Flee, Stun and Petrification stop the local player's movement, turning and position reports. Bind, Fixation and Spiritsong stop only the displacement | STATIC | [Effect on the local player](#effect-on-the-local-player) |
 | `H+0x1CC` and `H+0x1D4` are movement lock timers in delta units that force the requested level to 0 | STATIC | [Lock timers](#lock-timers) |
 | Entering main state 2 starts a 100 unit timer that holds a chasing remote actor at level 0, about 84 delta units at the raised time scale | STATIC for the path, INFERRED that `0x0134` supplies that state | [Lock timers](#lock-timers) |
 | `RaptureClientMoveStopClip` writes `H+0x1CC` and `RaptureServerMoveStopClip` writes `H+0x1D4` | STATIC | [Lock timers](#lock-timers) |
@@ -78,37 +77,72 @@ No reader of bit `0x01` was found. Its accessor `0x007A30D0` has no caller.
 
 `0x00667F60` also copies bit `0x10` into bit 3 of byte `C+0x1554`.
 
+`0x007BA190` keeps the two
+[poison bits](status-pose-and-face.md#poison-effect) `0x20` and `0x40` in the same
+byte.
+
+### Effect on the local player
+
+STATIC. Sleep, Flee, Stun and Petrification set `0x02`, `0x04` and `0x08`: the
+requested level is 0, nothing is displaced or turned, and no position report is
+sent. Bind and Fixation, unless Enduring March is present, and Spiritsong set
+only `0x04`: the displacement is dropped while turning and reports continue.
+Charm sets only `0x01`. Heavy and Doom set no flag. Stealth limits the actor to
+walk or idle.
+
+INFERRED: a bound player who holds a direction runs in place. A bound player on
+auto-run can still turn and still release it, because the
+[auto-run turn routine](auto-run-latch.md#per-frame-update) does not test these
+flags.
+
 ## Array writers
 
-The writers found are these.
+STATIC. The live writers are the two drains of the
+[state ring](part-break-state-drain.md#ring-layout-and-drain-rule) at `C+0x1110`,
+`0x007BF2E0` and `0x007BF4D0`:
 
-- The actor command arms `0x43` (`0x006639A4`) and `0x44` (`0x006639CD`), which
-  call `0x007A30A0` to copy 20 u16 values. Arm `0x43` then calls `0x007BA190`,
-  which reads the array for status-driven posture and animation.
+1. The map `0x0177` and `0x0179` status messages reach the element apply
+   `0x00588D20`, which posts command `0x39` with a serial and command `0x3C`
+   with all 20 ids ([status wire translation](status-wire-translation.md)).
+2. Command arm `0x3C` (`0x006638E0`) calls `0x007B44C0`, which queues a type 5
+   ring entry with the 20 ids. It never applies the ids at once.
+3. A drain copies the ids to `C+0xB54` through a pointer
+   (`0x007BF6B0..0x007BF6CF` in `0x007BF4D0`) and then calls `0x007BA190` once,
+   which sets the [status pose and face](status-pose-and-face.md).
+
+The route does not test whether the actor is the local player, another player or
+a monster. Its early refusal is the
+[actor virtual at `+0x268`](../net/part-break-drain-gates.md#the-actor-virtual-at-0x268).
+The flags follow in the same update when the delay drain applies the entry,
+because `0x00667F16` runs before `0x00667F59`. A queued entry can wait up to a
+nominal 10 s after the last publication that armed the
+[delay](part-break-state-drain.md#the-delay-drain). Until then the client does
+not stop the actor.
+
+The other writers are these.
+
 - The constructor `0x007A60B0` (call `0x0065F2D9`), which zeroes the 20 ids.
+- The actor command arms `0x43` (`0x006639A4`) and `0x44` (`0x006639CD`), which
+  call `0x007A30A0` to copy 20 u16 values. Arm `0x43` then calls `0x007BA190`.
+  No live sender of either command was found.
 
-The other routines that take `A` do not fill it: `0x007A3080` and `0x007A3090`
-are bare returns, and `0x007BC100` jumps to `0x007BA190`.
-
-The store scan looked for displacement forms of `C+0xB54` to `C+0xB7C` and for
-every `lea` of `C+0xB50`. Block copies and computed pointers are not excluded.
-
-Both commands come from `0x005856C0` through `0x004D7980`. The other direct
-calls of `0x004D7980` pass a constant command, or a register that holds 0, 1,
-5, 6, 7 or 9, and the one jump thunk to it (`0x0059C8E0`) has no reference.
+Commands `0x43` and `0x44` come from `0x005856C0` through `0x004D7980`. The other
+direct calls of `0x004D7980` pass a constant command, or a register that holds
+0, 1, 5, 6, 7 or 9, and the one jump thunk to it (`0x0059C8E0`) has no reference.
 `0x005856C0` is called only from `0x00587130`. `0x00587130` has no call or jump
 site and its address occurs nowhere as a dword, as the
 [combat result element finding](../net/combat-result-element.md) records.
-The map `0x0177` and `0x0179` status messages reach the element apply
-`0x00588D20`, which posts commands `0x39` and `0x3C`
-([status wire translation](status-wire-translation.md)) and not `0x43`. Command
-`0x3C` fills the object at `C+0x1110`, not `A`.
 
-INFERRED. The ids in this array are not updated by a live retail server message,
-so the flags of this page stay clear in a normal session. A server therefore
-cannot rely on these flags to stop a bound, stunned or sleeping character. It
-must stop the movement it sends and reject movement reports itself. The id
-groups record what the client code treats as movement and turn restrictions.
+`0x007A3080` and `0x007A3090`, which also take `A`, are bare returns, and
+`0x007BC100` jumps to `0x007BA190`.
+
+Byte `C+0xB7C` (`A+0x2C`) gates the pose routine and not the flags. The
+constructor sets it to 1. Command `0x45` (`0x006639EF`) also writes it. The
+poster `0x00585740` has one call, at `0x006ACA52`, which passes 0 for each of a
+pool of 15 actors that the client makes itself.
+
+OBSERVED. `xivl-captures:derived/payload_samples.json` holds `0x0177` samples
+with Stun `0x59E7`. The retained samples hold no Sleep or Bind id.
 
 ## Lock timers
 
@@ -157,8 +191,11 @@ pause on the client.
 
 ## Open
 
-- Whether an unscanned route fills `C+0xB54`. No live session was observed.
+- No live session was observed. The retail delay between a Sleep, Bind, Heavy,
+  Charm, Flee or Doom status and its result record is not measured.
 - The reader of bit `0x01`.
+- Whether bit `0x08` changes the turning of remote actors. The target-facing gate
+  `0x007AA850` tests it with no local player test of its own.
 
 The durations of installed move stop clips and their scale factor are on the
 [forced displacement page](forced-displacement.md#move-stop-durations).

@@ -141,9 +141,35 @@ inverse of that result to slot `+0x2D8` of the `CharaActor` vtable
 `0x00FC0D34` (`0x00669600`, bit 17 of actor `+0x2B70`) and loads the
 returned record through `0x00665E40`.
 
-INFERRED. A character outside the cap is not shown with its own model while
-it stays outside. The contents of the fallback record and the readers of bit
-17 were not traced, so what is drawn for it is UNPROVED.
+### Fallback record
+
+STATIC. The store constructor builds the fallback record at
+`0x007D1AA2..0x007D1AC9`. It zeroes `0x74` bytes at store `+0x1F004`, stores
+the result of `0x006B5520(999)`, which adds 10000, in dword 0 and stores 1 at
+store `+0x1F03C`, which is dword 14. By the
+[appearance path decoder](../actor/appearance-path-decoder.md#base-model-split)
+dword 0 of 10999 is category 1, number 999, and dword 14 is the `top` gear
+word. That word is nonzero with equipment number 0. The other five gear words,
+the face and hair words and the accessory words are zero, and
+[the model pass](../actor/appearance-path-decoder.md#face-hair-and-gear-model-paths)
+does nothing for a zero word. The only body model path left is
+`/client/chara/mon/m999/equ/e000/top_mdl/0001`.
+
+OBSERVED: the installed `mon/m999/equ` holds `e001`, `e002` and `e003` and no
+`e000`, and a failed lookup tries no substitute. INFERRED from that and from
+the zero weapon words: no body or weapon mesh is drawn while an actor carries
+this record. Weapon controller slots 7 and 8, which the record does not fill,
+were not traced.
+
+STATIC. Two sites read bit 17 through the actor virtual `+0x2DC`. The [refused insert](../actor/chara-scheduler-release.md#refused-insert)
+test reads it at `0x0065DF35`, and the per-tick gate of the
+[idle fidgets](../actor/idle-fidgets.md) reads it at `0x00668139`. While the
+bit is set, that gate starts no idle fidget, and the action queue refuses an
+insert whose selector fails `0x008440A0`. The search covered every `.text`
+occurrence of the displacements `0x2DC` and `0x2B70` to `0x2B73`, so only
+computed offsets and adjusted base pointers are not excluded. Neither site is
+name plate or target pick code. Whether the name plate and the target box of
+such a character stay is UNPROVED.
 
 Two retail SetMap records carry 40 in the dword at application `+0x08`, one
 for region 103 and zone 154 and one for region 103 and zone 206
@@ -154,8 +180,7 @@ as a comparison lead.
 
 ## Open
 
-- The contents of the fallback record at store `+0x1F004` and any reader of
-  actor bit 17.
+- Whether a character outside the cap keeps its name plate and target box.
 - The class of the objects at C `+0x68` and `+0x78`. A memory read settles
   whether `+0x78` is the MapLayoutActor.
 - Values of this byte other than 40 in retail traffic. No survey of all
@@ -165,6 +190,7 @@ as a comparison lead.
 
 Hash the executable. Disassemble `0x0059CEF9..0x0059CF25`,
 `0x00560FC0`, `0x00614008`, `0x007D1D10..0x007D2333`, `0x007D1B30`,
+`0x007D1AA2..0x007D1AD6`, `0x006B5520`, `0x0065DF30`, `0x00668127..0x00668145`,
 `0x00666720`, `0x0062D1C0..0x0062D44B` and `0x006274A0..0x006275DA`. Read the
 seven cells at `0x0062D44C`, the dword at `0x012C5E50` and the double at
 `0x00F63028`. Search the image for the address `0x012C5E50` to repeat the

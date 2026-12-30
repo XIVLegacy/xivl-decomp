@@ -34,12 +34,17 @@ Resource, and `T` FileThread. Placeholder names and notation do not recover
 source-level signatures or member names. Confidence is confirmed within the
 cited bounds and constructor-selected tables.
 
-The [FontType source-resolution finding](https://github.com/XIVLegacy/xivl-decomp/blob/2743c0964e3b6475e8d635b2c81cfe36bd16f4be/docs/resource/sqwt-font-type-property-bridge.md#L131-L163)
+The [FontType source-resolution
+finding](https://github.com/XIVLegacy/xivl-decomp/blob/2743c0964e3b6475e8d635b2c81cfe36bd16f4be/docs/resource/sqwt-font-type-property-bridge.md#L131-L163)
 owns the source selector and BitmapFont scalar distinction. Independent
 original-file reads reproduced its bounded source-table load, earlier-equal
-entry reuse, FontData constructor argument, and separate scalar handoff.
-The unidentified nonzero global object at `0x0137603C` remains an alternate
-path outside the FontData construction claim.
+entry reuse, FontData constructor argument, and separate scalar handoff. A
+nonzero global at `0x0137603C` would select an alternate path outside the
+FontData construction claim. Its only direct references are the read at
+`0x00C96E0D` and a store of zero at `0x004E93E7`, so no producer was found. See
+[the container
+table](font-backend-selection.md#bitmap-backend-fonttype-to-container) for the
+candidate class. A write through a computed address is not excluded.
 
 ## FR-01: Retained key and nine request arguments
 

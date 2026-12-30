@@ -3,7 +3,8 @@
 A CharaActor is drawn only while a byte of hide bits at actor `+0xE8` is zero.
 The same byte decides whether the actor can be targeted. This page records who
 writes those bits, what keeps a new actor hidden, the alpha ramps, the camera
-distance limit, occlusion culling and what a hidden actor still does.
+distance limit, occlusion culling, a shade test and what a hidden actor still
+does.
 
 ## Binary and method
 
@@ -215,6 +216,12 @@ The count starts at 0, so a new actor stays hidden until a query returns above
 `[C+0x2B5C]+0x54` is 3 and whose value at `+0x58` is 942
 (`0x006650CA..0x006650F2`). Its count is then fixed at `0xFFFF`.
 
+## Shade test
+
+The fade object also dims one directional light on a character that stands under
+nearby collision geometry in lane `dwev_00`. It changes no hide bit and no
+alpha. The [character shade test](character-shade-test.md) page owns it.
+
 ## What a hidden actor still does
 
 | Behaviour | Result | Tier |
@@ -222,7 +229,7 @@ The count starts at 0, so a new actor stays hidden until a query returns above
 | Targeting, click pick, hover | The gate posts record `0x56` with the slot 43 answer and the element stores it at `+0x91`. The [candidate tests](../net/target-cycle-and-pick.md#visible-byte) reject a hidden actor | STATIC |
 | Action, voice and footstep sounds | `0x0065B1A0` and `0x0065B1E0` pass only when the byte ignoring bit `0x08` is 0, the actor is at container `+0xD0`, or `0x007A40C0` answers true. An occluded actor still sounds. See [chara action sound](../resource/chara-action-sound-clip.md#actor-entry-0x0065b1e0) | STATIC |
 | Weapons | Hidden with the owner | STATIC |
-| Nameplate | The direct callers of the `+0x91` getter `0x004D67A0` are the three targeting walks. Inline reads elsewhere were not enumerated. Whether the plate is drawn is UNPROVED | UNPROVED |
+| Nameplate | Not drawn. The draw walk `0x007CDEC0` returns when slot 43 is false, before it visits the child list that holds the plate. See [the plate as a child](nameplate-range-and-overlap.md#plate-as-a-child-of-the-character) | STATIC |
 | Collision and movement | A byte scan of `0x007A0000..0x007C0000` for a vtable load at `+0xAC` and a byte compare at `+0xE8` found no visibility read. Other ranges and computed reads were not searched | NOT FOUND |
 
 ## Removal
@@ -261,10 +268,10 @@ not visibility.
   unit in a running client.
 - The callers of CharaActor slot 89.
 - Byte `+0x164` value 3 in the camera routine.
-- Nameplate drawing and actor collision for hidden actors.
+- Actor collision for hidden actors.
 
 ## Reproduction
 
 `ghidra disasm` at `0x008526F0`, `0x007CCCC0`, `0x007CCDF0`, `0x007CCEC0`,
-`0x0058BA91`, `0x006E183C`, `0x0066361E`, `0x00843390`, `0x00842E20`, `0x0065AB90`, `0x008571E0` and
-`0x00664460`.
+`0x0058BA91`, `0x006E183C`, `0x0066361E`, `0x00843390`, `0x00842E20`,
+`0x0065AB90`, `0x008571E0` and `0x00664460`.

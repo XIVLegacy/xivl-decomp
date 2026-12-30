@@ -238,8 +238,8 @@ and 0 as the control (`0x006F34F6..0x006F3508`, `0x006F352B..0x006F353D`,
 [Action effect requests](action-effect-requests.md) owns that builder. By the
 [packed selector](../actor/animation-bank-routing.md#packed-selector) rule
 both values are category 4, the `lib` route, with character bank `0xFE8`. The
-effect bank is 0 for the first and `0x3B` for the second. INFERRED: the
-motion that plays for either was not read from a resource.
+effect bank is 0 for the first and `0x3B` for the second. OBSERVED: the
+`main` of that character bank holds a lying pose ([inn login pose](../actor/inn-login-pose.md)).
 
 `0x0075B4C0(0)` calls the fade sender `0x005606B0` with three floats of 0.0,
 one of 1.0 and its argument as the count (`0x0075B4C7..0x0075B4E4`).
@@ -353,8 +353,8 @@ client.
   global context element 54. This needs the decoded text sheets. The
   executable holds no row.
 - The script body of `PlayerBaseClass._onGetGoobbue`.
-- The motions that selectors `0x04FE8000` and `0x04FE803B` play, and why
-  codes `0x15` and `0x23` share the first.
+- Why codes `0x15` and `0x23` share selector `0x04FE8000`, which has no effect
+  bank.
 - The meaning of payload byte 0 of element event `0x2F`, which comes from
   slot `+0xBC` of the actor implementation and is stored at actor `+0x164`.
 - Readers of `P+0x15F`, `P+0x160`, `P+0x161` and `P+0x162` that the scan

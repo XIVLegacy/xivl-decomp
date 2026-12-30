@@ -3371,7 +3371,7 @@ The work buffer W has size `0x30`.
 
 Control 11 has no graph slots or expression links. Its static links
 at file `0x1404` are `0x00030000` and `0x00030004`. The
-[local-link decoder](vfx-effect-data-body.md#links) resolves these to
+[local-link decoder](vfx-effect-data-body.md#link-codes) resolves these to
 unit 3 node 0 ColorRGBARoot and node 4 MatrixRoot. Their output pointers
 occupy W+`0x28` and W+`0x2C`. The inspected RainFilter Calc and draw
 bodies do not read W+`0x2C`.
@@ -3754,7 +3754,7 @@ The double numerator is at `0x00F598A0`.
 
 ### Default material and vertex format
 
-STATIC. On the [constructed manager branch](ambient-garlean-fleet.md#parent-factory-effect-creation),
+STATIC. On the [constructed manager branch](ambient-garlean-fleet.md#constructed-resources-parent-context-and-effect-factory),
 `0x00B9A683..0x00B9A6B6` allocates `0x2C8` bytes, constructs X
 through `0x00B9F420 -> 0x00BCB430 -> 0x00BBB610`, and saves the
 returned pointer at M+`0xC8`. A null allocation supplies zero before
@@ -4437,7 +4437,11 @@ texture dependency leave current draw inputs unresolved.
 - Successful Qix group and child construction, child membership in the Qix
   context list, update delivery, emission and draw submission.
 
+The [roof fade and weather change fade](weather-layout-effects.md#roof-fade)
+set the alpha submitted to this effect. The step from that alpha to the
+selected leaf tint is INFERRED.
+
 Neither authored names nor the arithmetic above establish visible rain,
-camera following, particle density, opacity, a common fade duration, or GPU
-submission. Those claims require the missing native joins; this finding
-does not substitute an assumed rain-effect implementation for them.
+camera following, particle density, final opacity, or GPU submission. Those
+claims require the missing native joins. This finding does not substitute an
+assumed rain-effect implementation for them.

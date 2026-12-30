@@ -308,7 +308,8 @@ and the script read.
 - A change of focus within can raise the window and raise Activated or
   Deactivated. The `WINBasisWithTitle` template turns both into script
   commands. The script reactions of the old and new focus owners are not
-  traced here.
+  traced here. The log window has its own
+  [reaction](../script/chat-log-window-and-nameplate.md#chat-line-on-focus-loss).
 - The [standard LeftClick MoveFocus binding](sqwt-pointer-route.md#standard-leftclick-movefocus-binding)
   can run during bubbling MouseDown after the press request. For an
   admitted row 251, MoveFocus uses the low byte of integer device X.
@@ -651,7 +652,7 @@ BulletDecorator and RadioButton primary +`0xB4` cells select constant-false
 `0x0092A0F0`, so those slots alone do not stop the search. An ineligible
 non-tab-stop RadioButton can supply an eligible BulletControl descendant
 through `0x0092C837..0x0092C869`. The
-[directional scorer](../resource/sqwt-combobox-dropdown.md#one-qualified-vertical-font-button-step)
+[directional scorer](sqwt-pointer-route.md#directional-search)
 requires current eligibility and positive candidate geometry after clipping
 on its ordinary rectangle branch. Cycle is tested only after a search miss
 at the current level.
@@ -665,7 +666,7 @@ and unclipped tops Y, Y+22 and Y+44. Require no earlier eligible candidate,
 no eligible descendants beyond the three peer BulletControls, and open
 focus request gates.
 For Down from A, the source sample is Y+12 and the forward candidates are
-Y+26 and Y+48, giving scores 784 and 5184. B is the strict winner. For
+Y+26 and Y+48, giving scores 12 and 81. B is the strict winner. For
 Up from B on the same geometry, A is on the accepted side and C is not.
 These example coordinates bound two adjacent movements. No actual retail
 row pitch, endpoint wrap, cross-group movement or initial recipient was

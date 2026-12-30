@@ -32,9 +32,10 @@ focus recipient at `0x01357020` at Click.
 
 ## Markup census
 
-- MARKUP. The tree holds 1524 files, of which 1123 are markup. The
-  ElementTree parse fails for `Staffroll.form` and `stafflist.xml`. There are
-  3513 Button elements, and 2162 have a Command and no CommandTarget. No
+- MARKUP. The tree holds 1524 files, of which 1123 are markup. The ElementTree
+  parse fails for `Staffroll.form` and `stafflist.xml`, which the [client
+  parser accepts](../resource/component-xml-parser.md#installed-markup). There
+  are 3513 Button elements, and 2162 have a Command and no CommandTarget. No
   Command or CommandTarget property element or Setter exists. An expat pass
   gives the same 3513, 2162 and 125.
 - MARKUP. 125 of the 2162 carry a local flag.

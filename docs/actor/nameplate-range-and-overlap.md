@@ -198,6 +198,11 @@ INFERRED consequences:
 3. The order is per character. A plate is drawn with its owner, not in a
    separate plate pass.
 
+STATIC. Plate slot 136 runs in the actor pass, so a plate that it draws comes
+before the [plane fade](../resource/plane-fade-scene-record.md#draw-position) and
+before the desktop window tree. The fade covers it, and desktop windows lie over
+it.
+
 Inside one plate, the order is that of the
 [window tree](../resource/sqwt-draw-commands.md#order-of-children-and-windows).
 

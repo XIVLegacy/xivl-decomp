@@ -32,14 +32,19 @@ is producer-consumer:
 ```
 Component::Install::InstallUnpacker  primary vtable @ RVA 0x00d0d53c (4 slots)
   slot 0: FUN_00cbea90 @ 0x008bea90    ; ~InstallUnpacker (D2 wrapper, 30 B)
-  slot 1: FUN_00d35590 @ 0x00935590    ; tiny `MOV AL, 1; RET` - likely
-                                       ; Thread::IsAlive() override returning true
+  slot 1: FUN_00d35590 @ 0x00935590    ; tiny `MOV AL, 1; RET` - inherited
+                                       ; Sqex::Thread::Thread start gate
   slot 2: FUN_00cc6700 @ 0x008c6700    ; * Thread::Run override - unpack
                                        ;   loop (490 B); see below
   slot 3: FUN_00d355a0 @ 0x009355a0    ; single `RET` - empty/nop slot
 
 typeinfo ptr at vtable-4: 0x0119d4e8
 ```
+
+Slot 1 is the base class body, also in slot 1 of the base vtable `0x01110688`.
+The thread procedure calls it once before the run (`0x00D35603`). A zero return
+sets exit code 1 and skips slots 2 and 3 (`0x00D35609`). See
+[the thread slots](async-work-module.md#thread).
 
 ## `FUN_00cc6700` - slot-2 unpack loop (490 B)
 

@@ -520,8 +520,9 @@ consumption and the resulting widget state were not traced.
 - Live keyboard focus and route vector contents in ordinary play.
 - Computed writes to interface bit 1 or `IsRoutedInputEventInactive`.
 - The controls that bind the `0x00F94D88` store writers.
-- Focus after a window closes or ActionMenu hides, and timing against
-  animations.
+- The live holder after a window closes or ActionMenu hides. The
+  [static reading](sqwt-window-raise-links.md#focus-after-a-hide-close-or-detach)
+  covers the rules and the timing against animations.
 - Form gate object (`form+0x27C`) consumption, the early return at
   `0x005362CC..0x005362D8` and TextBox raw Escape outside auto-translate.
 - Cancel behaviour of widgets outside the table, including modal and Ask

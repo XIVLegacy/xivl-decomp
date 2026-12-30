@@ -38,7 +38,7 @@ system. The damage-display family in
 |---|---|---:|---|
 | `RaptureActionDamageCallClip` | `0xbf7aac` (+ `0xbf7aa0` MI) | 42 | Damage popup orchestrator |
 | `RaptureCastResultClip` | `0xc12714` | 42 | Cast-result popup (resist / interrupt) |
-| `RaptureActionSelectClip` | `0xc1316c` | 42 | Action-target / select indicator |
+| `RaptureActionSelectClip` | `0xc1316c` | 42 | Acts by clip name. `cft0` and `cft1` post [event `0x59`](../net/combat-result-element.md#publishers), `mag_r<N>` and `mag_l<N>` insert a [chant release entry](cast-selector-schedulers.md#completion-release) |
 | `RaptureActionSelectAttackClip` | `0xc13bc4` | 42 | Attack-roll indicator (hit/miss/parry/etc.) |
 | `RaptureActionSelectDamageMccClip` | `0xc1461c` | 42 | Multi-character cutscene damage variant |
 

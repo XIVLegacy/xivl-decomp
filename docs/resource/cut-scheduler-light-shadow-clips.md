@@ -211,16 +211,40 @@ character controller C from CharaActor slot 76 (`+0x130`, which returns actor
 `+0x18`). It passes one byte of M to `0x0061ea10`, which writes it to bit 1 of
 `C+0x58` and calls `0x007d81e0` when that bit changed. The byte is `M+0x4c4`
 when actor+0x2B74 bit 1 is set or `u32(u32(actor+0x2B5C)+0x54)` is not 3, and
-`M+0x4c5` otherwise (`0x0061d500`, `0x0061d520`). The constructor of M sets
+`M+0x4c5` otherwise (`0x0061d500`, `0x0061d520`). The value 3 is the
+[bgobj category](../actor/appearance-path-decoder.md). The constructor of M sets
 both bytes to 1 (`0x0061934a`, `0x00619351`). Setters `0x00614490` and
 `0x0061b3d0` change them.
 
 The [controller installation](chara-engine-samplers-and-light-inputs.md#conditional-character-controller-installation-v-unless-marked)
 describes what bit 1 (mask 2) of `C+0x58` does to the model's light source.
-The clip has no restore.
+The two groups and the clip that switches them are under
+[Cut overrides](chara-engine-samplers-and-light-inputs.md#cut-overrides).
+
+STATIC. Flag 1 moves a category 3 actor from the BG object group to the
+character group, and flag 0 moves it back. An actor of another category stays in
+the character group. The move applies the new group's light value at once, but
+not its DrawEnv value. It also makes the actor take cut lights of type 2 instead
+of type 1, by the [light byte](cut-light-set-and-motion.md#light-byte-0xf9)
+filter. The clip has no end action, so the move lasts until another such clip or
+the actor's removal.
 
 OBSERVED: all 32 records are 0x18 bytes with `+0x10..+0x13` zero,
-`u8(D+0x14)` = 1 and key byte 0.
+`u8(D+0x14)` = 1 and key byte 0, so none moves an actor back. They are in 10
+cuts:
+
+| Cut | Records | Block | Start in the block |
+| --- | ---: | ---: | --- |
+| `gc010740` | 1 | 50 | 0.03 s |
+| `man0g020` | 5 | 1 | 0.13 s |
+| `man0l010` | 2 | 1, 5 | 0.17 s, 4.97 s |
+| `man0l020` | 1 | 1 | 0.17 s |
+| `man0l030` | 1 | 1 | 0.17 s |
+| `man0l040` | 1 | 1 | 0.30 s |
+| `man0u010` | 2 | 1 | 0.37 s |
+| `man2g000` | 12 | 1 | 0.30 s in 11, 0.40 s in 1 |
+| `man2l030` | 6 | 1 | 0.13 s |
+| `sum6w020` | 1 | 50 | 0.03 s |
 
 ## LightAddClip
 
@@ -259,7 +283,8 @@ Slot 1 does the following in order.
 6. Calls motion methods `+0x20` and `+0x04` with 0.0, then `+0x0c` to start it.
 7. When the motion handle is valid and bit 0 of `u8(D+0x1a)` is clear, adds one
    to four global counters (`0x01374c60`, `0x01374c68`, `0x01374c6c`,
-   `0x01374e74`) and calls `0x00c24030(1)`.
+   `0x01374e74`) and calls `0x00c24030(0)` (`0x00ded2df`), which lowers the
+   renderer count at `+0x950d8`.
 8. Takes the light node through the light's virtual (listener slot 5), sets the
    abort bit when it is null, and attaches the node by type.
 
@@ -281,13 +306,15 @@ Slot 2 `0x00decae0` runs the base update, stores the hold change, sets the
 phase word to 2 while the held count S+0x4c is above 0 and to 0 otherwise, and
 sets the motion frame to elapsed ticks / ticks per frame (listener slot 8).
 
-Slot 3 `0x00decbd0` reverses step 7, stops the motion and detaches the node
+Slot 3 `0x00decbd0` reverses step 7 with `0x00c24030(1)` (`0x00decc53`), stops the motion and detaches the node
 from the environment or from the actor. Slot 4 `0x00decde0` removes the motion,
 destroys the light and releases both resources. It has no detach call of its
 own.
 
-INFERRED: the step 6 calls set the motion rate to 0 and the frame to 0, so the
-clip alone drives the motion time.
+STATIC: the step 6 calls set the motion rate to 0 and the time to 0, so the clip
+alone drives the motion time. The light and motion formats, the light byte
+`+0xf9` and the counters are on
+[cut light sets and their motion](cut-light-set-and-motion.md).
 
 OBSERVED: all 1,474 records are 0x1c bytes with key byte 1 and an end above the
 start. The type is 0 in 80, 1 in 152, 2 in 476 and 3 in 766 records. n is 0 to
@@ -300,12 +327,12 @@ same name.
 
 ## Open items
 
-- The meaning of light byte `+0xf9` and of the four counters is UNKNOWN.
 - The names position, rotation and scale for the three light transform vectors
   are INFERRED from the SetPosClip sources.
 - Whether the cut start copies weather shadow values into the post effect
   listener block is UNKNOWN. The listener constructs that block with the reset
   defaults (`0x00a09baa`, `0x00a5be80`). What restores it, or the renderer,
   after a cut is UNKNOWN.
-- The actor category that `u32(actor+0x2B5C)+0x54` = 3 names is UNKNOWN.
 - The base forms of ShadowClip for key bytes below 3 are not tabulated.
+- The categories of the actors that the RaptureLightActorClip records name, and
+  so how many of them change group.

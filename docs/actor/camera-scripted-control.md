@@ -20,11 +20,11 @@ canonical decompile whose hashes are pinned in
 | Claim | Tier | Section |
 |---|---|---|
 | A talk or emote hook locks the camera onto the NPC when `npc_lock` is set, and unlocks it after the server call returns or in the event cancel hook | STATIC for the script, the camera join INFERRED | [Conversation camera](#conversation-camera) |
-| `_forceCameraTPSMode(true)` sends command 45, which removes first person. A false or nil argument sends command 16 with key 0 and does not clear that flag | STATIC, the element to `CameraActor` hop INFERRED | [Force third person](#force-third-person) |
-| `_aimCameraChocobo` saves the context key and selects key 10. `_cancelAimCameraChocobo` restores the saved key | STATIC, the same hop INFERRED | [Chocobo aim](#chocobo-aim) |
+| `_forceCameraTPSMode(true)` sends command 45, which removes first person. A false or nil argument sends command 16 with key 0 and does not clear that flag | STATIC | [Force third person](#force-third-person) |
+| `_aimCameraChocobo` saves the context key and selects key 10. `_cancelAimCameraChocobo` restores the saved key | STATIC | [Chocobo aim](#chocobo-aim) |
 | Player camera input does not leave a key of 8 or above | STATIC | [Chocobo aim](#chocobo-aim) |
 | Cut begin saves the eye and focus and stops the context updates. Cut end restores both and keeps the context key | STATIC | [Cutscene takeover](#cutscene-takeover) |
-| `cam_tp_turn` and `cam_tplock_limit` reach `CameraActor` as commands 5 and 48 | STATIC for the sends | [Camera settings](#camera-settings) |
+| `cam_tp_turn` and `cam_tplock_limit` reach `CameraActor` as commands 5 and 48 | STATIC | [Camera settings](#camera-settings) |
 | A fade of world geometry between the eye and the character | NOT FOUND | [Obstacles](#obstacles) |
 
 ## Command path
@@ -32,9 +32,9 @@ canonical decompile whose hashes are pinned in
 The records below are sent by `CameraElement` through `0x004D7980`. The record
 number equals the case of the command receiver `0x0061A6C0`
 ([receiver](camera-input-chain.md#update-pipeline-and-command-receiver)).
-INFERRED, as on the [pointer path](camera-input-chain.md#pointer-path): the
-record reaches the `CameraActor`. STATIC. Besides the cases on that page, the
-receiver table at `0x0061AE48` holds these.
+STATIC. The record reaches the `CameraActor` by the
+[pointer path](camera-input-chain.md#pointer-path). Besides the cases on that
+page, the receiver table at `0x0061AE48` holds these.
 
 | Command | Effect |
 |---:|---|
@@ -184,7 +184,7 @@ With 0 it copies `+0x350` back to `+0x330` and `+0x310`, and `+0x360` back to
 INFERRED. After a cutscene the follow camera resumes from the saved eye with
 the key and context state it had. The restore is local to the client. When the
 character was moved during the cut, the saved pair is at the old place and the
-[key 0 focus jump rule](camera-held-keys-and-lock-aim.md#key-0-update) applies.
+[key 0 position jump](camera-held-keys-and-lock-aim.md#position-jump) applies.
 The [cut camera](../resource/cut-camera-ccb.md) owns what is drawn during the
 cut.
 

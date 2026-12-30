@@ -210,6 +210,29 @@ WaveAnim's four-vector sites `0x00C65D26/0x00C65D4A/0x00C65D72`
 cannot execute through this factory-produced membership. This says nothing
 about other tables or injected/replaced driver objects.
 
+### WaveAnim handle table
+
+`0x00C65410` stores these handles for a program that declares `wavingIndex`.
+The k-th entry of an array is the name with `[k]`, for k from 0 to 3. When the
+handle for `[0]` is zero, the initializer looks up the name without an index.
+
+| Driver offset | Name |
+| --- | --- |
+| +0x04 | `wavingIndex` |
+| +0x08, +0x0C, +0x10 | `wavingDirR`, `wavingDirG`, `wavingDirB` |
+| +0x14, +0x18 | `wavingDir`, `wavingDirSub` |
+| +0x1C, +0x2C, +0x3C | `wavingPowerR`, `wavingPowerG`, `wavingPowerB`, 4 entries each |
+| +0x4C, +0x5C, +0x6C, +0x7C | `wavingPower0` to `wavingPower3`, 4 entries each |
+| +0x8C | `wavingPowerSub`, 4 entries |
+| +0x9C | `mimePercent`, looked up with or without `wavingIndex` |
+
+Model node drivers run after the PRAM defaults. `0x00C439C0` calls material
+setup `0x00C3ECA0` at `0x00C43EC3` and node setup `0x00C336C0` at `0x00C43ECF`,
+which runs the node vector through `0x00C56ED0`. [Wind sway](../resource/wind-sway.md)
+owns the values that the WaveAnim driver writes.
+
+### VertexLight handles
+
 These are all nonzero handles retained by accepted VertexLight initialization:
 
 | Driver offset | Name | Handle | Vertex float destination |

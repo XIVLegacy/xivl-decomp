@@ -51,12 +51,13 @@ terminal or warp presentation family and is not part of the arc-count set.
 
 The b936 `e003` through `e009` `top_mdl/0001` packages each
 contain one `initf_idle` scheduler. All seven carry byte-identical
-`extrastat` conditions with the value `0x80`. The conditional branch that
-references the variant's `b936eNNv1` ACB (spelled `b936_e03v1` for e003)
-contains its effect-end and kill clips. The other decoded branch contains
-`RaptureChantSyncClip`, not an immediate `KillClip`. This describes
-authored branches and resource references; the native conditional evaluator
-and retail extra-stat producer are not recovered by this asset audit.
+`extrastat` conditions with the value `0x80`. Bit `0x80` set selects the branch
+that references the variant's `b936eNNv1` ACB (spelled `b936_e03v1` for e003)
+and contains its effect-end and kill clips. Bit `0x80` clear selects the other
+branch, which contains only a `RaptureChantSyncClip`, not an immediate
+`KillClip`. [Effects behind a condition](bgobj-embedded-schedulers.md#effects-behind-a-condition)
+owns the evaluator, the source of the value and its default 0. Which server
+event sets the bit is UNPROVED.
 
 Separate LIB banks `0004` through `0009` contain corresponding
 `b936eNNv2` ACB references. Their package identities are:

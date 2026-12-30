@@ -193,8 +193,8 @@ Three things on this page or its neighbors stop a chara.
 - `RaptureClientMoveStopClip` and `RaptureServerMoveStopClip`, the
   [lock timers](status-movement-flags.md#lock-timers). The forced move branch
   does not test them.
-- The [status flags](status-movement-flags.md#array-writers). No live writer of
-  their status array was found.
+- The [status flags](status-movement-flags.md#effect-on-the-local-player), which
+  the ids of the `0x0177` and `0x0179` status messages set.
 
 ## Scheduler clips
 

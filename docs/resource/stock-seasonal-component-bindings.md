@@ -205,7 +205,9 @@ The Gridania public town and field layouts did contain that lane:
 
 Python's typed parse of these complete files therefore joined a concrete
 missing weather-name case: if a position selected either zone `dwev_01`,
-neither cross-city wrapper could replace it by that name. The
+neither cross-city wrapper could replace it by that name. Scenery whose own
+record names `dwev_01` finds no match there either, see
+[Scenery DrawEnv and light set](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set). The
 [zone-lighting interpretation](zone-lighting-source-and-time-of-day.md#zone-layout-lights)
 keeps the subsequent rendered LightSet use qualified. Gridania interior
 `0x29B00002` had five named DrawEnv objects and no `dwev_01`; the same

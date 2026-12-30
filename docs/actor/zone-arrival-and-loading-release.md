@@ -1,8 +1,9 @@
 # Zone arrival types and loading screen release
 
-This page maps the self `0x00CE` spawn type to what the player sees, records
-how the received position and heading reach the local actor, and lists the
-paths that end or strand Now Loading. The stage waits themselves are owned by
+This page maps the `0x00CE` spawn type to what the player sees for the self
+actor and for [other actors](#arrivals-of-other-actors), records how the
+received position and heading reach the actor, and lists the paths that end or
+strand Now Loading. The stage waits themselves are owned by
 [arrival readiness](../net/seam-layout-staging.md#arrival-readiness-before-region-consumption)
 and the
 [arrival stages](animation-bank-routing.md#receive-case-immediate-arm-and-arrival-stages).
@@ -12,6 +13,8 @@ Binary: `ffxivgame.exe`, SHA-256
 `0x00400000`. Addresses are VA. Instructions, table cells and call sites were
 decoded with Capstone from the file bytes. Call sites come from a scan for
 relative calls and jumps.
+
+"Local" means the element that `0x004D86B0` returns.
 
 Names used below: `A` CharaElement, `C` CharaActor, `P` the element container
 at `A+0x7C`, "arrival active" for s16 `A+0xE4` not -1, "loading bit" for bit
@@ -23,8 +26,11 @@ at `A+0x7C`, "arrival active" for s16 `A+0xE4` not -1, "loading bit" for bit
 |---|---|---|
 | Types 1 to 10 and 15 to 24 run the arrival stages. Types 0, 11 to 14 and above 24 move at once. Self type 22 does not move | STATIC | [Type table](#type-table) |
 | Every staged type hides the actor at stage 0. Stage 14 plays a POP effect for types 2 to 10 and 23, else a color fade in | STATIC | [Appearance](#appearance) |
+| An arrival of another actor runs the same stages with no waits, no loading screen, no fade in and no `0x0007`. Its appearance follows the same type table | STATIC | [Arrivals of other actors](#arrivals-of-other-actors) |
+| Every `0x00CE` for another actor releases a lock and the cursors on that actor | STATIC | [Arrivals of other actors](#arrivals-of-other-actors) |
 | Position, heading and the vector at payload `+0x18` reach the actor as records `0x25`, `0x24` and `0x26`. The staged copy adds record `0x27 {3,type}` | STATIC | [Position and heading](#position-and-heading) |
-| The only default camera position call in the dispatcher is at stage 11 and needs the initial load flag | STATIC | [Camera](#camera) |
+| The only default camera position call in the dispatcher is at stage 11 and needs the initial load flag | STATIC | [Default position](#default-position) |
+| The destination copy of a staged self arrival resets the camera. The reset seats an unlocked camera behind the heading and writes neither the camera key nor the distances | STATIC for the calls and stores, INFERRED that the seat reads the arrival heading | [Camera](#camera) |
 | Types 16 and 21 raise Now Loading and their stage 12 does not end it | STATIC | [Types that keep the screen](#types-that-keep-the-screen) |
 | A type 17 or 23 message received during an active loading arrival leaves the screen up | STATIC for the order of writes and tests, INFERRED that the arrival itself never ends it | [Replacement during an arrival](#replacement-during-an-arrival) |
 | Type 1 or zoning flag 1 after a SetMap that took the same-region early return waits at stage 6 | INFERRED, assumes no earlier unconsumed stage left `L+0xBA` set | [Same region](#same-region) |
@@ -40,7 +46,8 @@ The switch of `0x0058B2A0` and the self test for 22 are in the
 For the local element with zoning flag 1, type 0 becomes 1.
 
 "Screen" is what stage 1 raises and stage 12 ends. "Fade in" is the 30 frame
-request at stage 12. The last column is the stage 14 appearance.
+request at stage 12. Both apply to the local element only. The last column is
+the stage 14 appearance.
 
 | Type | Stages | Screen | Fade in | Appearance |
 |---|---|---|---|---|
@@ -51,6 +58,7 @@ request at stage 12. The last column is the stage 14 appearance.
 | 16, 21 | yes | Now Loading, not ended at stage 12 | no | color fade |
 | 17 | yes | plane fade, byte `A+0xEB` = 10 | yes | color fade |
 | 22, self | none. Sends `0x0007` with `0xFFFFFFFF` | none | none | none |
+| 22, other actors | yes | none | none | color fade |
 | 23 | yes | plane fade, byte `A+0xEB` = 60 | yes | POP effect with bank 2 |
 
 The screen columns come from `0x0058ADC0`, which keeps the loading bit for
@@ -61,13 +69,48 @@ are [arrival records on the wire](../net/seam-layout-staging.md#static-arrival-r
 ### Appearance
 
 Stage 0 posts record `0x27 {0,type}`. CharaActor case `0x00663183` calls
-`0x00661990(0)`, which sets the fourth color component to 0. Stage 14 posts
+`0x00661990(0)`, which sets the fourth component, the alpha, of color lane 1 of
+the fade object at `C+0x1530` to 0 without a ramp. The lane is a factor of the
+[model alpha](actor-visibility.md#spawn-fade), so the
+[visibility gate](actor-visibility.md#gate-evaluation) hides the actor and
+removes it from targeting while the gate is active. Stage 14 posts
 `0x27 {2,type}`. Case `0x006631CE` calls `0x0065AAB0` with the type for 2 to
 10, and with 2 for 23. Every other value goes to `0x00663201`, which calls
-`0x00661AB0(20)`, a change of all four color components to 1.0. The early end
-posts `0x27 {2,0}`, so it takes the color fade. The
+`0x00661AB0(20)`, a linear change of all four color components from their
+current values to 1.0 over 20 frames. The early end posts `0x27 {2,0}`, so it
+takes the color fade. The
 [arrival type motions](animation-bank-routing.md#arrival-type-and-revival-motions)
 record the POP route.
+
+STATIC. `0x0065AAB0` stores a bank that differs from `C+0x1174` there and sets
+bit `0x800000` of `C+0x2B70`. The same bank again does nothing. The actor tick
+calls `0x0065AAD0`, which queues the effect, clears the bit and stores -1 at
+`C+0x1174`, only when the model batches are ready (`0x00846540`), virtual
+`+0x258` is nonzero and virtual `+0x2DC` is 0 (`0x0066811C..0x0066815E`). The
+deactivation `0x00664460` keeps both the bit and the bank, so a pending POP
+effect survives a model load and starts once the model is applied.
+
+### POP color clips
+
+MEASURED with `tools/scb_clip_scheduler.py` on the installed files
+`client/vfx/pop/0002` to `0011`. The main scheduler of each bank `0002` to
+`0010` holds three `RaptureCharaColorFadeClip` records, all with mask `0xF` and
+bit 31 of the mask clear, so each fade starts from the current value. Clip 1
+targets color 1.0 and alpha 0, clip 2 alpha 1 with a color of about 1.7 to 1.9,
+and clip 3 returns the color to 1.0. The table gives start frame and duration.
+
+| Bank | Clip 1 | Clip 2 | Clip 3 |
+|---|---|---|---|
+| `0002`, `0004`, `0006`, `0008`, `0009`, `0010` (byte-identical) | 0, 0 | 14, 15 | 29, 10 |
+| `0003` | 0, 1 | 14, 15 | 29, 10 |
+| `0005` | 0, 0 | 22, 15 | 37, 10 |
+| `0007` | 0, 0 | 16, 10 | 26, 20 |
+
+The sound and the ActionClip of these banks start at tick 0. Bank `0011` has no
+color or sound clip, and no spawn type selects it. The durations are in
+[frames of 30 a second](model-state-color-transitions.md#shared-color-fade-storage).
+INFERRED. The start frames take
+[10000 ticks](../resource/cut-scheduler-clip-timing.md#time-unit) to a frame.
 
 ## Position and heading
 
@@ -82,9 +125,9 @@ record the POP route.
 It posts `0x24`, `0x25`, `0x26` and then `0x27 {3,type}`, and sets mask
 `0x02` in byte `A+0x274` (`0x00587A93..0x00587AA4`). Actor case `0x0066321E`
 acts only when `[[C+0x118]+0xD0]` is the actor and `[[C+0x118]+0x64]` is not
-null. It then calls `0x006179B0` with 0 on the latter. With a parent at `A+0x98` the
-posted heading adds the parent heading and the posted position is resolved
-through `0x004CFE30`.
+null. It then calls the [camera reset](#camera) `0x006179B0` with 0 on the
+latter. With a parent at `A+0x98` the posted heading adds the parent heading
+and the posted position is resolved through `0x004CFE30`.
 
 On the actor, record `0x25` does more than move:
 
@@ -111,6 +154,34 @@ stored destination. INFERRED, from the absence of any store to `A+0xC0` or
 `A+0xE4` in the arm.
 
 ## Camera
+
+STATIC. Record `0x27 {3,type}` runs the
+[camera reset](camera-input-chain.md#reset-and-seats) with flag 0, under the
+view actor test [above](#position-and-heading). The reset seats keys 0 to 3
+from the heading of the follow target, keeps the context key and the distance
+slots, and does not seat the lock keys 4 to 7.
+
+| Self arrival | Reset |
+|---|---|
+| Types 2 to 10, 15 to 21, 23 and 24 | At stage 3, or at stage 7 with zoning flag 1 |
+| Type 1, including type 0 with zoning flag 1 | At each receipt and again at stage 3 or 7 |
+| Type 0 with flag 0, 11 to 14, above 24 | None. Under key 0 a move of more than 10.0 still seats through the [position jump](camera-held-keys-and-lock-aim.md#position-jump) |
+| Type 22 | None |
+
+`0x007A4C30` writes the current and the target angle together
+(`0x007A4C30..0x007A4CBC`), so the actor does not turn gradually. INFERRED.
+The seat reads the arrival heading and position, provided that the actor is the
+follow target, that records arrive in post order and that actor slot `+0x94`
+returns that angle.
+
+INFERRED. For an unlocked camera the mode and the wheel distance survive a
+staged arrival, while an orbit yaw and pitch are lost. This holds when the
+`CameraActor` object survives the warp and stage 11 makes no
+[default position](#default-position) call, which restores the distances. While
+geometry is absent the camera queries miss and the eye stands at its seat
+distance.
+
+### Default position
 
 `0x0058A0CC` reads byte `+0x248` of the object at `P+0x4CC`, the
 [initial load flag](position-report-cadence.md#element-gates). Stage 11 passes
@@ -260,6 +331,82 @@ stages wait. Type 1 still copies the destination on receipt. A form
 that is still incomplete at stage 7 leaves the count raised, and a later
 arrival that reaches stage 12 with the loading bit ends it.
 
+## Arrivals of other actors
+
+STATIC, except where marked. The receive case and the type switch are shared,
+so types 1 to 10 and 15 to 24 are staged for every element. For an element that
+is not local, type 0 stays immediate with either zoning flag, and type 22 is
+staged because its early exit needs the self actor ID.
+
+Before the type switch, `0x0058B2A0` passes a non-local element to `0x00563920`
+when the TargetElement exists (`0x0058B2BC..0x0058B2CB`). Every such `0x00CE`,
+of any type, therefore
+[releases the lock and the cursors](../net/target-lock-decide-senders.md#other-lock-and-select-callers)
+that hold the actor.
+
+In the [state machine](animation-bank-routing.md#receive-case-immediate-arm-and-arrival-stages)
+a non-local element passes stages 1, 2 and 4 to 13 without a test, wait or
+action. The remaining stages act as follows:
+
+| Stage | Slot 6 update after receipt | Action |
+|---:|---|---|
+| 0 | on receipt | hides the actor |
+| 3 | 2nd | copies the destination and posts the pose, with either zoning flag. No record `0x27 {1,type}` |
+| 14 | 13th | starts the [appearance](#appearance) |
+| 15 | 14th | ends the arrival and stores 1 at [`0x01338D28`](../net/seam-layout-staging.md#static-arrival-records-on-the-wire). Sends no `0x0007` |
+
+INFERRED for the update counts. The call on receipt runs stages 0 and 1. Each
+later call comes from element slot 6 (`0x0058DFBA`), once per frame and ahead of
+the [combat drain](../net/combat-result-element.md#drain), and runs one stage.
+Two guards hold for any element: the dispatcher does nothing while `A+0xEC` is
+nonzero (`0x0058A0A4`) or while `0x004D7340` returns null (`0x0058A0BC`).
+
+Later messages change a running arrival as follows:
+
+- A staged `0x00CE` with the stored flag not 1 takes the early end, which posts
+  `0x27 {2,0}`, and starts a new arrival that hides the actor again.
+- With the stored flag 1 it replaces the destination and runs one extra stage.
+  Only stage 3 copies the destination, or each receipt when the stored type is
+  1, so with another type a destination replaced after stage 3 is never applied
+  by that arrival.
+- An immediate type ends nothing.
+- The `0x00CF` case has no arrival test and does not write the stored
+  destination. INFERRED. A `0x00CF` received before stage 3 is undone by it, and
+  the actor stands at the `0x00CE` pose until the next `0x00CF`.
+
+The element destructor also runs the early end (`0x0058E8F7`).
+
+### Hide on a fresh spawn
+
+STATIC for the calls. When a ready appearance bank is
+[applied](appearance-dirty-apply.md#event-to-renderer-handoff), the
+deactivation calls `0x00842B40` on `C+0x1530`. This writes 1.0 to the current
+and target values of color lane 1 and 0 to the spawn ramp. Activation
+(`0x00843500`) does not write the lane.
+
+INFERRED. The `0x00D6` of a fresh spawn follows its `0x00CE`, so its apply
+undoes the hide of stage 0. If it runs before stage 14, a color fade type shows
+only the [spawn fade](actor-visibility.md#spawn-fade). An actor that keeps its
+model, such as one that warps within the zone, stays at alpha 0 until stage 14
+starts its appearance.
+
+### Captured types
+
+MEASURED over the 54 captures of `xivl-captures:sources/pcap-1.23b`, each
+checked against its manifest hash. NPC, monster and object IDs carry type 0
+flag 0 in 919 records and type 7 flag 0 in 4. The only other staged type on an
+actor other than the recording player is one type 2 record. The type 7 and
+type 2 records are all in `party_battle_leve.pcapng`:
+
+- Type 7: monsters `0x45100D56`, `0x45100D57`, `0x45100D59` and `0x45100D5A`,
+  each with `0x00CA`, `0x016B`, `0x00D0`, `0x00CE`, a `0x00CF` with the same pose
+  and `0x00D6`, in that order.
+- Type 2, flag 0: player `0x029B27D3`, with no new `0x00CA`. The position is
+  about 140 units from its last `0x00CF`. By capture time its `0x00CB` follows
+  2.9 seconds later. The recording player gets its own type 2 to nearly the same
+  point 4.3 seconds after the first record, and `0x029B27D3` then gets a new
+  `0x00CA` with type 0.
+
 ## Script natives that raise and end the screen
 
 The MyPlayer table cells `+0x100`, `+0x104` and `+0x108` (vtable
@@ -352,14 +499,18 @@ sends it, so a server can read it as the end of the arrival. INFERRED.
   `+0xC0` or `+0x64` set, and so produce the CutScene reload in play. The
   [generic removal routes](../event/airship-scene-sequence.md#generic-cutscene-removal)
   are known.
-- What `0x006179B0` does in the actor case of record `0x27 {3,type}`: it looks
-  up keys 9 and 8, and the key at `+0x434` while that is below 4, in the
-  container at `+0x1B0` of its receiver and calls virtual `+0x10` on each, but the receiver was not identified. The readers
-  of mask `0x02` in `A+0x274`.
+- The readers of mask `0x02` in `A+0x274`.
 - The meaning of the nonzero values of the CutManagerElement dword `+0x98`.
 - Which retail situation sends arrival types 16, 17, 21 and 23. The captures
-  hold none.
+  hold none. For actors other than the recording player they hold only
+  [types 0, 2 and 7](#captured-types).
+- UNPROVED: whether stage 14 of a fresh spawn falls before or after its model is
+  applied, and whether the first slot 6 update after a packet runs in the same
+  frame as the packet.
+- UNPROVED: the audible range of the POP sound on another actor.
 - Writers of bits 8 to 13 of `A+0xE8`, which gate the heading flip.
-- Camera behaviour after a later arrival, which this dispatcher does not
-  command.
+- Whether a loading warp destroys and rebuilds the self actor object or the
+  `CameraActor`. For keys 0 to 3 a rebuilt self actor gives the same view,
+  because both routes run the same seat.
+- Whether the [CutScene reload](#cutscene-reload) changes the camera.
 - No live retail session or client run was observed.

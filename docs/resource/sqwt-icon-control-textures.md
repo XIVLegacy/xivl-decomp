@@ -443,10 +443,16 @@ blend state and final pixels remain outside these observations. The sampler
 requests do not establish that mip filtering affects a particular texture.
 Local geometry and full UVs do not establish screenshot or pixel equivalence.
 
-Larger lists, timer rendering, arbitrary negative IDs, out-of-table IDs,
-overflow, malformed text, reload races and resource-request failure lifecycle
-have no contract here. An absent IconDatas property and arbitrary dependency
-property reevaluation are also uncharacterized.
+A list of 4 or 5 IDs selects local command `0x15` (`0x0054EEAE`), which builds
+RenderTimerIcon (`0x008E48E0`) when no renderer is cached (`0x008CC17C`). That
+renderer draws all IDs but the last, which feeds only the percent overlay. A
+RenderIcon cached earlier is reused and draws every ID. See
+[draw and measure](sqwt-custom-icon-controls.md#draw-and-measure).
+
+Arbitrary negative IDs, out-of-table IDs, overflow, malformed text, reload
+races and resource-request failure lifecycle have no contract here. An absent
+IconDatas property and arbitrary dependency property reevaluation are also
+uncharacterized.
 
 ## Reproduction
 

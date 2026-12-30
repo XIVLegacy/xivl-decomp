@@ -452,7 +452,7 @@ which is a layout input. The active page grid remains collapsed.
 INFERRED sufficient step. Require the current two-row graph with no
 earlier eligible candidate, admitted and enabled answer Buttons, and
 positive rectangles through the current viewport clips. On the ordinary
-rectangle arm, the [vertical scorer](sqwt-combobox-dropdown.md#one-qualified-vertical-font-button-step)
+rectangle arm, the [vertical scorer](../input/sqwt-pointer-route.md#directional-search)
 uses a converted left X and vertical reference R after the stored visual
 offset sums. The nonnegative q is the converted clipped height shifted
 right by 2. Keep coordinates finite and arithmetic in range. Require the
@@ -460,7 +460,7 @@ reference pairs to differ and the Yes row and its Button to be on the
 accepted side, with `R(No) - q(No) > R(Yes) + q(Yes)` for each.
 For example, same-left fully visible row and Button rectangles with
 height 20 and tops Y and Y+20 sample No at Y+25 and Yes at Y+15,
-giving score 400. Those values form a sufficient fixture. Actual runtime
+giving score 6. Those values form a sufficient fixture. Actual runtime
 geometry remains unmeasured. The row is unfocusable, so the scan descends
 to Yes at `0x0092C837..0x0092C869`. The No subtree supplies no distinct
 recipient. The first admissible candidate at this panel precedes the

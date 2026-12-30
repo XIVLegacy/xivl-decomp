@@ -10,9 +10,10 @@ and cross-reference queries on that binary. File evidence comes from a
 throwaway scan of the weather DATs outside this repository. Pixel program
 statements come from decoding the Direct3D 9 shader token streams embedded in
 the image: the version token, constant table names, register indices and
-operations. All addresses are VAs unless marked RVA. No retail values are
-recorded, only addresses, offsets, counts, shapes and code immediates, and no
-shader bytecode. File enum and flag bytes are recorded where they select a
+operations. All addresses are VAs unless marked RVA. Apart from the figures of
+[one worked case](#character-diffuse-at-noon), no retail values are recorded,
+only addresses, offsets, counts, shapes and code immediates, and no shader
+bytecode. File enum and flag bytes are recorded where they select a
 code path. Tiers: V = verified from cited instructions, data or file
 bytes, I = inferred, U = unknown.
 
@@ -185,11 +186,13 @@ the [pixel driver](#pixel-driver-constants-v).
 Over the 16 weather DATs each lane has a ScreenEnv and a Glare object, see
 [the census below](#weather-dependence-v).
 
-## Lane change smoothing (I)
+## Lane change smoothing
 
-When the object at controller `+0x1C` differs from the one at `+0x18`,
-`0x007DD3F0` sets the fraction at controller `+0x14` to 0 and calls
-`0x007DBEF0` with 60.0 (`0x00FC0B74`). That function stores
+Tiers here are I unless marked. When the object at controller `+0x1C` differs
+from the one at `+0x18`, `0x007DD3F0` sets the fraction at controller `+0x14` to
+0 and calls `0x007DBEF0` with 60.0 (`0x00FC0B74`). V: the test compares the two
+objects and has no outdoor or indoor condition (`0x007DD431..0x007DD452`). That
+function stores
 `(P[+0x08] - P[+0x0C]) / 60.0` per field into a delta block at controller
 `+0x10`. While the fraction is below 1.0 the controller calls `0x007DAA60`,
 which adds `delta * dt` to the block at `+0x0C`, then adds `dt * (1/60)`
@@ -201,9 +204,16 @@ block at `+0x08` over the block at `+0x0C`. `dt` is
 The interpolation is linear per field, so `P[0]` and `P[1]` fade linearly and
 the derived `x` and `y` below do not. Within one object the clip curves are
 sampled directly each tick and no fade applies. The unit of `elapsed`, and
-therefore the fade duration, is U. Which source assigns the objects at
-controller `+0x18` and `+0x1C` is U, and the resource shape page states that a
-DrawEnvObject binds its ScreenEnv.
+therefore the fade duration, is U. V: `0x007DCDF0` moves the object at `+0x1C` to
+`+0x18` and stores at `+0x1C` the one its position query returns, or the object
+that `0x007E4630` finds under the same name (`0x007DCEBD..0x007DCF11`), see
+[lane selection](weather-sky-fog-environment-path.md#lane-selection-by-spatial-drawenv-name).
+
+The faded values belong to the whole screen, among them tone, glare and the
+[Shadow section](projection-shadow-map.md#weather-screenenv-shadow-section). So
+scenery shows this change of the viewer's lane, although its
+[light](zone-lighting-source-and-time-of-day.md#scenery-drawenv-and-light-set)
+does not follow that lane.
 
 Slot 8 `0x007DD560` pushes the block at controller `+0x0C` through
 `0x00A5AF60` with mask `~(+0x2C)` when byte `+0x86` has bit 2 or bit 3 set, then
@@ -219,10 +229,12 @@ The role of the bits of `+0x86` is U.
 `C = R + 0x30`, so `R+0x1E4`, `R+0x1E8` and `R+0x1EC` are `C+0x1B4`, `C+0x1B8`
 and `C+0x1BC`.
 
-- Flag 1, with `P[4] == 0`: `R+0x1E8 = P[0]` and `R+0x1EC = P[1]`. In every
-  case it then passes the list at `P+0x10` to `0x00C49E00` on C, a tail jump to
-  `0x0063DE80` (U for what that does to `C+0x1B8` and `C+0x1BC` when `P[4]` is
-  nonzero).
+- Flag 1, with `P[4] == 0`: `R+0x1E8 = P[0]` and `R+0x1EC = P[1]`
+  (`0x00A5AF9A..0x00A5AFB0`). A nonzero count skips both stores. In every case
+  it then passes the list at `P+0x10` to `0x00C49E00`, which adds `0x7E0` to C
+  and jumps to `0x0063DE80`. That copies the list to `C+0x7E0` and does not
+  touch `C+0x1B8` or `C+0x1BC`, see
+  [Multi-direction latitude](#multi-direction-latitude-v).
 - Flag 2 uses the post-effect object in the global `0x01365554`. It calls
   `0x00A57AF0(P+0x120)` and then pushes the Glare values into the
   `GlareFilter` object reached through the filter chain at post-effect `+0x08`,
@@ -248,6 +260,18 @@ the draw path has run (V for the stores, I for the timing). The Glare composite
 divides the 0.75 out, see [the composite](#post-effect-composite). The context
 constructor `0x00C48C40` (called at `0x00C282A4` while building R) sets
 `C+0x1B4 = 1.0`, `C+0x1B8 = 0.0`, `C+0x1BC = 1.0` and `C+0x1C0 = 1.0`.
+
+### Multi-direction latitude (V)
+
+`0x00C488A0`, called from `0x00A52A2C`, passes the addresses of `C+0x1B8` and
+`C+0x1BC` to `0x00C74920` with the list at `C+0x7E0`. `0x00C74920` leaves at
+`0x00C7493B` when the count is zero. With a nonzero count it mixes a list result
+into the current min and max by the weight at list `+0x04`, clamped to 0 through
+1. A count of 1 uses element 0 alone. Only a count above 1 makes the result
+depend on a direction derived from the matrix at `C+0x20`.
+
+INFERRED: the lanes of the 16 weather DATs do not use this path, see
+[the node flags](#weather-dependence-v).
 
 ## Pixel driver constants (V)
 
@@ -290,18 +314,31 @@ at `0x00C2EBD4`, plus a float store at `0x00C492E1` that belongs to another
 layout and was not traced. The scan read the first 400 instructions of each of
 the 927 functions in that range. An image-wide search for byte, dword, `LEA` and
 `ADD` forms with displacement `0x2B0` found no setter of bit 2 either, so the
-bit source is U.
+bit source is U. In the renderer range no byte bit operation was found at the
+displacements the field would have from the embedded bases `+0x70`, `+0x110` and
+`+0x134`. INFERRED: the clamp is off for ordinary character draws. A setter
+through another base or a block copy is not excluded.
 
 `glareLdrScale` is `float(1.0 / double(C+0x1C0))`. Apply copies `C+0x1C0` to
 driver `+0xFC` at `0x00C23010..0x00C2301C`, then divides at
 `0x00C2309D..0x00C230B6` and sends one value through the handle at `+0xF8`.
-There is no guard for a zero `C+0x1C0`. The pixel programs multiply the
-x lane of the constant (`glareLdrScale.x`). An image-wide byte search for
-`MOVSS`, `MOV r/m32`, `MOV imm32` and `FLD`, `FST` or `FSTP` memory forms with a
-32-bit displacement of `0x1C0` or `0x1F0` (the `R+` spelling of `C+0x1C0`) found
-only the constructor store at `0x00C48D75` in the context code and the read at
-`0x00C23010`. No later writer of `C+0x1C0` was identified (U). Hits in other
-functions were not traced.
+There is no guard for a zero `C+0x1C0`. The pixel programs multiply the x lane
+of the constant (`glareLdrScale.x`). An image-wide byte search for `MOVSS`,
+`MOV r/m32`, `MOV imm32` and `FLD`, `FST` or `FSTP` memory forms with a 32-bit
+displacement of `0x1C0` or `0x1F0` (the `R+` spelling of `C+0x1C0`) found one
+store in the context code, the constructor store at `0x00C48D75`. It is the only
+store through an object pointer at either displacement in
+`0x00C20000..0x00CA0000`. Besides Apply, the bright pass (`0x00C87214`) and the
+composite (`0x00C88120`) read the field. One wider store, 8 bytes at
+displacement `0x1BC` (`0x00C89255` in `0x00C89070`), also covers `+0x1C0`, but
+its object holds eight corner vectors from `+0x80` and does not look like the
+context. Hits elsewhere were screened from matching decompiled lines and none
+was recognised as a context write. Seven hits did not decompile and were not
+read. The byte stores at `0x00A5B97C` (in the reset `0x00A5B6F0`) and
+`0x00A74423` (in the fill `0x00A73BE0`) write byte `P+0x1C0` of the parameter
+block, the enable byte in front of the `0x300` byte table at `P+0x1C1`.
+INFERRED: `glareLdrScale` is 1.0 for character draws. A write through a computed
+pointer or a block copy is not excluded.
 
 A second function, `0x00BF7530`, builds the same four floats from
 `C+0x1B4..0x1BC` with the same double arithmetic and constants and stores them
@@ -623,7 +660,7 @@ gives 114.
 
 ## Worked arithmetic
 
-These follow from the formulas above and are not retail values.
+The cases in this list follow from the formulas above and are not retail values.
 
 - The constructor values (min 0.0, max 1.0, `C+0x1B4` 1.0) and the P defaults
   give `latitudeParam = (1.0, -0.0, 1.0, 1.0)`, so the stage leaves the colour
@@ -634,6 +671,48 @@ These follow from the formulas above and are not retail values.
 - With Glare enabled, `z = 0.75` and `L = 1.0`, a pixel with `T = 0.8` is stored
   as 0.6 and the composite scene term is `0.6 * (1 / 0.75) * 1.0 = 0.8`. A pixel
   with `T = 1.2` is stored as 0.9 and returns 1.0 after the composite clamp.
+
+### Character diffuse at noon
+
+How the [character light copies](weather-light-curve-container-shape.md#character-and-effect-light-copies-v)
+change the toned colour of a character. MEASURED from `data/29/B0/00/0F.DAT`,
+lane `00`, phase 0.5. The values are evaluated from its curves and are computed
+inputs, not observed pixels. LatitudeMin is 0.0153 and LatitudeMax 0.5000, so
+`x` is 2.063. Lights are colour times intensity.
+
+| Light | Base | Character copy |
+|---|---|---|
+| main | (1.509, 1.422, 1.612) | (0.604, 0.569, 0.645) |
+| sub, per channel | 0.0006 | 0.188 |
+| ambient | (0.044, 0.095, 0.092) | same |
+
+INFERRED, for a surface that faces the main light with a full ramp value, the
+[unscaled ambient](chara-engine-samplers-and-light-inputs.md#per-node-light-list-and-ambient-seed-v),
+`modulateColor` and `glareLdrScale` at 1.0, the 0.75 scale divided
+back out and no other term:
+
+| Result | Base | Character copy |
+|---|---|---|
+| Toned value of a white albedo, before the 8-bit clamp | (3.17, 3.10, 3.48) | (1.30, 1.34, 1.49) |
+| Lowest albedo that reaches 250 of 255 | (0.316, 0.323, 0.288) | (0.757, 0.739, 0.666) |
+
+MEASURED. The third 128 by 256 DXT1 image of
+`client/chara/pc/c001/kao/f001/fac_tex2/0000` has mean rgb
+(0.604, 0.500, 0.438) and a largest blue of 144 of 255. 88.8 percent of its
+texels pass all three base thresholds and none pass the character thresholds.
+The same image of `f002`, `f005`, `f007` and `f008` gives 88.9, 85.1, 87.2 and
+90.8 percent against 0.0. These are shares of texels, not of screen pixels.
+INFERRED by order: this image is the face colour map `c001f001f_fac_d`, the
+third texture name in the file.
+
+INFERRED. With the character copy the brightest blue texel of `f001` reaches
+about 0.83 from the main and ambient terms. The sub light, cube, specular
+and point light terms and a colour factor above 1 add to that, so some pixels
+can still reach white.
+
+MEASURED. The copy matters in other weathers too. At phase 0.5, lane `00` of
+`17.DAT` has a main light of (4.189, 4.116, 4.045) and a character copy of
+(0.838, 0.823, 0.809).
 
 ## Weather dependence (V)
 
@@ -666,7 +745,10 @@ length at frame `+0x0E`. With `tools/scb_clip_scheduler.py` for the clips:
 
 - Each DAT has nine `glare_NN` nodes, 144 in all. The eight lane nodes
   (`glare_00 10 20 11 21 12 22 01`) have bit 0 of `+0x25` set in all 128. The
-  ninth, `glare_0001`, has it clear in all 16. Byte `+0x24` is 2 in all 144.
+  ninth, `glare_0001`, has it clear in all 16. Bit 1, the multi-direction
+  latitude flag, is clear in all 144. Byte `+0x24` is 2 in all 144.
+- A wider name search of `data/29` found glare nodes in 62 files of `B0/00` and
+  `D9/00`. No well-formed node there has bit 1 set.
 - Each lane `scev_NN` node holds the LYB offset of `glare_NN` at `+0x18`, and
   `scev_0000` holds that of `glare_0001`. Byte `+0x10` of all 144 `scev` nodes
   is 7, above the version 5 test of `0x00A73BE0`.
@@ -676,8 +758,9 @@ length at frame `+0x0E`. With `tools/scb_clip_scheduler.py` for the clips:
 INFERRED. The runtime Glare section at ScreenEnv record `+0x18` is the
 `glare_NN` node of the layout, read at the section getter offsets above. On
 that reading every lane Glare section is enabled and every lane type is 2, so
-the blur takes weight row 2. The runtime binding of the record pointer at
-`this+4` to the LYB node is not traced.
+the blur takes weight row 2. The multi-direction list count is then 0, and these
+lanes use the plain Latitude Min and Max. The runtime binding of the record
+pointer at `this+4` to the LYB node is not traced.
 
 ## Colour correction gate (V)
 
@@ -707,8 +790,8 @@ filter programs are U.
 
 - The setter of bit 2 of DrawableObject byte `+0x2B0`, and so which pass kinds
   run with `C+0x77C` set. Slot 2 of the tag vftable does not set it.
-- The writer of `C+0x1C0` after the context constructor. Two byte stores with
-  displacement `0x1C0` at `0x00A5B97C` and `0x00A74423` were not traced.
+- Whether any code writes `C+0x1C0` after the context constructor through a
+  computed pointer or a block copy.
 - The callers of the depth bright pass programs `G+0x90..+0x9C`. The pass
   sequence of `0x00C87F60` binds only `G+0x88/+0x8C`. The composite applies
   the one `s_blendFactor` to all six levels.
@@ -718,11 +801,8 @@ filter programs are U.
 - The role of `0x00C88320`, called with `G+0x4C` and `G+0x5C` on ECX
   `G+0x12C`, and the writer of the `GlareFilter` byte `+0x44`.
 - The unit of `elapsed` in controller slot 7 and so the duration of the lane
-  fade, the roles of controller `+0x30` and `+0x86`, and the
-  source of the objects at `+0x18` and `+0x1C`.
+  fade, and the roles of controller `+0x30` and `+0x86`.
 - The effect of record fields `+0x34` and `+0x38` (`sz` and `rx`) and the
   consumer of `P[0x4D]`.
-- The multi-direction latitude path (`P[4] != 0`) and its effect on `C+0x1B8`
-  and `C+0x1BC`.
 - The Latitude section pointer in the ScreenEnv records of the weather DATs.
 - The consumers of the globals written by `0x00BF7530`.

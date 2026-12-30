@@ -21,7 +21,7 @@ class EmoteAnimationCatalogTests(unittest.TestCase):
 
     def test_curated_domains_and_bounded_capture_joins(self) -> None:
         self.assertEqual(verifier.validate_artifact(self.document), [])
-        self.assertEqual(len(self.document["selectors"]), 243)
+        self.assertEqual(len(self.document["selectors"]), 244)
         rows = {r["id"]: r for r in self.document["emotes"]}
         self.assertNotIn(150, rows)
         self.assertEqual(
@@ -38,6 +38,9 @@ class EmoteAnimationCatalogTests(unittest.TestCase):
         self.assertEqual(selectors[0x05013000]["enum_identifier"], "EmtKneel")
         self.assertEqual(selectors[0x05FA3065]["effect_field"], 101)
         self.assertEqual(selectors[0x05FA2066]["effect_field"], 102)
+        self.assertEqual(selectors[0x04FE8000]["effect_field"], 0)
+        self.assertEqual(selectors[0x04FE803B]["effect_field"], 59)
+        self.assertEqual(selectors[0x04FE9000]["character_field"], 4073)
         self.assertEqual(len(self.document["dynamic_standard_calls"]), 18)
         self.assertEqual(len(self.document["excluded_debug_standard_calls"]), 3)
 
@@ -55,6 +58,8 @@ class EmoteAnimationCatalogTests(unittest.TestCase):
             "duplicate_name",
             "source_visual_name",
             "false_resource_visual_proof",
+            "scheduler_visual_name",
+            "scheduler_meaning",
             "wrong_api",
             "wrong_source_pin",
             "proof_tier",
@@ -76,6 +81,11 @@ class EmoteAnimationCatalogTests(unittest.TestCase):
                     r
                     for r in document["selectors"]
                     if r["name_tier"] == "RESOURCE_LABEL"
+                )
+                scheduler = next(
+                    r
+                    for r in document["selectors"]
+                    if "resource_scheduler" in r["origins"]
                 )
                 source_evidence = next(
                     e
@@ -116,6 +126,10 @@ class EmoteAnimationCatalogTests(unittest.TestCase):
                     unknown["enum_identifier"] = "SnowmanGrowth"
                 elif mutation == "false_resource_visual_proof":
                     resource["name_tier"] = "STATIC_VISUAL"
+                elif mutation == "scheduler_visual_name":
+                    scheduler["enum_identifier"] = "InnLoginPose"
+                elif mutation == "scheduler_meaning":
+                    scheduler["meaning"] = "Unknown presentation meaning"
                 elif mutation == "wrong_api":
                     source_evidence["api"] = "_runCharaSchedulerTutorial"
                 elif mutation == "wrong_source_pin":

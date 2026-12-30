@@ -34,10 +34,17 @@ the `DestroyWindow` body unless a handler cancelled. The
 [Cancel byte](sqwt-anime-property.md#cancel-byte) section records how a
 `BeginStoryboard` action in a `Closing` trigger sets the byte. INFERRED: a
 Window whose admitted `Closing` trigger runs a `BeginStoryboard` action stays,
-and the storyboard's completion command acts afterward. `0x0093CC70` removes
-the Window from the list at `+0x2028` of the per-thread context and, when Window
-`+0x240` is set, calls `0x00940800` and `0x0092FBE0` on it. The effects of those
-calls are UNKNOWN.
+and the storyboard's completion command acts afterward.
+
+STATIC. The body of `0x0093CC70` runs only when the per-thread context pointer
+at `+0x1C` is nonzero (`0x0093CC86..0x0093CC91`). It writes Visibility Hidden
+through `0x009BCB50`. When Window `+0x240` is set, it then calls the visual
+removal `0x00940800` and the logical removal `0x0092FBE0` on that parent. Last,
+it searches the vector at `+0x2024` of that pointer for the Window and, when it is
+absent, passes both to `0x0096C140` (`0x0093CD83`). INFERRED: this appends the
+Window to a destruction queue. When the queue destroys it was not traced. The
+logical removal is where
+[keyboard focus moves](../input/sqwt-window-raise-links.md#focus-after-a-hide-close-or-detach).
 
 ## MoveWindow and ResizeWindow
 
@@ -125,7 +132,7 @@ which this page does not decode.
 | Purpose | Instruction or data reads |
 |---|---|
 | Window arms | `0x00926320..0x009267CF`, `0x009267D0..0x009267EF` |
-| Close | `0x00921B00..0x00921BCF`, `0x0092ABC0..0x0092ACA4` |
+| Close | `0x00921B00..0x00921BCF`, `0x0092ABC0..0x0092ACA4`, `0x0093CC70..0x0093CD88` |
 | Move and resize setters | `0x00923F70..0x00923FEF`, `0x0092ED10..0x0092ED9F`, `0x009B9320` |
 | Desktop handler | `0x0091A170..0x0091A19F` |
 | ShowWindow | `0x00926250..0x0092630F` |

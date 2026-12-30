@@ -5,7 +5,7 @@ emote IDs, animation categories and selected packed playback values. Its
 PascalCase identifiers are authored export names. Exact client names, numeric
 values, source locators, input identities and unresolved joins remain separate
 fields. It covers emotes, poses and noncombat scripted presentation. It is a
-partial catalog of 243 playback selector candidates, with a complete
+partial catalog of 244 playback selector candidates, with a complete
 emote-sheet domain.
 
 ## ID types

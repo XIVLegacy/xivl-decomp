@@ -385,7 +385,7 @@ masks `*lParam` with `0x3FFFFFF0`. It always returns 0.
 | `0xA4` `WM_NCRBUTTONDOWN` | returns 0 |
 | `0x111` `WM_COMMAND` | ids `0x1000..0x1FFF`: `ShellExecuteA` with `open`. Ids `0x2000..0x2FFF`: index the list 60, 30, 20, 15, 10, 5, 1 and pass the value to `0x004B39D0` on `Main+0x30`. Id `0x3001`: create or open `\bookmark.txt`. Id `0x4001`: `ShellExecuteW` on `0x0132CCF8` |
 | `0x112` `WM_SYSCOMMAND` | see below |
-| `0x200` `WM_MOUSEMOVE` | when `GetActiveWindow()` is hwnd and the point is inside the client size, `0x004016D0(byte 0x013232B5)`. Otherwise `SetCursor(IDC_ARROW)`. Then `DefWindowProcW` |
+| `0x200` `WM_MOUSEMOVE` | when `GetActiveWindow()` is hwnd: `0x004016D0(byte 0x013232B5)` if the point is inside the client size, otherwise `SetCursor(IDC_ARROW)`. When it is not hwnd, neither call runs (`0x0040220B`). Then `DefWindowProcW` |
 | `0x201..0x209` | `0x004016D0`, then `DefWindowProcW` |
 | `0x20A..0x210` | `DefWindowProcW` only |
 | `0x211` `WM_ENTERMENULOOP`, `0x231` `WM_ENTERSIZEMOVE` | when `Main+0x0A` is not 1: `SetTimer(hwnd, 1, 0x10, 0x00401730)` and `Main+0x0A` = 1 |
@@ -482,7 +482,9 @@ That function calls `0x00423380` on `[0x0132987C]` with
   `SendMessageA` (`0x0041DE3E`). On `0x88760869` it calls `0x0041D6A0`.
 
 Byte `0x0132989C` is written by `0x0041BA10`, which the init routine calls at
-`0x004034D5` with the value of EBX.
+`0x004034D5` with the value of EBX. The call behind `0x00423380`, the EBX
+value and the reset routine `0x0041D6A0` are in
+[d3d9-device-shell.md](d3d9-device-shell.md).
 
 ### Frame update
 

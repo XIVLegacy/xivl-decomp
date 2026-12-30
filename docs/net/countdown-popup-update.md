@@ -77,8 +77,8 @@ time as first dword the display starts 2000 ms after it. INFERRED for that
 last link, because the packet field is not shown to carry a request time by
 this page.
 
-The two entry gates `0x0091A1B0` and `0x00919D30` of the consumer are not
-read.
+The update does not test the consumer's
+[entry gate](../script/popup-entry-gate.md#the-gate).
 
 ## Popup form
 
@@ -116,10 +116,13 @@ The consumer `0x00797C80` creates the widget on first use. STATIC.
 - The widget's field `+0x2C` goes to `+0x18` (`0x00797D42..0x00797D4A`). The
   rect `(0, 0, [0x01356E10] + 0x1B4, [0x01356E10] + 0x1AC)` is applied through
   `0x0092EBD0` at `0x00797DBF`.
-- On the creation path only, the widget is attached through `0x0054AF00` at the
-  element named by the ASCII string `EID_NAME` at `0x00FE2F6C`, with an offset
-  vector of zero and w `1.0` from `0x00F54F70` (`0x00797DDA..0x00797E7F`). The
-  form's own `StringData.Value0` is `EID_BODY_DYN`.
+- On the creation path only, the widget is attached through `0x0054AF00`, with
+  an offset vector of zero and w `1.0` from `0x00F54F70`
+  (`0x00797DDA..0x00797E7F`). The element name starts as the ASCII string
+  `EID_NAME` at `0x00FE2F6C`. A nonempty `StringData.Value0` of the form
+  replaces it (`0x00797E19..0x00797E34`). The form declares `EID_BODY_DYN`, so
+  that is the name passed. See
+  [name selection](../script/popup-entry-gate.md#name-selection).
 - Every call then resolves the control named by the UTF-16 string
   `TextBlock_Text` at `0x00FE2F78` through `0x006A4270` on the widget and stores
   it at `+0x1C` (`0x00797EA8..0x00797ED2`). When it exists the control text is
@@ -134,5 +137,6 @@ Reproduce with `ghidra disasm 0x00797C80` and a PE section read of 48 bytes at
 
 ## Boundary
 
-The consumer's entry gates `0x0091A1B0` and `0x00919D30`, what `0x0054AF00`
-resolves `EID_NAME` to and which owner hosts the form natively are open.
+Which owner hosts the form natively and what happens when the actor lacks the
+attachment element are open. The two entry gates of the consumer are on
+[the popup entry gate](../script/popup-entry-gate.md#the-gate).

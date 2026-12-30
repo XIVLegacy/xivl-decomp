@@ -20,7 +20,12 @@ cells, strings, float constants and the rel32 call and immediate scans. Class
 names and vtable addresses come from the
 [RTTI catalog](../../config/ffxivgame.rtti.json). These are static
 observations without target execution. No byte checks for this page are in a
-manifest, and no install walk was made for it.
+manifest.
+
+OBSERVED marks counts and names from Python standard-library parsers run over
+the 46,759 files below `client/chara` and `client/cut` of an install whose
+`game.ver` reads `2012.09.19.0001`. Only the two Nq classes and
+RaptureNqIdleSetClip were counted.
 
 STATIC means the cited instructions or data show it. INFERRED means a role
 fits the static facts but no instruction names it. UNPROVED means the path was
@@ -31,7 +36,9 @@ not followed far enough to state it.
 | Claim | Tier |
 | --- | --- |
 | RaptureNqActionStartClip and RaptureNqActionEndClip read no class field. Each hands the bound actor and the dword at C+8 to a routine on the component at actor `+0x3AC` that requests an `_st` or `_ed` name under the type words `mcb` and `mtb` | STATIC |
-| The dword at C+8 is the motion instance whose scheduler holds the clip | INFERRED |
+| For a scheduler of an `MccObject`, the dword at C+8 is that object | STATIC |
+| The `_st` motion blends in over 5 units of 1/30 s, holds for 15 and is released. The `_ed` motion plays at weight 1 to its end and fades over 20. Both sit one layer below the motion that holds the clip | STATIC |
+| After a start clip the main motion stays at weight 0 for 5 units and blends in over the next 10 | STATIC |
 | RaptureTargetSchClip makes one call of virtual `+0x08` of the effect controller at target actor `+0x12F0` per entry of the vfx parameter target list, with `s32(D+0x20)` updates between entries | STATIC for the calls, INFERRED for the child scheduler start |
 | RaptureLookAtClip turns the bound actor toward a named object on every update until the end tick `u32(D+0x54)` | STATIC for the calls, INFERRED for the facing role |
 | RaptureAttentionLookAtClip writes a group 1 look-at slot on every other actor of the registry, carrying the bound actor's dword `+0xDC`, when a distance priority beats the word read at the group 0 slot | STATIC |
@@ -41,7 +48,7 @@ not followed far enough to state it.
 | RaptureLoadPackClip and RaptureModelScaleClip change no actor, pack or scale state | STATIC |
 | RaptureActionMainStatusDummyClip stores one of the bytes 0, 30, 1, 13, 11, 30 at CharaActor `+0x1350` through `0x0065BBC0`, for an index 0 to 5 | STATIC |
 | RaptureCasterSchClipListener slot 9 erases its argument from the set at `+0x44` of its RaptureCasterSchClip. The one direct caller of the notifier that reaches slot 9 is the Scheduler destructor | STATIC |
-| Which shipped schedulers hold these classes, and their record values | UNPROVED |
+| Which shipped schedulers hold the other eight classes, and their record values | UNPROVED |
 
 ## Coverage check
 
@@ -176,6 +183,11 @@ calls `0x007A80A0` on actor `+0x3AC` with the actor at `0x0065F283`, and that
 routine stores its argument at N+0. Both routines below reach the actor
 through that dword.
 
+The buffer at N+4 is empty after that call and after the resets
+`0x007A4F10` and `0x007A4F60`, and its direct writer is `0x007A4FB0`, STATIC.
+Without a RaptureNqIdleSetClip both requests below stop at their N+4 test. The
+two resets also zero the motion slots without releasing their instances.
+
 `0x007B08E0(N, X)`, STATIC:
 
 - It requires a true [full-body gate](../actor/effect-caster-and-damage-side.md#full-body-gate-0x007a3ee0)
@@ -204,22 +216,154 @@ through that dword.
 without bit `0x400` exists, or X is not in the list, it calls
 `0x007AD200(M, X)` and returns. Otherwise it formats the `_ed` name, makes
 the same two requests and stores the triple at N+0x80, N+0x84 and N+0x88
-(`0x007B0D45..0x007B0D51`). `0x007AD200` finds the entry of X, converts the
-two tick values of X virtual `+0x10` and `+0x14` to frames by 30.0 over
-300000.0, writes 0.0 to entry `+0x58`, the frame difference minus 1 to byte
-`+0x67` and 2 to byte `+0x68`.
+(`0x007B0D45..0x007B0D51`).
 
-INFERRED: X is the motion instance whose own scheduler holds the clip, the
-`cbfm_` and `cbfp_` names are full-body motions, and the clips queue an
-intro (`_st`) and an outro (`_ed`) motion built from the current idle name.
-STATIC: the routine `0x007B0AB0`, next to these two, picks the first of four
-0x18 byte slots from N+0x14 whose dword `+0xC` is 0, calls `0x0065DB60` on the
-actor with the dword at N+0x78, stores the result at slot `+0xC`, and on a
-nonnull result copies the triple from N+0x74 to slot `+0` and calls
-`0x007AD150(M, X)`. That routine sets flag `0x4000` of dword `+0x6C`, writes
-0.0 to float `+0x58`, 15 to byte `+0x66` and 3 to byte `+0x68` of each entry
-whose dword `+8` is X. The one direct call of `0x007B0AB0` is at `0x007B15F0`.
-That caller was not read. What `0x0065DB60` returns was not read either.
+X is the `MccObject` whose own scheduler holds the clip, STATIC. `0x00A71080`
+stores the `MccObject` at `S+0x5C` of the scheduler it is given
+(`0x00A710AF`), after the scheduler constructor zeroed that field
+(`0x00A1EC78`). Its one direct caller is `0x00A66F80`, the
+[creator of motion objects](../actor/crafting-presentation.md#layer-motion-objects).
+INFERRED: the `cbfm_` and `cbfp_` names are full-body motions, and the `_st`
+and `_ed` motions are an intro and an outro for the current idle.
+
+### Start and end motion slots
+
+CharaActor slot 142 (`0x006679C0`) calls the motion controller update
+`0x007BF7C0` on M and then the component update `0x007B15E0` on N, with the
+same float dt (`0x0066806C`, `0x0066807E`). One dt unit is a
+[nominal 1/30 s](../actor/chara-turn-chase.md#delta-unit). STATIC: slot 142
+skips both when actor virtual `+0x268` returns nonzero, when actor `+0xE0` is
+`0x7FFFFFFF` and virtual `+0x270` returns 0, and when bit `0x200` of actor
+`+0x2B70` is clear (`0x00667A51..0x00667A81`, `0x00667B98`, `0x00667EE7`).
+
+`0x007B15E0`, STATIC, takes the start triple at N+0x74 through `0x007B0AB0`,
+then the end triple at N+0x80 through `0x007B0D70`, and clears each triple even
+when no motion was made. Only one start and one end can therefore be pending.
+A later request before the update overwrites the earlier one. It then advances
+four slots of 0x18 bytes from N+0x14, a slot filled in the same call included.
+
+| Slot offset | Content |
+| --- | --- |
+| `+0x00` | X, or 0 after the countdown removal of X below |
+| `+0x04`, `+0x08` | the `mcb` and `mtb` results |
+| `+0x0C` | the playing `_st` or `_ed` instance, 0 for a free slot |
+| `+0x10` | float timer |
+| `+0x14` | state in bits 0 to 9, count in bits 10 to 19 |
+
+Both setups take the first free slot and pass the `mcb` result to
+`0x0065DB60`, which returns a new
+[MccObject or 0](motion-resource-request.md#immediate-submission-and-motion-object-boundary).
+They then set the instance layer to the layer of X minus 1 (virtuals `+0x84`
+and `+0x7C`), the loop byte to 0 (`+0x38`), the weight (`+0x88`) and run state
+1 (`+0x30`). STATIC:
+
+- Start, `0x007B0AB0`: state 1, count 5, timer 0, weight 0.0. It then calls
+  `0x007AD150(M, X)`.
+- End, `0x007B0D70`: state 3, timer 0, weight 1.0. It calls
+  `0x007AD200(M, X)` before it configures the instance.
+
+With no free slot or a zero instance, neither setup touches the blend of X.
+
+Each update adds dt to the timer of an occupied slot and then acts on the
+state, STATIC (jump table `0x007B1940`):
+
+| State | Count | Weight of the instance | Leaves when |
+| ---: | ---: | --- | --- |
+| 1 | 5 | timer / 5 | timer reaches 5: weight 1.0, timer 0, state 2 with count 15 |
+| 2 | 15 | not written | timer reaches 15: release, with no fade out |
+| 3 | not read | not written | the instance frame reaches its length frame: state 4 with count 20, timer = the overshoot in whole frames |
+| 4 | 20 | 1 - timer / 20 | timer reaches 20: release |
+| 5 | 5 | 1 - timer / 5 | timer reaches 5: release |
+
+Frames are `trunc(ticks * 30.0 / 300000.0)` of the time and length virtuals
+`+0x10` and `+0x14`. Release goes through `0x0065DBA0` and zeroes the slot. The
+layer weight setter `0x00E011B0` clamps to 0 through 1.
+
+After the state step, while slot `+0x00` is nonzero, the instance layer is
+moved back to the layer of X minus 1 through virtual `+0x80` when it differs
+(`0x007B18EB..0x007B1920`). When the removal countdown of an item of M runs
+out, `0x007AE100` calls `0x007A80F0(N, X)` (`0x007AE22D`, its one direct
+call). That zeroes the link in each slot and drops a pending triple of X. The
+slot itself keeps running. INFERRED: the
+instance is applied directly below X, because lower
+[layer keys are applied first](mtb-layer-playback.md#start-stop-and-layer-order).
+
+The cleared loop byte makes the layer time
+[clamp at the end frame](mtb-layer-playback.md#loop-and-clamp), STATIC. An
+`_st` or `_ed` shorter than its slot life therefore holds its last frame
+until release.
+
+State 5 has one setter, `0x007A4FD0(N)`, STATIC. For each occupied slot in any
+state it reads w, the weight times the budget multiplier of unit 0 (virtual
+`+0xA0`), and sets state 5, count 5 and timer (1 - w) * 5. Its two direct
+callers are the movement update `0x007AFD90` (`0x007B0182`) and the turn start
+`0x007B0530` (`0x007B0680`), each right after
+[`0x007ADD80`](../actor/chara-scheduler-release.md#movement-and-the-motion-list).
+Unlike that routine it does not test the cut begun byte. `0x007ADD80` fades
+only `cbem` items, so this pair of calls fades the `_st` and `_ed` instances
+of a `cbfm_` or `cbfp_` X but not X itself.
+
+### Blend of the main motion
+
+A list entry of M holds its layer item at entry `+8`, so entry `+0x58`,
+`+0x66`, `+0x67`, `+0x68` and `+0x6C` are item `+0x50`, `+0x5E`, `+0x5F`,
+`+0x60` and `+0x64` of the
+[named motion blend path](motion-resource-request.md#named-motion-blend-path).
+That section owns the handlers of the blend states.
+
+`0x007AD150(M, X)`, STATIC, sets flag `0x4000`, elapsed 0, blend-in count 15
+and blend state 3 in each entry of X, and weight 0.0 on its first motion
+object. State 3 does not read the stored 15. It holds weight 0 while elapsed is
+below 5 and then blends in over 10 units. Flag `0x4000` refuses the automatic
+blend out, so X does not fade by itself near its end after a start clip.
+
+`0x007AD200(M, X)`, STATIC, acts on the first entry of X, whatever its blend
+state. It sets elapsed 0, blend state 2 and a blend-out count equal to the
+length frame minus the current frame minus 1, kept as a signed byte. It returns
+that count, or 1 without an entry. State 3 of the slot stores the result and
+does not read it. When the `_ed` resources do not resolve, `0x007B0B80` returns
+without this call (`0x007B0D3F`).
+
+INFERRED, for dt 1, the linear curve and update 0 as the one that takes the
+start triple: the `_st` weight is 0.2, 0.4, 0.6, 0.8 and 1.0 on updates 0 to 4
+and stays 1.0 until its release on update 19. The weight of X is 0 through
+update 5 and rises by 0.1 per update to 1.0 on update 15.
+
+### Installed start and end clips
+
+The [MCB clip census](acb-mcb-container-layouts.md#clip-classes) owns the
+record counts. OBSERVED below `client/chara` and `client/cut`, over 50,724
+MCBs that all parse:
+
+| Measurement | MCBs |
+| --- | ---: |
+| Start and end clip | 3,523 |
+| Start clip only | 320 |
+| End clip only | 1,928 |
+| End clip 20, 22, 25 or 30 frames before the block end | 4,933, 450, 41, 27 |
+
+- Every start clip is at frame 0. No MCB holds two clips of one class.
+- In 18 MCBs, named `cbem_bed_out_1` and `cbem_bed_in_2`, the block is 10 frames
+  long and the end clip is at frame -10.
+- 1,709 of these MCBs have a `cbem_` name and 9 a `cber_` name. The rest are
+  `cbfm_` or `cbfp_`.
+- The `_st` and `_ed` names that an installed idle name can form are
+  `cbfm_id0` to `cbfm_id3` and `cbfp_u_id0` to `cbfp_u_id3`, 16 names. No
+  `cbfp_n_` name ends in `_st` or `_ed`.
+- The block length of both `id0_st` motions is 15 frames and that of both
+  `id0_ed` motions is 40. The `id1` to `id3` lengths vary by file, 12 to 20
+  for `_st` and 41 to 55 for `_ed`.
+- RaptureNqIdleSetClip has 4,442 records below `client/cut` and 89 below
+  `client/chara`. Its names outside the `id0` to `id3` suffixes are
+  `cbfm_chair_idle`, `cbfm_rx_chair01`, `cbfm_rx_chair02`, `cbfm_ad_id0`,
+  `cbfm_gb_id0`, `cbfm_id00`, `cbfm_sleep01` and `cbnm_01f_lp0`. None of them
+  forms an installed `_st` or `_ed` name.
+- The only `SEDBSCB` records of either class are two end clips at frame 2 in
+  `client/cut/man1l610/man1l610`.
+
+INFERRED: if the block end equals the motion length, the end clip gives X a
+blend-out count of about 19, 21, 24 or 29. The 18 clips at frame -10 are
+outside this estimate.
 
 ## RaptureTargetSchClip
 
@@ -555,17 +699,30 @@ Scheduler is destroyed. Indirect calls of `0x00A04C90` were not searched.
 
 ## Open
 
-- No install walk was made. Which `SEDBSCB` or `SEDBMCB` blocks hold these
-  classes, their record sizes and their field values are UNPROVED, apart from
-  the census row for RaptureNqActionEndClip.
-- The identity of X at C+8 rests on the list test of `0x007AD770` and
-  `0x007AD7E0`. The writer of `S+0x5C` was not read.
-- The routine around the call of `0x007B0AB0` at `0x007B15F0`, the result of
-  `0x0065DB60`, and the consumer of the end triple at N+0x80 were not read.
-  No blend length for the `_st` and `_ed` motions follows.
+- Which `SEDBSCB` or `SEDBMCB` blocks hold the classes other than the two Nq
+  classes, their record sizes and their field values are UNPROVED.
+- The order of the schedule controller step, which runs the clips and advances
+  the instance time, against slot 142 inside one frame is UNPROVED. The
+  visible frame of each weight can shift by one update.
+- Whether the MCB block end equals the motion length for motions with an end
+  clip is UNPROVED.
+- What C+8 holds for the two end clips in the cut scheduler of `man1l610` is
+  UNPROVED. The constructor leaves `S+0x5C` at 0, and no exhaustive search for
+  another writer was made.
+- The order of an `_st` and an `_ed` instance on the same layer value is
+  UNPROVED.
+- The budget multiplier when `0x007A4FD0` reads the weight is UNPROVED. With a
+  value other than 1.0 the fade starts from the product, not from the weight.
+- The byte flag that also leads the movement update to `0x007A4FD0`
+  (`0x007B0165`) was not identified.
+- Uses of slot `+0x04` and `+0x08` outside the routines read here were not
+  searched.
 - The fourth branch of the prefix test in `0x007B08E0` and `0x007B0B80`,
   taken when no prefix matches, reads a stack dword that the routine did not
-  set on that path.
+  set on that path. Unless that dword is 1, 2 or 3 the requested name stays
+  empty (`0x007B0CB0..0x007B0D19`). Its value is UNPROVED. INFERRED: the
+  installed `cbem_` and `cber_` motions with these clips reach it when the
+  other gates pass.
 - The type of the object at global `0x013657B4`, the meaning of the kinds 5
   and 14 of its virtual `+0xEC`, and the format of the RaptureLookAtClip name
   field are unknown. `u32(D+0x10)` of that class is unread.

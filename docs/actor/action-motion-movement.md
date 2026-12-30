@@ -31,6 +31,7 @@ motion handle, and -1 means none.
 | The first accepted motion whose partner name is not a return name saves the actor position, and aims at the action target unless the name ends `3` | STATIC | [Approach leg](#approach-leg) |
 | The next motion with a return name moves toward the saved position | STATIC for the direction and scale | [Return leg](#return-leg) |
 | The names of installed monster attack motions follow this rule | MEASURED in one bank, STATIC for the name test | [Names](#names) |
+| Movement input of the local player releases a held motion once it has played 5.0 frames and no other movement gate is closed | STATIC | [Local input](#local-input) |
 | Standing monsters lunged and came back to their start with no `0x00CF` | observed, recompiled client build, two monsters | [Live observation](#live-observation) |
 | Which server packet of an action reaches the target record and the motion start of a retail monster attack | UNPROVED | [Open](#open) |
 
@@ -67,9 +68,34 @@ pair (`0x007AB62C`), from the death scheduler setup `0x007AC7F0` after its
 level zero request (`0x007AC8C4`), from the result drain `0x007C21B0`
 (`0x007C29C2`, `0x007C2B51`, conditions not traced) and from actor reset
 (`0x006645D2`, `0x00664D17`). The locomotion applier `0x007AFD90` also releases
-and resets when the actor is the selected actor and the applied level is not
-zero (`0x007AFF44..0x007AFF84`). Whether local input reaches that site during a
-hold is UNPROVED.
+and resets when the actor is the selected actor and the requested level
+`H+0x1A0` is not zero (`0x007AFF44..0x007AFF84`).
+
+### Local input
+
+STATIC. Input of the local player reaches that release during a hold. The actor
+update calls the input routine `0x00665220` at `0x00667D76`, before the hold
+test at `0x00667F9A`, and the routine does not read the handle. It passes the
+input to the level selector `0x00661270` and then calls `0x007AFD90` at
+`0x00665A9D`.
+
+`0x007AFD90` first asks the gate `0x007AA710` (`0x007AFE8A`). A true answer
+sets the requested level to 0, so nothing is released. While a motion is held,
+the gate answers true until the layer time of that motion is at least 5.0
+frames (`0x007A8170`, float at `0x00FA7B20`, layer time read by `0x00A72660`).
+The other
+[gates of the position report](position-report-cadence.md#actor-gates) apply
+as well. The [lock timer](status-movement-flags.md#lock-timers) `H+0x1CC` above
+0 is one of them, so a move stop clip that lasts longer than 5 frames keeps the
+hold until it ends.
+
+The release clears the saved position and the leg state. A return name that
+starts afterwards is dropped.
+
+An approach start in state 0 also stops a running player. `0x007A4440`, called
+at `0x007AB97C`, clears the requested level, the applied level `H+0xE0` and the
+speeds at `H+0xE8` to `H+0xF4`. INFERRED: a held key resumes the run once the
+gate opens.
 
 ## Targets during the hold
 
@@ -156,7 +182,57 @@ The scale is forced to zero when the target actor holds a motion aimed at `C`
 cleared (`0x007ABB3E..0x007ABB7A`). `0x007A5220` sets that bit for an
 `rmovecheck`
 [parameter clip](../resource/cut-status-and-parameter-clips.md#character-parser-boundary)
-with value `off`. The sources of the four values were not traced.
+with value `off`.
+
+### Distance sources
+
+STATIC. Each of the four functions takes the index 0 and answers a record value
+times the scale `y` of the actor (virtual `+0x9C`). It asks the CharaWeaponController at
+`C+0x1960` first, for the weapon in slot 0 (`controller+0x58`). A weapon value
+above 0 is used. Otherwise the value comes from the
+[Cibb object](cibb-pointer-and-record-flag.md) at `C+0x2B10`, and it is 0 when
+that object is null. The choice is made for each value on its own.
+
+| Value | Function | Weapon reader, `cibw` offset | Body reader, `cibb` offset |
+|---|---|---|---|
+| `a`, no approach below | `0x0065C610` | `0x00851F50`, `+0x04` | `0x00851000`, `+0x26` |
+| `b`, distance kept | `0x0065C6D0` | `0x00851F90`, `+0x06` | `0x00851040`, `+0x28` |
+| `c`, largest scale | `0x0065C790` | `0x00851FD0`, `+0x0A` | `0x00851080`, `+0x2C` |
+| `e`, short step | `0x0065C910` | `0x00852050`, `+0x08` | `0x00851110`, `+0x2A` |
+
+All eight fields are signed 16-bit values divided by the binary64 1000.0 at
+`0x00F91C48`. A reader answers 0 when bit `0x80` of record byte `+0x03` is
+clear. The installers set that bit for the lengths on the
+[Cibb page](cibb-pointer-and-record-flag.md) and, for `cibw`, at `0x20` bytes
+or more ([Cibw page](cibw-pointer-source.md)). With no weapon in the slot the
+weapon answer is -1.0 (`0x00F62F80`), so the body value applies. The body radius
+is `u8(+0x25) * 0.1` times the same scale.
+
+MEASURED in client extraction `2012.09.19.0001`: every
+`client/chara/wep/*/skl/0001` holds one 32 byte `cibw` member, 111 in all. The
+class is byte 0 of the weapon class index in `data/15/D9/00/00.DAT`
+(`xivl-client-data:docs/weapon-class-index-and-attach-table.md`). The values
+fall into four groups:
+
+| Weapon class | Models | `a` | `b` | `c` | `e` |
+|---|---:|---:|---:|---:|---:|
+| `clw` | 14 | 0.5 | 1.0 | 1.0 | 0.5 |
+| `swd` 5, `2ax` 3, `rap` 1, `2sw` 1 | 10 | 1.0 | 1.5 | 1.5 | 1.0 |
+| `2sp` 8, `clb` 1 | 9 | 2.0 | 2.5 | 2.3 | 1.5 |
+| every other class | 78 | 0 | 0 | 0 | 0 |
+
+A weapon of the last group leaves the choice to the body record. Selected body
+records of `skl/0001`:
+
+| Skeleton | Radius | `a` | `b` | `c` | `e` |
+|---|---:|---:|---:|---:|---:|
+| `pc/c001` | 0.3 | 1.0 | 1.5 | 1.5 | 1.0 |
+| `mon/m001`, `mon/m002` | 0.5 | 0.2 | 0.4 | 1.8 | 1.0 |
+| `mon/m003` | 0.8 | 0.5 | 0.7 | 1.8 | 1.0 |
+| `mon/m502` | 0.2 | 0 | 0.3 | 3.0 | 1.0 |
+
+A body record with four zeros, such as `mon/m040`, gives a scale of 0, because
+`c` limits it. INFERRED: slot 0 is the main hand.
 
 The direction, the scale and the yaw go to the motion controller, which adds
 the root translation of the partner to the actor position
@@ -171,9 +247,10 @@ the saved position, so a partner track that runs negative moves the actor back.
 The bank that the Elusive Jump page lists for Jump holds a track from 0 to -1
 on its `_2` partner.
 
-When the scale is below 0.01 and the dword at `+0x54` of the object at
-`C+0x2B5C` is not 1, the routine removes the motion and returns zero
-(`0x007AB90A..0x007AB957`).
+The 0.3 is added before the test that follows (`0x007AB742..0x007AB75D`), so
+only the selected actor can fail it. When the scale is below 0.01 and the dword
+at `+0x54` of the object at `C+0x2B5C` is not 1, the routine removes the motion
+and returns zero (`0x007AB90A..0x007AB957`).
 
 The destination is the position saved at the approach start. It is not the
 server position and not the current `0x00CF` target.
@@ -225,7 +302,6 @@ does not show it.
 
 - The clip that reaches `0x007B9830` for each leg, and so which actions play
   both legs.
-- The sources of the four distance values.
 - The conditions of the two releases in `0x007C21B0`.
-- Whether input of the local player cancels a leg through `0x007AFD90`.
+- How long the move stop clip of each action keeps the input gate closed.
 - No retail session was observed.

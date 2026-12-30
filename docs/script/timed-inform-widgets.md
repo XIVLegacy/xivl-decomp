@@ -368,7 +368,9 @@ parsed by `0x009152B0` gives 3000 milliseconds.
 
 MEASURED. All 1154 `.form`, `.tpl`, `.style`, `.skin` and `.sml` files under
 `client/sqwt` decode with `xivl extract-resource --as sqwt`. Of those, 1153
-parse as XML. `system/common/Staffroll.form` fails on an unbound prefix and
+parse with the host XML library. That library rejects the unbound prefix in
+`system/common/Staffroll.form`, which the
+[client parser](../resource/component-xml-parser.md#installed-markup) accepts. The file
 contains no `Storyboard` text. The parsed documents hold 1316 `Storyboard`
 elements, and 33 of them carry a `BeginTime` attribute on the `Storyboard`
 element itself. No document uses property-element syntax for it.

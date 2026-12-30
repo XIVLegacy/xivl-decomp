@@ -124,13 +124,75 @@ classes of [the class census](cut-scheduler-clip-class-census.md). The seven
 classes with other entries are MotionClip, ActionClip,
 RaptureGetActorNumberClip, RaptureGetActorCategoryClip, NumberClip,
 RaptureAskClip and RaptureQuestInfoClip. Which of the 95 write the word is
-untraced, and the two actor classes take their values from an untraced
-source.
+untraced. The two actor classes are under
+[Actor value clips](#actor-value-clips).
 
 NumberClip slot 14 and 15 are `0x00DFB230` and `0x00DFB240`, which store and
 return the dword at clip +`0x38`. Its slot 1, `0x00DFB2A0`, calls the base
 begin and then slot 14 with `s32(D+0x10)`. The value of a NumberClip that has
 not begun is UNKNOWN.
+
+## Actor value clips
+
+RaptureGetActorNumberClip (vtable `0x01018D84`) and
+RaptureGetActorCategoryClip (vtable `0x01019864`) read one value from a cast
+actor when they begin. Slots 14 and 15 store and return the dword at clip
++`0x38` (`0x008239F0` and `0x00823A00`, `0x00823D50` and `0x00823D60`). Both
+use this record:
+
+| Offset | Width | Field |
+| ---: | ---: | --- |
+| `D+0x10` | 4 | Not read by slot 1 |
+| `D+0x14` | 4 | Cast actor index |
+| `D+0x18` | 4 | Field selector |
+
+STATIC. Slot 1 is `0x00823AD0` for the number clip and `0x00823E30` for the
+category clip. Each runs the base begin and stores -1 through slot 14. The
+-1 stays when one of these holds:
+
+- Virtual +`0x24` of the object at clip +`0x24` returns 0.
+- Virtual +`0x1C` of the actor that `0x00A1FFA0` returns for `D+0x14` is
+  false. An error text is logged.
+- That actor fails the cast to `CharaActor`. An error text is logged.
+
+Otherwise the result of a reader is stored at clip +`0x38`. V is the
+CharaVisual at actor +`0x2B5C`, with the category at V+`0x54` and the number
+at V+`0x58` of
+[the base-model split](../actor/appearance-path-decoder.md#base-model-split).
+
+| Clip | Selector | Reader | Value |
+| --- | ---: | --- | --- |
+| Number | id | `0x0065EA20` | The [appearance lane reader](../actor/face-word-lane-accessors.md#reader) for that id |
+| Category | 0 | `0x0065EA90`, `0x006B70A0` | First table below |
+| Category | 1 | `0x0065EA60`, `0x006B82D0` | 3 when V+`0x54` is nonzero, else the body class table of [the footstep page](footstep-detector-and-ground-material.md) |
+| Category | other | none | -1 stays |
+
+Selector 6 of the number clip resolves to word 0 of the first bank
+(`0x006B7550` entry 0, `0x006B6E69`), which is V+`0x5C`. That is record dword
+0, the base model value before the split, returned without a mask. For a PC
+model it equals the number, so `c001` to `c009` give 1 to 9.
+
+`0x006B70A0` returns 0 when V+`0x54` is nonzero or V+`0x58` is negative.
+Otherwise it maps V+`0x58` through the byte table at `0x006B70E4`:
+
+| V+`0x58` | Value |
+| --- | ---: |
+| 5, 6 | 1 |
+| 3, 7, 9, 23 | 3 |
+| Any other | 2 |
+
+When virtual +`0x268` of the actor is nonzero, the number reader returns -1
+and both category readers return 0.
+
+OBSERVED with a local walk, not a tracked tool: the `client/cut` tree holds
+552 number records, all with selector 6, and 331 category records, 329 with
+selector 0 and 2 with selector 1. `D+0x10` is 0 in all of them, and every
+cast actor index is inside the actor list of its scheduler.
+
+UNKNOWN: the meaning of virtual +`0x268`, of the +`0x24` test and of the
+category values. INFERRED: the appearance of the cast actor must be applied
+before the clip begins for the value to describe it, because slot 1 reads
+the visual once.
 
 ## RandomClip
 

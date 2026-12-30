@@ -42,6 +42,12 @@ word through `0x006B6E50`. A failed resolve returns a local it stored first. Oth
 
 An id below 8 or above 23 returns the unmasked word through `0x006B8283`.
 
+STATIC. The appearance routine `0x006BB080` does not use this reader. It cuts
+the face word to bits 28:14 first and passes seven lanes to the face shape
+routines (`0x006BD9E3..0x006BDA5C`). Six match ids 15 to 20. The brow lane is
+bits 28:27, one bit narrower than id 14. See
+[lane 14 of the face word](equipment-part-hiding.md#lane-14-of-the-face-word).
+
 ## Writer
 
 STATIC. `0x00662100(actor, id, value)` resolves the id through `0x006B72B0`
@@ -55,7 +61,8 @@ merged word back at `actor + index * 4 + 0x13C8`. It then calls
 
 ## Open
 
-- Which model, texture or skeleton path reads each lane. The path decoder
+- Which model, texture or skeleton path reads each lane other than the seven
+  face shape lanes above. The path decoder
   reading only bits 13:8, 7:5 and 4:0 and a sweep for other shifts of the
   word were not reproduced as a tracked result.
 - The meaning of ids 8, 9, 10, 21, 22 and 23.

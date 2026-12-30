@@ -54,7 +54,8 @@ call to `0x0063f920` with a second copy of the key literal (`0x00fbd154`,
 `0x00fbd21c`, `0x00fbd1a4`). The
 [Attribute registration page](attribute-resource-and-scene-binding.md) reads
 that call as an erase by key, so the registry then holds the Rapture factories
-for those three classes (INFERRED, the body of `0x0063f920` was not walked).
+for those three classes. The body of `0x0063f920` finds the equal key range and
+`0x0063f830` removes its nodes.
 ClipSyncClip and LocalCameraClip keep their base factories. The Rapture group
 uses other scheduler registries through separate manager methods. The
 [global MotionClip registration and name provider](combat-motion-name-provider.md)
@@ -210,6 +211,16 @@ in percent.
 OBSERVED: all 22,085 records are 0x2c bytes. No name index is negative. The
 words at +0x18, +0x1c and +0x20 are multiples of 10000. The u16 at +0x24 is 100
 in 20,305 records.
+
+OBSERVED in a separate census of the installed `client/chara/pc` and
+`client/chara/mon` act base banks, 11,757 files with 21,794 schedulers: every
+MotionClip with bit 7 of +0x14 set, bit 6 clear and a selector from 2 to 90 has
+a duration at +0x18 equal to the selector times the out frame at +0x20. This
+covers 31 clips with selectors 2, 3, 5, 6, 12, 15, 60 and 90. INFERRED, with the
+decrement at `0x0082f3c2`: the selector is the number of plays. In the five
+monster banks dumped, `act/emp_emp/bid/base/0000` of m505, m515, m029 and m007
+and `act/cmn/fid/base/0001` of m905, such a clip plays `cbbm_ft_ded_2lp`, or
+`cbnm_ft_ded_2lp` in m905.
 
 ## ShowHideClip
 
@@ -434,8 +445,6 @@ ordinal is an actor of the scheduler and the part index is not negative.
 - The meaning of the @CCPT entry byte +2, which key entry +4 carries, is
   UNKNOWN beyond the LocalCameraClip extension gate, and the owner of the table
   that the clip builder reads is INFERRED.
-- The body of `0x0063f920` was not walked, so the effective factory of the
-  three overridden classes rests on the INFERRED erase reading.
 - The names position, rotation, scale, motion name, degrees and show or hide
   are INFERRED and rest on the install value ranges and on argument flow.
 

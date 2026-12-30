@@ -48,6 +48,10 @@ their earlier 8032 selectors. That historical binding does not make weather
 contains weather 8029, so the final city's named scheduler layer does not
 establish a summer decoration switch for that weather ID.
 
+The seasonal weather layouts place their own VFX apart from these selectors.
+They are listed under
+[Weather layout effects](weather-layout-effects.md#effects-by-weather).
+
 ## Historical layout delta
 
 The extracted `D2010.12.13.0000.patch` binding table directly maps weather

@@ -316,8 +316,10 @@ example in the
 ## Shipped markup
 
 MEASURED over the 1102 installed `.form` and `.tpl` files under `client/sqwt`.
-`system/common/Staffroll.form` has an unbound prefix, does not parse, and holds
-no trigger text.
+ElementTree rejects `system/common/Staffroll.form` for an unbound prefix. The
+client parser has no prefix check and
+[accepts the file](component-xml-parser.md#installed-markup). It holds no
+trigger text.
 
 - `EventTrigger` occurs 1669 times, `CommandTrigger` 1133, `MultiTrigger` 82 and
   `Trigger` 77. There is no `DataTrigger`, `EnterActions` or `ExitActions`.

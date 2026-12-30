@@ -116,19 +116,19 @@ none of them is `0x3C`. The MainMenu table rows above hold `0x3D` in row 10 and
 no `0x3C`. The `_progFunc` operation 0 callback `0x0059F680` passes a script
 integer. STATIC.
 
-The constants pushed by the callers of `0x0066ECA0` are: `0x04`, `0x0F`,
-`0x10`, `0x15`, `0x1B`, `0x1D`, `0x2A`, `0x30`, `0x33`, `0x37`, `0x38`, `0x42`,
-`0x52`, `0x53`, `0x5B`, the parent-qualified `0x09`, `0x0A` (parent 1) and
-`0x0B`, `0x0C` (parent 9) through the caller-cleaned `0x004D7380` return, the
-wrapper constants `0x34`, `0x35`, `0x36`, `0x39`, `0x3A`, `0x48`, `0x5A`,
-`0x66`, the child opener constants `0x43`, `0x46`, `0x47`, `0x48`, and the
-table kinds. Of the 61 kinds, 14 have no constant or table creator at all:
-`0x00`, `0x03`, `0x05`, `0x06`, `0x07`, `0x08`, `0x11`, `0x12`, `0x1A`, `0x1C`,
-`0x2C`, `0x2F`, `0x49` and `0x3C`. The first 13 are reachable only through the
-script operation, and `0x3C` also through the unreferenced `0x0066ECF0`.
-Each creator of a constant kind runs inside a class handler, so the object it
-opens is a child of a live native widget. The one native widget created
-outside a native parent with a reachable caller is kind 1.
+The constants pushed by the callers of `0x0066ECA0` are: `0x04`, `0x0F`, `0x10`,
+`0x11`, `0x15`, `0x1A`, `0x1B`, `0x1C`, `0x1D`, `0x2A`, `0x30`, `0x33`, `0x37`,
+`0x38`, `0x42`, `0x52`, `0x53`, `0x5B`, the parent-qualified `0x09`, `0x0A`
+(parent 1) and `0x0B`, `0x0C` (parent 9) through the caller-cleaned `0x004D7380`
+return, the wrapper constants `0x34`, `0x35`, `0x36`, `0x39`, `0x3A`, `0x48`,
+`0x5A`, `0x66`, `0x73`, the child opener constants `0x43`, `0x46`, `0x47`,
+`0x48`, and the table kinds. Of the 61 kinds, 11 have no constant or table
+creator at all: `0x00`, `0x03`, `0x05`, `0x06`, `0x07`, `0x08`, `0x12`, `0x2C`,
+`0x2F`, `0x49` and `0x3C`. The first 10 are reachable only through the script
+operation, and `0x3C` also through the unreferenced `0x0066ECF0`. Each creator
+of a constant kind runs inside a class handler, so the object it opens is a
+child of a live native widget. The one native widget created outside a native
+parent with a reachable caller is kind 1.
 
 ### `_progFunc` operation 0 callers
 
@@ -188,7 +188,12 @@ event and an argument record, and calls a class slot. STATIC.
 Id 0 reaches the default slot. When the byte at object `+0x22C` is nonzero, ids 1
 through 17 return 1 without a call. The wrapper
 `0x004F52A0` and the handlers of shape 1 each increment that byte after a child
-opens, so a widget with an open child ignores the commands of the first 17 ids.
+opens. The form-ready callback `0x00506670` subtracts 1 again and makes the child
+modal (`0x00506706..0x00506732`), so the byte blocks the first 17 ids only while
+the child form loads. The
+[shared life cycle](../script/native-social-and-support-widgets.md#shared-life-cycle)
+owns this rule and the second decrement in the unlink `0x004FFD70`, which tests
+the parent's own flag.
 
 The base `ConfigWidget` vtable at `0x00F9E1BC` shows the layout. Slot `+0x08` is
 `0x004FFF30`, slots `+0x14` through `+0x28` are the shared target `0x006CE2E0`,
@@ -207,7 +212,6 @@ are not listed here.
   and its native target was not traced to this factory.
 - The kind `0x5A` case. The factory has an arm for `0x5A` that builds
   `UserMacroEditWidget.form`, and kind `0x54` builds `SupportDeskWidget.form`.
-- Any decrement of the byte at `+0x22C`.
 - No live retail session was observed.
 
 ## Reproduction

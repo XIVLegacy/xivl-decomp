@@ -171,8 +171,10 @@ Then, in state 3:
 GM call window, entry 8:
 
 - A = `0x20`. `Kind_Maker` is cleared and gets one row for each nonempty
-  category, with a running index and `kindtext` = the name. It is updated,
-  `Button_Send.IntData.Value2` is set to 2 and A is cleared.
+  category, with a running index and `kindtext` = the name
+  (`0x004C2D28`, `0x004C2D6B..0x004C3150`). After the maker Update
+  (`0x004C31D5`), the handler writes `Button_Send.IntData.Value2=2`
+  (`0x004C321F..0x004C3271`) and clears A.
 - A = `0x26`. `Button_Send.IntData.Value2` is set to `0x16` for either result,
   A is cleared and the entry goes to 4. A result of 1 with `R+0x3C` = 101 also
   zeroes the `0x880` bytes at `R+0x1748` and `R+0x14`, and puts entry 6 in
@@ -180,6 +182,21 @@ GM call window, entry 8:
 
 A result of 1 in `0x01D5` does not set `R+0x14`. The client learns of the call
 from a later `0x01D3` with value 1.
+
+### Category and Information script handoff
+
+The standard HD Information and GM Call buttons select the authored
+`IntData.Value2` trigger that requests `UILuaCommands.PropertyChanged`.
+[Installed signal trigger declarations](https://github.com/XIVLegacy/xivl-client-data/blob/c02661ff3eea7eb0b44b3dc564d56b80709b71d6/docs/sqwt-support-desk-categories.md#signal-trigger-declarations).
+
+When that command reaches Information with signal 2, the shipped Lua
+sets `work.uieventok` true and requests signal 10. The Information
+`Button_Call` Operate path checks the flag before requesting the GM Call
+child. In GM Call, the same signal invokes `makeKindmenu` to read the
+updated `Kind_Maker`, write and show the populated category items,
+then permit input and request signal 10. These are script requests.
+[Information and GM Call callbacks](https://github.com/XIVLegacy/xivl-client-scripts/blob/411737e3d65574803a59fb91c9181cf4f49034ab/docs/support-desk-category-handoff.md).
+[Native property-change path](../resource/sqwt-property-change-delivery.md).
 
 ## Strings
 
@@ -213,8 +230,8 @@ at `+0x00`. The reply is all zero. The file holds no sample of `0x01D0` to
 
 - UNKNOWN: how the combo value maps to the server category list when a category
   string is empty, since `Kind_Maker` rows are numbered without the gaps.
-- UNKNOWN: the roles of the script signal values written to the buttons and
-  title.
+- UNKNOWN: full native trigger installation and delivery in these windows,
+  including the remaining result and close signals.
 - UNKNOWN: any retail reply content, including the meaning of the leading dword
   of `0x01D1`.
 

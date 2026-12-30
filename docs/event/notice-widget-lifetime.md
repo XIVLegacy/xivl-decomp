@@ -107,7 +107,10 @@ emission.
 
 OBSERVED. Arbiter rejection with both acting target fields equal to
 the current sentinel dword can still build a `0x012D` through
-`0x0075E3A0` at `0x00895B13` and return zero. The selected unready
+`0x0075E3A0` at `0x00895B13` and return zero. With either field set, the
+rejection becomes a stage instead, under
+[rejected and staged server kicks](event-base-callback-arguments.md#rejected-and-staged-server-kicks).
+The selected unready
 target arm also calls that builder at `0x006EE969`. Stage can reach
 another builder at `0x00895CF3`. An outgoing `0x012D` by itself does
 not establish successful activation. The actual opener's registered

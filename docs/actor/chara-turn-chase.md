@@ -31,7 +31,7 @@ scripts hit.
 | The low 6 bits of `+0x258` come from a named record chosen by the locomotion state, or are 10 when the name has no record | STATIC | [duration-bits](#duration-bits) |
 | Which record an idle NPC holds when a talk turn starts | UNPROVED | [duration-bits](#duration-bits) |
 | `0x007B6C20` copies the ramp value at `+0x1E4` into the scale `+0xF8` each frame. For a chara other than the container's player actor the ramp rises by 0.08 times the step toward 1.2 while the counter at `+0x1E0` is above 0, and falls toward 1.0 otherwise | STATIC | [scale](#scale) |
-| The counter at `+0x1E0` is raised by a far movement target (30), a main state commit (150) and one status controller branch (90), so an idle NPC with none of these recently has scale 1.0 | STATIC for the writers | [scale](#scale) |
+| The counter at `+0x1E0` is raised by a far movement target (30), a main state commit (150) and one branch of the result drain `0x007C21B0` (90), so an idle NPC with none of these recently has scale 1.0 | STATIC for the writers | [scale](#scale) |
 | Whether other controller routines that store `+0x1AC` run during a scripted turn | UNPROVED | [movement-overlap](#movement-overlap) |
 
 STATIC means read from instructions or data in the pinned executable. INFERRED

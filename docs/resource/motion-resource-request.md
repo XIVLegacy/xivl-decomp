@@ -170,7 +170,8 @@ is `a`. The default blend-out count is that value clamped at 0. Both default
 curves are 0. The two CIBT lookups run only when `0x0065A580` returns zero,
 request byte `+0x0F` is nonzero and request `+0x40` is nonzero
 (`0x007B886A..0x007B887D`). The default request constructor `0x006690D0` writes
-1 at `+0x0F`. The role of the `0x0065A580` test was not traced.
+1 at `+0x0F`. `0x0065A580` returns the
+[cut begun byte](../actor/remote-actor-chase-gate.md#gate-predicates).
 
 The layer item keeps its blend-in count at byte `+0x5E` and its blend-out count
 at `+0x5F`, with their curves at `+0x61` and `+0x62`. Its state byte is
@@ -182,14 +183,38 @@ state: 1 calls `0x007A0D80`, 2 calls `0x007A9520` and 3 calls `0x007A0E40`.
   `+0x88` and then adds the time step. When the elapsed value reaches the count
   it zeroes the elapsed value and the state and sets weight 1.
 - `0x007A9520` sets 1.0 minus the curve at `+0x62` over the count `+0x5F`.
-  When the elapsed value reaches the count it calls `0x007A9470` with 1.
+  It then adds the time step. When the elapsed value reaches the count it calls
+  `0x007A9470` with 1, which stores 1.1 in the removal countdown at item
+  `+0x4C` unless that is already above 0. The dispatch skips an item while the
+  countdown is above 0, so the item keeps its last written weight. With a step
+  of 1 and curve 0 that weight is 1 divided by the count, not 0 (INFERRED from
+  the arithmetic). `0x007AE100` subtracts the step on later updates and removes
+  the item at or below 0, unless item flag `0x10` is set.
+- `0x007A0E40` adds the time step first. It sets weight 0 while the elapsed
+  value is below 5.0, then the curve at `+0x61` of the elapsed value minus 5.0
+  over 10.0. At 15.0 it zeroes the elapsed value and the state and sets weight
+  1. It does not read the count at `+0x5E`. `0x007AD150` writes this state for
+  the [start motion clip](rapture-battle-and-look-at-clips.md#blend-of-the-main-motion).
 - `0x007B9CA0` starts the blend out by writing state 2. It requires a positive
   count `+0x5F`, state 0, the loop tests on bytes `+0x5C` and `+0x5D`, where a
   negative `+0x5D` refuses, and clear item flag bits. With an end frame above 0
   at `+0x5A` and time at or past that frame minus the count, the elapsed value
   starts at count minus (end frame minus time). Otherwise, once time reaches
   the motion length minus the count, it starts at count minus (length minus
-  time). The item flag tests at `0x007B9F5C..0x007BA06B` were not named.
+  time). Item flags `0x40` and `0x4000` at `+0x64` refuse both cases, and
+  `0x10` refuses the end frame case (`0x007B9F6F..0x007B9F95`,
+  `0x007BA055..0x007BA064`). `0x007AD150` sets `0x4000`.
+- `0x007B9CA0` also arms removal without requiring a fade. Once time reaches a
+  positive end frame it calls `0x007A9470` with 1, before the loop tests
+  (`0x007B9E36`). Once time reaches the motion length it calls it with 2, a
+  countdown of 2.1, when the loop tests pass and the state is not 2
+  (`0x007B9EEA`). With item flag `0x40` and a nonempty name at M+`0x88`, both
+  cases first pass that name to `0x007B9920` and clear it (`0x007B9E1D`,
+  `0x007B9ED1`).
+
+STATIC. After its check of the queued request, the list update `0x007BF7C0`
+runs `0x007AE100`, then `0x007AE2A0` when an item was removed, then
+`0x007B9CA0` and then `0x007AE350` (`0x007BF86B..0x007BF894`).
 
 STATIC. A direct cross reference query on `0x007B8720` returns one caller,
 `0x007B9830`. On this path the record flag that `0x00851E00` returns does not

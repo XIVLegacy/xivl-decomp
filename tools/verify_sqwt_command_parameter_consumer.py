@@ -3744,6 +3744,11 @@ def routing_errors(document: dict) -> list[str]:
         or gate.get("rootNameSliceStart") != 7
         or gate.get("executedSlot") != 42
         or gate.get("otherEventSlot") != 43
+        or gate.get("executedSlotVa") != "0x00695c20"
+        or gate.get("otherEventSlotVa") != "0x00695340"
+        or gate.get("commandTableVa") != "0x00695ec8"
+        or gate.get("inactiveNames")
+        != ["TargetParameterWidget", "PlayerParameterWidget"]
         or len(gate.get("names", [])) != 8
         or gate.get("names", ["", ""])[1:3] != ["Test", "PcSearchWidget"]
     ):
@@ -4083,6 +4088,7 @@ def mutation_test() -> list[str]:
         (("routing", "registration", "addSlot"), 10),
         (("formGate", "rootNameSliceStart"), 6),
         (("formGate", "executedSlot"), 43),
+        (("formGate", "inactiveNames"), ["TargetParameterWidget"]),
         (("popupHelp", "commandStaticVa"), "0x0133bd98"),
         (("selectorGates", "sentinelValue"), "0xffffffff"),
         (("entryFlag", "flagVa"), "0x01356e18"),

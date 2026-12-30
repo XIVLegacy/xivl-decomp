@@ -33,7 +33,7 @@ these opcodes is cited.
 | `0x01D9` | 16 | `0x004FA750` | `0x01DA` begin, `0x01DB` rows, `0x01DC` end | `ItemSearchPriceViewWidget` |
 | `0x01DA` | 16 | `0x00532A40` | `0x01DD` rows with flags | `ItemSearchHistoryViewWidget` |
 | `0x01DB` | 8 | `0x004C73D0` | `0x01DE` | shared search operation record |
-| `0x01DE` | 64 | `0x0085E1B0` | not established | `ItemSearchDirectPurchaseWidget` |
+| `0x01DE` | 64 | `0x0085E1B0` | not established, see [After the send](#after-the-send) | `ItemSearchDirectPurchaseWidget` |
 | `0x01D7` | 8 | `0x00519440` | not established | `ItemSearchListWidget` |
 | none identified | | | `0x01E1` | `ItemSearchListWidget` |
 
@@ -220,6 +220,38 @@ price and copies `row+0x14` to `+0x24C`. Both add `min(price * 0.05, 4000)`, tru
 price (constants at `0x00FA7AE0` and `0x01049F80`). The quantity text input is
 parsed in base 10 at `0x0085E3E2`. No reply gate is armed by this send.
 
+### After the send
+
+STATIC. The Done path of `0x0085E1B0` continues after `0x004E0240` returns.
+
+1. `0x0093C480(0, 0, 1)` on the Done button at `+0x234` (`0x0085E260`) writes
+   the property that `0x0085E152` writes as 1 when the purchase is affordable.
+   Done is disabled.
+2. `0x00575530` (`0x0085E272`) is called with row `+0x0C`, the district index.
+   It takes the first entry of the
+   [current-area list](../actor/current-area-master-list.md#the-list), or
+   returns 0 when that list is empty, and calls the entry's vtable slot 34.
+3. When the result is 1, the function calls `0x00858300` with 0 and then form
+   slot `+0x90` with -1 (`0x0085E286`, `0x0085E2A0`). Cancel makes the same two
+   calls with 0 as the form argument (`0x0085E2CC`, `0x0085E2E4`).
+4. For any other result the function returns. Done stays disabled and the
+   window stays open.
+
+| Current area control | Slot 34 | Result |
+| --- | --- | --- |
+| `AreaBase` | `0x0080FA00` | always 0 |
+| `PrivateAreaBase` | `0x006DEB30` | 1 when string `+0xBC` equals `PrivateAreaMasterMarket` (`0x00FD4CEC`) and dword `+0x110` equals the argument, else 0 |
+
+The window therefore closes by itself only when the player stands in the market
+ward that holds the listing. Anywhere else it stays open with Done disabled
+until Cancel or a dismissal of the item search forms.
+
+INFERRED: for a purchase made outside the listing's ward, a server ends the
+exchange with `0x01E1`. That reply is the only one in `0x01C3..0x01E1` traced
+here that dismisses the item search forms, it reads no payload, and no request
+is paired with it. No capture shows it. What a server sent for a refused
+purchase is not established.
+
 ## History: `0x01DA` request and `0x01DD` reply
 
 `H` is the history-view widget. The sender requires global byte `0x013362C0` and
@@ -278,5 +310,5 @@ reader of the copied bytes was not traced, so that role is not established.
 - Server rules, packet lengths on the wire and live behavior.
 - The `0x01D8` request dwords and the list reply's second value are on
   [item search districts and kinds](item-search-market-districts.md).
-- A reply to `0x01D7` or `0x01DE`.
+- A reply to `0x01D7`. The reply to `0x01DE` is only [inferred](#after-the-send).
 - Units of the history time value and names of the unnamed row bytes.

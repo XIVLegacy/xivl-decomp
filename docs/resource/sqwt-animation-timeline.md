@@ -370,8 +370,10 @@ STATIC.
   the start and `SlowDown` at the end only move control X, so they do not change
   the result. INFERRED. `SlowDown` at the start gives Y1 equal to its strength,
   and `SpeedUp` at the end gives Y2 equal to 1 minus its strength.
-- The fraction is quantized to thousandths by truncation
-  (`0x009B4B15..0x009B4B75`).
+- In the cubic arm the fraction is quantized to thousandths by truncation
+  (`0x009B4B15..0x009B4B75`). The linear arm (`0x009B4BB4..0x009B4C5E`) has no
+  such step and scales the elapsed time directly. Bit 0 of `+0x198` selects the
+  arm at `0x009B4B08`.
 - A reversed iteration runs the same curve backward through lane 1. It is not
   eased again from the other end.
 
@@ -433,6 +435,28 @@ and cache as
   completed at 1300. Children receive no sample while their group is paused.
 - Resume clears the byte in the same order. The first tick after Resume adds
   the time since the last paused tick.
+
+## Installed gathering gauges
+
+MEASURED from `widget/MiningInputWidget.tpl`, `widget/FellingInputWidget.tpl`
+and `widget/FishingInputWidget.tpl`. `Start_PowerGauge` begins the storyboard
+`PowerAnime` on `TemplateLabel_Power`, and `Stop_PowerGauge` runs a
+StopStoryboard for that name on the same Label. The tracks below target that
+Label itself and are listed in declaration order.
+
+| Window | Property | Track |
+| --- | --- | --- |
+| Mining | `RenderTransform.ScaleX`, `RenderTransform.ScaleY` | 0 to 1, Duration 1 s, BeginTime 0.1 s, AutoReverse, Forever |
+| Felling | `RenderTransform.AngleZ` | To -45, Duration 0 |
+| Felling | `RenderTransform.AngleZ` | -45 to 45, Duration 1.5 s, BeginTime 0.1 s, AutoReverse, Forever |
+| Fishing | `RenderTransform.AngleZ` | To 0, Duration 0 |
+| Fishing | `RenderTransform.AngleZ` | 0 to -45, Duration 0.75 s, BeginTime 0.1 s |
+| Fishing | `RenderTransform.AngleZ` | -45 to 45, Duration 1.5 s, BeginTime 0.76 s, AutoReverse, Forever |
+
+INFERRED from the Stop rule above: the last sample stays in the property, and
+the property read that the window script makes after `Stop_PowerGauge` returns
+it. The two Fishing tracks overlap from 0.76 s to 0.85 s, where the later child
+writes last.
 
 ## Shipped markup
 

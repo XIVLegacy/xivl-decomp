@@ -64,13 +64,17 @@ the call. That is 18 ids in all.
 STATIC for the steps and addresses.
 
 1. It returns unless `0x0091A1B0` is nonzero and `0x00919D30` returns zero
-   (`0x007975FD..0x00797604`). Neither predicate was read.
+   (`0x007975FD..0x00797604`). These are the shared popup
+   [entry gate](popup-entry-gate.md#the-gate).
 2. One widget exists per `ExpPopup`, in the dword at `this+0x10`. It is
    created on first use through `0x0096E4D0`.
-3. On that first use only, it builds an attachment record from the literal
-   `EID_NAME` with the vector (0, 0, 0) and the float 1.0 read from
-   `0x00F54F70`, and passes it with the actor's dword at `+0x04` to
-   `0x0054AF00`.
+3. On that first use only, it attaches the widget through `0x0054AF00`
+   (`0x007978DC`). The name starts as the literal `EID_NAME`, and a nonempty
+   `StringData.Value0` of the root window replaces it
+   (`0x0079787C..0x007978A0`). The installed form declares `EID_BODY_DYN`, so
+   that is the name passed. The other arguments are the `ExpPopup` object's
+   dword at `+0x04`, the offset vector (0, 0, 0, 1) and the mask 0. See
+   [name selection](popup-entry-gate.md#name-selection).
 4. It pushes the control name `TextBlock_EXPText` at `0x00797713`, passes
    `number` to `0x005434A0` at `0x00797761` and sets the resulting text
    through `0x009556A0` (`0x00797788..0x00797790`). The call chain between
@@ -89,10 +93,10 @@ STATIC for the steps and addresses.
 | `0x012C43F4` | 1.0, 1.0, 1.0, 1.0 |
 | `0x012C4404` | 1.0, 0.101961, 0.101961, 0.101961 |
 
-Reading the first float of each literal as alpha is INFERRED. Which
-properties `0x00938020` and `0x00938050` write is not traced. A foreground
-and font edge reading is INFERRED from the form, which sets `FontEdge` on
-the window.
+Reading the first float of each literal as alpha is INFERRED. `0x00938020`
+writes `Foreground` and `0x00938050` writes `FontEdgeColor`
+([colour setters](popup-entry-gate.md#colour-setters)). `0x005434A0` formats
+the number as `%ld` ([number format](popup-entry-gate.md#number-format)).
 
 ## Installed form
 
@@ -120,8 +124,5 @@ storyboard, with all tracks on the window itself:
 
 ## Open
 
-- The meaning of the two gate predicates `0x0091A1B0` and `0x00919D30`.
-- Whether `0x005434A0` formats a plain decimal without sign or separator.
-- The properties written by `0x00938020` and `0x00938050`.
 - The text rows behind the message ids and what the number stands for.
 - No live retail session was observed.

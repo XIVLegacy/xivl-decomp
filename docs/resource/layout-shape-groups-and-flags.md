@@ -46,8 +46,9 @@ Descriptor types accepted by `0x00A78FE0` select constructors. Type 0 calls
 `0x00AFC070`, which builds a BoxShape (vftable written by `0x00AFD140`). Type 1
 calls `0x00AFC150` and a SphereShape (`0x00AFCA40`). Type 3 calls `0x00AFC1C0`
 and a CapsuleShape (`0x00AFCE20`). Type 6 calls `0x00AFC330` and a
-HemiSphereShape (`0x00AFDF30`). Type 8 is the triangle-mesh route of the
-Attribute page, and type 9 reaches `0x00AC0350` for the placed PHB mesh.
+HemiSphereShape (`0x00AFDF30`). Type 9 reaches `0x00AC0350` for the placed PHB
+of an Attribute object. The jump table at `0x00A792B0` also has arms for types 2,
+4, 5, 7 and 8.
 
 ## Creators and their values
 

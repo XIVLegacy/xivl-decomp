@@ -179,8 +179,8 @@ STATIC. These joins were read between a held key and command 1.
 - `0x004D7980` forwards the 12 bytes as a
   [scene packet](../net/ferry-scene-notice-producer.md#native-result-producers-and-local-transport),
   and the dispatch calls actor virtual `+0x274`, slot 157, the camera command
-  receiver. The lookup from the camera element id to the CameraActor that
-  receives it was not traced, so this join is [open](#open).
+  receiver. The record reaches the CameraActor by the
+  [pointer path](../actor/camera-input-chain.md#pointer-path).
 
 The values of those gates during creation were not observed.
 
@@ -222,7 +222,6 @@ pass 0.0. No input handler that turns the previewed actor was found.
 
 ## Open
 
-- The lookup from the camera element id to the CameraActor.
 - Which pad controls fill words 2 and 3, and the pair a pad axis produces.
 - Whether every way out of Appearance reaches its close method, and what key 9
   holds on a second visit.

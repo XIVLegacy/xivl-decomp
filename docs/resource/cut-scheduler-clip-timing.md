@@ -307,6 +307,15 @@ word is 0 or 2. The end loop of `0x00a1e820` applies the same test
 (`0x00a1e953..0x00a1e99a`). A clip held in phase 1 is on the separate held
 list and gets neither call on these two paths.
 
+That end loop is on the scheduler end arm only. `0x00a1e820` reaches it when
+the entry test `0x00a269d0` returns zero or the next index is negative
+(`0x00a1e920..0x00a1e92c`). An ordinary change to the next block jumps from
+`0x00a1e926` to `0x00a1e9f2`, past the loop. The block change `0x00a1e710`
+clears the cursor S+0x94 and rebuilds the pending list S+0x30 through
+`0x00a1ba90`. Neither routine walks the running list S+0x3C on that path.
+INFERRED: outside mode 1, a clip that is still running at a block change keeps
+running into the next block until its own end, a KillClip or the scheduler end.
+
 In mode 1 `0x00a1e820` does not follow a block transition
 (`0x00a1e8c9..0x00a1e926`):
 

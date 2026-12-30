@@ -75,10 +75,13 @@ table A and `0x27950001` in table B. `0x000C0001` and `0x27950002` appear in
 neither table. What loads them, if anything, is unknown.
 
 The FontType byte is the second module argument and indexes the source array,
-with exactly 3 rewritten to 0 ([sqwt-font-type-property-bridge.md](sqwt-font-type-property-bridge.md#ct-03-module-argument-order-and-selector-rewrite)).
-Selection of table A needs a zero third module argument, which that page does
-not establish. Inference under that condition: FontType 0 selects `0x000C0002`,
-1 selects `0x000C0003`, 2 selects `0x000C0000`, and 4 selects `0x000C0004`.
+with exactly 3 rewritten to 0
+([sqwt-font-type-property-bridge.md](sqwt-font-type-property-bridge.md#ct-03-module-argument-order-and-selector-rewrite)).
+Table A is selected by a zero third module argument, which is the result for a
+`gamemode` outside 4 to 6. The registered default is 2 ([configuration
+inputs](bitmap-font-source-request.md#application-configuration-inputs)).
+Inference under that default: FontType 0 selects `0x000C0002`, 1 selects
+`0x000C0003`, 2 selects `0x000C0000`, and 4 selects `0x000C0004`.
 
 ## Widget corpus usage
 
@@ -87,15 +90,16 @@ Over the 1154 decoded documents:
 | Attribute | Value counts |
 |---|---|
 | FontType | `0` 30, `4` 7, `1` 2. No other value. |
-| FontSize literal | 13 (1078), 12 (698), 16 (668), 15 (502), 18 (320), 14 (279), 11 (66), 9 (26), 24 (19), 10 (17) |
+| FontSize literal | 13 (1078), 12 (698), 16 (668), 15 (502), 18 (320), 14 (279), 11 (66), 9 (26), 24 (19), 10 (17), 42 (7), 20 (5), 8 (2), 3 (2), 36 (2), 90 (1), 17 (1) |
 | FontSize reference | `@3610` (989), `@3615` (220), `@3616` (17), `@1332` (11), `@226` (2) |
 | FontEdge | True 2675, False 196 |
 | FontStyle | Italic 1919, Normal 464 |
 | FontFamily | absent from every document |
 
-The FontSize literal row is not a complete inventory. At least one literal, 42,
-appears in `DamagePlateWidget.sd.form` and is missing from it. The `@NNNN`
-references are not resolved here, and their source dictionary is unknown.
+The FontSize literal row counts the attribute form and leaves out `Setter`
+values. An `@N` reference takes row N of `xtx/_text_ui`. The values per language
+are on the
+[font backend page](font-backend-selection.md#fontsize-references).
 
 Per widget:
 
@@ -104,6 +108,14 @@ Per widget:
 - `ConfigNamePlateWidget.form` uses FontSize 12 and 13. It configures name plates and does not draw them.
 - `DamagePlateWidget.sd.form` sets FontType 4 once and FontSize 24 (2) and 42 (1). FontType 4 matches the digits-only container `0x000C0004` under the inference above.
 - Name plate labels belong to `NamePlateWidget.form`. See [chat-log-window-and-nameplate.md](../script/chat-log-window-and-nameplate.md#6-name-plates) for its font attributes. No retail size from a native draw path was found here.
+
+No rule per TextBlock chooses between the bitmap font and `OsFont`. One module
+byte decides for every font (`0x00C97179`). It is set when `system_font_face` is
+nonempty (`0x004B34EC..0x004B34FD`). See
+[the selector](font-backend-selection.md#the-selector). In the bitmap backend
+the raw scalar `R` is the low byte of FontSize, and the atlas cell scale is
+`R / FSIZ` (`0x00CAC2FD..0x00CAC31A`). See
+[FontSize to scale](font-backend-selection.md#fontsize-to-scale).
 
 ## Text encoding
 
@@ -134,7 +146,4 @@ Sqwt attributes named above. Do not publish the decoded documents.
 
 ## Open
 
-- The selection rule that routes a TextBlock to the bitmap font or to the `Component::Font::OsFont` class (RTTI in `config/ffxivgame.rtti.json`) is unresolved.
-- The mapping from a FontSize pixel value to the raw scalar `R` units and to the atlas cell scale is unresolved beyond the signed-dword arithmetic.
-- The `@NNNN` FontSize references are unresolved.
 - Final blend, sampler filtering and line height are unresolved.

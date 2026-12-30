@@ -31,8 +31,12 @@ bytes and the call graph was read in Ghidra.
   receiver draw their serials from one process-wide counter, so a clear that
   arrives before a result is drainable by that result and a clear that arrives
   after is not.
-- Three routes drain. Only one of them is the kick clip. [Part breakage drain
-  gates](../net/part-break-drain-gates.md) owns their gates.
+- Three routes drain by a result record serial. Only one of them is the kick
+  clip. [Part breakage drain gates](../net/part-break-drain-gates.md) owns their
+  gates.
+- A fourth drain applies the whole ring without a serial, when a 300 unit delay
+  runs out or when the model activates or reloads. See
+  [the delay drain](#the-delay-drain).
 
 ## The serial counter
 
@@ -44,7 +48,7 @@ starts at zero. Exactly four routines increment it, each as
 | --- | --- | --- |
 | `0x00588BA0` | `0x39` then `0x3A` | a dword state, subtype `0x3A` |
 | `0x00588C50` | `0x39` then `0x3B` | the `0x0144` receiver, packed word and mode word |
-| `0x00588D20` | `0x39` then `0x3C` | a 40-byte block, subtype `0x3C` |
+| `0x00588D20` | `0x39` then `0x3C` | the `0x0177` and `0x0179` receiver, 20 u16 status ids |
 | `0x00587210` | `0x39` only | builds a combat result record |
 
 Every publication goes through `0x004D7980(subtype, payload, size)` on the
@@ -101,14 +105,17 @@ the entry is applied and popped:
 | 2 | stores the word at `+0x0C`, calls `0x007BB740(word, 0)` on `actor+0x0B80` |
 | 3 | stores the word at `+0x10`, calls `0x007A82F0(word, flag)` on `actor+0x0B80` |
 | 4 | stores a word at `+0x12` and at `actor+0x0C20` |
-| 5 | copies a 40-byte block |
+| 5 | copies 20 u16 status ids to `+0x14` and to the [status array](status-movement-flags.md#array-writers) at `actor+0x0B54` |
+
+After the loop, a drain that applied a type 5 entry calls `0x007BA190` once
+(`0x007BF4A8`), which sets the [status pose and face](status-pose-and-face.md).
 
 The ring is first in first out, so a lower-serial entry is never skipped. An
 entry behind a higher-serial head waits. `0x007A82F0` never reads its second
 argument, so `flag` has no effect on a type 3 apply. `0x007BB740` is always
 called with a second argument of 0 from the drain.
 
-## The three drains
+## The three record drains
 
 | Caller | Serial | flag | Condition |
 | --- | --- | --- | --- |
@@ -139,16 +146,54 @@ Consequences, all static:
 
 1. Entry serial is at most the record serial exactly when the `0x0144` arrived
    before the result record was built. Then the first drain by that action
-   applies it, whichever of the three callers runs.
+   applies it, whichever of the three callers runs, unless the delay drain has
+   already done so.
 2. A `0x0144` that arrives after the result record is stamped higher than that
    record. It stays queued until a later action's record, or a record built
-   later in the same stream, reaches a drain.
+   later in the same stream, reaches a drain, or until the delay drain runs.
 3. A drain also reaches the actors in the record's target list. A source actor
    is drained by every action it runs. A target that is not the actor is
    drained only while the actor's record lists it.
 4. A result that becomes a queue entry drains when that entry is destroyed, so
    an action without a kick clip does not by itself leave a breakage entry
    queued. An entry whose load never calls back is not destroyed by that route.
+
+## The delay drain
+
+STATIC. `0x007BF4D0(comp)` applies and pops every entry of the ring, whatever the
+serials, with the applies of the table above. It passes flag 1 to a type 3 apply
+and calls `0x007BA190` once at its end (`0x007BF70F`) when a type 5 entry was
+applied. Its callers are:
+
+| Call | When |
+| --- | --- |
+| `0x007C21A8` in `0x007C2170` | the delay at component `+0x58` runs out |
+| `0x007C2160`, called at `0x00664D2F` | model activation `0x00664890` |
+| `0x00665114` | the same activation, only while bit `0x100` of `actor+0x2B70` is clear. The routine then sets the bit |
+| `0x00665E7F` in `0x00665E40` | a model reload, only while that bit is set |
+
+The actor update calls `0x007C2170` at `0x00667F16`, after its test of the
+[activation bit](ground-placement-acceptance.md#dispatch), so the delay runs only
+on an active actor. The routine subtracts the update delta from a positive delay.
+When the result is not above 0 it stores -1.0 and drains.
+
+| Writer of `+0x58` | Value |
+| --- | ---: |
+| first main state, `0x007B4417` | 150.0 (`0x00FE816C`) |
+| first type 2 word, `0x007BF2C2` | 300.0 (`0x00FA5128`) |
+| each type 3 push, `0x007B446C` | 300.0 |
+| each type 4 push, `0x007B44AC`, whose routine `0x007B4480` has no direct caller | 300.0 |
+| each type 5 push, `0x007B451C` | 300.0 |
+
+The value is in [delta units](chara-turn-chase.md#delta-unit), so 300.0 is a
+nominal 10 s. A write restarts the delay for the whole ring. Every `0x0144`
+pushes a type 3 entry and so restarts it. A queued main state (type 1) and a
+queued word (type 2) do not write it themselves.
+
+So a queued entry applies at the first of a record drain that reaches its
+serial, the end of the delay, an activation and a model reload. An entry that
+arrives before the model is active is applied by activation, with no result
+record.
 
 ## Kick clip placement in monster banks
 
@@ -208,6 +253,7 @@ breakage change.
    Capstone in 32-bit mode over the mapped image.
 2. `ghidra x-ref to 0x01338D2C` lists the four increment routines. `ghidra
    x-ref to 0x007BF2E0` lists the callers `0x0065A860` and `0x007BFBD0`.
+   `ghidra x-ref to 0x007BF4D0` lists the calls of the delay drain.
    `ghidra x-ref to 0x0065A860` lists `0x0065A960` and `0x0065A9E0`.
 3. Read the jump table at `0x00663AE8` and the byte table at `0x00663C08` to
    map subtype `0x39` to `0x00663860` and `0x3B` to `0x006638A4`.

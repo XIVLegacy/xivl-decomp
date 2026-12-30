@@ -296,9 +296,10 @@ post-clear hook).
 
 ### Final architectural conclusion
 
-**Every identified writer to `npc[+0x128]` in the Lua-actor RVA
-range (0x2dxxxx..0x37xxxx) writes NO_ACTOR - NONE writes a real
-actor id.** Specifically:
+The identified NpcBase and clearing routines below write `NO_ACTOR` or zero to
+`+0x128`. MyPlayer slot 30 `0x006F3420` is a separate writer that stores other
+values at `+0x128` of the player object, as
+[login event gate](login-event-gate.md) records.
 
 | Function | What it writes | When |
 |---|---|---|
@@ -308,9 +309,9 @@ actor id.** Specifically:
 | `FUN_00706700` (250 B) | `NO_ACTOR` conditionally | State-machine clearer: state >= 0x15 |
 
 **Implication**: `npc[+0x128]` (the "previous kick target" field) is not
-shown being primed by a packet receiver. The identified static C++ writers
-write only `NO_ACTOR` or the constructor's zero value. The remaining
-candidate mechanisms are:
+shown being primed by a packet receiver. The routines in the table
+write only `NO_ACTOR` or the constructor's zero value. For an NPC object the
+remaining candidate mechanisms are:
 
 1. **Lua engine binding** - Lua scripts call an engine-side
    binding that writes the field. The shipped Lua scripts (the

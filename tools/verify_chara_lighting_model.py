@@ -72,7 +72,7 @@ EXPECTED = {
         "luminanceLengthKind": "euclidean",
     },
     "lightDrivers": {
-        "ambientFinalize": "(block16 + running / N) * 0.5 when N > 0, else block16",
+        "ambientFinalize": "(block16 + running / N) * 0.5 when a component LightSet holds a type 4 light, else block16",
         "directionalScale": 1.0,
         "pointScale": 1.0,
         "modulateColor": "node colour rgb (w forced 1.0) * mesh colour rgba",

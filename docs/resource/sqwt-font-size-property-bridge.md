@@ -4,8 +4,8 @@ One conditional Sqwt Control callback path supplies the unsigned low byte of
 its FontSize-property dword to the BitmapFont raw scalar. The observation
 depends on an admitted property copy, new-object cache misses, successful
 allocation, the constructor-selected interface tables, and the bitmap branch.
-Global configuration, units, legal values, defaults, and other Control paths
-remain unresolved.
+Global configuration, units, legal values, and other Control paths remain
+unresolved.
 
 ## Input and method
 
@@ -50,7 +50,8 @@ name is `.?AVControl@Controls@Sqwt@@`. At `0x00938D79` through
 `FUN_00937A70` to `FUN_009BD240` with receiver `C+0x2E0`.
 `FUN_009BD240` loads its fifth explicit argument at `0x009BD240` and
 stores its dword at receiver offset zero at `0x009BD260`. This establishes
-the named descriptor's construction association with `C+0x2E0`.
+the named descriptor's construction association with `C+0x2E0`. The value
+argument is `0x18`, pushed at `0x00938D77`, so the constructor default is 24.
 
 The callback first calls Control virtual offset `0x18` at `0x00937AA1`.
 It then reads the event's descriptor through event argument offset `0x70`
@@ -198,9 +199,9 @@ bytes. No bridge from global configuration to `R` is established here. Other
 Control paths are outside this finding. No numeric contract for those paths
 is supplied.
 
-The selector from `C+0x2D8` is not identified as FontStyle. Spelling alone
-does not join a separate configuration setting, property, or RTTI type to this
-argument. Legal ranges, screen units, defaults, external markup and
-configuration loaders, all styles and callers, exhaustive writer coverage,
-floating-point state, malformed input, Unicode processing, and live raster
-output remain unresolved.
+The selector from `C+0x2D8` is not identified as FontStyle. Spelling alone does
+not join a separate configuration setting, property, or RTTI type to this
+argument. Legal ranges, screen units, external markup and configuration
+loaders, all styles and callers, exhaustive writer coverage, floating-point
+state, malformed input, Unicode processing, and live raster output remain
+unresolved.

@@ -28,7 +28,8 @@ UNPROVED means no evidence addresses it.
 | Return to the authored facing | The turn back native, then the [idle facing correction](chara-turn-chase.md#idle-facing-correction) | No | STATIC, INFERRED for the outcome |
 | Sit on the ground or a seat | Main state 13 or 11 ([sit](#sit)) | Yes, s2c `0x0134` | STATIC for the state routes, INFERRED for the packet |
 | Stand from sitting | Main state 0. Local movement while seated requests it | Yes, s2c `0x0134` | INFERRED |
-| Inn bed pose | The bed script ([sleep and rest](#sleep-and-rest)) | None identified, the inn script calls none | STATIC for the script calls |
+| Inn bed pose at a logout | The bed script ([sleep and rest](#sleep-and-rest)) | None identified, the inn script calls none | STATIC for the script calls |
+| Lying pose at an inn login | A dream code of `0x15` or above ([inn login pose](inn-login-pose.md)) | Yes, s2c `0x01A7` before the bind | STATIC for the selector |
 | Weapon draw and sheathe | A posture change between main states 0 and 2 ([weapon](#weapon-draw-and-sheathe)) | Yes, s2c `0x0134` | STATIC for the client chain, INFERRED for the packet |
 | Actor fade and hide | Spawn, camera distance, occlusion, script and state inputs ([visibility](actor-visibility.md)) | Only for the inputs listed there | STATIC |
 
@@ -167,13 +168,18 @@ state 0, then sits through the same probe.
 `ObjectBed.askLogout` moves the player with `_setPosDirInn`, fades in and runs
 scheduler 83783680 (`0x04FE7000`)
 ([inn bed hook](https://github.com/XIVLegacy/xivl-client-scripts/blob/7faa100/docs/inn-bed-client-hook.md)).
-The visual meaning of that scheduler is not identified. The same position
-native also
+OBSERVED: its c001 bank 4071 (`inn_in01`) plays `cbem_bed_in_1` and then loops
+`cbem_bed_in_2` ([bank identity](chara-scheduler-release.md#installed-gesture-schedulers)).
+The same position native also
 [hides the sheathed weapon](../net/s2c-00e4-0135-0176.md#s2c-0x00e4).
 
 No main state for a lying or sleeping pose was identified: the
 [idle kind table](idle-bank-selection.md#writers) has none that loads one. The
-pose of the Sleep status was not traced.
+[lying pose at a login](inn-login-pose.md) is a scheduler motion.
+
+STATIC. The Sleep status uses neither. It replaces the standing idle with
+`cbnm_wekid_2lp` or `cbbm_wekid_2lp` and requests the face `cfxf_die`
+([status pose and face](status-pose-and-face.md)).
 
 ## Weapon draw and sheathe
 

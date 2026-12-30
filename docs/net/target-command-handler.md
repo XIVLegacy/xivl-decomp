@@ -608,8 +608,11 @@ keyboard Type B reset), the mode starts at 2 and `Next` and `Prev` move it to
 Enemy (4) or, in a party, Party (3). At work 13 = 2 neither path changes the
 mode.
 
-UNKNOWN: `Up` and `Down` also carry `ApplicationCommands.MoveFocus` and
-`PushSlot*` rows. Which row wins for one key event was not traced.
+STATIC. `Up` and `Down` also carry `ApplicationCommands.MoveFocus` and
+`PushSlot*` rows. The `PushSlot*` rows come first, so `MoveFocus` is reached only
+when those are not handled, see
+[bindings that act before the search](../input/sqwt-pointer-route.md#bindings-that-act-before-the-search).
+UNKNOWN: how the rows of this page order against both.
 
 ## Open
 
@@ -621,8 +624,8 @@ UNKNOWN: `Up` and `Down` also carry `ApplicationCommands.MoveFocus` and
   [target cycle and click pick](target-cycle-and-pick.md#open).
 - Which traced route delivers rows 51 to 54 to the handler, whether the key
   matcher reads `IsUp`, and which shipped install selects the alternate master.
-- Which row wins when `Up` or `Down` also carries `MoveFocus` and `PushSlot`
-  rows.
+- How the target rows on `Up` and `Down` order against the `PushSlot` and
+  `MoveFocus` rows of the same keys.
 
 ## Reproduction
 

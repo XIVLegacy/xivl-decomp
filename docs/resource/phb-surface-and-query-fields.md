@@ -119,7 +119,7 @@ a filter rejects a triangle when any masked bit is set.
 |---|---:|---|---|
 | Camera line | 1 | Bit 0 set | `0x00610E3F` |
 | Camera radius | 1 | Bit 0 set | `0x006137A6` |
-| Line query in `0x008426A0`, purpose unknown | 1 | Bit 0 set | `0x00842940` |
+| [Shade test](../actor/character-shade-test.md) line in `0x008426A0` | 1 | Bit 0 set | `0x00842940` |
 | Character proxy settle | 2 | Bit 1 set | `0x007D7A96`, `0x007D7DD2` |
 | Character proxy contact gather | 2 | Bit 1 set | `0x007D715A` |
 | Actor placement line | 2 | Bit 1 set | `0x006611F9` |
@@ -252,8 +252,9 @@ that follows the rules above gave these results:
 The exemplar agrees with the reader rules. Its only surface words are 0 and 2,
 so the install read above is what separates AND/OR from minimum/maximum. The
 value at the
-unread `G+0x74` table is `0x1150`, which equals the block size. Its meaning as
-a size is an inference.
+unread `G+0x74` table is `0x1150`, which equals the block size. The
+[installed tails](footstep-detector-and-ground-material.md) show the same
+equality in 4201 files. Its meaning as a size is an inference.
 
 ## Limits
 

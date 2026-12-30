@@ -271,8 +271,10 @@ into the collection (`0x0094BFA9`, `0x0094C0E9`).
    (`0x0096E580`). If the name is empty, the key is a per-thread counter in the
    format `%8d`. That key is not written to the element. The counter grows by
    one for every node read, named or not (`0x009471A0`).
-2. If the node has attributes, call slot `+0x1C`, then every attribute in map
-   order through slot `+0x0C`, then the gate slot `+0x18`. The base gate always
+2. If the node has attributes, call slot `+0x1C`, then every attribute through
+   slot `+0x0C`, then the gate slot `+0x18`. The attributes come in document
+   order of first appearance (`0x009471CC..0x0094721D`, see the
+   [store rule](component-xml-parser.md#attributes)). The base gate always
    passes. A false attribute result or a false gate ends the read. With no
    attributes, slots `+0x1C` and `+0x18` are not called.
 3. Visit the child node list from first to last. A false result ends the read.
@@ -576,8 +578,6 @@ rule above those three elements are ignored.
 - The begin, attribute and end functions of the factors that are not controls
   were named but not traced, apart from the window factors and the skip tests.
 - Where the application's own binary factors would be built was not found.
-- The order in which the XML parser `0x00DC2C60` stores attributes was not
-  traced. "Map order" may differ from document order.
 - The markup objects that supply a nonnull sink at M+`0x18` were not listed.
 - The effect of text set through `LogicalChildren` was not traced.
 - No running client was used. The silent skip of unknown elements was not

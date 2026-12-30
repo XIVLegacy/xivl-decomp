@@ -245,7 +245,7 @@ That arm calls `0x007B43E0` on component `C+0x1110` at `0x0066388B`.
 When component byte `+0x5C` is zero, `0x007B4411..0x007B4434`
 sets it to 1, stores the state dword at component `+8`, copies its
 low byte to `C+0xB3A`, equivalently `S+0x5AA`, and assigns a delay
-at component `+0x58`. The other arm at `0x007B43E9..0x007B4406`
+of 150.0 delta units at component `+0x58`. The other arm at `0x007B43E9..0x007B4406`
 queues kind 1 through `0x007C7C20`. That queued arm retains the value
 until a later drain. The kind-1 consumer at `0x007BF551..0x007BF565`
 then stores the dword and desired byte.
@@ -253,8 +253,10 @@ then stores the dword and desired byte.
 The normal actor call at `0x00667F16` updates this component through
 `0x007C2170`. With a positive finite prior delay, the checked
 `0x007C2170..0x007C21A8` path subtracts dt and drains when the
-result is nonpositive. Other drain invocations and complete queue
-behavior require separate qualification. The component constructor
+result is nonpositive. The
+[delay drain](part-break-state-drain.md#the-delay-drain) owns the
+writers of the delay, which other publications set to 300.0, and the
+other drain calls. The component constructor
 clears `+0x5C/+0x5D` at `0x007B2086..0x007B208D`.
 [Component owner and distinct direct record 0x3D](../resource/cut-status-and-parameter-clips.md).
 
@@ -345,6 +347,7 @@ at `0x007BC3A5` calls owner helpers `0x0065C470` and
 calls `0x0065B140` and sets `S+0x5B4` bit `0x400`.
 It advances to subphase 5 at `0x007BC485`. For the checked
 selected-0/13 profile, subphase 5 waits for that bit to clear,
+posts a controller id through `0x0065AA70` (`0x007BC237`),
 then calls installation `0x007AC5A0(1)` at
 `0x007BC23D..0x007BC241` and advances to subphase 6.
 Subphase 6 requires bit `0x2000`, calls `0x007BA850` at
@@ -778,8 +781,10 @@ advances to phase 16 (`0x007C1B59..0x007C1BA8`). Phase 16 waits for
 finite `S+0x5A0 <= 0` and mask `0x400` clear. It calls
 `0x007B1420`, which releases and clears any remaining death
 scheduler handles and sets death phase 0 at `0x007B146C`.
-It then requests field installation and reaches `0x007BA850`
-to commit 0 and post `0x53`, then `0x54` (`0x007C1BC4..0x007C1CC0`).
+It then requests field installation, posts a controller id through
+`0x0065AA70` (`0x007C1CB4`, `0xD0` for selected 0 at `0x007C1C52`,
+see [first main state](../resource/bgobj-embedded-schedulers.md#start-from-the-first-main-state))
+and reaches `0x007BA850` to commit 0 and post `0x53`, then `0x54` (`0x007C1BC4..0x007C1CC0`).
 The selected network receive for a non-KO state can update the element
 earlier. The [revival magic bank](animation-bank-routing.md#arrival-type-and-revival-motions)
 is a separate asset path. These posture calls do not establish when that

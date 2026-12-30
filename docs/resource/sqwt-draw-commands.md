@@ -500,6 +500,15 @@ STATIC. WindowActor has four frame methods.
 | 138 | `0x007F99B0` | update the desktop tree at `+0x1A4`, no draw |
 | 139 | `0x007F99D0` | draw the desktop tree, then the drag object |
 
+STATIC. Slots 135 and 136 run in the actor walk of the priority 36 draw task,
+through `0x007CDEC0`. The conditional
+[second draw walk](world-draw-lists-and-scene-commands.md#the-second-world-draw-walk)
+at priority 32 also reaches them. Slots 138 and 139 run in the walk of the
+priority 73 task, through `0x007CDF10` (`0x004E8AB0 -> 0x0060C220 ->
+0x007C9050 -> 0x007D3110`). Windows attached to actors are therefore drawn
+before the desktop tree, with the
+[plane fade](plane-fade-scene-record.md#draw-position) between them.
+
 The drag object at `+0x1A8` is set by operation `0x23` (`0x007FA5C2`). Slot 139
 draws its context once more after the whole tree, with no parent, at the given
 position, with alpha 0.5 and the viewport as clip

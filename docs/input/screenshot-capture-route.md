@@ -82,7 +82,8 @@ No chunk and no markup file opens a widget by the name `ScreenShotWidget`.
 STATIC. The key names `PrintScreen` and `Snapshot` are two entries of the
 general key name table at `0x0106CEE4`. They are not specific to this feature.
 
-The window procedure keyboard function `0x00D317E0` maps a virtual key below
+The keyboard function `0x00D317E0`, called by the window callback `0x00D31AC0`
+(`0x00D31AE2`), maps a virtual key below
 `0xB0` through the byte table at `0x0130E1C8` (`0x00D315D0`). The table maps
 `0x2C` to `0x2C` and `0x91` (Scroll Lock) to `0x81`. On `WM_KEYUP` and
 `WM_SYSKEYUP` (`0x00D31947`) an engine key code `0x2C` first ORs bit 2 into
@@ -321,11 +322,13 @@ no HUD. This assumes the first `WindowActor` is the screen UI and that its bit
 `+0x1A4` through `0x007F9890` without testing the byte, but `0x008CD700` is the
 [update pass](../resource/sqwt-draw-commands.md#update-pass) and does not draw.
 
-UNKNOWN. Whether nameplates or other plates in the world stay in the picture.
-Slot 136 skips each one whose own bit `0x10` is clear. The stock NamePlate
-request linked above carries the mask `0x51` (`0x006A28F6`), which has that bit
-set. INFERRED: a nameplate that received it is still drawn. The bit that each
-plate holds in play was not observed.
+STATIC. Slot 136 skips each attached window whose own bit `0x10` is clear. The
+stock NamePlate request linked above carries the mask `0x51` (`0x006A28F6`),
+which has that bit, so name plates pass this
+[draw gate](../actor/nameplate-range-and-overlap.md#draw-gates-of-the-plate).
+INFERRED: they stay in the picture.
+
+UNKNOWN. Whether other plates in the world stay in the picture.
 
 UNKNOWN. The effect of the writes to `+0x1F8` and `+0x1FC` of
 `[[actor+0x118]+0x6C]`, which the actor state machine makes beside the flag

@@ -342,8 +342,9 @@ ACBs below `data` were read. An MCB `RIDTBL` holds one `mtb` entry. An ACB
 empty `RIDTBL` and an `Effect` name of type `vins`.
 
 The RES directories of the six `client` trees were also walked, with the `pc`
-tree limited to `c001`. That covers 24,054 MCBs and 4,300 ACBs. Names are
-compared by the last path component.
+tree limited to `c001`. That covers 24,054 MCBs and 4,300 ACBs. Of the MCBs,
+6,960 sit in a RES directory nested inside another entry. Names are compared by
+the last path component.
 
 - Actor record 0 of each MCB has index 0. The layer count plus 1 equals the
   actor record count.
@@ -367,9 +368,10 @@ provider searches was not traced here.
 
 - `@DPT`, `Light` and the `@FCURVE`, `Element` and `CTrkPro` contents were not
   decoded. Neither were the other bytes of the actor records.
-- The payloads of `IKTargetLimitClip`, `PhysicsEnableDrawClip`,
-  `RapturePhysicsIgnoreLookAtClip`, `RaptureNqActionStartClip`,
+- The payloads of `IKTargetLimitClip`, `RapturePhysicsIgnoreLookAtClip`, `RaptureNqActionStartClip`,
   `RaptureNqActionEndClip` and `RaptureSoundPauseClip` were not decoded.
+- `PhysicsEnableDrawClip` has its own
+  [payload section](cut-plugins-physics-sound-clips.md#physicsenabledrawclip-payloads).
 - The code that calls the controller's release virtuals after a motion ends
   was not traced here.
 - The end of an AccScheduler by its ActionClip was not reread.

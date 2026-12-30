@@ -1196,10 +1196,16 @@ the table gives no gate. STATIC.
 
 When a gate is created the form handler is also registered on the root element
 (`0x00538AB1`), then `0x00538AB8` calls the gate slot 1 and passes the gate to
-`0x00694FD0` when that returns 1. So the gate is a per widget pad UI controller
-for seven named widgets, and for every other form the handler skips it. The gate
-role is INFERRED from the pad commands in the one-shot block and the class
-names. The slot 42 and 43 bodies of the seven classes are not followed.
+`0x00694FD0` when that returns 1. All seven classes inherit slot 1
+(`0x00695320`), which returns 0, so that call never runs for them. They also
+inherit slot 42 (`0x00695C20`) and slot 43 (`0x00695340`). Slot 42 routes
+command ids 1 to 27 through the table at `0x00695EC8`. Those ids include focus,
+drop, number box, `UILuaCommands` and `UIOperatorCommands` entries, so the gate
+is not limited to pad commands. `PlayerParameterWidget` (`0x0079A14E`) and
+`TargetParameterWidget` (`0x008D8C1F`) clear the active byte, so their gates
+never take an event. For a form outside the table the handler skips the gate.
+STATIC. [Form operators](../script/form-operators.md#event-routing) gives the
+routing and the work of the classes.
 
 ### Popup help positioning
 
@@ -2017,9 +2023,10 @@ Implement as written, all STATIC:
 
 Implement as an approximation and label it:
 
-- The form gate is absent for all forms except the seven named widgets, and
-  those widgets need their own pad UI controller to reach retail behavior.
-  Without it the handler skips straight to the lookup.
+- The form gate is absent for all forms except the seven named widgets, and is
+  inactive for `PlayerParameterWidget` and `TargetParameterWidget`. The other
+  five need their own [form operator](../script/form-operators.md) to reach
+  retail behavior. Without it the handler skips straight to the lookup.
 - The entry flag as never set.
 - The debounce stamp source. A client may define the stamp as the sequence
   number of the service pass of the last delivered mouse, key or pad report,
@@ -2048,8 +2055,7 @@ Do not assume:
   `ToggleButton` (`0x0095D530`) reaches `0x0092D1F0` through `0x0097EDB0`.
   The concrete Button also forwards through `0x0097EDB0`. The
   other overrides were not followed.
-- The widget classes behind the seven gate objects and their slot 42 and 43
-  bodies, and the event that runs the form function `0x005387F0`.
+- The event that runs the form function `0x005387F0`.
 - The runtime context, MyPlayer, key-0 descriptor and first area entry at the
   selected callback. The meanings of MyPlayer fields `+0x128`, `+0x161` and
   `+0x162`, individual main-key removal and the

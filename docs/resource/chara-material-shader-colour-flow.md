@@ -134,8 +134,8 @@ by record flag bit and slot byte, not by name (V, same page).
 * Findings specific to this page: `latitudeParam` takes the form
   `(1.0, 0.0, ...)` when `0x00C47F80` returns true and the scale `x` is above 1.
   `ambientLightColor` is built from list lights whose type word (`+0xDC`) is 4
-  (ambient), colour times intensity (I: averaged and scaled by the float `0.5`
-  at `0x00F62F60`).
+  (ambient), colour times intensity. INFERRED: no installed model reaches the
+  averaging and 0.5 scale of that routine.
 * `VertexLightShaderDriver` vftable `0x010D3BB0`, slots `0x00C20EA0`,
   `0x00C22A90`. Shadow constants come from `ShadowMapShaderDriver`
   (init `0x00C675E0`, see [model-pixel-shadow.md](../model-pixel-shadow.md)).
@@ -159,7 +159,7 @@ whole output. This is an inference from the program text, not an observed draw.
 * Where the context fields `C+0xBE4..0xC00` get their runtime values for a
   character draw. The sources of `C+0x1B4..0x1BC` are in
   [ScreenEnv Glare clip and the pixel tail tone constants](screen-env-glare-latitude.md),
-  which leaves the writer of `C+0x1C0` unknown. The 0.75 in z is divided out by
+  which finds only the constructor store of 1.0 to `C+0x1C0`. The 0.75 in z is divided out by
   the Glare composite, see the
   [post-effect composite section](screen-env-glare-latitude.md#post-effect-composite).
 

@@ -35,10 +35,13 @@ order.
 
 `0x00525630` queues the item ID for slot 0, then slot 1, and further slots
 according to the item ID range. The load callback `0x005012D0` fills one record
-of `0x10C` bytes per item. Its jump table at `0x00501898` selects the slot's
-branch.
+of `0x10C` bytes per item. Its jump table at `0x00501898` is indexed by the row
+stage at manager `+0x53C` (`0x0050130E`, `0x0050132A`), not by the sheet slot of
+the delivered row. Stages 0 to 3 agree with slots 0 to 3, but an `armor` row is
+read in stage 3 and an `accessory` row in stage 4. See the
+[row callback](../script/native-dialog-and-bonus-widgets.md#row-callback).
 
-The slot 1 branch at `0x0050136A` reads columns through `0x004F73C0`, which
+The stage 1 branch at `0x0050136A` reads columns through `0x004F73C0`, which
 returns an integer for a column index. It stores the following two values,
 among others.
 

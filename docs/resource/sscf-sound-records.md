@@ -9,6 +9,7 @@ base `0x00400000`. All addresses are VAs.
 The method is static disassembly with Capstone, little-endian reads of PE
 data, and RTTI vtable reads for class names. File figures come from a header
 census of all 77694 SSCF files below `data/` of a retail 1.23b installation.
+The decoded length of song 5 comes from an offline ffmpeg decode.
 No result here comes from a running client.
 
 `STATIC` marks an instruction or table reading. `OBSERVED` marks a file
@@ -48,6 +49,8 @@ value. Each table is an array of u32 file offsets.
   and entry flag bit 7 to be clear. The index is the high half of the entry
   flags. It has no range check.
 - `0x00B78343..0x00B78350` copies a table C record as `0x80` bytes.
+- OBSERVED: in all 77694 installed files the tables stand four times the count
+  apart, rounded up to 16 bytes.
 
 STATIC. `0x00B78010` resolves a stream index with bit `0x8000` set in another
 bank when one is available. The driver virtual `+0x8C` returns the first open
@@ -64,8 +67,10 @@ them, so a table C record is a layout sound record of type 3. The manager
 copies the same `0x80` bytes for that type and builds a PointSound.
 
 STATIC. The create routine `0x00E39460` fetches the record and reads its byte
-`+0x0D` (`0x00E395DC..0x00E39618`). The byte is 0 in every installed file. The
-readers of the other record fields were not traced.
+`+0x0D` (`0x00E395DC..0x00E39618`). The byte is 0 in every installed file. On a
+3D bus `0x00B31470` copies the record, changes some fields and creates a layout
+sound from the copy, see
+[module plays on a 3D bus](sound-playback-rules.md#module-plays-on-a-3d-bus).
 
 ### Bank number at `+0x36`
 
@@ -119,17 +124,49 @@ STATIC. Three flag bits add blocks after the first `0x10` bytes, in this order.
 | 10 | u8 at block `+0x00` | u8 bus at `+0x01`, u32 time at `+0x04`, float gain at `+0x08` |
 | 11 | u8 at block `+0x01` | u8 step count at `+0x02`, one float per step from `+0x14`, stride `0x10` |
 
-- The bit 10 block moves a gain of the named bus to the float over the block
-  time when the sound starts (`0x00B7077B..0x00B707BA`). The sound destructor
-  releases it with the same time (`0x00B701E1..0x00B70210`). The bus counts the
-  holders. The first holder sets the gain (`0x00B620E0`), and the last release
-  returns it to 1.0 (`0x00B62190`).
+- The bit 10 block lowers or raises a numbered bus while the sound object
+  exists. See [Bus gain block](#bus-gain-block).
 - The bit 11 block supplies values and fade times to the step selector
   `0x00B6F2D0`.
 
 OBSERVED. Bit 8 is set in no installed file, bit 10 in 8 files and bit 11 in
 3 files. The bit 10 block is `0x10` bytes and the bit 11 block is `0x50` bytes
 with two steps.
+
+### Bus gain block
+
+STATIC. The bit 10 block works on the second gain of the bus it names, the
+interpolator at bus `+0x30`.
+
+- The sound takes hold when it starts (`0x00B7077B..0x00B707BA`) and lets go in
+  its destructor (`0x00B701E1..0x00B70210`). The hold therefore includes any
+  fade out.
+- The bus counts holders at `+0x54`. The first holder ramps the gain to the
+  block float over the block time (`0x00B620EC..0x00B6210E`). Later holders only
+  raise the count, and their gain and time are ignored.
+- The last release ramps the gain to 1.0 over the time of the sound that
+  releases last (`0x00B6219C..0x00B621DD`). A time of 0 sets the value at once.
+- On a numbered bus the product of the first gain `+0x0C` and the second gain
+  multiplies the volume of every sound on the bus
+  (`0x00B6254B..0x00B625D9`). A sound that joins later gets the current product
+  (`0x00B62431..0x00B6245D`).
+- Bus byte 0 resolves to the master bus (`0x00B57270..0x00B57281`), a
+  `MasterBusXA2` with table `0x010AF048`. Its update `0x00B68C60` and gain setter
+  `0x00B68B40` use only the first gain, and its add-sound slot `0x00B846D0` is an
+  empty return.
+
+INFERRED. A block with bus byte 0 has no audible effect, because the ramp it
+stores never runs. Times are milliseconds, see
+[Interpolator](sound-playback-rules.md#interpolator).
+
+OBSERVED. All eight sounds with the block play on bus 4.
+
+| File below `data/` | Bus byte | Gain | Time |
+|---|---:|---:|---:|
+| `03/5B/00/41.DAT` | 1 | 0.3 | 200 |
+| `03/5B/00/46.DAT`, `47.DAT`, `48.DAT` | 1 | 0.2 | 350 |
+| `07/FE/00/4F.DAT`, `5D.DAT`, `65.DAT` (songs 79, 93, 101) | 1 | 0.2 | 500 |
+| `07/FE/00/6B.DAT` (song 107) | 0 | 0.2 | 500 |
 
 ### Track references
 
@@ -261,31 +298,86 @@ the tag, and the byte string `MARK` does not occur in the executable.
 - `0x00B89DB0` adds the decoded length of each submitted buffer to a running
   position. It divides bytes by the channel count and by two, so the unit is
   one 16-bit sample frame. It returns true when the position reaches the next
-  mark. On a loop it restores `+0x08` and seeks the first mark at or after it.
+  mark. The position includes the buffer about to be queued. On a loop it
+  restores `+0x08` and seeks the first mark at or after it.
 - The caller then sets the XAudio2 buffer context to 1
   (`0x00B8A91E..0x00B8A927`). The buffer start callback `0x00B8A3B0` tests that
-  value and calls the track function `0x00B6C320`.
-- `0x00B6C320` compares a requested and a current two-bit state at track
-  `+0x1F4`. When they differ, it makes the requested state current and builds a
-  channel matrix for it. It has a separate matrix for a six-channel voice.
+  value and calls the track function `0x00B6C320`. The change falls at the start
+  of the buffer that reaches the mark, so it is up to one buffer early.
+- `0x00B6C320` compares a requested and a current state and submits a channel
+  matrix, see [Kind 11 mix states](#kind-11-mix-states). Track opcode `0x2D` calls
+  it in the same way (`0x00B6CA0D`).
 - Kind 11 makes the request. Its byte `+0x331` lets sound virtual `+0x74`
   (`0x00B750C0`) and the update pass a value to `0x00B74830`. The values 0.0,
   1.0 and 2.0 request states 0, 1 and 2 through `0x00B6A6E0`. This holds for a
-  voice of more than four channels or with entry flag bit 12 set. Otherwise the
-  value is applied as a mix matrix at once.
+  voice of more than four channels or with entry flag bit 12 set. Any other
+  value then changes nothing. Without either condition the weights 1 - value for
+  channels 0 and 1 and value for channels 2 and 3 go out at once as a
+  four-channel matrix (`0x00B74846..0x00B74929`).
+- `DynamixStreamSound` (`0x00B763A0`, `0x00B761D0`) and `StreamSoundEx`
+  (`0x00B768E0`, `0x00B76550`) have their own senders with the same rule for 0.0,
+  1.0 and 2.0.
 - The chunk is stored for the voice only on codec 6 paths (`0x00B8A7AB`,
   `0x00B8BC80`, `0x00B8BE35`). Two of those paths copy `0x54` bytes, which is
   room for 16 positions.
 
-INFERRED. The marks are switch points. A requested change between two channel
-groups waits for the next mark.
+INFERRED. The marks are switch points. A requested change between channel groups
+waits for the next mark. The codec 6 transfer object is built with 2048 bytes
+per channel (`0x00B8A758..0x00B8A777`), so a change is at most 1024 frames
+early.
 
 OBSERVED. The chunk occurs on 286 streams in 142 files. 284 of them use codec
 12, for which no reader was found. The two codec 6 streams are in
 `data/07/FE/00/03.DAT` with 2 marks and `data/07/FE/00/05.DAT` with 52 marks.
-The second file is a six-channel stream and the only installed sound of kind
-11. Its first marks are 88200 frames apart, which is two seconds at its sample
-rate. Positions rise within every chunk.
+The second file is song 5, a six-channel stream and the only installed sound of
+kind 11. Its marks run from 88200 to 4586400, each 88200 frames apart, which is
+two seconds at its sample rate of 44100 Hz. The last mark equals the decoded
+length, and the loop position `+0x08` is 352800, the fourth mark. Positions rise
+within every chunk.
+
+### Kind 11 mix states
+
+STATIC. Track dword `+0x1F4` holds the requested state in bits 0 and 1, the
+current state in bits 2 and 3, and a transition flag in bit 4. Track setup clears
+all five bits (`0x00B69FDB`, `0x00B6ACC6`).
+
+For a six-channel voice the matrix has one weight per stereo pair. Channels 0, 2
+and 4 feed output 0, and channels 1, 3 and 5 feed output 1. Every other cell is 0
+(`0x00B6C426..0x00B6C54F`).
+
+| Event | Pair 0/1 | Pair 2/3 | Pair 4/5 |
+|---|---:|---:|---:|
+| start of the sound | 1 | 0 | 0 |
+| first mark after a request for state 0 | 1 | 0 | 1 |
+| next mark | 1 | 0 | 0 |
+| first mark after a request for state 1 | 0 | 1 | 1 |
+| next mark | 0 | 1 | 0 |
+| first mark after a request for state 2 | 0 | 1 | 0 |
+| next mark | 0 | 0 | 0 |
+
+- The start routine requests state 0 and applies the matrix without the
+  transition flag (`0x00B74341..0x00B74363`).
+- A changed state sets the flag at its first mark
+  (`0x00B6C3AC..0x00B6C415`). The next mark clears it when no newer request
+  differs (`0x00B6C345..0x00B6C3AA`). With no change and the flag clear, a mark
+  does nothing.
+- The weights change in one step. There is no fade.
+- After state 2 the second mark also calls `0x00B6E1E0` with code `0x0C`, which
+  sets track flag bit 3 at `+0x22C`. For a playing voice whose loop end is above
+  its loop start, voice virtual `+0x40` goes on to the source voice stop and
+  buffer flush (`0x00B6E252..0x00B6E27E`, `0x00B883F0..0x00B8845B`).
+- For any other channel count the routine submits a four-channel matrix with
+  pairs 0/1 and 2/3 only, so there is no transition pair
+  (`0x00B6C55B..0x00B6C5F5`). The setter `0x00B887E0` drops a matrix whose channel
+  count is not that of the voice (`0x00B88828`), so only a four-channel voice
+  takes it.
+
+INFERRED. Pair 4/5 is a transition layer that sounds for one mark interval after
+a switch. A switch taken at the last mark of song 5 loses it after about one
+buffer, because the loop restarts on a mark. State 2 is an ending.
+
+STATIC. [SetMusic modes 5 and 6](music-modes-and-weather-ambience.md#mix-states)
+request states 0 and 1. No sender of state 2 was found.
 
 ## File check
 
@@ -319,8 +411,11 @@ Both revisions agree with the reader rules above. No installed entry has kind 3,
 
 - The meanings of entry flag bits 0 to 6 and 9 are not established.
   Only bits 0, 3, 10 and 11 occur in the files.
-- The readers of table C fields other than `+0x0D` are not traced.
+- Readers of table C fields outside the create routine and the 3D layout call are
+  not traced.
 - The use of streamless containers is not established.
-- The game code that passes a state value to sound virtual `+0x74` is not
-  traced.
+- The search for a sender of mix state 2 covers rel32 calls and stored pointers.
+  A call target computed at run time would escape it.
+- What the two mixes and the transition pair of song 5 contain musically is not
+  established.
 - Classes for stream file banks are outside this page.

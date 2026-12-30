@@ -115,6 +115,10 @@ normal in texcoord3. The program normalizes the normal, then:
 * Alpha is `pow(saturate(h * exAlphaParam.x + exAlphaParam.y), exAlphaParam.z)`
   times texcoord0.w.
 
+INFERRED: the glow terms go out while a cut applies the
+[cut weather light override](cut-weather-light-override.md), unless a cut light
+feeds them. The gradient stays.
+
 The pixel program depends on the vertex normal and the lights only. It has no
 camera or world position input. verticalEx1 has no Alpha constant in the pixel
 program. The sun, star, const, moon and fog pixel programs apply the same

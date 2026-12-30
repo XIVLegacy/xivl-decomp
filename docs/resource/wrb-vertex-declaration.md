@@ -328,7 +328,9 @@ The child-selection instruction union contains `294` instructions and
 agreed with the original executable through PE mapping. No adjacent
 function body was retrieved. The copy target `0x009d17f3` remains uninspected.
 
-No sampled skeletal mesh establishes a weight format, index format, joint
-correspondence or palette mapping. Pose, MTB, buffer-producer and shader
+No mesh sampled here establishes a weight format, index format, joint
+correspondence or palette mapping. The
+[vertex to ENVD joint join](wrb-model-chunk-readers.md#join-from-vertex-to-envd-joint)
+does so for character models. Pose, MTB, buffer-producer and shader
 behavior, native execution, live rendering and retail sessions are outside
 this finding.

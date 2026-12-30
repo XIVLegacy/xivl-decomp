@@ -203,12 +203,27 @@ handler `0x28` appends nothing for any return other than 1 (`0x00CA0F4E`) and
 returns zero from the no-append exit (`0x00CA0FA1..0x00CA0FF1`). The formatter
 treats a zero from any handler as failure. It frees its output buffer and
 returns false (`0x00CB2940..0x00CB2942`, `0x00CB2AB4..0x00CB2AC5`), so a
-missing sheet, a missing row or an unmapped type fails the whole row and not
-only the token. STATIC. The type query has no guard for an undeclared logical
-field
-([default column configuration](logcontrol-text-lookup.md#default-column-configuration)).
-What the caller of the formatter does with a false return is not traced.
-UNKNOWN.
+missing sheet, a missing row or an unmapped type fails the whole row. STATIC.
+The type query has no guard for an undeclared logical field.
+[Default column configuration](logcontrol-text-lookup.md#default-column-configuration).
+
+### Failure of a pending SQWT text reference
+
+On the selected string field path, the call through TextModule `+8`
+at `0x00CA0A1C` returns the formatter result. The adapter at
+`0x00CA1D52..0x00CA1D5D` normalizes the result's low byte to Boolean.
+The lookup copies it to `EDI` at `0x00CA0A1E` and returns it in `EAX`
+at `0x00CA0DD8`. The pending SQWT consumer's lookup call at
+`0x004CEEBE` therefore returns zero after a nested string formatter
+failure, just as it does after a missing top-level row. STATIC, on the
+selected TextModule route in
+[Sqwt plain text reference lookup](sqwt-plain-text-reference-lookup.md#concrete-lookup-and-loaded-schema-condition).
+
+The consumer records the nonzero comparison at `0x004CEEC0..0x004CEEC2`.
+At `0x004CEF48..0x004CEF4D`, zero branches to the iterator advance at
+`0x004CEDC7`. This branch leaves the pending record queued and skips its
+property assignment and node erasure. The existing property retains its
+value. STATIC, conditional on the selected text property path.
 
 ### Installed sheet observation
 

@@ -32,21 +32,23 @@ dword before it, at `0x00FCF988`, points to the complete object locator
 |---|---|---|
 | Text size | The form declares FontSize 24 on `TextBlock_PrimaryLabel`, in the [form attribute record](https://github.com/XIVLegacy/xivl-client-data/blob/758cf9ebf4edf6bbbf622cfe799b51c7eb99eabd/docs/sqwt-nameplate-primary-label.md). The [pointer hover setting](#pointer-hover-size) drives a transform on the whole standard form | Declared metadata (font size), STATIC and MEASURED (transform path) |
 | Vertical anchor | The anchor is the model attachment point `EID_NAME`, or one of five state variants, selected by the state value | STATIC |
-| User offset entry | The value `name_plate_offset / 100.0` enters the `+0x158` lane of a record that the producer combines with camera-derived vectors. Its units, direction and sign are not established, and it is not shown to be a plain addition to the attachment height | STATIC (value and entry), INFERRED (lane role), UNKNOWN (units, direction, sign) |
+| User offset entry | The value `name_plate_offset / 100.0` enters the `+0x158` lane of a record that the producer combines with camera-derived vectors. Positive raises the plate, in world units, perpendicular to the line from the eye to the anchor. See [Offset setting](nameplate-range-and-overlap.md#offset-setting) | STATIC |
 | Default offset | `name_plate_offset` defaults to 0 (`xivl-client-structs:docs/user-config-store-contract.md`, group 6 key 3) | STATIC |
 | Attachment height in yalms | Two installed c001 providers give different local coordinates. The selected live position depends on the provider, current pose and skeleton placement | MEASURED (local coordinates), UNKNOWN (live height) |
 | Range, count cap | No distance, depth or count test exists in the `NamePlate` methods | STATIC |
 | Overlap handling | No overlap, collision or stacking test exists in the `NamePlate` methods | STATIC |
-| Range, cap and overlap elsewhere | Not traced in the helpers the methods call | UNKNOWN |
-| Depth scaling of the glyph quads | The vertex shader was not read | UNKNOWN |
+| Range, cap and overlap elsewhere | The plate is drawn as a child of its visible character and copies its fade alpha. No cap or overlap rule was found in the draw path. See [range, overlap and draw order](nameplate-range-and-overlap.md) | STATIC |
+| Depth scaling of the glyph quads | The vertex program has no distance term. The matrix helper `0x007F9210` supplies the scale. See [Size on the screen](nameplate-range-and-overlap.md#size-on-the-screen) | STATIC |
 
 ## Attachment selector
 
 The `CharaElement` state setter `0x00588BA0` stores the incoming state value at
 `CharaElement+0xF4`. The first time `+0xF0` is `-1` it also stores the value
-there and calls `0x005854E0`, and `0x0058E395` calls the same function from a
-second site. `0x005854E0` bounds its argument by `cmp eax, 0x5B` at `0x00585508`,
-reads a byte class from the 92-byte table at `0x00585658`, and jumps through the
+there and calls `0x005854E0`. The second call site `0x0058E395` is the arm of
+local event `0x53`, whose
+[senders](nameplate-range-and-overlap.md#state-value-91) supply the state byte.
+`0x005854E0` bounds its argument by `cmp eax, 0x5B` at `0x00585508`, reads a
+byte class from the 92-byte table at `0x00585658`, and jumps through the
 six-entry table at `0x00585640`. Each live arm loads one string, builds a
 selector record on the stack and calls `NamePlate` vtable slot 9 through
 `[CharaElement+0xBA0]` and `[vtable+0x24]` at `0x00585608`.
@@ -69,8 +71,9 @@ The table and the values come from reading the 92 bytes at `0x00585658` and the
 24 bytes at `0x00585640`. STATIC. The suffixes are labels in the data and their
 meanings are INFERRED: `GRD` ground, `SIT` sitting, `CFT` crafting and `CHO`
 chocobo. The `GB` meaning is UNKNOWN. The mapping from a state value to its
-gameplay name is not established here, and state value 91 has no local support
-for either of its two arms.
+gameplay name is not established here. The posture code accepts 91 beside the
+mounted state 15, as [State value 91](nameplate-range-and-overlap.md#state-value-91)
+records.
 
 `NamePlate` slot 9 at `0x006A2930` copies the string into `NamePlate+0x13C`
 and forwards it through `0x00548450` to `DrawingToolContext` slot 47
@@ -263,12 +266,10 @@ multiply the `+0x158` lane by one normalized four-lane vector, multiply the
 the result at `+0x164`. `0x007F9136..0x007F917A` then adds `+0x164` to the
 filtered anchor at `+0x190`, as the anchor producer page records. Thus the value
 `setting / 100.0` enters the `+0x158` lane before the camera-derived vectors are
-applied. STATIC for that entry only. The lane is multiplied, not added, so the
-setting is not shown to be a plain vertical addition. Both multiplied vectors are derived inside
-the producer from per-frame state. Their directions and the sign of the vertical
-displacement are not established here. INFERRED for the lane roles, UNKNOWN for
-the directions. The setting spans -0.30 to +0.30 in that lane's units, and the
-anchor producer page's capture saw `+0x164` equal to zero, which matches the
+applied. STATIC. The
+[offset rule](nameplate-range-and-overlap.md#offset-setting) gives the two
+vectors, the direction and the sign. The setting spans -0.30 to +0.30
+world units, and the anchor producer page's capture saw `+0x164` equal to zero, which matches the
 default 0.
 
 ## Pointer hover size
@@ -390,10 +391,9 @@ around them, among them `0x006A2D50`,
 - Each plate is inline in its own `CharaElement` at `+0xBA0`, so the class has
   no pooled plate array that could carry a count cap.
 
-The claim is limited to this range. A distance cull, a count limit or a
-declutter pass could sit in the scene visibility of the actor, in the
-`DrawingToolContext` consumer or in the draw pass, none of which was traced.
-Those stay UNKNOWN.
+The claim is limited to this range. The
+[range and overlap page](nameplate-range-and-overlap.md) follows the scene actor
+and the draw pass.
 
 ## Glyph submission
 
@@ -404,15 +404,17 @@ rect widened by the last float argument on the left and right, and derives
 texture coordinates from a third rect divided by the texture extent. INFERRED
 from the decompiler rendering: a glyph is a screen-sized rectangle around a
 world point, which fits the anchor global `0x0130BBC4` of the anchor producer
-page. Whether the vertex shader scales the rectangle with depth is UNKNOWN.
+page. The vertex program adds no distance term, and the depth scale comes from
+the matrix helper, as [Size on the screen](nameplate-range-and-overlap.md#size-on-the-screen)
+records.
 
 ## Boundaries
 
 - The form attribute values are declared metadata of the extraction record and
   are not re-derived here.
-- The selected local coordinates fix records in the measured carriers. Live height,
-  the effective unit of `name_plate_offset` in screen space, retail visible
-  range, a count cap and an overlap rule remain unresolved.
+- The selected local coordinates fix records in the measured carriers. Live height
+  remains unresolved. Range, count, overlap and the offset unit are on the
+  [range and overlap page](nameplate-range-and-overlap.md).
 - A server cannot supply any of these values. They are client constants and
   model data.
 

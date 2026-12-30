@@ -35,7 +35,12 @@ pointer list at `0x012C4C50` holds 21 names, zero terminated: `cfxf_laugh`,
 STATIC. `0x007A6210(name, u16 flags, int fade, int hold)` runs on the
 expression object (`this` is actor `+0x1BC`, `[this]` is the actor). Its
 callers by cross reference are `0x00663109`, `0x0065E900` in `0x0065E8D0`,
-`0x0065E943` in `0x0065E910` and `0x007A9D59` in `0x007A9CE0`.
+`0x0065E943` in `0x0065E910`, `0x007A9D59` in `0x007A9CE0`, and the wrappers
+`0x0065C2A0` and `0x0065C2C0`, which have no direct caller. `0x0065E8D0` is
+called from slot 1 of `RaptureFacialPoseForSchClip` (`0x008271A8` in
+`0x00827140`) and `0x0065E910` from `0x00831EFF` in `0x00831E90`, the enter of
+`RaptureFacialPoseForMccClip`, which passes a hold of the clip end plus 1
+(`0x00831EEB..0x00831EFF`).
 
 STATIC. The caller at `0x00663109` is the record `0x2C` case of CharaActor
 slot 157 (`0x00662D30`, see the
@@ -65,18 +70,24 @@ record `0x2C` was not established.
   a name other than `cfxf_default` stores the `mtb` handle at `+0x170` and the
   `mcb` handle at `+0x16C` (`0x007A6318..0x007A6385`).
 
-STATIC. `0x007A9CE0(name)` has no direct caller. With a null name it copies
+STATIC. `0x007A9CE0(name)` has two direct callers, `0x007BA27C` and `0x007BA30D`
+in the [status pose and face](status-pose-and-face.md#face-request) routine
+`0x007BA190`. With a null name it copies
 `cfxf_default` to `+0x180` and calls the push below with `a2` 0, `a3` the float
 at `0x00FA95A0` and `a4` -1.0. With a name it copies the name to `+0x180` and
 calls `0x007A6210(name, 0, 10, -1)` (`0x007A9CE3..0x007A9D59`).
 
-INFERRED. The request stages one pending expression at `+0x16C..+0x190`.
-The routine that consumes the pending slot was not traced.
+STATIC. The request stages one pending expression at `+0x16C..+0x190`.
+`0x007AC300`, called once in the actor update (`0x00668090`), consumes it. When
+bit 16 of `+0x17C` is set it calls the push below with the staged name, flags,
+fade and hold, and clears `+0x16C..+0x17F`. The lock argument is 1 when the hold
+is below 0 and 0 otherwise (`0x007AC32E..0x007AC3CF`). A later request before
+that call replaces the pending one.
 
 ## Push
 
 STATIC. `0x007A63A0(name, int a2, float a3, float a4, byte lock, key*)` has
-callers `0x007BA53E`, `0x007AC3B6`, `0x007A9CC6`, `0x007A9D31` and
+callers `0x007BA3D5`, `0x007BA53E`, `0x007AC3B6`, `0x007A9CC6`, `0x007A9D31` and
 `0x007B6A2B`. `key` points at two dwords.
 
 - It resolves the motion. For `cfxf_default` the motion is the dword at
@@ -236,8 +247,7 @@ UNKNOWN. Which of these callers run for a field actor in a talk.
 
 ## Open
 
-- The consumer of the pending expression slot and the per entry blend of
-  the motion virtuals `+0x40` and `+0x88`.
+- The per entry blend of the motion virtuals `+0x40` and `+0x88`.
 - The unit of `fade` and `hold`.
 
 ## Reproduction
@@ -247,6 +257,7 @@ ghidra disasm 0x007A6210 -n 120
 ghidra disasm 0x007A63A0 -n 400
 ghidra disasm 0x007A9C30 -n 50
 ghidra disasm 0x007A9CE0 -n 40
+ghidra disasm 0x007AC300 -n 70
 ghidra disasm 0x007A33B0 -n 42
 ghidra disasm 0x007A3300 -n 12
 ghidra disasm 0x007A3900 -n 40

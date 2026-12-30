@@ -39,7 +39,8 @@ pointer followed by a u32 count.
 | `+0x94` | | leaf sub-record | see the effect family page |
 | `+0x100` | 2 | shader parameter hint count | STATIC, `0x00bd47c0` |
 
-The installed effects of version `0x1d` use culling types 0 (225) and 1 (844).
+The installed counts on this page cover the effects of version `0x1d` below
+`client/vfx`. They use culling types 0 (225) and 1 (844).
 None is endless. The corners at `+0x70` and `+0x80` are equal in 1,031 of the
 1,069, and the code replaces equal corners with a default box. The source path
 is a printable NUL terminated string in all 1,069. The words at `+0x60` to
@@ -89,12 +90,13 @@ The tables below give each entry layout. Offsets are relative to the entry.
 | `+0x2c` | 4 | loop start tick | STATIC, `0x00bce90e` |
 | `+0x30` | 4 | loop length in ticks | STATIC, `0x00bce90e` |
 | `+0x34` | 1 | loop count, `0xff` in every installed unit, which stores no count and makes the loop depend on a flag test | STATIC, `0x00bce950` and `0x00bd2d0d` |
+| `+0x35` | 1 | flags, bit 0 lets the schedule of the parent create the unit | STATIC, `0x00bce82c` |
 
 A schedule record is an s32 start tick, a u16 index into the child instance list
 and a u16 zero. GenerateChildUnit_ at `0x00bce770` creates the child when the unit
-time reaches the start tick. The end tick holds values such as 210000 in the
-installed units and 0x7fffffff in the root unit. The loop applies when bit 1 of the
-instance flags is set, see the
+time reaches the start tick and bit 0 of the child's unit byte `+0x35` is set. The
+end tick holds values such as 210000 in the installed units and 0x7fffffff in the
+root unit. The loop applies when bit 1 of the instance flags is set, see the
 [emitters page](vfx-generate-emitters.md#graph-time-and-the-frame-stage) for the
 flag test behind `0xff`.
 
@@ -113,10 +115,23 @@ Each record names a value source in the graphs of the unit that owns the control
 
 | Offset | Width | Field | Evidence |
 |---|---:|---|---|
-| `+0x04` | 1 | value kind | INFERRED |
+| `+0x00` | 4 | parameter pointer. For value kind 2 its first dword is a period in ticks | STATIC, `0x00bf4991` scalar, `0x00bf565d` X4 |
+| `+0x04` | 1 | value kind, used with a random graph | STATIC, `0x00bdbb71` |
+| `+0x05` | 1 | random range: 0 is -1 to 1, 1 is 0 to 1, 2 is -1 to 0 | STATIC, `0x00bf3ed1` scalar kind 0, `0x00bf4b26` scalar kind 2, `0x00bf5977` X4 kind 2 |
 | `+0x09` | 1 | graph index into the unit graph A list | STATIC, `0x00bdba70` |
 | `+0x0a` | 1 | binding index in that graph record | STATIC, `0x00bdba70` |
 | `+0x0b` | 1 | `0xff` or an index into the unit graph B list | STATIC, `0x00bdba70` |
+| `+0x0c` | 1 | binding index in that graph B record | STATIC, `0x00bdbb4f` |
+
+When `+0x0b` is not `0xff`, the builder combines the value kind with the value
+form and picks a row of random routines from the table at `0x01305b50`. It links
+the standard value to the random value (`0x00bdbb1b` to `0x00bdbbab`) and stores
+the pointer to the random value for the control (`0x00bdbc5c`). For scalar kind
+0 the row is at `0x01305b68`. Its first routine draws the random number once
+(`0x00bf3f80`) and the others return the held number. For kind 2 the scalar
+routine `0x00bf4940` and the X4 routine `0x00bf5620` vary the numbers over the
+period. STATIC. The [emitters page](vfx-generate-emitters.md#random-genesis-graphs)
+gives the use in a Genesis graph.
 
 The builder stores one value pointer per slot at the work base plus descriptor
 `+0x2c`, for slots below the count at descriptor `+0x30`. In the 122,722 installed
@@ -210,9 +225,9 @@ follows the walk over the segments and the use of the carried value.
 
 ## Boundaries
 
-- Control parameter blocks, the second control list and the 16 byte slot value
-  kinds are not decoded. A control with a block pointer at the payload end has no
-  block.
+- Control parameter blocks and the second control list are not decoded. Of the
+  slot value kinds, only scalar kinds 0 and 2 and X4 kind 2 are read. A control with a block
+  pointer at the payload end has no block.
 - The meaning of root `+0x60` to `+0x6c` and of the link entry fields beyond the
   lists is UNKNOWN.
 - The Genesis graph forms count events over time. The
