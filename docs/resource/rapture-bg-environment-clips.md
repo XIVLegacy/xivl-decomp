@@ -504,12 +504,9 @@ The colour helper `0x00834CB0` looks up `tx`, `ty`, `tz`, `sx`, `rx`, `ry` and
 `rz` (name pointers at `0x01097E24..0x01097E3C`) in the group and evaluates
 each at the frame through the channel's virtual `+0xC`.
 
-INFERRED: the target is a DrawEnv. The
-[vertical fog section](weather-fog-parameters.md#vertical-fog) records the
-getters of DrawEnv `+0x418`, `+0x428`, `+0x438` and `+0x448` as the sources of
-`vfogRange` and the three colours, and its unknown list names this clip
-arithmetic as the writer of `+0x418..+0x457`. The group names match the
-vertical fog container of the
+The [vertical fog curve trace](vertical-fog-clip-and-enable.md#curves)
+joins these target fields to DrawEnv and the four shader constants. The
+group names match the vertical fog container of the
 [curve container page](weather-light-curve-container-shape.md).
 
 Relative to the fog clip, this clip writes no fog entry, no fog count and no
