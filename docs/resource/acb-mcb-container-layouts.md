@@ -368,8 +368,12 @@ provider searches was not traced here.
 
 - `@DPT`, `Light` and the `@FCURVE`, `Element` and `CTrkPro` contents were not
   decoded. Neither were the other bytes of the actor records.
-- The payloads of `IKTargetLimitClip`, `RapturePhysicsIgnoreLookAtClip`, `RaptureNqActionStartClip`,
-  `RaptureNqActionEndClip` and `RaptureSoundPauseClip` were not decoded.
+- This corpus walk leaves clip payloads outside its decoded inventory.
+  The static layouts are documented for
+  [IKTargetLimitClip](rapture-facial-physics-chara-clips.md#raptureiktargetlimitclip),
+  [RapturePhysicsIgnoreLookAtClip](rapture-facial-physics-chara-clips.md#rapturephysicsignorelookatclip)
+  and [RaptureSoundPauseClip](rapture-loop-effect-sound-sky-clips.md#rapturesoundpauseclip).
+  The `RaptureNqActionStartClip` and `RaptureNqActionEndClip` payloads remain open.
 - `PhysicsEnableDrawClip` has its own
   [payload section](cut-plugins-physics-sound-clips.md#physicsenabledrawclip-payloads).
 - The code that calls the controller's release virtuals after a motion ends
