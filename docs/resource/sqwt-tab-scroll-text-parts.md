@@ -302,7 +302,24 @@ The constructor `0x0092F640` registers those cells at `0x0092F919`,
 `0x01358958` and `0x013588C8`, which the initializers `0x00F220A0`,
 `0x00F220C0` and `0x00F22120` name from `0x0106A9E8`, `0x0106AA00` and
 `0x0106AA1C`. STATIC. The second caller, `0x008E2B54` in
-`0x008E2A50`, was not traced.
+`0x008E2A50`, passes RenderSkin's cached sheet at `+0x78`.
+
+The `SqwtStyleFile` property callback at `0x0092DDE0..0x0092DE05` calls
+`0x00929910` to release and clear the old FrameworkElement sheet. It reads
+the file string from `+0x230` at `0x0092DDE7`. A nonempty string reaches
+the style-file cache at `0x0092DDF5 -> 0x0099F8E0`, and the callback stores
+the returned sheet at FrameworkElement `+0x290` at `0x0092DDFD`. The later
+peer call at `0x0092DE2E` forwards the same property value through DrawingToolContext
+`+0x54`. STATIC.
+
+On the ordinary Frame route, the
+[DrawingToolContext property handoff](sqwt-number-input-button-frames.md#conditional-frame-publication)
+supplies that file name to RenderSkin through `0x008CEFD4 -> 0x008E1080`.
+The string-taking helper `0x008E0FE0` processes the supplied nonempty name,
+calls the same cache at `0x008E1040`, and writes the result to RenderSkin
+`+0x78` at `0x008E1048`. The style resolver uses that sheet on this route.
+STATIC. Receiver construction, attachment and successful file resolution
+remain conditions on applying this join to a form.
 
 A non-empty `SqwtSkinDirect` text skips the style search. With an empty one and
 a non-empty `SqwtStyleControlName`, the loader clears the output and works in
@@ -328,8 +345,7 @@ this order. STATIC.
 
 A style name that the searched sheet does not define falls back to error,
 default, Default and the empty name in that order, and the exact name NULL
-selects no style. STATIC. Whether `0x00934740` folds case and which sheet
-`+0x290` holds are UNKNOWN.
+selects no style. STATIC. Whether `0x00934740` folds case is UNKNOWN.
 
 The style files group parts by widget type. A part row names a reference type
 and a style, as in `Background_SelectedContent` of `TBC_chat`, which references
@@ -2123,11 +2139,9 @@ fields, see the open questions.
 - UNKNOWN. The meaning of the TextBox arrange host fields at +0x113C and
   +0x04A4, of the integer behind +0x17F0, and of the eight floats and three
   pointers in each default part record.
-- UNKNOWN. Which style sheet the loader at 0x00934210 searches, and so which
-  sheet supplies a fallback style. The writer of the sheet field +0x290 and
-  the loader caller at 0x008E2B54 were not traced. The default part records for
-  ScrollBar:VerticalBackground (8) and LogControl:VerticalScrollBar:VerticalBackground
-  (65) are part of the same question.
+- UNKNOWN. How default part records ScrollBar:VerticalBackground (8) and
+  LogControl:VerticalScrollBar:VerticalBackground (65) affect the result
+  when a selected style has no corresponding part.
 - UNKNOWN. How LogControl paints its lines. The lines come from the native log
   document, which this page does not trace.
 - UNKNOWN. Whether Lua or a command changes the tab selection before the first
