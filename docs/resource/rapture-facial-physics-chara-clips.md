@@ -698,7 +698,7 @@ the class table linked above counts them under that key.
 | `0x10` | 1 | `u8` entry count | `0x008310C3` |
 | `0x12` | 2 | `u16` frame count, used by slot 8 | `0x00830F93` |
 | `0x14` | | entries | `0x008310C7` |
-| entry `+0` | 4 | dword, copied to the request | `0x00831108` |
+| entry `+0` | 4 | signed time in ticks, copied to the request | `0x00831108` |
 | entry `+4` | 1 | `u8` L, the byte length of the name field | `0x0083112A` |
 | entry `+5` | 1 | `u8`, bit 2 is copied to the request | `0x0083110E..0x00831115` |
 | entry `+7` | L | NUL terminated name | `0x008310DE` |
@@ -741,7 +741,7 @@ gates and calls `0x0084AB30(key, 3)` for a nonzero key. The insert is
 The [physics enable draw consumer](cut-plugins-physics-sound-clips.md#rapturephysicsenabledrawclip)
 traces the actor manager's apply and release queues, the named-group updates
 and the immediate flush's use of bit 2. The effect on the rendered character
-remains INFERRED from those calls. The entry dword's meaning remains UNPROVED.
+remains INFERRED from those calls.
 
 OBSERVED: no record of this class is in a `client/cut` scheduler. The key
 literal `PhysicsEnableDrawClip` occurs in 3,653 files below `client/chara`,
@@ -798,12 +798,8 @@ blocks.
 - The caller of CharaActor slot 145, which sets how often the step
   `0x0084A080` runs, the second call of `0x00849AE0` at `0x0084A485`, and
   `0x0084F5F0`.
-- The object at actor `+0x1200`, the entry dword and bit 2 of
-  RapturePhysicsEnableDrawClip.
-- The engine `PhysicsEnableDrawClip` behind the erased key, and the second
-  reference to its literal at `0x00A4D217`.
-- `0x0084AB30` and `0x0084AA30` of the actor `+0x1200` object, and whether
-  that object has a step like the one of the actor `+0x1264` object.
+- The second reference to the `PhysicsEnableDrawClip` literal at
+  `0x00A4D217`.
 - A direct read of the context constructor that would name the object at
   context `+8`.
 - The test `0x00850F00` on the object at actor `+0x2B10` that gates a shape

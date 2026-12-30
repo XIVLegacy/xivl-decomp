@@ -370,7 +370,7 @@ provider searches was not traced here.
   decoded. Neither were the other bytes of the actor records.
 - This corpus walk leaves clip payloads outside its decoded inventory.
   The static layouts are documented for
-  [IKTargetLimitClip](cut-plugins-motion-constraint-clips.md#iktargetlimitclip),
+  [IKTargetLimitClip](rapture-facial-physics-chara-clips.md#raptureiktargetlimitclip),
   [RapturePhysicsIgnoreLookAtClip](rapture-facial-physics-chara-clips.md#rapturephysicsignorelookatclip)
   and [RaptureSoundPauseClip](rapture-loop-effect-sound-sky-clips.md#rapturesoundpauseclip).
   The `RaptureNqActionStartClip` and `RaptureNqActionEndClip` payloads remain open.
