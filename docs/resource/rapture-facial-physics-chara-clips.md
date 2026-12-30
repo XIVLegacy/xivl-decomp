@@ -736,13 +736,12 @@ entry was the first one looked at, and makes neither call without a match.
 `0x0084F020` stores the key dword, passes request `+4` to `0x0084E730` on
 entry `+4` and copies the float at `+0x18`. `0x0084AFD0` has the same three
 gates and calls `0x0084AB30(key, 3)` for a nonzero key. The insert is
-`0x0084B070`, called at `0x007B7863` and `0x007B8BF3`. `0x0084E730`,
-`0x0084AB30` and `0x0084AA30` were not read, so whether the end call clears
-the entry is UNPROVED.
+`0x0084B070`, called at `0x007B7863` and `0x007B8BF3`.
 
-UNPROVED. What the object at actor `+0x1200` does with a listed name, and the
-meaning of the entry dword and of bit 2. The name suggests a debug or draw
-switch of the named physics sets, and no instruction read here confirms it.
+The [physics enable draw consumer](cut-plugins-physics-sound-clips.md#rapturephysicsenabledrawclip)
+traces the actor manager's apply and release queues, the named-group updates
+and the immediate flush's use of bit 2. The effect on the rendered character
+remains INFERRED from those calls. The entry dword's meaning remains UNPROVED.
 
 OBSERVED: no record of this class is in a `client/cut` scheduler. The key
 literal `PhysicsEnableDrawClip` occurs in 3,653 files below `client/chara`,
